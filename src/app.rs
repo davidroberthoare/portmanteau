@@ -1066,7 +1066,7 @@ impl PortmanteauApp {
                     ui.painter().text(
                         rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        "S",
+                        "P",
                         serif(18.0),
                         ON_ACCENT(),
                     );
