@@ -66,7 +66,7 @@ pub fn load_settings() -> AppSettings {
 pub fn save_settings(settings: &AppSettings) -> Result<(), String> {
     let json = serde_json::to_string(settings).map_err(|e| e.to_string())?;
     browser_storage()
-        .ok_or_else(|| "This browser has no local storage available".to_string())?
+        .ok_or_else(|| crate::i18n::tr("This browser has no local storage available").to_string())?
         .set_item(BROWSER_KEY, &json)
         .map_err(|e| format!("{e:?}"))
 }

@@ -141,7 +141,7 @@ fn preferences_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 .last_checked
                 .and_then(|secs| chrono::DateTime::from_timestamp(secs, 0))
                 .map(|t| t.with_timezone(&chrono::Local).format("%Y-%m-%d %H:%M").to_string())
-                .unwrap_or_else(|| "never".into());
+                .unwrap_or_else(|| tr("never").into());
             ui.label(
                 RichText::new(crate::i18n::trf(
                     "At most once a day, at startup. It only asks GitHub for the newest release number; nothing about you or your projects is sent. Last checked: {last}.",
@@ -311,9 +311,9 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                     .color(MUTED()),
                                 );
                                 ui.label(
-                                    RichText::new(format!(
-                                        "Config · {}",
-                                        crate::settings::config_path().display()
+                                    RichText::new(crate::i18n::trf(
+                                        "Config · {path}",
+                                        &[("path", crate::settings::config_path().display().to_string())],
                                     ))
                                     .font(mono(8.5))
                                     .color(MUTED()),
@@ -382,7 +382,7 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         app.settings.style_sheets = StyleSheet::industry_defaults(&app.settings.styles);
         app.toast(
             tr("Defaults reset"),
-            "Built-in element styles restored — save to keep them",
+            tr("Built-in element styles restored — save to keep them"),
             ToastKind::Info,
         );
     }
@@ -462,7 +462,7 @@ fn interface_language(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
 fn import_language(app: &mut PortmanteauApp) {
     let Some(path) = crate::platform::FileDialog::new()
         .set_title(tr("Import a language"))
-        .add_filter("Language", &["json"])
+        .add_filter(tr("Language"), &["json"])
         .pick_file()
     else {
         return;

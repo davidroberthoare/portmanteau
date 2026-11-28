@@ -570,10 +570,10 @@ impl Theme {
     /// that is not `#rrggbb` is an error naming the key.
     pub fn from_json(id: &str, json: &str) -> Result<Theme, String> {
         let file: ThemeFile =
-            serde_json::from_str(json).map_err(|e| format!("not a theme file: {e}"))?;
+            serde_json::from_str(json).map_err(|e| crate::i18n::trf("not a theme file: {error}", &[("error", e.to_string())]))?;
         let name = file.name.trim();
         if name.is_empty() {
-            return Err("the theme needs a name".into());
+            return Err(crate::i18n::tr("the theme needs a name").into());
         }
         let mut palette = Palette::LIGHT;
         for (key, value) in &file.colors {
@@ -581,7 +581,7 @@ impl Theme {
                 continue;
             }
             let color = parse_hex(value)
-                .ok_or_else(|| format!("the colour \"{key}\" is not a hex colour like #a1b2c3 (got \"{value}\")"))?;
+                .ok_or_else(|| crate::i18n::trf("the colour \"{key}\" is not a hex colour like #a1b2c3 (got \"{value}\")", &[("key", key.to_string()), ("value", value.to_string())]))?;
             palette.set(key, color);
         }
         Ok(Theme { id: id.into(), name: name.into(), palette, builtin: false })

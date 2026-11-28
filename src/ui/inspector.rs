@@ -299,7 +299,7 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         ui.horizontal(|ui| {
             stat_cell(ui, &words.to_string(), tr("words"));
             stat_cell(ui, &pages, tr("pages"));
-            stat_cell(ui, &format!("{}m", portmanteau_core::reading_minutes(words)), tr("read"));
+            stat_cell(ui, &crate::i18n::trf("{n}m", &[("n", portmanteau_core::reading_minutes(words).to_string())]), tr("read"));
         });
         ui.add_space(8.0);
         ui.label(
@@ -362,9 +362,9 @@ pub(crate) fn picture_controls(
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("Position")).font(ui_small()).color(MUTED()));
             for (label, value, key) in [
-                ("Left", PictureAlign::Left, "left"),
-                ("Center", PictureAlign::Center, "center"),
-                ("Right", PictureAlign::Right, "right"),
+                (tr("Left"), PictureAlign::Left, "left"),
+                (tr("Center"), PictureAlign::Center, "center"),
+                (tr("Right"), PictureAlign::Right, "right"),
             ] {
                 if ui.selectable_label(image.align == value, label).clicked() {
                     edits.push(edit(serde_json::json!({"align": key})));
@@ -493,9 +493,9 @@ fn pictures_section(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 .unwrap_or_default();
             let words: Vec<&str> = after.split_whitespace().take(5).collect();
             if words.is_empty() {
-                format!("Picture ({})", image.asset_id.rsplit('/').next().unwrap_or("picture"))
+                crate::i18n::trf("Picture ({name})", &[("name", image.asset_id.rsplit('/').next().unwrap_or("picture").to_string())])
             } else {
-                format!("Picture before \u{201c}{}…\u{201d}", words.join(" "))
+                crate::i18n::trf("Picture before “{words}…”", &[("words", words.join(" "))])
             }
         };
         egui::CollapsingHeader::new(RichText::new(format!("{}. {name}", number + 1)).font(ui_body()))
@@ -677,10 +677,12 @@ fn history_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
     section_label(ui, tr("Document versions"));
     ui.add_space(3.0);
     ui.label(
-        RichText::new(format!(
-            "{} snapshots · project checkpoint {}",
-            doc.snapshots.len(),
-            if app.ws.project.checkpoints.is_empty() { "none" } else { "available" }
+        RichText::new(crate::i18n::trf(
+            "{count} snapshots · project checkpoint {state}",
+            &[
+                ("count", doc.snapshots.len().to_string()),
+                ("state", if app.ws.project.checkpoints.is_empty() { tr("none") } else { tr("available") }.to_string()),
+            ],
         ))
         .font(ui_small())
         .color(MUTED()),
@@ -706,7 +708,7 @@ fn history_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                     ui.vertical(|ui| {
                         ui.label(RichText::new(&snap.name).font(ui_body()).color(TEXT()));
                         ui.label(
-                            RichText::new(format!("{} · {} words", snap.created, snap.words))
+                            RichText::new(crate::i18n::trf("{date} · {words} words", &[("date", snap.created.to_string()), ("words", snap.words.to_string())]))
                                 .font(ui_small())
                                 .color(MUTED()),
                         );
@@ -722,7 +724,7 @@ fn history_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                             compare = Some(snap.id.clone());
                         }
                         if i == 0 {
-                            pill(ui, "latest", SUCCESS(), ACCENT_SOFT());
+                            pill(ui, tr("latest"), SUCCESS(), ACCENT_SOFT());
                         }
                     });
                 });

@@ -77,11 +77,17 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     };
     page_head(ui, tr("Find"), tr("Search"), tr("Look through the manuscript, research and database. Click a result to go there."), |ui| {
         if app.search_page.query.is_empty() {
-            meta_line(ui, &["Type to search"]);
+            meta_line(ui, &[tr("Type to search")]);
         } else if let Some(error) = app.search_page.error() {
             ui.label(RichText::new(error).font(ui_small()).color(DANGER()));
         } else {
-            meta_line(ui, &[&format!("{total} result{} in {documents} place{}", plural(total), plural(documents))]);
+            let text = match (total == 1, documents == 1) {
+                (true, true) => tr("1 result in 1 place").to_string(),
+                (true, false) => crate::i18n::trf("1 result in {documents} places", &[("documents", documents.to_string())]),
+                (false, true) => crate::i18n::trf("{total} results in 1 place", &[("total", total.to_string())]),
+                (false, false) => crate::i18n::trf("{total} results in {documents} places", &[("total", total.to_string()), ("documents", documents.to_string())]),
+            };
+            meta_line(ui, &[&text]);
         }
     });
 
@@ -135,7 +141,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     ui.label(RichText::new(tr("Look in")).font(ui_small()).color(MUTED()));
                     for group in SearchGroup::all() {
                         let on = page.groups.contains(&group);
-                        if chip(ui, &crate::i18n::tr_dyn(group.label()), on, "Show only this kind of result (choose several, or none for everything)") {
+                        if chip(ui, &crate::i18n::tr_dyn(group.label()), on, tr("Show only this kind of result (choose several, or none for everything)")) {
                             if on {
                                 page.groups.retain(|g| *g != group);
                             } else {
@@ -147,7 +153,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     ui.label(RichText::new(tr("in")).font(ui_small()).color(MUTED()));
                     for field in [HitField::Body, HitField::Synopsis, HitField::Notes] {
                         let on = page.fields.contains(&field);
-                        if chip(ui, &crate::i18n::tr_dyn(field.label()), on, "Search only this part (choose several, or none for all parts)") {
+                        if chip(ui, &crate::i18n::tr_dyn(field.label()), on, tr("Search only this part (choose several, or none for all parts)")) {
                             if on {
                                 page.fields.retain(|f| *f != field);
                             } else {
@@ -183,7 +189,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 let folded = page.folded.contains(&id);
                 ui.horizontal(|ui| {
                     let arrow = if folded { "▸" } else { "▾" };
-                    let head = ui.add(egui::Button::new(RichText::new(format!("{arrow}  {}", group_hits[0].title)).font(ui_body()).color(TEXT())).frame(false));
+                    let head = ui.add(egui::Button::new(RichText::new(format!("{arrow}  {}", match &source { FindSource::Document(doc_id) => app.ws.project.document(doc_id).map_or_else(|| group_hits[0].title.clone(), crate::ui::display_title), _ => group_hits[0].title.clone() })).font(ui_body()).color(TEXT())).frame(false));
                     if head.clicked() {
                         if folded {
                             page.folded.remove(&id);
@@ -198,7 +204,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                             .color(ACCENT())
                             .background_color(ACCENT_SOFT()),
                     );
-                    if replacing && ui.small_button("Replace in this one").on_hover_text(tr("Replace every result in this document")).clicked() {
+                    if replacing && ui.small_button(tr("Replace in this one")).on_hover_text(tr("Replace every result in this document")).clicked() {
                         act = Some(Act::ReplaceIn(source.clone()));
                     }
                 });
@@ -214,7 +220,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                             if resp.clicked() {
                                 act = Some(Act::Open(hit.clone()));
                             }
-                            if replacing && ui.small_button("↳ Replace").on_hover_text(tr("Replace just this one")).clicked() {
+                            if replacing && ui.small_button(tr("↳ Replace")).on_hover_text(tr("Replace just this one")).clicked() {
                                 act = Some(Act::ReplaceHit(hit.clone()));
                             }
                         });
@@ -236,10 +242,6 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         Some(Act::ReplaceAll) => replace(app, json!({})),
         None => {}
     }
-}
-
-fn plural(n: usize) -> &'static str {
-    if n == 1 { "" } else { "s" }
 }
 
 /// Work out the answer again if the query changed (or the page was just opened).

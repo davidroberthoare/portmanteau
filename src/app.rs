@@ -173,7 +173,7 @@ fn browse_for(mode: PathDialog, current: &str) -> Option<String> {
         dialog = dialog.set_directory(dir);
     }
     let picked = match mode {
-        PathDialog::Open => dialog.set_title("Open project").pick_folder(),
+        PathDialog::Open => dialog.set_title(tr("Open project")).pick_folder(),
         PathDialog::SaveAs => dialog
             .set_title(tr("Save project as"))
             .set_file_name("My Project.portmanteau")
@@ -534,7 +534,7 @@ fn startup_workspace(
             Ok(ws) => (ws, None),
             Err(error) => {
                 let mut ws = welcome();
-                ws.last_message = format!("Could not reopen {path}; opened the welcome project instead");
+                ws.last_message = crate::i18n::trf("Could not reopen {path}; opened the welcome project instead", &[("path", path.to_string())]);
                 (ws, Some(error))
             }
         },
@@ -1002,7 +1002,7 @@ impl PortmanteauApp {
     pub(crate) fn take_snapshot(&mut self) {
         let Some(id) = self.selected.clone() else { return };
         let name = if self.snapshot_name.trim().is_empty() {
-            format!("Snapshot · {}", chrono::Local::now().format("%d %b %H:%M"))
+            crate::i18n::trf("Snapshot · {date}", &[("date", chrono::Local::now().format("%d %b %H:%M").to_string())])
         } else {
             self.snapshot_name.clone()
         };
@@ -1039,7 +1039,7 @@ impl PortmanteauApp {
     fn checkpoint(&mut self, label: Option<String>) {
         let label = label.unwrap_or_else(|| {
             if self.checkpoint_label.trim().is_empty() {
-                format!("Checkpoint · {}", chrono::Local::now().format("%d %b %H:%M"))
+                crate::i18n::trf("Checkpoint · {date}", &[("date", chrono::Local::now().format("%d %b %H:%M").to_string())])
             } else {
                 self.checkpoint_label.clone()
             }
@@ -1301,21 +1301,21 @@ impl PortmanteauApp {
         ui.menu_button(menu_text(tr("Edit")), |ui| {
             let ctx = ui.ctx().clone();
             if ui
-                .add_enabled(self.can_undo(), egui::Button::new(tr("Undo    ⌘Z")))
+                .add_enabled(self.can_undo(), egui::Button::new(tr("Undo")).shortcut_text(ctx.format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, Key::Z))))
                 .clicked()
             {
                 self.step_history(&ctx, true);
                 ui.close();
             }
             if ui
-                .add_enabled(self.can_redo(), egui::Button::new(tr("Redo    ⇧⌘Z")))
+                .add_enabled(self.can_redo(), egui::Button::new(tr("Redo")).shortcut_text(ctx.format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::Z))))
                 .clicked()
             {
                 self.step_history(&ctx, false);
                 ui.close();
             }
             ui.separator();
-            if ui.button(tr("Search project… (Ctrl+Shift+F)")).clicked() {
+            if ui.add(egui::Button::new(tr("Search project…")).shortcut_text(ui.ctx().format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::F)))).clicked() {
                 self.open_search(None);
                 ui.close();
             }
@@ -1368,7 +1368,7 @@ impl PortmanteauApp {
                 let _ = crate::settings::save_settings(&self.settings);
             }
             ui.separator();
-            if ui.button(tr("Focus mode (F11)")).clicked() {
+            if ui.add(egui::Button::new(tr("Focus mode")).shortcut_text(ui.ctx().format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::NONE, Key::F11)))).clicked() {
                 self.focus_mode = !self.focus_mode;
                 ui.close();
             }
@@ -1738,12 +1738,12 @@ impl PortmanteauApp {
                     hairline(ui);
                     ui.add_space(10.0);
                     for line in [
-                        "Binder, corkboard and outline for long-form structure",
+                        tr("Binder, corkboard and outline for long-form structure"),
                         tr("Prose and screenplay editors with typed elements"),
-                        "Research, a story database and structured planning",
-                        "Snapshots, checkpoints, version comparison and restore",
-                        "PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown and text",
-                        "A JSON command API and an MCP server under the desktop UI",
+                        tr("Research, a story database and structured planning"),
+                        tr("Snapshots, checkpoints, version comparison and restore"),
+                        tr("PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown and text"),
+                        tr("A JSON command API and an MCP server under the desktop UI"),
                     ] {
                         ui.horizontal(|ui| {
                             let (r, _) = ui.allocate_exact_size(Vec2::new(5.0, 5.0), egui::Sense::hover());
@@ -1759,7 +1759,7 @@ impl PortmanteauApp {
                         let sentence = tr("If you find this project useful, please {support} its development, or join us on {github}.");
                         let mut rest = sentence;
                         while !rest.is_empty() {
-                            let next = [("{support}", tr("support"), "https://github.com/sponsors/davidroberthoare"), ("{github}", "GitHub", "https://github.com/davidroberthoare/portmanteau")]
+                            let next = [("{support}", tr("support"), "https://github.com/sponsors/davidroberthoare"), ("{github}", "GitHub", env!("CARGO_PKG_REPOSITORY"))]
                                 .into_iter()
                                 .filter_map(|(marker, label, url)| rest.find(marker).map(|at| (at, marker, label, url)))
                                 .min_by_key(|(at, ..)| *at);
@@ -1786,7 +1786,7 @@ impl PortmanteauApp {
                     });
                     ui.add_space(10.0);
                     ui.label(
-                        RichText::new(format!("Version {} · GPL-3.0-or-later", env!("CARGO_PKG_VERSION")))
+                        RichText::new(crate::i18n::trf("Version {version} · GPL-3.0-or-later", &[("version", env!("CARGO_PKG_VERSION").to_string())]))
                             .font(mono(10.0))
                             .color(MUTED()),
                     );
@@ -1911,7 +1911,7 @@ impl PortmanteauApp {
         };
         let mut open = true;
         let mut edits = Vec::new();
-        egui::Window::new("Picture")
+        egui::Window::new(tr("Picture"))
             .id(Id::unique(("picture_menu", menu.serial)))
             .open(&mut open)
             .collapsible(false)
@@ -1959,7 +1959,7 @@ impl PortmanteauApp {
                     if ui.button(tr("Browse…")).clicked() {
                         if let Some(file) = crate::platform::FileDialog::new()
                             .set_title(tr("Choose an image"))
-                            .add_filter("Pictures", &["png", "jpg", "jpeg", "gif", "webp"])
+                            .add_filter(tr("Pictures"), &["png", "jpg", "jpeg", "gif", "webp"])
                             .pick_file()
                         {
                             state.path = file.display().to_string();
@@ -1979,9 +1979,9 @@ impl PortmanteauApp {
                     section_label(ui, tr("Size on the page"));
                     ui.horizontal(|ui| {
                         for (label, width) in [
-                            ("Small", 144.0),
-                            ("Medium", DEFAULT_PICTURE_WIDTH),
-                            ("Large", 432.0),
+                            (tr("Small"), 144.0),
+                            (tr("Medium"), DEFAULT_PICTURE_WIDTH),
+                            (tr("Large"), 432.0),
                             (tr("Full width"), 468.0),
                         ] {
                             ui.selectable_value(&mut state.width, width, label);
@@ -2168,12 +2168,14 @@ impl PortmanteauApp {
                                 .color(TEXT()),
                         );
                         ui.label(
-                            RichText::new(format!(
-                                "{} · saved {} · {} words then, {} now",
-                                state.snapshot_name,
-                                state.created,
-                                state.words_before,
-                                state.words_after
+                            RichText::new(crate::i18n::trf(
+                                "{name} · saved {saved} · {before} words then, {after} now",
+                                &[
+                                    ("name", state.snapshot_name.clone()),
+                                    ("saved", state.created.to_string()),
+                                    ("before", state.words_before.to_string()),
+                                    ("after", state.words_after.to_string()),
+                                ],
                             ))
                             .font(ui_small())
                             .color(MUTED()),
@@ -2341,13 +2343,13 @@ impl PortmanteauApp {
         let (title, verb, hint) = match mode {
             PathDialog::Open => (
                 tr("Open project"),
-                "Open",
-                "Path to a .portmanteau project folder (or a legacy .json file)",
+                tr("Open"),
+                tr("Path to a .portmanteau project folder"),
             ),
             PathDialog::SaveAs => (
                 tr("Save project as"),
-                "Save",
-                "Where the project folder should live (or a legacy .json file)",
+                tr("Save"),
+                tr("Where the project folder should live"),
             ),
         };
         egui::Window::new(title)
@@ -2382,8 +2384,8 @@ impl PortmanteauApp {
                 ui.add_space(5.0);
                 ui.label(
                     RichText::new(match mode {
-                        PathDialog::Open => "Unsaved changes in the current project are left untouched.",
-                        PathDialog::SaveAs => "A new copy is written; the open project switches to it.",
+                        PathDialog::Open => tr("Unsaved changes in the current project are left untouched."),
+                        PathDialog::SaveAs => tr("A new copy is written; the open project switches to it."),
                     })
                     .font(ui_small())
                     .color(MUTED()),
@@ -2554,7 +2556,7 @@ impl PortmanteauApp {
         match Workspace::from_zip_bytes(bytes) {
             Ok(ws) => {
                 self.install_workspace(ws);
-                self.toast(tr("Welcome back"), "Your project was restored from this browser.", ToastKind::Ok);
+                self.toast(tr("Welcome back"), tr("Your project was restored from this browser."), ToastKind::Ok);
             }
             Err(e) => self.toast(tr("Could not restore your last project"), e, ToastKind::Error),
         }
@@ -2814,7 +2816,7 @@ impl PortmanteauApp {
                 ui.label(RichText::new(message).font(ui_body()).color(TEXT()));
                 ui.add_space(12.0);
                 ui.horizontal(|ui| {
-                    if ui::views::primary_button(ui, if homeless { "Save…" } else { "Save" }).clicked() {
+                    if ui::views::primary_button(ui, if homeless { tr("Save…") } else { tr("Save") }).clicked() {
                         save = true;
                     }
                     if ui::views::quiet_button(ui, tr("Don't save")).clicked() {
@@ -2924,7 +2926,7 @@ impl PortmanteauApp {
                     crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
                     let _ = std::fs::remove_file(&found.zip);
                     self.install_workspace(found.workspace);
-                    self.toast(tr("Changes restored"), "They are still unsaved: Save to keep them.", ToastKind::Ok);
+                    self.toast(tr("Changes restored"), tr("They are still unsaved: Save to keep them."), ToastKind::Ok);
                 } else if discard {
                     crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
                     let _ = std::fs::remove_file(&found.zip);
@@ -3081,7 +3083,7 @@ impl PortmanteauApp {
                 self.selected_item = Some(id.to_string());
                 self.view = View::Database;
             } else {
-                self.toast(tr("That item no longer exists"), "The link points at something that was deleted.", ToastKind::Info);
+                self.toast(tr("That item no longer exists"), tr("The link points at something that was deleted."), ToastKind::Info);
             }
         } else if let Some(id) = link.strip_prefix(portmanteau_core::rich_text::NOTE_LINK) {
             match self.ws.project.document(id) {
@@ -3090,12 +3092,12 @@ impl PortmanteauApp {
                     self.view = View::Research;
                 }
                 Some(_) => self.open_doc(id.to_string()),
-                None => self.toast(tr("That document no longer exists"), "The link points at something that was deleted.", ToastKind::Info),
+                None => self.toast(tr("That document no longer exists"), tr("The link points at something that was deleted."), ToastKind::Info),
             }
         } else if let Some(url) = safe_external_url(link) {
             open_url(url);
         } else {
-            self.toast(tr("Not opened"), "Only web links are opened from here.", ToastKind::Info);
+            self.toast(tr("Not opened"), tr("Only web links are opened from here."), ToastKind::Info);
         }
     }
 

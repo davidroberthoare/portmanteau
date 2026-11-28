@@ -22,7 +22,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         tr("Project"),
         tr("Details saved with this project and printed on its title page."),
         |ui| {
-            meta_line(ui, &[&format!("{} words", app.ws.project.words())]);
+            meta_line(ui, &[&crate::i18n::trf("{words} words", &[("words", app.ws.project.words().to_string())])]);
         },
     );
     content_frame().show(ui, |ui| {
@@ -103,31 +103,31 @@ fn details(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         tr("The work"),
         tr("How the project is named and credited."),
         |ui| {
-            set("title", field(ui, "Title", &project.title, "Untitled", 1));
-            set("subtitle", field(ui, "Subtitle", &project.subtitle, "Optional; books only, never on a script's cover", 1));
-            set("author", field(ui, "Author", &project.author, tr("Your name"), 1));
-            set("genre", field(ui, "Genre", &project.genre, tr("Printed on a book's title page"), 1));
-            set("logline", field(ui, "Logline", &project.logline, tr("One or two sentences"), 3));
+            set("title", field(ui, tr("Title"), &project.title, tr("Untitled"), 1));
+            set("subtitle", field(ui, tr("Subtitle"), &project.subtitle, tr("Optional; books only, never on a script's cover"), 1));
+            set("author", field(ui, tr("Author"), &project.author, tr("Your name"), 1));
+            set("genre", field(ui, tr("Genre"), &project.genre, tr("Printed on a book's title page"), 1));
+            set("logline", field(ui, tr("Logline"), &project.logline, tr("One or two sentences"), 3));
         },
     );
 
     card(
         ui,
-        "Contact",
+        tr("Contact"),
         tr("Printed bottom-left on a script's title page. One line each: name, address, email, phone."),
         |ui| {
-            set("contact", field(ui, "Contact", &project.contact, "Ada Marlowe\nada@example.com", 4));
+            set("contact", field(ui, tr("Contact"), &project.contact, "Ada Marlowe\nada@example.com", 4));
         },
     );
 
     card(
         ui,
-        "Draft",
+        tr("Draft"),
         tr("Printed bottom-right on a script's title page."),
         |ui| {
-            set("draft_label", field(ui, "Draft", &project.draft_label, "Draft, First draft, Shooting script…", 1));
+            set("draft_label", field(ui, tr("Draft"), &project.draft_label, tr("Draft, First draft, Shooting script…"), 1));
             let today = chrono::Local::now().format("%d %B %Y").to_string();
-            let new = field(ui, "Date", &project.draft_date, &crate::i18n::trf("Blank prints today's date ({today})", &[("today", today.clone())]), 1);
+            let new = field(ui, tr("Date"), &project.draft_date, &crate::i18n::trf("Blank prints today's date ({today})", &[("today", today.clone())]), 1);
             set("draft_date", new);
             if !project.draft_date.is_empty() {
                 ui.horizontal(|ui| {
@@ -144,13 +144,13 @@ fn details(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     let mut open_statistics = false;
     card(
         ui,
-        "Cover",
+        tr("Cover"),
         tr("The picture an ebook opens with. A saved project keeps its own copy. Each output format can use a different one in Compile."),
         |ui| {
             ui.horizontal(|ui| {
-                label_cell(ui, "Cover");
+                label_cell(ui, tr("Cover"));
                 let shown = if project.cover_image.is_empty() {
-                    "None".to_owned()
+                    tr("None").to_owned()
                 } else {
                     std::path::Path::new(&project.cover_image)
                         .file_name()
@@ -161,7 +161,7 @@ fn details(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 if quiet_button(ui, tr("Choose…")).clicked() {
                     if let Some(path) = crate::platform::FileDialog::new()
                         .set_title(tr("Cover picture"))
-                        .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                        .add_filter(tr("Pictures"), &["png", "jpg", "jpeg"])
                         .pick_file()
                     {
                         cover_command = Some(path.display().to_string());

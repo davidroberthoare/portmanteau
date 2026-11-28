@@ -125,9 +125,9 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                                             )
                                                             .frame(false),
                                                         )
-                                                        .on_hover_text(format!(
-                                                            "New {}",
-                                                            kind.label().to_lowercase()
+                                                        .on_hover_text(crate::i18n::trf(
+                                                            "New {kind}",
+                                                            &[("kind", crate::i18n::tr_dyn(kind.label()).to_lowercase())],
                                                         ))
                                                         .clicked()
                                                     {
@@ -185,7 +185,7 @@ fn add_item(app: &mut PortmanteauApp, kind: ItemKind) {
     let color = (app.ws.project.items.len() % FACE_COLORS.len()) as u8;
     let response = app.ws.execute(
         "item.add",
-        serde_json::json!({"kind": format!("{kind:?}"), "title": format!("New {}", kind.label().to_lowercase())}),
+        serde_json::json!({"kind": format!("{kind:?}"), "title": crate::i18n::trf("New {kind}", &[("kind", crate::i18n::tr_dyn(kind.label()).to_lowercase())])}),
     );
     let Some(id) = response.data["id"].as_str().filter(|_| response.ok).map(str::to_string) else { return };
     if let Some(item) = app.ws.project.items.iter_mut().find(|item| item.id == id) {
@@ -632,7 +632,7 @@ fn detail(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str) {
                                 let title = if appearance.by_link { format!("{}  @", appearance.title) } else { appearance.title.clone() };
                                 if ui
                                     .add(egui::Button::new(RichText::new(title).font(ui_body()).color(INFO())).frame(false))
-                                    .on_hover_text(if appearance.place.is_some() { tr("Open at the first appearance") } else { "Open (named in its notes or synopsis)" })
+                                    .on_hover_text(if appearance.place.is_some() { tr("Open at the first appearance") } else { tr("Open (named in its notes or synopsis)") })
                                     .clicked()
                                 {
                                     open_appearance = Some(appearance.clone());

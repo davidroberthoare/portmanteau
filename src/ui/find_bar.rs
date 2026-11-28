@@ -121,7 +121,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 } else if bar.matches.is_empty() {
                     RichText::new(tr("No results")).font(ui_small()).color(MUTED())
                 } else {
-                    RichText::new(format!("{} of {}", bar.current + 1, bar.matches.len())).font(ui_small()).color(MUTED())
+                    RichText::new(crate::i18n::trf("{current} of {total}", &[("current", (bar.current + 1).to_string()), ("total", bar.matches.len().to_string())])).font(ui_small()).color(MUTED())
                 };
                 ui.add(egui::Label::new(label).truncate());
                 let any = !bar.matches.is_empty();
@@ -203,7 +203,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         }
         let response = app.ws.execute("search.replace", payload);
         if replace_all {
-            app.toast(if response.ok { "Replaced" } else { tr("Nothing replaced") }, response.message, if response.ok { ToastKind::Ok } else { ToastKind::Error });
+            app.toast(if response.ok { tr("Replaced") } else { tr("Nothing replaced") }, response.message, if response.ok { ToastKind::Ok } else { ToastKind::Error });
         }
         // After replacing one, the next match slides into this one's place.
         app.find_bar.seen = None;

@@ -163,6 +163,32 @@ pub const BUILTIN_ELEMENTS: [(&str, &str); 18] = [
     ("subheading", "Subheading"),
 ];
 
+/// The displayed name of a built-in element (the tables above keep the
+/// stored keys and English names; this is what the writer reads).
+pub fn element_label(key: &str) -> String {
+    match key {
+        "title_page_title" => tr("Title page title").to_string(),
+        "title_page_subtitle" => tr("Title page subtitle").to_string(),
+        "title_page_author" => tr("Title page author").to_string(),
+        "chapter_heading" => tr("Chapter heading").to_string(),
+        "body" => tr("Body").to_string(),
+        "scene_heading" => tr("Scene heading").to_string(),
+        "action" => tr("Action").to_string(),
+        "character" => tr("Character").to_string(),
+        "parenthetical" => tr("Parenthetical").to_string(),
+        "dialogue" => tr("Dialogue").to_string(),
+        "transition" => tr("Transition").to_string(),
+        "act" => tr("Act").to_string(),
+        "scene" => tr("Scene").to_string(),
+        "stage_direction" => tr("Stage direction").to_string(),
+        "general" => tr("General").to_string(),
+        "extension" => tr("Extension").to_string(),
+        "intercut" => tr("Intercut").to_string(),
+        "subheading" => tr("Subheading").to_string(),
+        other => crate::i18n::tr_dyn(other),
+    }
+}
+
 /// Families offered by the style editor. A project may still hold a custom
 /// family; the dropdown shows it instead of silently resetting it.
 pub const FONT_FAMILIES: [&str; 8] = [
@@ -269,7 +295,7 @@ pub fn style_editor(
         None => elements_for(kind)
             .iter()
             .find(|(_, k)| *k == key)
-            .map(|(l, _)| (*l).to_owned())
+            .map(|(_, k)| element_label(k))
             .unwrap_or_default(),
     };
     ui.horizontal(|ui| {
@@ -278,8 +304,8 @@ pub fn style_editor(
             .selected_text(RichText::new(current_label).font(ui_small()))
             .width(200.0)
             .show_ui(ui, |ui| {
-                for (label, k) in elements_for(kind) {
-                    ui.selectable_value(&mut key, k.to_owned(), label);
+                for (_, k) in elements_for(kind) {
+                    ui.selectable_value(&mut key, k.to_owned(), element_label(k));
                 }
                 if !styles.custom.is_empty() {
                     ui.separator();
@@ -289,10 +315,10 @@ pub fn style_editor(
                 }
             });
         if quiet_button(ui, tr("New style")).clicked() {
-            let mut name = "New style".to_string();
+            let mut name = tr("New style").to_string();
             let mut n = 2;
             while styles.custom.iter().any(|c| c.name == name) || styles.element(&name).is_some() {
-                name = format!("New style {n}");
+                name = crate::i18n::trf("New style {n}", &[("n", n.to_string())]);
                 n += 1;
             }
             styles.custom.push(CustomStyle {
@@ -324,7 +350,7 @@ pub fn style_editor(
                 }
             });
             ui.add_space(4.0);
-            row |= element_row(ui, &format!("{scope}_custom_{index}"), "Paragraph", &mut draft.style);
+            row |= element_row(ui, &format!("{scope}_custom_{index}"), tr("Paragraph"), &mut draft.style);
             if remove {
                 styles.custom.remove(index);
                 key = "body".into();
@@ -338,8 +364,8 @@ pub fn style_editor(
             let label = elements_for(kind)
                 .iter()
                 .find(|(_, k)| *k == key)
-                .map(|(l, _)| *l)
-                .unwrap_or("Style");
+                .map(|(_, k)| element_label(k))
+                .unwrap_or_else(|| tr("Style").to_string());
             // TV and stage have a look of their own, kept in their style
             // sheets rather than in the shared element styles.
             let own_sheet_style = sheets.as_deref_mut().and_then(|sheets| {
@@ -351,12 +377,12 @@ pub fn style_editor(
             });
             if let Some(style) = own_sheet_style {
                 let mut draft = style.format.clone();
-                if element_row(ui, &format!("{scope}_{key}_{}", kind.label()), label, &mut draft) {
+                if element_row(ui, &format!("{scope}_{key}_{}", kind.label()), &label, &mut draft) {
                     style.format = draft;
                     changed = true;
                 }
             } else if let Some(mut draft) = styles.element_mut(&key).cloned() {
-                if element_row(ui, &format!("{scope}_{key}"), label, &mut draft) {
+                if element_row(ui, &format!("{scope}_{key}"), &label, &mut draft) {
                     if let Some(target) = styles.element_mut(&key) {
                         *target = draft;
                         changed = true;
@@ -397,7 +423,7 @@ fn font_combo(ui: &mut egui::Ui, key: &str, element: &mut ElementStyle) -> bool 
     let mut changed = false;
     let mut font = element.font.clone();
     let selected = if font.trim().is_empty() {
-        "(inherit)".to_string()
+        tr("(inherit)").to_string()
     } else {
         font.clone()
     };
@@ -406,7 +432,7 @@ fn font_combo(ui: &mut egui::Ui, key: &str, element: &mut ElementStyle) -> bool 
         .width(150.0)
         .show_ui(ui, |ui| {
             if ui
-                .selectable_value(&mut font, String::new(), "(inherit)")
+                .selectable_value(&mut font, String::new(), tr("(inherit)"))
                 .changed()
             {
                 changed = true;
@@ -414,7 +440,7 @@ fn font_combo(ui: &mut egui::Ui, key: &str, element: &mut ElementStyle) -> bool 
             if !font.trim().is_empty() && !FONT_FAMILIES.contains(&font.as_str()) {
                 let custom = font.clone();
                 if ui
-                    .selectable_value(&mut font, custom.clone(), format!("{custom} (custom)"))
+                    .selectable_value(&mut font, custom.clone(), crate::i18n::trf("{font} (custom)", &[("font", custom.clone())]))
                     .changed()
                 {
                     changed = true;
@@ -479,39 +505,39 @@ fn element_row(
                 .num_columns(4)
                 .spacing([8.0, 5.0])
                 .show(ui, |ui| {
-                    grid_label(ui, "Font");
+                    grid_label(ui, tr("Font"));
                     changed |= font_combo(ui, key, element);
-                    grid_label(ui, "Size");
+                    grid_label(ui, tr("Size"));
                     changed |= grid_drag(ui, &mut element.size, 0.1, 4.0..=72.0, " pt");
                     ui.end_row();
 
-                    grid_label(ui, "Leading");
+                    grid_label(ui, tr("Leading"));
                     changed |= grid_drag(ui, &mut element.leading, 0.02, 0.5..=3.0, "×");
-                    grid_label(ui, "Align");
+                    grid_label(ui, tr("Align"));
                     changed |= align_combo(ui, key, element);
                     ui.end_row();
 
-                    grid_label(ui, "Indent");
+                    grid_label(ui, tr("Indent"));
                     changed |= grid_drag(ui, &mut element.indent, 0.5, 0.0..=800.0, " pt");
-                    grid_label(ui, "First line");
+                    grid_label(ui, tr("First line"));
                     changed |=
                         grid_drag(ui, &mut element.first_line_indent, 0.5, 0.0..=800.0, " pt");
                     ui.end_row();
 
-                    grid_label(ui, "Right");
+                    grid_label(ui, tr("Right"));
                     changed |=
                         grid_drag(ui, &mut element.right_indent, 0.5, 0.0..=800.0, " pt");
-                    grid_label(ui, "Before");
+                    grid_label(ui, tr("Before"));
                     changed |= grid_drag(ui, &mut element.before, 0.5, 0.0..=800.0, " pt");
                     ui.end_row();
 
-                    grid_label(ui, "After");
+                    grid_label(ui, tr("After"));
                     changed |= grid_drag(ui, &mut element.after, 0.5, 0.0..=800.0, " pt");
-                    grid_label(ui, "All caps");
+                    grid_label(ui, tr("All caps"));
                     changed |= ui.checkbox(&mut element.uppercase, "").changed();
                     ui.end_row();
 
-                    grid_label(ui, "Italic");
+                    grid_label(ui, tr("Italic"));
                     changed |= ui.checkbox(&mut element.italic, "").changed();
                     ui.end_row();
                 });
@@ -592,10 +618,10 @@ fn page_margins_row(ui: &mut egui::Ui, sheet: &mut StyleSheet) -> bool {
     ui.horizontal(|ui| {
         ui.label(RichText::new(tr("Page margins")).font(ui_small()).color(MUTED()));
         for (label, field) in [
-            ("Left", &mut sheet.margins.left),
-            ("Right", &mut sheet.margins.right),
-            ("Top", &mut sheet.margins.top),
-            ("Bottom", &mut sheet.margins.bottom),
+            (tr("Left"), &mut sheet.margins.left),
+            (tr("Right"), &mut sheet.margins.right),
+            (tr("Top"), &mut sheet.margins.top),
+            (tr("Bottom"), &mut sheet.margins.bottom),
         ] {
             ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
             let mut inches = *field / 72.0;
@@ -634,7 +660,7 @@ pub fn manuscript_preview_navigator(
         *page = total - 1;
     }
     let sections: Vec<(String, usize)> = if layout.sections.is_empty() {
-        vec![("Manuscript".to_string(), 0)]
+        vec![(tr("Manuscript").to_string(), 0)]
     } else {
         layout
             .sections
@@ -654,8 +680,8 @@ pub fn manuscript_preview_navigator(
             ui.horizontal(|ui| {
                 section_label(ui, tr("Live preview"));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let plural = if total == 1 { "" } else { "s" };
-                    meta_line(ui, &[&format!("{total} page{plural}")]);
+                    let pages = if total == 1 { tr("1 page").to_string() } else { crate::i18n::trf("{n} pages", &[("n", total.to_string())]) };
+                    meta_line(ui, &[&pages]);
                 });
             });
             ui.label(
@@ -713,7 +739,7 @@ pub fn manuscript_preview_navigator(
                         .width(170.0)
                         .show_ui(ui, |ui| {
                             for (index, (label, start)) in sections.iter().enumerate() {
-                                let label = format!("{label}  ·  page {}", start + 1);
+                                let label = crate::i18n::trf("{section}  ·  page {page}", &[("section", label.clone()), ("page", (start + 1).to_string())]);
                                 ui.selectable_value(&mut chosen, index, label);
                             }
                         });

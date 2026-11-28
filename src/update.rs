@@ -121,7 +121,7 @@ impl Updater {
         let exe = match std::env::current_exe() {
             Ok(exe) => exe,
             Err(error) => {
-                self.install = InstallState::Failed(format!("Could not find the running program: {error}"));
+                self.install = InstallState::Failed(crate::i18n::trf("Could not find the running program: {error}", &[("error", error.to_string())]));
                 return;
             }
         };
@@ -216,7 +216,7 @@ impl Updater {
     /// nothing to announce.
     pub fn badge(&mut self, ui: &mut egui::Ui, prefs: &UpdatePrefs) {
         let Some(release) = self.announced(prefs) else { return };
-        let tip = format!("Portmanteau {} is available", release.version);
+        let tip = crate::i18n::trf("Portmanteau {version} is available", &[("version", release.version.to_string())]);
         let (rect, response) = ui.allocate_exact_size(Vec2::splat(26.0), Sense::click());
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, tr("Update available")));
         let fill = if response.hovered() { ACCENT().gamma_multiply(0.85) } else { ACCENT() };
@@ -261,16 +261,16 @@ impl Updater {
                     ui.label(RichText::new(tr("You're up to date")).font(serif(20.0)).color(TEXT()));
                     ui.add_space(4.0);
                     let line = if self.state == UpdateState::NoReleasesYet {
-                        format!("Portmanteau {} is the newest version. No releases have been published yet.", portmanteau_update::CURRENT_VERSION)
+                        crate::i18n::trf("Portmanteau {version} is the newest version. No releases have been published yet.", &[("version", portmanteau_update::CURRENT_VERSION.to_string())])
                     } else {
-                        format!("Portmanteau {} is the newest version.", portmanteau_update::CURRENT_VERSION)
+                        crate::i18n::trf("Portmanteau {version} is the newest version.", &[("version", portmanteau_update::CURRENT_VERSION.to_string())])
                     };
                     ui.label(RichText::new(line).font(ui_body()).color(MUTED()));
                 }
                 UpdateState::Failed(why) => {
                     ui.label(RichText::new(tr("Couldn't check for updates")).font(serif(20.0)).color(TEXT()));
                     ui.add_space(4.0);
-                    ui.label(RichText::new(why).font(ui_body()).color(MUTED()));
+                    ui.label(RichText::new(update_text(why)).font(ui_body()).color(MUTED()));
                     ui.add_space(8.0);
                     if ui.button(tr("Try again")).clicked() {
                         retry = true;
@@ -278,7 +278,7 @@ impl Updater {
                 }
                 UpdateState::Available(release) => {
                     ui.label(
-                        RichText::new(format!("Portmanteau {} is available", release.version))
+                        RichText::new(crate::i18n::trf("Portmanteau {version} is available", &[("version", release.version.to_string())]))
                             .font(serif(20.0))
                             .color(TEXT()),
                     );
@@ -302,7 +302,7 @@ impl Updater {
                     match &self.install {
                         InstallState::Running => {
                             let stage = self.progress.stage.lock().map(|s| s.clone()).unwrap_or_default();
-                            ui.label(RichText::new(stage).font(ui_body()).color(MUTED()));
+                            ui.label(RichText::new(update_text(&stage)).font(ui_body()).color(MUTED()));
                             let (done, total) = (self.progress.done.load(Ordering::Relaxed), self.progress.total.load(Ordering::Relaxed));
                             if total > 0 {
                                 ui.add(egui::ProgressBar::new((done as f32 / total as f32).clamp(0.0, 1.0)).desired_width(380.0));
@@ -324,7 +324,7 @@ impl Updater {
                         }
                         idle_or_failed => {
                             if let InstallState::Failed(why) = idle_or_failed {
-                                ui.label(RichText::new(why).font(ui_body()).color(MUTED()));
+                                ui.label(RichText::new(update_text(why)).font(ui_body()).color(MUTED()));
                                 ui.add_space(6.0);
                             }
                             if installable && project_unsaved {
@@ -337,7 +337,7 @@ impl Updater {
                             }
                             ui.horizontal(|ui| {
                                 if installable {
-                                    let label = if matches!(idle_or_failed, InstallState::Failed(_)) { tr("Try again") } else { "Install and restart" };
+                                    let label = if matches!(idle_or_failed, InstallState::Failed(_)) { tr("Try again") } else { tr("Install and restart") };
                                     if ui.add_enabled(!project_unsaved, egui::Button::new(label)).clicked() {
                                         install_now = true;
                                     }
@@ -382,6 +382,50 @@ impl Updater {
         self.panel_open = open;
         changed
     }
+}
+
+/// A message that arrives from the update crate (which has no translations of
+/// its own: stage names, the reasons an install or a check failed) in the
+/// current language. The literals are written out here so the language
+/// template finds them; anything unknown comes back unchanged.
+pub fn update_text(text: &str) -> String {
+    match text {
+        "Checking the signature…" => return tr("Checking the signature…").to_string(),
+        "Downloading…" => return tr("Downloading…").to_string(),
+        "Verifying…" => return tr("Verifying…").to_string(),
+        "Installing…" => return tr("Installing…").to_string(),
+        "Cancelled" => return tr("Cancelled").to_string(),
+        _ => {}
+    }
+    use crate::i18n::trf;
+    if let Some(why) = text.strip_prefix("This update can't be installed from inside the app: ") {
+        return trf("This update can't be installed from inside the app: {why}", &[("why", why.to_string())]);
+    }
+    if let Some(why) = text.strip_prefix("The download failed: ") {
+        return trf("The download failed: {why}", &[("why", why.to_string())]);
+    }
+    if let Some(why) = text.strip_prefix("The download was not trusted, so nothing was installed: ") {
+        return trf("The download was not trusted, so nothing was installed: {why}", &[("why", why.to_string())]);
+    }
+    if let Some(why) = text.strip_prefix("Could not install the update: ") {
+        return trf("Could not install the update: {why}", &[("why", why.to_string())]);
+    }
+    if let Some(folder) = text
+        .strip_prefix("Portmanteau is installed somewhere this account can't change (")
+        .and_then(|rest| rest.strip_suffix("). Download the new version from the release page instead."))
+    {
+        return trf(
+            "Portmanteau is installed somewhere this account can't change ({folder}). Download the new version from the release page instead.",
+            &[("folder", folder.to_string())],
+        );
+    }
+    if let Some(why) = text.strip_prefix("Could not reach GitHub (").and_then(|r| r.strip_suffix(')')) {
+        return trf("Could not reach GitHub ({why})", &[("why", why.to_string())]);
+    }
+    if let Some(why) = text.strip_prefix("GitHub's answer was not understood (").and_then(|r| r.strip_suffix(')')) {
+        return trf("GitHub's answer was not understood ({why})", &[("why", why.to_string())]);
+    }
+    crate::i18n::tr_dyn(text)
 }
 
 /// The notes as plain lines: Markdown marks are dropped, empty runs collapse.

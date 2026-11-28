@@ -43,7 +43,7 @@ pub fn clipboard_files() -> Vec<std::path::PathBuf> {
 
 #[cfg(target_arch = "wasm32")]
 pub fn clipboard_text() -> Result<String, String> {
-    Err("Pasting from the clipboard isn't available in the browser version yet. Paste into the note instead.".into())
+    Err(crate::i18n::tr("Pasting from the clipboard isn't available in the browser version yet. Paste into the note instead.").into())
 }
 
 #[cfg(target_arch = "wasm32")]

@@ -330,9 +330,9 @@ fn output_tab(
 fn section_tabs(ui: &mut egui::Ui, current: &mut CompileSection) {
     ui.horizontal(|ui| {
         for (section, label) in [
-            (CompileSection::Contents, "Contents"),
-            (CompileSection::Layout, "Layout"),
-            (CompileSection::Styles, "Styles"),
+            (CompileSection::Contents, tr("Contents")),
+            (CompileSection::Layout, tr("Layout")),
+            (CompileSection::Styles, tr("Styles")),
         ] {
             let selected = *current == section;
             let text = RichText::new(label).font(ui_body()).color(if selected {
@@ -490,7 +490,7 @@ fn resolved_export_path(project: &Project, settings: &ExportSettings) -> String 
 /// `None` when the writer cancels.
 #[cfg(not(target_arch = "wasm32"))]
 fn choose_export_folder(current: &str) -> Option<String> {
-    let mut dialog = crate::platform::FileDialog::new().set_title("Export folder");
+    let mut dialog = crate::platform::FileDialog::new().set_title(tr("Export folder"));
     let start = expand_tilde(current);
     if start.is_dir() {
         dialog = dialog.set_directory(start);
@@ -514,7 +514,7 @@ fn action_panel(
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
-                let label = format!("Compile {}  ▸", settings.kind.label());
+                let label = crate::i18n::trf("Compile {format}  ▸", &[("format", settings.kind.label().to_string())]);
                 let btn = egui::Button::new(
                     RichText::new(label)
                         .font(ui_body())
@@ -681,8 +681,8 @@ fn type_panel(
                     ui.horizontal(|ui| {
                         ui.add_space(8.0);
                         for (label, value) in [
-                            ("Width", &mut settings.custom_paper_mm.0),
-                            ("Height", &mut settings.custom_paper_mm.1),
+                            (tr("Width"), &mut settings.custom_paper_mm.0),
+                            (tr("Height"), &mut settings.custom_paper_mm.1),
                         ] {
                             ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
                             ui.add(
@@ -737,7 +737,7 @@ fn type_panel(
                         if quiet_button(ui, tr("Choose another…")).clicked() {
                             if let Some(path) = crate::platform::FileDialog::new()
                                 .set_title(tr("Cover picture"))
-                                .add_filter("Pictures", &["png", "jpg", "jpeg"])
+                                .add_filter(tr("Pictures"), &["png", "jpg", "jpeg"])
                                 .pick_file()
                             {
                                 // A saved project keeps its own copy, so the export
@@ -801,7 +801,7 @@ fn margins_row(
     let mirrored = settings.mirror_margins;
     let mut custom = settings.margins.is_some();
     if ui
-        .checkbox(&mut custom, "Custom margins")
+        .checkbox(&mut custom, tr("Custom margins"))
         .on_hover_text(tr("Off: book or script margins for the chosen paper"))
         .changed()
     {
@@ -813,9 +813,9 @@ fn margins_row(
     };
     let reflows = kind == ExportKind::Epub;
     let (left_label, right_label) = if mirrored {
-        ("Inside", "Outside")
+        (tr("Inside"), tr("Outside"))
     } else {
-        ("Left", "Right")
+        (tr("Left"), tr("Right"))
     };
     ui.indent("custom_margins", |ui| {
         ui.horizontal(|ui| {
@@ -824,8 +824,8 @@ fn margins_row(
         });
         if !reflows {
             ui.horizontal(|ui| {
-                margin_field(ui, "Top", &mut margins.top);
-                margin_field(ui, "Bottom", &mut margins.bottom);
+                margin_field(ui, tr("Top"), &mut margins.top);
+                margin_field(ui, tr("Bottom"), &mut margins.bottom);
             });
         }
     });
@@ -929,9 +929,9 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(tr("Edit")).font(ui_small()).color(MUTED()));
                 for (r, label) in [
-                    (HfRegion::Front, "Front matter"),
-                    (HfRegion::Body, "Body"),
-                    (HfRegion::Back, "Back matter"),
+                    (HfRegion::Front, tr("Front matter")),
+                    (HfRegion::Body, tr("Body")),
+                    (HfRegion::Back, tr("Back matter")),
                 ] {
                     ui.selectable_value(&mut region, r, label);
                 }
@@ -944,11 +944,11 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
                 let r = if region == HfRegion::Front { &mut hf.front } else { &mut hf.back };
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt(("hf_region_mode", region as u8))
-                        .selected_text(RichText::new(r.mode.label()).font(ui_small()))
+                        .selected_text(RichText::new(crate::i18n::tr_dyn(r.mode.label())).font(ui_small()))
                         .width(150.0)
                         .show_ui(ui, |ui| {
                             for mode in RegionMode::all() {
-                                ui.selectable_value(&mut r.mode, mode, mode.label());
+                                ui.selectable_value(&mut r.mode, mode, crate::i18n::tr_dyn(mode.label()));
                             }
                         });
                     number_format_combo(ui, &format!("hf_region_numbers_{}", region as u8), &mut r.number_format);
@@ -971,10 +971,10 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
                 // Only the variants that are switched on can be edited.
                 let mut variants = vec![(
                     HfVariant::Odd,
-                    if hf.different_odd_even { "Right-hand pages" } else { tr("All pages") },
+                    if hf.different_odd_even { tr("Right-hand pages") } else { tr("All pages") },
                 )];
                 if hf.different_odd_even {
-                    variants.push((HfVariant::Even, "Left-hand pages"));
+                    variants.push((HfVariant::Even, tr("Left-hand pages")));
                 }
                 if hf.different_first_page {
                     variants.push((HfVariant::First, tr("First page")));
@@ -1003,12 +1003,12 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
                     .spacing([6.0, 5.0])
                     .show(ui, |ui| {
                         ui.label("");
-                        for label in ["Left", "Centre", "Right"] {
+                        for label in [tr("Left"), tr("Centre"), tr("Right")] {
                             ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
                         }
                         ui.end_row();
                         for (row, (label, texts)) in
-                            [("Header", &mut slots.header), ("Footer", &mut slots.footer)]
+                            [(tr("Header"), &mut slots.header), (tr("Footer"), &mut slots.footer)]
                                 .into_iter()
                                 .enumerate()
                         {
@@ -1032,7 +1032,7 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
                         .width(130.0)
                         .show_ui(ui, |ui| {
                             for (token, what) in portmanteau_core::HEADER_FIELDS {
-                                if ui.selectable_label(false, format!("{token}   {what}")).clicked() {
+                                if ui.selectable_label(false, format!("{token}   {}", header_field_name(what))).clicked() {
                                     let (row, column) = focused.unwrap_or((1, 1));
                                     let target = if row == 0 {
                                         &mut slots.header[column]
@@ -1066,9 +1066,22 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
     settings.header_footer = hf;
 }
 
+/// What a header or footer field stands for, in the current language.
+fn header_field_name(what: &str) -> String {
+    match what {
+        "page number" => tr("page number").to_string(),
+        "total pages" => tr("total pages").to_string(),
+        "book title" => tr("book title").to_string(),
+        "author" => tr("author").to_string(),
+        "chapter title" => tr("chapter title").to_string(),
+        "chapter number" => tr("chapter number").to_string(),
+        other => crate::i18n::tr_dyn(other),
+    }
+}
+
 fn font_picker(ui: &mut egui::Ui, font: &mut String) {
     let selected = if font.trim().is_empty() {
-        "(program default)".to_string()
+        tr("(program default)").to_string()
     } else {
         font.clone()
     };
@@ -1076,10 +1089,10 @@ fn font_picker(ui: &mut egui::Ui, font: &mut String) {
         .selected_text(RichText::new(selected).font(ui_small()).color(TEXT()))
         .width(170.0)
         .show_ui(ui, |ui| {
-            ui.selectable_value(font, String::new(), "(program default)");
+            ui.selectable_value(font, String::new(), tr("(program default)"));
             if !font.trim().is_empty() && !FONT_FAMILIES.contains(&font.as_str()) {
                 let custom = font.clone();
-                ui.selectable_value(font, custom.clone(), format!("{custom} (custom)"));
+                ui.selectable_value(font, custom.clone(), crate::i18n::trf("{font} (custom)", &[("font", custom.clone())]));
             }
             for family in FONT_FAMILIES {
                 ui.selectable_value(font, family.to_string(), family);
@@ -1128,10 +1141,9 @@ fn script_panel(
             }
             ui.add_space(6.0);
             ui.label(
-                RichText::new(format!(
-                    "A {} compile takes only {} documents. Front and back matter, contents and chapter numbering belong to the prose manuscript.",
-                    compile_type.label().to_lowercase(),
-                    compile_type.label().to_lowercase()
+                RichText::new(crate::i18n::trf(
+                    "A {kind} compile takes only {kind} documents. Front and back matter, contents and chapter numbering belong to the prose manuscript.",
+                    &[("kind", crate::i18n::tr_dyn(compile_type.label()).to_lowercase())],
                 ))
                 .font(ui_small())
                 .color(MUTED()),
@@ -1217,7 +1229,7 @@ fn contents_panel(
                     if current != sel {
                         if let Some(title) = title_of(sel) {
                             if ui
-                                .small_button(format!("Use “{title}” instead"))
+                                .small_button(crate::i18n::trf("Use “{title}” instead", &[("title", title.to_string())]))
                                 .on_hover_text(tr("Compile the item now selected in the binder"))
                                 .clicked()
                             {
@@ -1287,7 +1299,7 @@ fn document_list(
                     }
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         let note = if in_plan {
-                            format!("{} w · {} pp", doc.words(), counts.label(&doc.id))
+                            crate::i18n::trf("{words} w · {pages} pp", &[("words", doc.words().to_string()), ("pages", counts.label(&doc.id).to_string())])
                         } else {
                             crate::i18n::compile_reason(reason.unwrap_or_default())
                         };
@@ -1342,7 +1354,7 @@ fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportK
                     if kind == ExportKind::Pdf {
                         ui.horizontal(|ui| {
                             ui.add_space(22.0);
-                            check(ui, settings, |s| &mut s.toc_page_numbers, "Page numbers");
+                            check(ui, settings, |s| &mut s.toc_page_numbers, tr("Page numbers"));
                         });
                         if settings.toc_page_numbers {
                             ui.horizontal(|ui| {
@@ -1359,7 +1371,7 @@ fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportK
                     tr("Chapter numbers"),
                 );
             }
-            check(ui, settings, |s| &mut s.include_synopsis, "Synopses");
+            check(ui, settings, |s| &mut s.include_synopsis, tr("Synopses"));
             check(ui, settings, |s| &mut s.include_notes, tr("Author notes"));
             if kind.writes_hyperlinks() {
                 check(ui, settings, |s| &mut s.include_hyperlinks, tr("Write links as links"));
@@ -1416,9 +1428,9 @@ pub(crate) fn compile_with_last_settings(app: &mut PortmanteauApp) {
     if let Some(path) = run_export(app, &settings) {
         // In the browser the file was downloaded; there is nothing to open.
         #[cfg(not(target_arch = "wasm32"))]
-        app.toast_with_file(format!("{} compiled", kind.label()), path, ToastKind::Ok);
+        app.toast_with_file(crate::i18n::trf("{format} compiled", &[("format", kind.label().to_string())]), path, ToastKind::Ok);
         #[cfg(target_arch = "wasm32")]
-        app.toast(format!("{} compiled", kind.label()), path.display().to_string(), ToastKind::Ok);
+        app.toast(crate::i18n::trf("{format} compiled", &[("format", kind.label().to_string())]), path.display().to_string(), ToastKind::Ok);
     }
 }
 

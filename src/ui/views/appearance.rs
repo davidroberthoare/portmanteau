@@ -5,7 +5,7 @@ use eframe::egui::{self, CornerRadius, Frame, Margin, RichText, ScrollArea, Stro
 
 use crate::app::{PortmanteauApp, ToastKind};
 use crate::theme::{self, files, Palette};
-use crate::i18n::tr;
+use crate::i18n::{tr, tr_dyn};
 use crate::ui::views::section_label;
 
 pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
@@ -25,7 +25,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 ui.columns(2, |cols| {
                     // The colour list scrolls on its own; the preview stays in view.
                     ScrollArea::vertical().id_salt("appearance_colours").max_height(height).auto_shrink([false, false]).show(&mut cols[0], |ui| editor(app, ui));
-                    section_label(&mut cols[1], "Preview");
+                    section_label(&mut cols[1], tr("Preview"));
                     cols[1].add_space(4.0);
                     super::appearance_preview::show(&mut cols[1]);
                 });
@@ -46,8 +46,8 @@ fn chooser(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         .themes
         .iter()
         .find(|t| t.id == active)
-        .map(|t| t.name.clone())
-        .unwrap_or_else(|| "Light".into());
+        .map(|t| tr_dyn(&t.name))
+        .unwrap_or_else(|| tr("Light").into());
     ui.horizontal_wrapped(|ui| {
         egui::ComboBox::from_id_salt("theme_choice").width(220.0).selected_text(shown).show_ui(ui, |ui| {
             let mut last_builtin = true;
@@ -57,7 +57,7 @@ fn chooser(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     ui.label(RichText::new(tr("Your themes")).font(theme::ui_small()).color(theme::MUTED()));
                 }
                 last_builtin = t.builtin;
-                if ui.selectable_label(t.id == active, &t.name).clicked() && t.id != active {
+                if ui.selectable_label(t.id == active, tr_dyn(&t.name)).clicked() && t.id != active {
                     pick = Some(t.id.clone());
                 }
             }
@@ -82,15 +82,15 @@ fn chooser(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     ui.add_space(4.0);
     note(ui, tr("Colours change everywhere at once. Manuscripts and exports are not affected: they have their own styles."));
     #[cfg(not(target_arch = "wasm32"))]
-    note(ui, &format!("Your themes are the .json files in {}", files::themes_dir().display()));
+    note(ui, &crate::i18n::trf("Your themes are the .json files in {folder}", &[("folder", files::themes_dir().display().to_string())]));
     for problem in &app.theme_problems {
-        ui.label(RichText::new(format!("Skipped {problem}")).font(theme::ui_small()).color(theme::DANGER()));
+        ui.label(RichText::new(crate::i18n::trf("Skipped {problem}", &[("problem", problem.clone())])).font(theme::ui_small()).color(theme::DANGER()));
     }
 }
 
 fn duplicate(app: &mut PortmanteauApp, ctx: &egui::Context) {
     let Some(source) = app.themes.iter().find(|t| t.id == app.settings.theme).cloned() else { return };
-    let copy = theme::Theme { name: format!("{} copy", source.name), ..source };
+    let copy = theme::Theme { name: crate::i18n::trf("{name} copy", &[("name", source.name.clone())]), ..source };
     match save_and_add(app, &copy) {
         Ok(id) => app.choose_theme(ctx, &id),
         Err(why) => app.toast(tr("Theme not saved"), why, ToastKind::Error),
@@ -110,7 +110,7 @@ fn save_and_add(app: &mut PortmanteauApp, theme: &theme::Theme) -> Result<String
 fn import(app: &mut PortmanteauApp, ctx: &egui::Context) {
     let Some(path) = crate::platform::FileDialog::new()
         .set_title(tr("Import a theme"))
-        .add_filter("Theme", &["json"])
+        .add_filter(tr("Theme"), &["json"])
         .pick_file()
     else {
         return;
@@ -179,11 +179,11 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     if app.themes[index].builtin {
         section_label(ui, tr("Colours"));
         ui.add_space(4.0);
-        note(ui, "Built-in themes stay as they are. Press Duplicate to make a copy you can recolour.");
+        note(ui, tr("Built-in themes stay as they are. Press Duplicate to make a copy you can recolour."));
         ui.add_space(6.0);
         for (group, items) in Palette::GROUPS {
             ui.add_space(8.0);
-            section_label(ui, group);
+            section_label(ui, &tr_dyn(group));
             ui.add_space(3.0);
             for info in *items {
                 if let Some(color) = app.themes[index].palette.get(info.key) {
@@ -193,8 +193,8 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         ui.painter().rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, theme::BORDER()), egui::StrokeKind::Inside);
                         ui.vertical(|ui| {
                             ui.spacing_mut().item_spacing.y = 0.0;
-                            ui.label(RichText::new(info.label).font(theme::ui_body()).color(theme::TEXT()));
-                            ui.label(RichText::new(info.hint).font(theme::ui_small()).color(theme::MUTED()));
+                            ui.label(RichText::new(tr_dyn(info.label)).font(theme::ui_body()).color(theme::TEXT()));
+                            ui.label(RichText::new(tr_dyn(info.hint)).font(theme::ui_small()).color(theme::MUTED()));
                         });
                     });
                     ui.add_space(3.0);
@@ -220,9 +220,9 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     if let Some(adjust) = app.theme_adjust.as_mut() {
         let mut moved = false;
         for (label, value, range, suffix) in [
-            ("Hue", &mut adjust.hue, -180.0..=180.0, "°"),
-            ("Saturation", &mut adjust.saturation, -100.0..=100.0, "%"),
-            ("Lightness", &mut adjust.lightness, -100.0..=100.0, "%"),
+            (tr("Hue"), &mut adjust.hue, -180.0..=180.0, "°"),
+            (tr("Saturation"), &mut adjust.saturation, -100.0..=100.0, "%"),
+            (tr("Lightness"), &mut adjust.lightness, -100.0..=100.0, "%"),
         ] {
             ui.horizontal(|ui| {
                 ui.add_sized([80.0, 18.0], egui::Label::new(RichText::new(label).font(theme::ui_body()).color(theme::TEXT())));
@@ -244,7 +244,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     let mut hand_edited = false;
     for (group, items) in Palette::GROUPS {
         ui.add_space(10.0);
-        section_label(ui, group);
+        section_label(ui, &tr_dyn(group));
         ui.add_space(4.0);
         for info in *items {
             let Some(mut color) = app.themes[index].palette.get(info.key) else { continue };
@@ -257,8 +257,8 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 }
                 ui.vertical(|ui| {
                     ui.spacing_mut().item_spacing.y = 0.0;
-                    ui.label(RichText::new(info.label).font(theme::ui_body()).color(theme::TEXT()));
-                    ui.label(RichText::new(info.hint).font(theme::ui_small()).color(theme::MUTED()));
+                    ui.label(RichText::new(tr_dyn(info.label)).font(theme::ui_body()).color(theme::TEXT()));
+                    ui.label(RichText::new(tr_dyn(info.hint)).font(theme::ui_small()).color(theme::MUTED()));
                 });
             });
             ui.add_space(3.0);

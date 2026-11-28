@@ -35,7 +35,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
 
     content_frame().show(ui, |ui| {
         ui.horizontal(|ui| {
-            for (value, label) in [(0usize, "Everything"), (1, "Prose"), (2, "Script")] {
+            for (value, label) in [(0usize, tr("Everything")), (1, tr("Prose")), (2, tr("Script"))] {
                 let active = app.outline_filter == value;
                 if ui
                     .add(
@@ -213,14 +213,14 @@ fn header_row(ui: &mut egui::Ui) {
     painter.text(
         rect.left_center() + Vec2::new(12.0, 0.0),
         egui::Align2::LEFT_CENTER,
-        "SECTION",
+        tr("Section").to_uppercase(),
         ui_small(),
         MUTED(),
     );
     for (fraction, label) in [
-        (0.47, "LABEL"),
-        (0.61, "STATUS"),
-        (0.805, "LENGTH"),
+        (0.47, tr("Label").to_uppercase()),
+        (0.61, tr("Status").to_uppercase()),
+        (0.805, tr("Length").to_uppercase()),
     ] {
         painter.text(
             egui::pos2(rect.left() + rect.width() * fraction, rect.center().y),
@@ -233,7 +233,7 @@ fn header_row(ui: &mut egui::Ui) {
     painter.text(
         egui::pos2(rect.right() - 6.0, rect.center().y),
         egui::Align2::RIGHT_CENTER,
-        "COMPILE",
+        tr("Compile").to_uppercase(),
         ui_small(),
         MUTED(),
     );

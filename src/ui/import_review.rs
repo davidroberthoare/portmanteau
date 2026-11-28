@@ -190,7 +190,7 @@ impl ImportReview {
 
         let found = |key: &str| data[key].as_str().map(str::trim).filter(|v| !v.is_empty()).map(str::to_string);
         let mut details = Vec::new();
-        for (key, label) in [("title", "Title"), ("author", "Author"), ("contact", "Contact"), ("draft_date", tr("Draft date"))] {
+        for (key, label) in [("title", tr("Title")), ("author", tr("Author")), ("contact", tr("Contact")), ("draft_date", tr("Draft date"))] {
             if let Some(value) = found(key) {
                 let kept = self.details.iter().find(|d| d.key == key);
                 details.push(DetailEdit {
@@ -246,7 +246,7 @@ fn effective_medium(review: &ImportReview) -> Medium {
 /// A readable name for a target token.
 fn target_label(token: &str, sheet: &StyleSheet) -> String {
     if let Some(level) = token.strip_prefix("heading:") {
-        return format!("Heading {level} (starts a document)");
+        return trf("Heading {level} (starts a document)", &[("level", level.to_string())]);
     }
     if let Some(id) = token.strip_prefix("style:") {
         return sheet
@@ -261,7 +261,7 @@ fn target_label(token: &str, sheet: &StyleSheet) -> String {
     match token {
         "title" => tr("Work title").into(),
         "auto" => tr("Detect from the text").into(),
-        "skip" => "Skip".into(),
+        "skip" => tr("Skip").into(),
         other => other.to_string(),
     }
 }
@@ -307,9 +307,9 @@ pub fn show(app: &mut PortmanteauApp, ctx: &egui::Context) {
             ui.horizontal(|ui| {
                 let count = review.included_count();
                 let label = match count {
-                    0 => "Import".to_string(),
-                    1 => "Import 1 document".to_string(),
-                    n => format!("Import {n} documents"),
+                    0 => tr("Import").to_string(),
+                    1 => tr("Import 1 document").to_string(),
+                    n => trf("Import {n} documents", &[("n", n.to_string())]),
                 };
                 let ready = review.preview.is_some() && count > 0;
                 let button = egui::Button::new(RichText::new(label).font(ui_body()).color(ON_ACCENT()))
@@ -373,7 +373,7 @@ fn card(ui: &mut egui::Ui, heading: &str, body: impl FnOnce(&mut egui::Ui)) {
 
 fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) {
     // ---- File ---------------------------------------------------------
-    card(ui, "File", |ui| {
+    card(ui, tr("File"), |ui| {
         ui.horizontal(|ui| {
             let mut path = review.path.clone();
             let edit = ui.add(
@@ -418,9 +418,9 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
             ui.label(RichText::new(tr("As")).font(ui_small()).color(MUTED()));
             let before = review.medium.clone();
             egui::ComboBox::from_id_salt("import_medium")
-                .selected_text(if review.medium == "auto" { "Automatic".to_string() } else { review.medium.clone() })
+                .selected_text(if review.medium == "auto" { tr("Automatic").to_string() } else { crate::i18n::tr_dyn(&review.medium) })
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut review.medium, "auto".to_string(), "Automatic");
+                    ui.selectable_value(&mut review.medium, "auto".to_string(), tr("Automatic"));
                     for medium in [Medium::Prose, Medium::Screenplay, Medium::TvScript, Medium::StagePlay] {
                         ui.selectable_value(&mut review.medium, medium.label().to_string(), crate::i18n::tr_dyn(medium.label()));
                     }
@@ -453,13 +453,13 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                 .parent
                 .as_ref()
                 .and_then(|id| folders.iter().find(|(f, _)| f == id))
-                .map_or("Draft".to_string(), |(_, title)| title.clone());
+                .map_or(crate::i18n::folder_name("Draft"), |(_, title)| crate::i18n::folder_name(title));
             egui::ComboBox::from_id_salt("import_parent")
                 .selected_text(current)
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut review.parent, None, "Draft");
+                    ui.selectable_value(&mut review.parent, None, crate::i18n::folder_name("Draft"));
                     for (id, title) in folders.iter().filter(|(_, t)| t != "Draft") {
-                        ui.selectable_value(&mut review.parent, Some(id.clone()), title);
+                        ui.selectable_value(&mut review.parent, Some(id.clone()), crate::i18n::folder_name(title));
                     }
                 });
         });
@@ -524,7 +524,7 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                             ui.selectable_value(
                                 &mut chosen,
                                 default.to_string(),
-                                format!("{} (default)", target_label(default, &sheet)),
+                                trf("{name} (default)", &[("name", target_label(default, &sheet))]),
                             );
                             for choice in choices.iter().filter(|c| c.as_str() != default) {
                                 // "Skip" stays last: the new-style choice goes before it.
@@ -562,13 +562,13 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                 ui.add_sized(Vec2::new(330.0, 26.0), TextEdit::singleline(&mut edit.title).font(ui_body()));
                 egui::ComboBox::from_id_salt(("import_kind", index))
                     .width(96.0)
-                    .selected_text(edit.kind.clone())
+                    .selected_text(crate::i18n::tr_dyn(&edit.kind))
                     .show_ui(ui, |ui| {
-                        for kind in ["Chapter", "Scene", "Text"] {
-                            ui.selectable_value(&mut edit.kind, kind.to_string(), kind);
+                        for (kind, shown) in [("Chapter", tr("Chapter")), ("Scene", tr("Scene")), ("Text", tr("Text"))] {
+                            ui.selectable_value(&mut edit.kind, kind.to_string(), shown);
                         }
                     });
-                ui.label(RichText::new(format!("{words} words")).font(mono(10.0)).color(MUTED()));
+                ui.label(RichText::new(trf("{words} words", &[("words", words.to_string())])).font(mono(10.0)).color(MUTED()));
                 ui.end_row();
             }
         });
@@ -591,19 +591,18 @@ fn preview_summary(preview: &Value) -> String {
         .as_array()
         .map(|d| d.iter().filter_map(|d| d["words"].as_u64()).sum())
         .unwrap_or(0);
-    format!(
-        "{} · {} document{} · {} words",
-        preview["format"].as_str().unwrap_or("File"),
-        docs,
-        if docs == 1 { "" } else { "s" },
-        words
-    )
+    let format = preview["format"].as_str().map_or_else(|| tr("File").to_string(), str::to_string);
+    if docs == 1 {
+        trf("{format} · 1 document · {words} words", &[("format", format), ("words", words.to_string())])
+    } else {
+        trf("{format} · {docs} documents · {words} words", &[("format", format), ("docs", docs.to_string()), ("words", words.to_string())])
+    }
 }
 
 fn browse(start: Option<&str>) -> Option<String> {
     let mut dialog = crate::platform::FileDialog::new()
         .set_title(tr("Import manuscript"))
-        .add_filter("Manuscripts", &["fountain", "spmd", "fdx", "docx", "txt", "text", "md", "markdown"]);
+        .add_filter(tr("Manuscripts"), &["fountain", "spmd", "fdx", "docx", "txt", "text", "md", "markdown"]);
     if let Some(dir) = start.filter(|d| Path::new(d).is_dir()) {
         dialog = dialog.set_directory(dir);
     }

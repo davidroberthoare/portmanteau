@@ -300,7 +300,7 @@ fn list_ui(ctx: &egui::Context, field: Id, pos: egui::Pos2, state: &State) -> Op
                         ui.painter().text(
                             rect.right_center() - Vec2::new(8.0, 0.0),
                             egui::Align2::RIGHT_CENTER,
-                            &target.group,
+                            crate::i18n::tr_dyn(&target.group),
                             ui_small(),
                             MUTED(),
                         );

@@ -16,15 +16,28 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "(inherit)": {
+      "context": "Font choice in the style editor: use the font of the style this one builds on.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "(no suggestions)": {
       "context": "Shown in the spelling menu when a misspelled word has no suggested corrections.",
       "translation": "",
       "used_in": "editor.rs"
     },
+    "(program default)": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "+ New card": {
       "context": "Corkboard button that adds a new card (a new document).",
       "translation": "",
       "used_in": "corkboard.rs"
+    },
+    "+ New character…": {
+      "translation": "",
+      "used_in": "editor.rs"
     },
     "+ New item": {
       "context": "Database button that adds a new character, place or other item.",
@@ -46,6 +59,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "1 checkpoint": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "1 day": {
       "context": "Singular in the writing-streak line ('Current run: 1 day').",
       "translation": "",
@@ -59,10 +76,46 @@
       "translation": "",
       "used_in": "editor.rs"
     },
+    "1 file": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "1 note": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "1 page": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "1 paragraph": {
+      "translation": "",
+      "used_in": "editor.rs"
+    },
+    "1 result in 1 place": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
+    "1 result in {documents} places": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
+    "1 snapshot": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
+    "1 version": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "608 / 1200 today": {
       "context": "Example of the daily goal shown in the top bar: words written today out of the goal. Only the word 'today' is text.",
       "translation": "",
       "used_in": "appearance_preview.rs"
+    },
+    "A JSON command API and an MCP server under the desktop UI": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "A big day": {
       "translation": "",
@@ -72,6 +125,10 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "A button or row while the pointer is over it.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "A chapter or scene is a page in your book. Start with one; you can rearrange them later.": {
       "translation": "",
       "used_in": "binder.rs"
@@ -80,11 +137,19 @@
       "translation": "",
       "used_in": "research.rs"
     },
+    "A full copy of the project at this moment, including every document and note.": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "A habit": {
       "translation": "",
       "used_in": "progress.rs"
     },
     "A native writing studio for novels, film, television and theatre.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "A new copy is written; the open project switches to it.": {
       "translation": "",
       "used_in": "app.rs"
     },
@@ -108,6 +173,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "A {kind} compile takes only {kind} documents. Front and back matter, contents and chapter numbering belong to the prose manuscript.": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "API · MCP · CLI": {
       "context": "List of technical names (programming interfaces). Keep unchanged.",
       "translation": "",
@@ -118,15 +187,24 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Accent": {
+      "context": "Colour name in Settings > Appearance: the highlight colour of the app.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Accent tint": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Act": {
       "context": "Script element or document kind: a major division of a play (as in 'Act II').",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Action": {
       "context": "Script element: a line of description of what happens on screen (as in a screenplay), not a button.",
       "translation": "",
-      "used_in": "editor.rs, script.rs"
+      "used_in": "editor.rs, mod.rs, script.rs"
     },
     "Add 10,000 words.": {
       "translation": "",
@@ -160,6 +238,10 @@
     "Add a theme file someone shared with you": {
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "Add files to this note": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Add files with the button, or drop them on this window. They are copied into the project; nothing leaves this machine.": {
       "translation": "",
@@ -203,6 +285,24 @@
       "translation": "",
       "used_in": "editor.rs"
     },
+    "Address, coordinates or a description of the spot": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "After": {
+      "context": "Style setting: space after a paragraph, in points.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Align": {
+      "context": "Style setting: text alignment (left, centre, right, justified).",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "All caps": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "All changes saved": {
       "context": "Status bar message: nothing is waiting to be saved.",
       "translation": "",
@@ -215,6 +315,10 @@
     "All time": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "All {total}": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Also include": {
       "context": "Compile page heading: extra material (title page, contents, …) to add besides the manuscript.",
@@ -253,6 +357,15 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Archive": {
+      "context": "Research note kind: material from an archive or reference collection.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Archive & reference": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "As": {
       "context": "Import review: label before a drop-down choosing what an imported file becomes (for example prose or a screenplay).",
       "translation": "",
@@ -266,6 +379,16 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Audio": {
+      "context": "Kind of a research attachment: a sound file.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Author": {
+      "context": "Project field and title-page detail: the writer's name.",
+      "translation": "",
+      "used_in": "import_review.rs, project.rs"
+    },
     "Author notes": {
       "translation": "",
       "used_in": "compile.rs"
@@ -274,6 +397,11 @@
       "context": "Heading for a short list of notes the writer keeps for themselves about the work.",
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Automatic": {
+      "context": "Import dialog choice: let the program decide the manuscript type from the file.",
+      "translation": "",
+      "used_in": "import_review.rs"
     },
     "Automation": {
       "context": "Page heading for the Command desk (the page where JSON commands are run).",
@@ -295,7 +423,7 @@
     },
     "Back matter": {
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "compile.rs, model.rs"
     },
     "Back to the colours as they were before the sliders moved": {
       "translation": "",
@@ -306,9 +434,22 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Before": {
+      "context": "Style setting: space before a paragraph, in points.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Before export · {format}": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "Begin at the beginning…": {
       "translation": "",
       "used_in": "editor.rs"
+    },
+    "Behind everything: the window, the side rail and the area around the page.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Binder": {
       "context": "The left-hand tree listing every document of the project (like a book's table of contents). A Scrivener-style term.",
@@ -319,9 +460,18 @@
       "translation": "",
       "used_in": "research.rs"
     },
+    "Binder, corkboard and outline for long-form structure": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Blank prints today's date ({today})": {
       "translation": "",
       "used_in": "project.rs"
+    },
+    "Body": {
+      "context": "Header and footer region (the main pages between front and back matter) and a paragraph style for ordinary text.",
+      "translation": "",
+      "used_in": "compile.rs, mod.rs"
     },
     "Bold (Ctrl/Cmd+B)": {
       "translation": "",
@@ -331,9 +481,18 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Borders around controls and the dividers between sections.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Both versions are empty.": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Bottom": {
+      "context": "Margin: the bottom page margin.",
+      "translation": "",
+      "used_in": "compile.rs, mod.rs"
     },
     "Bring back unsaved work?": {
       "translation": "",
@@ -357,6 +516,18 @@
       "translation": "",
       "used_in": "app.rs, compile.rs, import_review.rs"
     },
+    "Built-in element styles restored — save to keep them": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
+    "Built-in themes cannot be deleted": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "Built-in themes stay as they are. Press Duplicate to make a copy you can recolour.": {
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
     "By hour of the day, all time": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -370,6 +541,11 @@
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
       "used_in": "app.rs, editor.rs, import_review.rs, update.rs"
+    },
+    "Cancelled": {
+      "context": "Shown when an update install was cancelled by the writer.",
+      "translation": "",
+      "used_in": "update.rs"
     },
     "Caption": {
       "context": "Text printed under a picture.",
@@ -386,10 +562,19 @@
       "translation": "",
       "used_in": "corkboard.rs"
     },
+    "Cautions and things to double-check.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Center": {
       "context": "Text alignment choice: centred.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "inspector.rs, model.rs"
+    },
+    "Centre": {
+      "context": "Header/footer column: the middle one (left, centre, right).",
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Changes restored": {
       "context": "Notice after earlier changes were brought back.",
@@ -399,7 +584,7 @@
     "Chapter": {
       "context": "A binder document kind: a chapter of a book (also an episode or act in scripts).",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "import_review.rs, model.rs"
     },
     "Chapter One": {
       "context": "Title given to the first chapter of a new project.",
@@ -411,6 +596,18 @@
       "translation": "",
       "used_in": "appearance_preview.rs"
     },
+    "Chapter and other heading paragraphs. Set it apart from the page text to make them stand out.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Chapter heading": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Chapter headings": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Chapter numbers": {
       "translation": "",
       "used_in": "compile.rs"
@@ -418,12 +615,16 @@
     "Character": {
       "context": "Two uses: a character (person) in the story database, and the script element that holds a speaker's name above their dialogue.",
       "translation": "",
-      "used_in": "model.rs, script.rs"
+      "used_in": "mod.rs, model.rs, script.rs"
     },
     "Character created": {
       "context": "Notice after a new database character is made.",
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Character names": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Characters, places, events and props, with notes, tags and links.": {
       "translation": "",
@@ -453,10 +654,18 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Checking the signature…": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Checkpoint saved": {
       "context": "Notice after a whole-project checkpoint is saved.",
       "translation": "",
       "used_in": "history.rs"
+    },
+    "Checkpoint · {date}": {
+      "translation": "",
+      "used_in": "app.rs, history.rs"
     },
     "Choose a document in the binder, or start a new chapter.": {
       "translation": "",
@@ -529,6 +738,15 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Cobalt": {
+      "context": "Name of a built-in colour theme (a deep blue).",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Collection, box, folio or catalogue number": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "Collections": {
       "context": "Binder heading above shortcuts to Corkboard and Research notes.",
       "translation": "",
@@ -538,6 +756,11 @@
       "context": "Label for choosing a colour (British spelling in English).",
       "translation": "",
       "used_in": "database.rs"
+    },
+    "Colourful": {
+      "context": "Name of a built-in colour theme (many bright colours).",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Colours": {
       "context": "Appearance tab: heading for the list of theme colours.",
@@ -588,7 +811,7 @@
     "Compile": {
       "context": "Name of the page, and the verb: turn the project into a finished file such as a PDF or EPUB. Scrivener-style term.",
       "translation": "",
-      "used_in": "app.rs, appearance_preview.rs, compile.rs"
+      "used_in": "app.rs, appearance_preview.rs, compile.rs, outline.rs"
     },
     "Compile & export…": {
       "context": "File menu item that opens the Compile page.",
@@ -609,9 +832,22 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Compile {format}  ▸": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Compile {format} again with its last settings": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Config · {path}": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
+    "Contact": {
+      "context": "Project field: the writer's address, email and phone, printed on a script's title page.",
+      "translation": "",
+      "used_in": "import_review.rs, project.rs"
     },
     "Contents": {
       "context": "Compile section and a table-of-contents option: which documents go in, and the printed contents list.",
@@ -628,10 +864,18 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Copy some text first.": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "Corkboard": {
       "context": "Page showing documents as index cards on a board.",
       "translation": "",
       "used_in": "app.rs, binder.rs, corkboard.rs"
+    },
+    "Correct “{word}”": {
+      "translation": "",
+      "used_in": "editor.rs"
     },
     "Could not add the document": {
       "translation": "",
@@ -649,17 +893,33 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Could not create the languages folder: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
     "Could not create the project image folder: {error}": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Could not create the themes folder: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
     },
     "Could not delete the note": {
       "translation": "",
       "used_in": "research.rs"
     },
+    "Could not delete the theme: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
     "Could not export the project": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Could not find the running program: {error}": {
+      "translation": "",
+      "used_in": "update.rs"
     },
     "Could not import manuscript": {
       "translation": "",
@@ -668,6 +928,10 @@
     "Could not insert the picture": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Could not install the update: {why}": {
+      "translation": "",
+      "used_in": "update.rs"
     },
     "Could not open project": {
       "translation": "",
@@ -681,15 +945,27 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Could not reach GitHub ({why})": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Could not read image dimensions: {error}": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Could not read the file: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
     },
     "Could not remove the file": {
       "translation": "",
       "used_in": "research.rs"
     },
     "Could not reopen your last project": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Could not reopen {path}; opened the welcome project instead": {
       "translation": "",
       "used_in": "app.rs"
     },
@@ -714,6 +990,14 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Could not save the language: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "Could not save the theme: {error}": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
     "Could not set the cover": {
       "translation": "",
       "used_in": "project.rs"
@@ -733,7 +1017,7 @@
     "Cover": {
       "context": "Name of the cover section in the Compile preview's section list, and the cover picture setting.",
       "translation": "",
-      "used_in": "export"
+      "used_in": "export, project.rs"
     },
     "Cover picture": {
       "context": "Label for choosing the picture used as cover.",
@@ -772,6 +1056,15 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Credit": {
+      "context": "Research source label for an image: who made it or who owns it.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Current match": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Current run: {current} · Longest run: {longest}": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -781,14 +1074,43 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Custom margins": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Daily words": {
       "translation": "",
       "used_in": "project.rs"
+    },
+    "Danger": {
+      "context": "Colour name in Settings > Appearance: errors and delete buttons.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Dark": {
+      "context": "Name of the built-in dark colour theme.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Data": {
+      "context": "Research note kind: figures or a dataset.",
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Database": {
       "context": "Page and binder name for the story database: characters, places, events, props.",
       "translation": "",
       "used_in": "app.rs, database.rs, find.rs"
+    },
+    "Dataset": {
+      "context": "Research source label for Data notes: where the figures come from.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Date": {
+      "context": "Project page field: the date printed on the draft line.",
+      "translation": "",
+      "used_in": "project.rs"
     },
     "Days": {
       "context": "Statistics chart period: one bar per day.",
@@ -877,11 +1199,15 @@
     "Dialogue": {
       "context": "Script element: the words a character speaks.",
       "translation": "",
-      "used_in": "script.rs, stats_window.rs"
+      "used_in": "mod.rs, script.rs, stats_window.rs"
     },
     "Different first page of each part": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Different format: {kind}": {
+      "translation": "",
+      "used_in": "labels.rs"
     },
     "Different left-hand and right-hand pages": {
       "translation": "",
@@ -909,7 +1235,7 @@
     "Document": {
       "context": "A single binder entry (chapter, scene, note). Inspector tab name too.",
       "translation": "",
-      "used_in": "inspector.rs, stats_window.rs"
+      "used_in": "inspector.rs, research.rs, stats_window.rs"
     },
     "Document snapshots": {
       "context": "Heading for saved copies of one document.",
@@ -935,6 +1261,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Done, saved and revised states, and the 'latest' tags.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Dots between title and number": {
       "translation": "",
       "used_in": "compile.rs"
@@ -944,14 +1274,32 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Downloading…": {
+      "context": "Update progress: the new version is being downloaded.",
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "Dracula": {
+      "context": "Name of a built-in colour theme (a well-known dark scheme). Keep the name.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Draft": {
       "context": "Two uses: a document status (a first rough version) and the name of the main binder folder that holds the manuscript. The binder folder name is looked up by the program in English, so only the display is translated.",
       "translation": "",
-      "used_in": "inspector.rs, labels.rs"
+      "used_in": "appearance_preview.rs, inspector.rs, labels.rs, project.rs"
     },
     "Draft date": {
       "translation": "",
       "used_in": "import_review.rs"
+    },
+    "Draft, First draft, Shooting script…": {
+      "translation": "",
+      "used_in": "project.rs"
+    },
+    "Drafts, links in your text and general information.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Drag to reorder": {
       "context": "Tooltip on a handle: drag it to change the order.",
@@ -970,7 +1318,7 @@
     "Edit": {
       "context": "Menu name (Edit menu) and a button to change something.",
       "translation": "",
-      "used_in": "app.rs, compile.rs"
+      "used_in": "app.rs, appearance_preview.rs, compile.rs"
     },
     "Edit link…": {
       "context": "Menu item that opens the link dialog for an existing link.",
@@ -1000,10 +1348,23 @@
       "translation": "",
       "used_in": "editor.rs"
     },
+    "English is built in and cannot be replaced": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
     "Enter →": {
       "context": "Hint beside an element: what it turns into when Enter is pressed (the next script element).",
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "Error": {
+      "context": "A small tag in the theme preview showing the colour used for errors.",
+      "translation": "",
+      "used_in": "appearance_preview.rs"
+    },
+    "Errors, delete buttons and spelling underlines.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Event": {
       "context": "Story database item kind: something that happens (a battle, a wedding).",
@@ -1018,6 +1379,15 @@
       "translation": "",
       "used_in": "corkboard.rs"
     },
+    "Every match while searching. Usually see-through.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Everything": {
+      "context": "Outline filter: show prose and script documents together.",
+      "translation": "",
+      "used_in": "outline.rs"
+    },
     "Exclude from compile": {
       "context": "Binder menu item: leave this document out of the compiled output.",
       "translation": "",
@@ -1031,6 +1401,10 @@
       "context": "Button that leaves distraction-free mode.",
       "translation": "",
       "used_in": "app.rs, editor.rs"
+    },
+    "Export folder": {
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Export project as zip": {
       "translation": "",
@@ -1061,11 +1435,15 @@
     "Extension": {
       "context": "Script element: the small note after a character's name, such as (V.O.) or (O.S.).",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Facing pages: the inside margin sits at the spine of every page": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Fields and buttons": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Fifty hours": {
       "translation": "",
@@ -1078,7 +1456,7 @@
     "File": {
       "context": "Menu name (File menu).",
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, appearance_preview.rs, import_review.rs, research.rs"
     },
     "File attached": {
       "context": "Notice after a file was added to a research note.",
@@ -1119,10 +1497,18 @@
       "translation": "",
       "used_in": "find_bar.rs, search.rs"
     },
+    "Find matches": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Finish": {
       "context": "Small heading above the Compile page title: the last stage of writing a book (a section label, not an instruction).",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "First line": {
+      "translation": "",
+      "used_in": "mod.rs"
     },
     "First page": {
       "translation": "",
@@ -1146,24 +1532,32 @@
       "translation": "",
       "used_in": "editor.rs"
     },
-    "Focus mode (F11)": {
-      "context": "Tooltip of the Focus button. F11 is a key.",
+    "Focus mode": {
       "translation": "",
       "used_in": "app.rs"
     },
     "Folder": {
       "context": "A binder folder that holds other documents.",
       "translation": "",
-      "used_in": "compile.rs, model.rs"
+      "used_in": "compile.rs, editor.rs, model.rs"
     },
     "Folder for the export (blank = ./exports)": {
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Folder icons in the binder.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Folder name": {
       "context": "Label of the box where a folder's name is typed.",
       "translation": "",
       "used_in": "editor.rs"
+    },
+    "Folders": {
+      "context": "Colour name in Settings > Appearance: the folder icons.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Folders group documents. Add content with the + button in the binder.": {
       "translation": "",
@@ -1171,6 +1565,11 @@
     },
     "Font": {
       "context": "Typeface.",
+      "translation": "",
+      "used_in": "compile.rs, mod.rs"
+    },
+    "Footer": {
+      "context": "Row of the header and footer editor: text printed at the bottom of each page.",
       "translation": "",
       "used_in": "compile.rs"
     },
@@ -1194,7 +1593,7 @@
     },
     "Front matter": {
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "compile.rs, model.rs"
     },
     "Full width": {
       "translation": "",
@@ -1203,7 +1602,16 @@
     "General": {
       "context": "Script element: ordinary text with no special role.",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
+    },
+    "Genre": {
+      "context": "Project field: the kind of book, printed on a book's title page.",
+      "translation": "",
+      "used_in": "project.rs"
+    },
+    "GitHub's answer was not understood ({why})": {
+      "translation": "",
+      "used_in": "update.rs"
     },
     "Global": {
       "context": "Appearance tab: heading above sliders that change every colour at once (hue, saturation, lightness).",
@@ -1232,6 +1640,11 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Header": {
+      "context": "Row of the header and footer editor: text printed at the top of each page.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Header from top": {
       "context": "Compile layout: distance from the top edge of the page to the page header, in points.",
       "translation": "",
@@ -1244,6 +1657,15 @@
     },
     "Heading": {
       "context": "A paragraph style for chapter or section titles.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "Heading {level} (starts a document)": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "Height": {
+      "context": "Custom paper size: the page height.",
       "translation": "",
       "used_in": "compile.rs"
     },
@@ -1280,6 +1702,11 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Hover": {
+      "context": "Colour name in Settings > Appearance: a control while the pointer is over it.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Hovered": {
       "context": "Appearance preview: label of a button shown in its mouse-over state.",
       "translation": "",
@@ -1298,6 +1725,15 @@
       "translation": "",
       "used_in": "import_review.rs"
     },
+    "Hue": {
+      "context": "Slider in the theme editor: shifts every colour around the colour wheel.",
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
+    "INT./EXT. scene lines in a script.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "If you find this project useful, please {support} its development, or join us on {github}.": {
       "translation": "",
       "used_in": "app.rs"
@@ -1305,6 +1741,11 @@
     "Ignore for this session": {
       "translation": "",
       "used_in": "editor.rs"
+    },
+    "Image": {
+      "context": "A picture: the placeholder name of a picture without a description, a research note kind and a kind of attachment.",
+      "translation": "",
+      "used_in": "editor.rs, research.rs"
     },
     "Image file": {
       "context": "Label of the file picker in Insert image.",
@@ -1321,6 +1762,15 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Import": {
+      "context": "Button that imports the chosen manuscript file into the project.",
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "Import 1 document": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
     "Import Fountain, FDX, DOCX or Text…": {
       "translation": "",
       "used_in": "app.rs"
@@ -1334,6 +1784,10 @@
       "used_in": "appearance.rs"
     },
     "Import manuscript": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "Import {n} documents": {
       "translation": "",
       "used_in": "import_review.rs"
     },
@@ -1384,9 +1838,19 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Indent": {
+      "context": "Style setting: how far a paragraph is indented from the left, in points.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Industry-standard screenplay exchange": {
       "translation": "",
       "used_in": "model.rs"
+    },
+    "Information": {
+      "context": "Colour name in Settings > Appearance: drafts, links and general information.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Insert": {
       "context": "Menu name (Insert menu).",
@@ -1403,6 +1867,20 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Inside": {
+      "context": "Margin of a book with facing pages: the margin next to the spine.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "Install and restart": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "Installing…": {
+      "context": "Update progress: the downloaded version is being put in place.",
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Intentions, questions, things to fix…": {
       "translation": "",
       "used_in": "inspector.rs"
@@ -1410,7 +1888,7 @@
     "Intercut": {
       "context": "Script element: a marker that the scene cuts back and forth between two places.",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Interface language": {
       "context": "Setting: the language of menus and buttons.",
@@ -1422,9 +1900,19 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Interview": {
+      "context": "Research note kind: notes from talking to someone.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "It is also in the binder, under Research": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Italic": {
+      "context": "Style setting: tick to set the text in italics.",
+      "translation": "",
+      "used_in": "mod.rs"
     },
     "Italic (Ctrl/Cmd+I)": {
       "translation": "",
@@ -1465,12 +1953,21 @@
     "Label": {
       "context": "Inspector field: a coloured tag attached to a document (Opening, Development…). Not a form label.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, outline.rs"
     },
     "Label this moment": {
       "context": "Hint for the name box when saving a checkpoint.",
       "translation": "",
       "used_in": "history.rs"
+    },
+    "Labels, hints, captions, word counts and icons.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Language": {
+      "context": "Name of the file type in the import language file chooser.",
+      "translation": "",
+      "used_in": "settings.rs"
     },
     "Language added": {
       "context": "Notice after a language file was imported.",
@@ -1482,9 +1979,9 @@
       "used_in": "settings.rs"
     },
     "Large": {
-      "context": "Interface text size choice: bigger than standard.",
+      "context": "Two uses: the interface text size choice (bigger than standard) and a picture size choice (the largest, after Small and Medium).",
       "translation": "",
-      "used_in": "labels.rs"
+      "used_in": "app.rs, labels.rs"
     },
     "Larger": {
       "context": "Interface text size choice: the biggest.",
@@ -1504,6 +2001,16 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Layout": {
+      "context": "Compile tab: page size, margins, headers and footers.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "Leading": {
+      "context": "Style setting: the space between lines of text (line height).",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Leaves a blank left-hand page when a chapter would otherwise open on one": {
       "translation": "",
       "used_in": "compile.rs"
@@ -1511,7 +2018,35 @@
     "Left": {
       "context": "Text or picture alignment choice: left.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "compile.rs, inspector.rs, mod.rs, model.rs"
+    },
+    "Left-hand pages": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "Length": {
+      "context": "Outline column heading: the number of words in a document.",
+      "translation": "",
+      "used_in": "outline.rs"
+    },
+    "Lettering on accent-coloured buttons and tabs. Needs to contrast with the accent.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Light": {
+      "context": "Name of the built-in light colour theme.",
+      "translation": "",
+      "used_in": "appearance.rs, palette.rs"
+    },
+    "Lightness": {
+      "context": "Slider in the theme editor: makes every colour lighter or darker.",
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
+    "Lines": {
+      "context": "Colour name in Settings > Appearance: borders and dividers.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Link": {
       "context": "A web link or link to another note, and the toolbar button for it.",
@@ -1531,6 +2066,11 @@
       "context": "Heading of the preview that updates as settings change.",
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "Logline": {
+      "context": "Project field: the story in one or two sentences.",
+      "translation": "",
+      "used_in": "project.rs"
     },
     "Longest sentence": {
       "translation": "",
@@ -1573,10 +2113,15 @@
     "Manuscript": {
       "context": "Search group: the documents of the book itself (not research or the database).",
       "translation": "",
-      "used_in": "find.rs"
+      "used_in": "find.rs, mod.rs"
     },
     "Manuscript imported": {
       "context": "Notice after a file was imported.",
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "Manuscripts": {
+      "context": "Name of the file type in the import file chooser.",
       "translation": "",
       "used_in": "import_review.rs"
     },
@@ -1587,6 +2132,11 @@
     "Match whole word": {
       "translation": "",
       "used_in": "find_ui.rs"
+    },
+    "Medium": {
+      "context": "Picture size choice: between Small and Large.",
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Mentioned in": {
       "context": "Research note section: the documents that mention it.",
@@ -1601,6 +2151,16 @@
       "context": "Project kind: a project mixing prose and scripts.",
       "translation": "",
       "used_in": "binder.rs, model.rs"
+    },
+    "Monochrome": {
+      "context": "Name of a built-in colour theme (shades of grey).",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Monokai": {
+      "context": "Name of a built-in colour theme (a well-known dark scheme). Keep the name.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "More goals and statistics…": {
       "translation": "",
@@ -1655,6 +2215,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Name, role, date and where it was recorded": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "Nearly there. A little more.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -1701,6 +2265,14 @@
       "context": "Default name of a new paragraph style.",
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "New style {n}": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "New {kind}": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "Next match (Enter)": {
       "context": "Tooltip on the Find bar's next button.",
@@ -1792,7 +2364,16 @@
     "None": {
       "context": "Choice meaning nothing selected (no label, no cover).",
       "translation": "",
-      "used_in": "inspector.rs, model.rs"
+      "used_in": "inspector.rs, model.rs, project.rs"
+    },
+    "Nord": {
+      "context": "Name of a built-in colour theme (a well-known cool scheme). Keep the name.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Normal writing on the page.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Not carried across": {
       "translation": "",
@@ -1810,7 +2391,7 @@
     "Note": {
       "context": "Document format for plain notes, and the kind of a research note.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "model.rs, research.rs"
     },
     "Notes": {
       "context": "Notes attached to a document (never printed). Inspector tab name.",
@@ -1883,6 +2464,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "One Dark": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "One manuscript, many finish lines. Pick an output format, then shape what goes in the book.": {
       "translation": "",
       "used_in": "compile.rs"
@@ -1899,6 +2484,10 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Only web links are opened from here.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Only “{title}” and what is inside it": {
       "translation": "",
       "used_in": "compile.rs"
@@ -1906,7 +2495,11 @@
     "Open": {
       "context": "Button/menu item that opens something.",
       "translation": "",
-      "used_in": "binder.rs"
+      "used_in": "app.rs, binder.rs, research.rs"
+    },
+    "Open (named in its notes or synopsis)": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "Open at the first appearance": {
       "translation": "",
@@ -1970,6 +2563,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Optional; books only, never on a script's cover": {
+      "translation": "",
+      "used_in": "project.rs"
+    },
     "Outline": {
       "context": "Page showing the manuscript as a table; also a document status (a plan, not yet written).",
       "translation": "",
@@ -1980,10 +2577,29 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Outside": {
+      "context": "Margin of a book with facing pages: the margin away from the spine.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Overview": {
       "context": "Statistics tab: the summary page.",
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "PDF": {
+      "context": "Kind of a research attachment: a PDF file. Keep as is.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown and text": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Page": {
+      "context": "Colour name in Settings > Appearance: the page you write on.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Page & type": {
       "context": "Compile layout heading: paper size and text font.",
@@ -2000,6 +2616,14 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Page text": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Page {current} of {total}": {
+      "translation": "",
+      "used_in": "editor.rs"
+    },
     "Page {page} of {total}": {
       "translation": "",
       "used_in": "mod.rs"
@@ -2009,10 +2633,20 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Panels": {
+      "context": "Colour name in Settings > Appearance: side panels, menus and cards.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Paper": {
       "context": "Label before the paper size drop-down (US Letter, A4…).",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Paragraph": {
+      "context": "Name shown above the style settings of a writer's own style.",
+      "translation": "",
+      "used_in": "mod.rs"
     },
     "Paragraph styles": {
       "translation": "",
@@ -2021,25 +2655,55 @@
     "Parenthetical": {
       "context": "Script element: a short direction in brackets under a character's name, e.g. (whispering).",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Paste clipping": {
       "context": "Button that makes a research note from copied text.",
       "translation": "",
       "used_in": "research.rs"
     },
+    "Pasting from the clipboard isn't available in the browser version yet. Paste into the note instead.": {
+      "translation": "",
+      "used_in": "platform.rs"
+    },
     "Path to a .fountain, .fdx, .docx or .txt file": {
       "translation": "",
       "used_in": "import_review.rs"
+    },
+    "Path to a .portmanteau project folder": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Photographer, collection, licence": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Pick a type of manuscript and a style, then set its font and paragraph. The global defaults live in Settings → Display.": {
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Picture": {
+      "context": "Title of the window for changing one picture in the text.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Picture ({name})": {
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
+    "Picture before “{words}…”": {
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
     "Picture not changed": {
       "context": "Notice when a picture edit had no effect.",
       "translation": "",
       "used_in": "app.rs, inspector.rs"
+    },
+    "Pictures": {
+      "context": "Name of the file type in the picture file chooser.",
+      "translation": "",
+      "used_in": "app.rs, compile.rs, project.rs"
     },
     "Pictures in this document": {
       "translation": "",
@@ -2052,7 +2716,7 @@
     "Place": {
       "context": "Story database item kind: a location.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "model.rs, research.rs"
     },
     "Place on its own paragraph": {
       "translation": "",
@@ -2083,6 +2747,22 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Portmanteau is installed somewhere this account can't change ({folder}). Download the new version from the release page instead.": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "Portmanteau {version} is available": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "Portmanteau {version} is the newest version.": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "Portmanteau {version} is the newest version. No releases have been published yet.": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Position": {
       "context": "Picture setting: where it sits (left, centre, right).",
       "translation": "",
@@ -2097,6 +2777,11 @@
       "context": "Notice after saving settings.",
       "translation": "",
       "used_in": "settings.rs"
+    },
+    "Preview": {
+      "context": "Heading above the sample screen on the theme editor.",
+      "translation": "",
+      "used_in": "appearance.rs"
     },
     "Previous match (Shift+Enter)": {
       "context": "Tooltip on the Find bar's previous button.",
@@ -2180,7 +2865,7 @@
     "Prose": {
       "context": "Document format: ordinary book text, as opposed to a script.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "model.rs, outline.rs"
     },
     "Prose and screenplay editors with typed elements": {
       "translation": "",
@@ -2199,6 +2884,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Quiet text": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Quit": {
       "context": "Menu item that closes the program.",
       "translation": "",
@@ -2207,6 +2896,10 @@
     "Reach your daily word goal.": {
       "translation": "",
       "used_in": "progress.rs"
+    },
+    "Read-only page preview": {
+      "translation": "",
+      "used_in": "editor.rs"
     },
     "Read-only page preview — click a paragraph to edit it": {
       "translation": "",
@@ -2237,8 +2930,8 @@
       "translation": "",
       "used_in": "research.rs"
     },
-    "Redo    ⇧⌘Z": {
-      "context": "Edit menu item with its keyboard shortcut. Keep the shortcut and spaces.",
+    "Redo": {
+      "context": "Edit menu item. The keyboard shortcut is added by the program.",
       "translation": "",
       "used_in": "app.rs"
     },
@@ -2259,7 +2952,7 @@
     "Remove": {
       "context": "Button that takes something out of a list.",
       "translation": "",
-      "used_in": "mod.rs, project.rs"
+      "used_in": "mod.rs, project.rs, research.rs"
     },
     "Remove link": {
       "context": "Menu item that turns a link back into plain text.",
@@ -2297,6 +2990,10 @@
       "translation": "",
       "used_in": "search.rs"
     },
+    "Replace in this one": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
     "Replace just this one": {
       "translation": "",
       "used_in": "search.rs"
@@ -2308,7 +3005,7 @@
     "Replaced": {
       "context": "Notice after replacing.",
       "translation": "",
-      "used_in": "search.rs"
+      "used_in": "find_bar.rs, search.rs"
     },
     "Replaced with “{name}”": {
       "translation": "",
@@ -2333,6 +3030,10 @@
       "context": "Plural; binder entry under Collections.",
       "translation": "",
       "used_in": "binder.rs"
+    },
+    "Research, a story database and structured planning": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Reset defaults": {
       "context": "Button returning defaults to the program's own.",
@@ -2388,7 +3089,7 @@
     "Revised": {
       "context": "A document status: rewritten after a first draft.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "appearance_preview.rs, inspector.rs"
     },
     "Rework 5,000 words of existing text.": {
       "translation": "",
@@ -2397,7 +3098,11 @@
     "Right": {
       "context": "Text or picture alignment choice: right.",
       "translation": "",
-      "used_in": "model.rs"
+      "used_in": "compile.rs, inspector.rs, mod.rs, model.rs"
+    },
+    "Right-hand pages": {
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Role": {
       "context": "Database field: a character's role in the story.",
@@ -2416,6 +3121,16 @@
     "Same as the body": {
       "translation": "",
       "used_in": "model.rs"
+    },
+    "Saturation": {
+      "context": "Slider in the theme editor: how vivid every colour is.",
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
+    "Save": {
+      "context": "Button that saves the project (also the confirm button of the Save as window).",
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Save a checkpoint": {
       "context": "Heading/button for saving a whole-project checkpoint.",
@@ -2491,18 +3206,39 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Save…": {
+      "context": "Button on the quit prompt for a project that has never been saved: opens Save as.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Scene": {
       "context": "A binder document kind: a scene; also the script element heading of a scene.",
       "translation": "",
-      "used_in": "model.rs, script.rs"
+      "used_in": "corkboard.rs, import_review.rs, mod.rs, model.rs, script.rs"
     },
     "Scene heading": {
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
+    },
+    "Scene headings": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Scene numbers": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Scene · TV": {
+      "translation": "",
+      "used_in": "corkboard.rs"
+    },
+    "Scene · screenplay": {
+      "translation": "",
+      "used_in": "corkboard.rs"
+    },
+    "Scene · stage": {
+      "translation": "",
+      "used_in": "corkboard.rs"
     },
     "Screenplay": {
       "context": "Document format: film script.",
@@ -2512,7 +3248,7 @@
     "Script": {
       "context": "Format and label for a screenplay-style document.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "appearance_preview.rs, inspector.rs, outline.rs"
     },
     "Script pages": {
       "context": "Compile option group for script page layout.",
@@ -2527,6 +3263,10 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Scripts, characters and other special items.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Search": {
       "context": "Page name for searching the whole project.",
       "translation": "",
@@ -2536,8 +3276,11 @@
       "translation": "",
       "used_in": "database.rs"
     },
-    "Search project… (Ctrl+Shift+F)": {
-      "context": "Hint of the top-bar search box. Keep the shortcut.",
+    "Search only this part (choose several, or none for all parts)": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
+    "Search project…": {
       "translation": "",
       "used_in": "app.rs"
     },
@@ -2553,7 +3296,7 @@
     "Section": {
       "context": "Import review column naming a part of the imported file.",
       "translation": "",
-      "used_in": "mod.rs"
+      "used_in": "mod.rs, outline.rs"
     },
     "Seeds from the project-wide element styles.": {
       "translation": "",
@@ -2603,6 +3346,11 @@
       "translation": "",
       "used_in": "script.rs"
     },
+    "Show": {
+      "context": "Link on a research attachment: show the file in the file manager.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "Show a progress meter in the top bar": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -2629,6 +3377,10 @@
       "translation": "",
       "used_in": "database.rs"
     },
+    "Show only this kind of result (choose several, or none for everything)": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
     "Show or hide Replace": {
       "translation": "",
       "used_in": "find_bar.rs, search.rs"
@@ -2651,13 +3403,27 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Side panels, dialogs, menus and cards.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Single web page with clean CSS": {
       "translation": "",
       "used_in": "model.rs"
     },
+    "Size": {
+      "context": "Style setting: the type size, in points.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Size on the page": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Skip": {
+      "context": "Import setting: leave this kind of paragraph out of the import.",
+      "translation": "",
+      "used_in": "import_review.rs"
     },
     "Skip this version": {
       "context": "Update notice button: do not offer this version again.",
@@ -2669,9 +3435,30 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Skipped {problem}": {
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
     "Slide every colour at once. The sliders start at zero each time and only the resulting colours are kept.": {
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "Small": {
+      "context": "Picture size choice: the smallest.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Snapshot · {date}": {
+      "translation": "",
+      "used_in": "app.rs, binder.rs"
+    },
+    "Snapshots, checkpoints, version comparison and restore": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Soft background behind the selected item, selected text and pills.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Software update": {
       "translation": "",
@@ -2682,8 +3469,21 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Solarized Dark": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Solarized Light": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Sort": {
       "context": "Label before a sort-order drop-down.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Source": {
+      "context": "Research note field: where the note came from (the label changes with the note's kind).",
       "translation": "",
       "used_in": "research.rs"
     },
@@ -2701,6 +3501,11 @@
       "context": "Picture setting: blank space around a picture.",
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Special": {
+      "context": "Colour name in Settings > Appearance: scripts, characters and other special items.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Spell-checking in editors": {
       "context": "Checkbox: underline misspelled words while typing.",
@@ -2741,7 +3546,7 @@
     },
     "Stage direction": {
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Stage play": {
       "translation": "",
@@ -2772,7 +3577,7 @@
     "Status": {
       "context": "Inspector field: how finished a document is (To do, Draft, Final).",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, outline.rs, palette.rs"
     },
     "Story database": {
       "context": "Full name of the Database page.",
@@ -2792,16 +3597,41 @@
     "Style": {
       "context": "A paragraph style (Heading, Dialogue…).",
       "translation": "",
-      "used_in": "mod.rs"
+      "used_in": "editor.rs, mod.rs"
+    },
+    "Styles": {
+      "context": "Compile tab: the type styles used by the output.",
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Subheading": {
       "context": "Paragraph style for a heading below a chapter title.",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
+    },
+    "Subtitle": {
+      "context": "Project field: the second line of a book's title page.",
+      "translation": "",
+      "used_in": "project.rs"
+    },
+    "Success": {
+      "context": "Colour name in Settings > Appearance: done and saved states.",
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Surfaces": {
+      "context": "Group of colours in Settings > Appearance: backgrounds and borders.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Switch to Continuous to keep writing.": {
       "translation": "",
       "used_in": "preview.rs"
+    },
+    "Synopses": {
+      "context": "Compile option: include each document's synopsis in the output.",
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Synopsis": {
       "context": "A one or two sentence summary of a document (shown on corkboard cards).",
@@ -2852,7 +3682,15 @@
     "Text": {
       "context": "Document kind or search part: ordinary text.",
       "translation": "",
-      "used_in": "find.rs, model.rs"
+      "used_in": "find.rs, import_review.rs, model.rs, palette.rs"
+    },
+    "Text boxes, buttons, tabs and the toolbar background.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Text on accent": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Text wraps around it": {
       "translation": "",
@@ -2874,6 +3712,14 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
+    "That file is too large to be a language file": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "That file is too large to be a theme": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
     "That item no longer exists": {
       "translation": "",
       "used_in": "app.rs"
@@ -2890,6 +3736,10 @@
       "translation": "",
       "used_in": "corkboard.rs"
     },
+    "The character cue above dialogue in a script.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "The clipboard image did not have the expected size.": {
       "translation": "",
       "used_in": "app.rs, research.rs"
@@ -2901,6 +3751,14 @@
     "The current project now uses the global element styles": {
       "translation": "",
       "used_in": "settings.rs"
+    },
+    "The download failed: {why}": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
+    "The download was not trusted, so nothing was installed: {why}": {
+      "translation": "",
+      "used_in": "update.rs"
     },
     "The exported PDF's own pages, from your compile settings": {
       "translation": "",
@@ -2930,13 +3788,29 @@
       "translation": "",
       "used_in": "history.rs"
     },
+    "The link points at something that was deleted.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "The manuscript is {words} words long, about {time} to read.": {
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "The match you are on. Usually see-through.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "The page you write on.": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "The picture an ebook opens with. A saved project keeps its own copy. Each output format can use a different one in Compile.": {
       "translation": "",
       "used_in": "project.rs"
+    },
+    "The selected item, progress bars, focus rings and main buttons.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "The sidebar layout is remembered between launches. Focus mode (F11) hides both panels without changing this preference.": {
       "translation": "",
@@ -2998,6 +3872,14 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
+    "They are still unsaved: Save to keep them.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "This browser has no local storage available": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
     "This document has no text to print yet.": {
       "translation": "",
       "used_in": "preview.rs"
@@ -3025,6 +3907,10 @@
     "This project has more than one kind of document; each export is one kind.": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "This update can't be installed from inside the app: {why}": {
+      "translation": "",
+      "used_in": "update.rs"
     },
     "This week": {
       "translation": "",
@@ -3063,15 +3949,31 @@
     "Title": {
       "context": "A document's title; also a sort order.",
       "translation": "",
-      "used_in": "database.rs, research.rs"
+      "used_in": "database.rs, import_review.rs, project.rs, research.rs"
     },
     "Title page": {
       "translation": "",
       "used_in": "compile.rs, export"
     },
+    "Title page author": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Title page subtitle": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Title page title": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Titles, labels, status and lengths in one place. Click any row to write.": {
       "translation": "",
       "used_in": "outline.rs"
+    },
+    "Titles, names and anything you read first.": {
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "To do": {
       "context": "A document status: not started.",
@@ -3087,10 +3989,15 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Top": {
+      "context": "Margin: the top page margin.",
+      "translation": "",
+      "used_in": "compile.rs, mod.rs"
+    },
     "Transition": {
       "context": "Script element: an edit instruction at the end of a scene, such as CUT TO:.",
       "translation": "",
-      "used_in": "script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Try again": {
       "context": "Button that repeats a failed action.",
@@ -3113,6 +4020,10 @@
     "Type styles for this format": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Type to search": {
+      "translation": "",
+      "used_in": "search.rs"
     },
     "Typing": {
       "context": "Statistics column: time spent typing.",
@@ -3139,8 +4050,8 @@
       "translation": "",
       "used_in": "rich_toolbar.rs"
     },
-    "Undo    ⌘Z": {
-      "context": "Edit menu item with its shortcut. Keep the shortcut and spaces.",
+    "Undo": {
+      "context": "Edit menu item. The keyboard shortcut is added by the program.",
       "translation": "",
       "used_in": "app.rs"
     },
@@ -3157,14 +4068,22 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Unsaved changes in the current project are left untouched.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs"
+      "used_in": "mod.rs, project.rs"
     },
     "Untitled chapter": {
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "Untitled note": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Untitled scene": {
       "translation": "",
@@ -3195,6 +4114,10 @@
       "translation": "",
       "used_in": "project.rs"
     },
+    "Use “{title}” instead": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Used by every style whose font is left on (inherit).": {
       "translation": "",
       "used_in": "compile.rs"
@@ -3212,6 +4135,11 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Verifying…": {
+      "context": "Update progress: the download is being checked.",
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Version restored": {
       "context": "Notice.",
       "translation": "",
@@ -3222,15 +4150,33 @@
       "translation": "",
       "used_in": "app.rs, binder.rs"
     },
+    "Version {version} · GPL-3.0-or-later": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Versions": {
       "context": "Page and tab for saved versions (checkpoints and snapshots).",
       "translation": "",
       "used_in": "app.rs, history.rs, inspector.rs"
     },
+    "Video": {
+      "context": "Kind of a research attachment: a video file.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "View": {
       "context": "Menu name (View menu).",
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Warning": {
+      "context": "A small tag in the theme preview and the colour name for cautions.",
+      "translation": "",
+      "used_in": "appearance_preview.rs, palette.rs"
+    },
+    "Web page": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Weeks": {
       "context": "Statistics chart period: one bar per week.",
@@ -3279,10 +4225,31 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Where": {
+      "context": "Research source label for Place notes: the address or description of the spot.",
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Where it came from": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "Where it goes": {
       "context": "Compile heading: the folder and file name of the result.",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Where the figures come from, and the period they cover": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "Where the project folder should live": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Who, and when": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "Whole book": {
       "context": "Compile option (radio button): compile the entire manuscript, not just one part.",
@@ -3296,7 +4263,12 @@
     "Width": {
       "context": "Picture setting: its width.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "compile.rs, inspector.rs"
+    },
+    "Window": {
+      "context": "Colour name in Settings > Appearance: the background behind everything.",
+      "translation": "",
+      "used_in": "palette.rs"
     },
     "Word target": {
       "context": "Inspector field: the number of words a document aims for.",
@@ -3412,6 +4384,14 @@
       "translation": "",
       "used_in": "project.rs"
     },
+    "Writing highlights": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "Writing page": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
     "Writing statistics": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -3466,8 +4446,16 @@
       "translation": "",
       "used_in": "project.rs"
     },
+    "Your project was restored from this browser.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Your themes": {
       "context": "Appearance heading above the themes the writer made.",
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
+    "Your themes are the .json files in {folder}": {
       "translation": "",
       "used_in": "appearance.rs"
     },
@@ -3487,6 +4475,28 @@
       "used_in": "corkboard.rs, editor.rs"
     },
     "adds to the box you last clicked": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "author": {
+      "context": "Header and footer field name: the author's name.",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "available": {
+      "context": "In the version summary: there is a project checkpoint (follows 'project checkpoint').",
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
+    "book title": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "chapter number": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "chapter title": {
       "translation": "",
       "used_in": "compile.rs"
     },
@@ -3518,6 +4528,11 @@
       "context": "Lower-case plural in the database summary line.",
       "translation": "",
       "used_in": "database.rs"
+    },
+    "export": {
+      "context": "Kind of a project checkpoint: taken automatically before an export.",
+      "translation": "",
+      "used_in": "history.rs"
     },
     "fairly hard": {
       "translation": "",
@@ -3556,10 +4571,43 @@
       "translation": "",
       "used_in": "search.rs"
     },
+    "latest": {
+      "context": "Small tag on the newest saved version of a document.",
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
+    "manual": {
+      "context": "Kind of a project checkpoint: saved by the writer.",
+      "translation": "",
+      "used_in": "history.rs"
+    },
+    "milestone": {
+      "context": "Kind of a project checkpoint: a named milestone.",
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "minutes": {
       "context": "Unit in statistics charts.",
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "never": {
+      "context": "Shown after 'Last checked' when updates have never been checked.",
+      "translation": "",
+      "used_in": "settings.rs"
+    },
+    "none": {
+      "context": "In the version summary: there is no project checkpoint (follows 'project checkpoint').",
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
+    "not a theme file: {error}": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "page number": {
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "pages": {
       "context": "Unit: number of pages.",
@@ -3605,6 +4653,18 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "the colour \"{key}\" is not a hex colour like #a1b2c3 (got \"{value}\")": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "the theme needs a name": {
+      "translation": "",
+      "used_in": "palette.rs"
+    },
+    "total pages": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "very easy": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -3626,6 +4686,10 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "{checkpoints} · {snapshots}": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "{count} cards": {
       "context": "Corkboard count. Keep {count}.",
       "translation": "",
@@ -3634,6 +4698,10 @@
     "{count} documents in this compile · {words} words": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "{count} snapshots · project checkpoint {state}": {
+      "translation": "",
+      "used_in": "inspector.rs"
     },
     "{count} words": {
       "context": "Word count. Keep {count}.",
@@ -3651,6 +4719,18 @@
     "{count} words today": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "{current} of {total}": {
+      "translation": "",
+      "used_in": "find_bar.rs"
+    },
+    "{date} · {words} words": {
+      "translation": "",
+      "used_in": "history.rs, inspector.rs"
+    },
+    "{date} · {words} words · {kind}": {
+      "translation": "",
+      "used_in": "history.rs"
     },
     "{done} / {goal} min this week": {
       "translation": "",
@@ -3672,6 +4752,38 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "{file}: English is built in and cannot be replaced": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "{file}: another theme already uses this file name": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "{file}: {why}": {
+      "translation": "",
+      "used_in": "files.rs"
+    },
+    "{font} (custom)": {
+      "translation": "",
+      "used_in": "compile.rs, mod.rs"
+    },
+    "{format} compiled": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "{format} · 1 document · {words} words": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "{format} · {docs} documents · {words} words": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "{kind} {count}": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
     "{kind} · missing from the project folder": {
       "translation": "",
       "used_in": "research.rs"
@@ -3680,6 +4792,26 @@
       "translation": "",
       "used_in": "binder.rs"
     },
+    "{kind} · {size}": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "{name} (default)": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
+    "{name} copy": {
+      "translation": "",
+      "used_in": "appearance.rs"
+    },
+    "{name} · saved {saved} · {before} words then, {after} now": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "{n} checkpoints": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
     "{n} days": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -3687,6 +4819,26 @@
     "{n} documents in this folder.": {
       "translation": "",
       "used_in": "editor.rs"
+    },
+    "{n} files": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "{n} pages": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "{n} paragraphs": {
+      "translation": "",
+      "used_in": "editor.rs"
+    },
+    "{n} snapshots": {
+      "translation": "",
+      "used_in": "history.rs"
+    },
+    "{n} versions": {
+      "translation": "",
+      "used_in": "history.rs"
     },
     "{n} words": {
       "translation": "",
@@ -3700,9 +4852,26 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "{n}m": {
+      "context": "Reading time in minutes, shown very small. Keep {n}.",
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
+    "{paragraphs} · {words} words": {
+      "translation": "",
+      "used_in": "editor.rs"
+    },
     "{reason}, so it has no pages in a compile.": {
       "translation": "",
       "used_in": "preview.rs"
+    },
+    "{section}  ·  page {page}": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "{shown} of {total}": {
+      "translation": "",
+      "used_in": "research.rs"
     },
     "{status} · {words} words · {pages} pp": {
       "translation": "",
@@ -3716,9 +4885,33 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "{total} notes": {
+      "translation": "",
+      "used_in": "research.rs"
+    },
+    "{total} results in 1 place": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
+    "{total} results in {documents} places": {
+      "translation": "",
+      "used_in": "search.rs"
+    },
     "{total} words logged": {
       "translation": "",
       "used_in": "history.rs"
+    },
+    "{words} w": {
+      "translation": "",
+      "used_in": "editor.rs, research.rs"
+    },
+    "{words} w · {pages} pp": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "{words} words": {
+      "translation": "",
+      "used_in": "import_review.rs, project.rs, research.rs"
     },
     "{words} words  ·  {minutes} min read": {
       "translation": "",
@@ -3744,6 +4937,10 @@
       "context": "Pager button: previous page of results.",
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "↳ Replace": {
+      "translation": "",
+      "used_in": "search.rs"
     },
     "−{count} removed": {
       "context": "Version comparison summary: number of words removed. Keep {count}.",

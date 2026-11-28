@@ -37,10 +37,10 @@ pub fn load_all(dir: &Path) -> (Vec<Theme>, Vec<String>) {
             .and_then(|text| Theme::from_json(&id, &text));
         match result {
             Ok(theme) if themes.iter().any(|t| t.id == theme.id) => {
-                problems.push(format!("{file}: another theme already uses this file name"));
+                problems.push(crate::i18n::trf("{file}: another theme already uses this file name", &[("file", file.clone())]));
             }
             Ok(theme) => themes.push(theme),
-            Err(why) => problems.push(format!("{file}: {why}")),
+            Err(why) => problems.push(crate::i18n::trf("{file}: {why}", &[("file", file.clone()), ("why", why)])),
         }
     }
     (themes, problems)
@@ -59,7 +59,7 @@ pub fn id_for_name(name: &str) -> String {
 /// Write a theme into `dir`, picking a file name that does not exist yet.
 /// Returns the saved theme (with its new id).
 pub fn save_new(dir: &Path, theme: &Theme) -> Result<Theme, String> {
-    std::fs::create_dir_all(dir).map_err(|e| format!("Could not create the themes folder: {e}"))?;
+    std::fs::create_dir_all(dir).map_err(|e| crate::i18n::trf("Could not create the themes folder: {error}", &[("error", e.to_string())]))?;
     let base = id_for_name(&theme.name);
     let taken = |id: &str| dir.join(format!("{id}.json")).exists() || builtin_themes().iter().any(|t| t.id == id);
     let mut id = base.clone();
@@ -77,22 +77,22 @@ pub fn save_new(dir: &Path, theme: &Theme) -> Result<Theme, String> {
 pub fn write(dir: &Path, theme: &Theme) -> Result<(), String> {
     let path = dir.join(format!("{}.json", theme.id));
     let tmp = dir.join(format!("{}.json.tmp", theme.id));
-    std::fs::write(&tmp, theme.to_json()).map_err(|e| format!("Could not save the theme: {e}"))?;
-    std::fs::rename(&tmp, &path).map_err(|e| format!("Could not save the theme: {e}"))
+    std::fs::write(&tmp, theme.to_json()).map_err(|e| crate::i18n::trf("Could not save the theme: {error}", &[("error", e.to_string())]))?;
+    std::fs::rename(&tmp, &path).map_err(|e| crate::i18n::trf("Could not save the theme: {error}", &[("error", e.to_string())]))
 }
 
 pub fn delete(dir: &Path, theme: &Theme) -> Result<(), String> {
     if theme.builtin {
-        return Err("Built-in themes cannot be deleted".into());
+        return Err(crate::i18n::tr("Built-in themes cannot be deleted").into());
     }
-    std::fs::remove_file(dir.join(format!("{}.json", theme.id))).map_err(|e| format!("Could not delete the theme: {e}"))
+    std::fs::remove_file(dir.join(format!("{}.json", theme.id))).map_err(|e| crate::i18n::trf("Could not delete the theme: {error}", &[("error", e.to_string())]))
 }
 
 /// Copy a shared theme file into `dir` after checking it reads as a theme.
 pub fn import(dir: &Path, source: &Path) -> Result<Theme, String> {
-    let text = std::fs::read_to_string(source).map_err(|e| format!("Could not read the file: {e}"))?;
+    let text = std::fs::read_to_string(source).map_err(|e| crate::i18n::trf("Could not read the file: {error}", &[("error", e.to_string())]))?;
     if text.len() > 256 * 1024 {
-        return Err("That file is too large to be a theme".into());
+        return Err(crate::i18n::tr("That file is too large to be a theme").into());
     }
     let parsed = Theme::from_json("import", &text)?;
     save_new(dir, &parsed)

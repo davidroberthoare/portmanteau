@@ -35,12 +35,12 @@ pub fn load_all(dir: &Path) -> (Vec<Language>, Vec<String>) {
         match result {
             Ok(language) => match languages.iter().position(|l| l.code == language.code) {
                 Some(_) if language.code == "en" => {
-                    problems.push(format!("{file}: English is built in and cannot be replaced"));
+                    problems.push(super::trf("{file}: English is built in and cannot be replaced", &[("file", file.clone())]));
                 }
                 Some(index) => languages[index] = language,
                 None => languages.push(language),
             },
-            Err(why) => problems.push(format!("{file}: {why}")),
+            Err(why) => problems.push(super::trf("{file}: {why}", &[("file", file.clone()), ("why", why)])),
         }
     }
     (languages, problems)
@@ -49,17 +49,17 @@ pub fn load_all(dir: &Path) -> (Vec<Language>, Vec<String>) {
 /// Copy a language file into `dir` after checking it reads as one. A file for
 /// a language already there replaces that language's own file.
 pub fn import(dir: &Path, source: &Path) -> Result<Language, String> {
-    let text = std::fs::read_to_string(source).map_err(|e| format!("Could not read the file: {e}"))?;
+    let text = std::fs::read_to_string(source).map_err(|e| super::trf("Could not read the file: {error}", &[("error", e.to_string())]))?;
     if text.len() > 2 * 1024 * 1024 {
-        return Err("That file is too large to be a language file".into());
+        return Err(super::tr("That file is too large to be a language file").into());
     }
     let language = Language::from_json(&text)?;
     if language.code == "en" {
-        return Err("English is built in and cannot be replaced".into());
+        return Err(super::tr("English is built in and cannot be replaced").into());
     }
-    std::fs::create_dir_all(dir).map_err(|e| format!("Could not create the languages folder: {e}"))?;
+    std::fs::create_dir_all(dir).map_err(|e| super::trf("Could not create the languages folder: {error}", &[("error", e.to_string())]))?;
     std::fs::write(dir.join(format!("{}.json", language.code)), language.to_json())
-        .map_err(|e| format!("Could not save the language: {e}"))?;
+        .map_err(|e| super::trf("Could not save the language: {error}", &[("error", e.to_string())]))?;
     Ok(language)
 }
 

@@ -535,7 +535,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 if is_folder {
                     return;
                 }
-                let label = format!("Snapshot · {}", chrono::Local::now().format("%d %b %H:%M"));
+                let label = crate::i18n::trf("Snapshot · {date}", &[("date", chrono::Local::now().format("%d %b %H:%M").to_string())]);
                 let payload = serde_json::json!({"id": id, "name": label, "note": "Snapshot from the binder"});
                 if app.ws.execute("document.snapshot", payload).ok {
                     app.toast(tr("Version saved"), label, crate::app::ToastKind::Ok);

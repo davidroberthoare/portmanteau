@@ -42,12 +42,39 @@ pub fn kind_color(kind: &str) -> Color32 {
 /// a place wants where. The same field, said the way that kind needs it.
 pub fn source_label(kind: &str) -> (&'static str, &'static str) {
     match kind {
-        "Interview" => ("Who, and when", "Name, role, date and where it was recorded"),
-        "Data" => ("Dataset", "Where the figures come from, and the period they cover"),
-        "Archive" => ("Archive & reference", "Collection, box, folio or catalogue number"),
-        "Image" => ("Credit", "Photographer, collection, licence"),
-        "Place" => ("Where", "Address, coordinates or a description of the spot"),
-        _ => ("Source", "Where it came from"),
+        "Interview" => (tr("Who, and when"), tr("Name, role, date and where it was recorded")),
+        "Data" => (tr("Dataset"), tr("Where the figures come from, and the period they cover")),
+        "Archive" => (tr("Archive & reference"), tr("Collection, box, folio or catalogue number")),
+        "Image" => (tr("Credit"), tr("Photographer, collection, licence")),
+        "Place" => (tr("Where"), tr("Address, coordinates or a description of the spot")),
+        _ => (tr("Source"), tr("Where it came from")),
+    }
+}
+
+/// A kind's name as shown (the stored kind stays English).
+pub fn kind_label(kind: &str) -> String {
+    match kind {
+        "Note" => tr("Note").to_string(),
+        "Interview" => tr("Interview").to_string(),
+        "Data" => tr("Data").to_string(),
+        "Archive" => tr("Archive").to_string(),
+        "Image" => tr("Image").to_string(),
+        "Place" => tr("Place").to_string(),
+        other => crate::i18n::tr_dyn(other),
+    }
+}
+
+/// An attachment kind's name as shown (`attachment_kind` stays English).
+fn attachment_kind_label(kind: &str) -> String {
+    match kind {
+        "Image" => tr("Image").to_string(),
+        "Audio" => tr("Audio").to_string(),
+        "Video" => tr("Video").to_string(),
+        "PDF" => tr("PDF").to_string(),
+        "Document" => tr("Document").to_string(),
+        "Web page" => tr("Web page").to_string(),
+        "File" => tr("File").to_string(),
+        other => crate::i18n::tr_dyn(other),
     }
 }
 
@@ -225,7 +252,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     ui.data_mut(|d| d.insert_temp(state_id, state));
 
     if add {
-        run_add(app, "Untitled note", "", None);
+        run_add(app, tr("Untitled note"), "", None);
     }
     if clip {
         paste_clipping(app);
@@ -254,7 +281,7 @@ fn paste_clipping(app: &mut PortmanteauApp) {
     let text = match crate::platform::clipboard_text() {
         Ok(text) if !text.trim().is_empty() => text,
         Ok(_) => {
-            app.toast(tr("Clipboard is empty"), "Copy some text first.", ToastKind::Info);
+            app.toast(tr("Clipboard is empty"), tr("Copy some text first."), ToastKind::Info);
             return;
         }
         Err(e) => {
@@ -464,9 +491,9 @@ fn list_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, state: &mut ListState
                 section_label(ui, tr("Sourcebook"));
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let label = if shown.len() == total {
-                        format!("{total} notes")
+                        if total == 1 { tr("1 note").to_string() } else { crate::i18n::trf("{total} notes", &[("total", total.to_string())]) }
                     } else {
-                        format!("{} of {total}", shown.len())
+                        crate::i18n::trf("{shown} of {total}", &[("shown", shown.len().to_string()), ("total", total.to_string())])
                     };
                     meta_line(ui, &[&label]);
                 });
@@ -481,12 +508,12 @@ fn list_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, state: &mut ListState
             ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing = Vec2::new(4.0, 4.0);
-                if chip(ui, &format!("All {total}"), state.kind.is_none(), TEXT()) {
+                if chip(ui, &crate::i18n::trf("All {total}", &[("total", total.to_string())]), state.kind.is_none(), TEXT()) {
                     state.kind = None;
                 }
                 for (kind, count) in counts.iter().filter(|(_, n)| *n > 0) {
                     let active = state.kind.as_deref() == Some(*kind);
-                    if chip(ui, &format!("{kind} {count}"), active, kind_color(kind)) {
+                    if chip(ui, &crate::i18n::trf("{kind} {count}", &[("kind", kind_label(kind)), ("count", count.to_string())]), active, kind_color(kind)) {
                         state.kind = if active { None } else { Some(kind.to_string()) };
                     }
                 }
@@ -522,7 +549,7 @@ fn list_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, state: &mut ListState
                                 egui::Role::Button,
                                 true,
                                 selected,
-                                format!("{title} · {kind}"),
+                                format!("{title} · {}", kind_label(kind)),
                             )
                         });
                         if selected {
@@ -548,12 +575,12 @@ fn list_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, state: &mut ListState
                             ui_body(),
                             if selected { TEXT() } else { MUTED() },
                         );
-                        let mut detail = kind.clone();
+                        let mut detail = kind_label(kind);
                         if !source.is_empty() {
                             detail.push_str(&format!(" · {source}"));
                         }
                         clip.text(text_rect.left_top() + Vec2::new(0.0, 25.0), egui::Align2::LEFT_TOP, detail, ui_small(), MUTED());
-                        let mut badges = format!("{words} w");
+                        let mut badges = crate::i18n::trf("{words} w", &[("words", words.to_string())]);
                         if *files > 0 {
                             badges = format!("{files} {}  {badges}", tr("files"));
                         }
@@ -647,7 +674,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                         ui.painter().circle_filled(dot.center(), 4.0, color);
                         section_label(ui, tr("Research note"));
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            meta_line(ui, &[&format!("{} words", portmanteau_core::count_words(&body))]);
+                            meta_line(ui, &[&crate::i18n::trf("{words} words", &[("words", portmanteau_core::count_words(&body).to_string())])]);
                         });
                     });
                     ui.add_space(5.0);
@@ -667,12 +694,12 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(tr("Kind")).font(ui_small()).color(MUTED()));
                         egui::ComboBox::from_id_salt("research_kind")
-                            .selected_text(RichText::new(&kind).font(ui_small()).color(kind_color(&kind)))
+                            .selected_text(RichText::new(kind_label(&kind)).font(ui_small()).color(kind_color(&kind)))
                             .width(118.0)
                             .show_ui(ui, |ui| {
                                 for option in RESEARCH_KINDS {
                                     if ui
-                                        .selectable_value(&mut kind, option.to_string(), RichText::new(option).color(kind_color(option)))
+                                        .selectable_value(&mut kind, option.to_string(), RichText::new(kind_label(option)).color(kind_color(option)))
                                         .clicked()
                                     {
                                         changed = true;
@@ -792,7 +819,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                             }
                             meta_line(
                                 ui,
-                                &[&format!("{} file{}", meta.attachments.len(), if meta.attachments.len() == 1 { "" } else { "s" })],
+                                &[&if meta.attachments.len() == 1 { tr("1 file").to_string() } else { crate::i18n::trf("{n} files", &[("n", meta.attachments.len().to_string())]) }],
                             );
                         });
                     });
@@ -878,7 +905,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
     for action in actions {
         match action {
             Action::AddFiles => {
-                if let Some(paths) = crate::platform::FileDialog::new().set_title("Add files to this note").pick_files() {
+                if let Some(paths) = crate::platform::FileDialog::new().set_title(tr("Add files to this note")).pick_files() {
                     for path in paths {
                         attach(app, id, &path);
                     }
@@ -960,8 +987,8 @@ fn file_card(ui: &mut egui::Ui, id: &str, name: &str, path: Option<&std::path::P
                 ui.add_space(3.0);
                 ui.add(egui::Label::new(RichText::new(name).font(ui_small()).color(TEXT())).truncate());
                 let detail = match size {
-                    Some(bytes) => format!("{kind} · {}", human_size(bytes)),
-                    None => crate::i18n::trf("{kind} · missing from the project folder", &[("kind", kind.to_string())]),
+                    Some(bytes) => crate::i18n::trf("{kind} · {size}", &[("kind", attachment_kind_label(kind)), ("size", human_size(bytes))]),
+                    None => crate::i18n::trf("{kind} · missing from the project folder", &[("kind", attachment_kind_label(kind))]),
                 };
                 ui.add(egui::Label::new(RichText::new(detail).font(mono(8.5)).color(MUTED())).truncate());
                 ui.horizontal(|ui| {
@@ -970,14 +997,14 @@ fn file_card(ui: &mut egui::Ui, id: &str, name: &str, path: Option<&std::path::P
                         egui::Button::new(RichText::new(text).font(ui_small()).color(color)).frame(false)
                     };
                     if let (Some(path), Some(_)) = (&path, size) {
-                        if ui.add(link("Open", INFO())).clicked() {
+                        if ui.add(link(tr("Open"), INFO())).clicked() {
                             actions.push(Action::Open(path.clone()));
                         }
-                        if ui.add(link("Show", INFO())).on_hover_text(tr("Show in the file manager")).clicked() {
+                        if ui.add(link(tr("Show"), INFO())).on_hover_text(tr("Show in the file manager")).clicked() {
                             actions.push(Action::Reveal(path.clone()));
                         }
                     }
-                    if ui.add(link("Remove", MUTED())).clicked() {
+                    if ui.add(link(tr("Remove"), MUTED())).clicked() {
                         actions.push(Action::Remove(name.to_string()));
                     }
                 });

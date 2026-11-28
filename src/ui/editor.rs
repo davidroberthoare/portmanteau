@@ -184,7 +184,7 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         1 => tr("1 document in this folder.").to_string(),
         n => crate::i18n::trf("{n} documents in this folder.", &[("n", n.to_string())]),
     };
-    page_head(ui, "Folder", &title, &subtitle, |_ui| {});
+    page_head(ui, tr("Folder"), &title, &subtitle, |_ui| {});
 
     ScrollArea::vertical()
         .id_salt("folder_panel_scroll")
@@ -312,7 +312,7 @@ fn folder_child_row(
         ui.painter().text(
             egui::pos2(rect.right() - 10.0, rect.center().y),
             egui::Align2::RIGHT_CENTER,
-            format!("{words} w"),
+            crate::i18n::trf("{words} w", &[("words", words.to_string())]),
             mono(9.0),
             MUTED(),
         );
@@ -423,7 +423,7 @@ fn toolbar(
                             // from this document: page 12 here is page 12 in
                             // the exported PDF.
                             let current = first - 1 + app.paged_page.clamp(1, count.max(1));
-                            pill(ui, &format!("Page {current} of {total}"), MUTED(), RAISED());
+                            pill(ui, &crate::i18n::trf("Page {current} of {total}", &[("current", current.to_string()), ("total", total.to_string())]), MUTED(), RAISED());
                         }
                     }
                     Frame::new()
@@ -448,7 +448,7 @@ fn toolbar(
                                         .add(btn)
                                         .on_hover_text(match mode {
                                             WriteMode::Continuous => tr("Edit the single paper page"),
-                                            WriteMode::Paged => "Read-only page preview",
+                                            WriteMode::Paged => tr("Read-only page preview"),
                                         })
                                         .clicked()
                                     {
@@ -523,7 +523,7 @@ fn paragraph_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id:
     let current_name = sheet
         .style(&current)
         .map(|style| style.name.clone())
-        .unwrap_or_else(|| "Style".to_owned());
+        .unwrap_or_else(|| tr("Style").to_owned());
     let mut chosen: Option<String> = None;
     ComboBox::from_id_salt("paragraph_style")
         .selected_text(RichText::new(current_name).font(ui_body()).color(TEXT()))
@@ -842,6 +842,15 @@ enum SpellChoice {
 /// Draw the spelling context menu for the word at `byte` and report the
 /// choice. Labels are the visible button text, which also keeps the menu
 /// drivable by `egui_kittest`'s AccessKit queries.
+/// "1 paragraph" / "{n} paragraphs", each form translated whole.
+fn paragraphs_text(n: usize) -> String {
+    if n == 1 {
+        tr("1 paragraph").to_string()
+    } else {
+        crate::i18n::trf("{n} paragraphs", &[("n", n.to_string())])
+    }
+}
+
 fn spell_menu_ui(
     ui: &mut egui::Ui,
     checker: &SpellChecker,
@@ -866,7 +875,7 @@ fn spell_menu_ui(
         return None;
     }
     ui.label(
-        RichText::new(format!("Correct “{word}”"))
+        RichText::new(crate::i18n::trf("Correct “{word}”", &[("word", word.to_string())]))
             .font(ui_small())
             .color(MUTED())
             .strong(),
@@ -1386,7 +1395,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
             );
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.label(
-                    RichText::new(format!("{} paragraphs", doc.content.paragraphs.len()))
+                    RichText::new(paragraphs_text(doc.content.paragraphs.len()))
                         .font(mono(8.5))
                         .color(MUTED()),
                 );
@@ -1756,10 +1765,9 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         app.block_focus = None;
         ui.add_space(10.0);
         ui.label(
-            RichText::new(format!(
-                "{} paragraphs · {} words",
-                doc.content.paragraphs.len(),
-                doc.words()
+            RichText::new(crate::i18n::trf(
+                "{paragraphs} · {words} words",
+                &[("paragraphs", paragraphs_text(doc.content.paragraphs.len())), ("words", doc.words().to_string())],
             ))
             .font(ui_small())
             .color(MUTED()),
@@ -2475,7 +2483,7 @@ pub(crate) fn paint_rich_images(
                             BORDER(),
                         );
                         let label = if image.alt_text.is_empty() {
-                            "Image"
+                            tr("Image")
                         } else {
                             image.alt_text.as_str()
                         };
@@ -2995,7 +3003,7 @@ fn link_editor_window(
     let targets = crate::ui::mention::published_targets(ctx);
     let mut outcome = None;
     let mut open = true;
-    egui::Window::new("Link")
+    egui::Window::new(tr("Link"))
         .id(Id::unique(("link_window", id)))
         .open(&mut open)
         .collapsible(false)
@@ -3250,7 +3258,7 @@ fn cue_suggestions(
     if matches.is_empty() {
         vec![CueSuggestion {
             insert: NEW_CHARACTER_SENTINEL.to_owned(),
-            label: "+ New character…".to_owned(),
+            label: tr("+ New character…").to_owned(),
         }]
     } else {
         matches

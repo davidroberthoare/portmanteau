@@ -264,7 +264,7 @@ fn collect(app: &PortmanteauApp) -> Vec<Card> {
                 .as_ref()
                 .and_then(|p| app.ws.project.document(p))
                 .map(crate::ui::display_title)
-                .unwrap_or_else(|| "Draft".into());
+                .unwrap_or_else(|| crate::i18n::folder_name("Draft"));
             Card {
                 id: d.id.clone(),
                 title: d.title.clone(),
@@ -275,10 +275,10 @@ fn collect(app: &PortmanteauApp) -> Vec<Card> {
                 label: d.label.clone(),
                 kind: if d.kind == portmanteau_core::DocKind::Scene {
                     match d.medium {
-                        portmanteau_core::Medium::Screenplay => "Scene · screenplay".into(),
-                        portmanteau_core::Medium::StagePlay => "Scene · stage".into(),
-                        portmanteau_core::Medium::TvScript => "Scene · TV".into(),
-                        _ => "Scene".into(),
+                        portmanteau_core::Medium::Screenplay => tr("Scene · screenplay").into(),
+                        portmanteau_core::Medium::StagePlay => tr("Scene · stage").into(),
+                        portmanteau_core::Medium::TvScript => tr("Scene · TV").into(),
+                        _ => tr("Scene").into(),
                     }
                 } else {
                     crate::i18n::tr_dyn(d.kind.label())

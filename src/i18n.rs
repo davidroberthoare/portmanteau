@@ -69,13 +69,13 @@ impl Language {
             Text(String),
             Full { #[serde(default)] translation: String },
         }
-        let file: File = serde_json::from_str(json).map_err(|e| format!("not a language file: {e}"))?;
+        let file: File = serde_json::from_str(json).map_err(|e| trf("not a language file: {error}", &[("error", e.to_string())]))?;
         let code = file.code.trim().to_string();
         if code.is_empty() || !code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-            return Err("the \"code\" must be letters, digits, - or _ (for example fr or pt-BR)".into());
+            return Err(tr("the \"code\" must be letters, digits, - or _ (for example fr or pt-BR)").into());
         }
         if file.name.trim().is_empty() {
-            return Err("the language needs a \"name\"".into());
+            return Err(tr("the language needs a \"name\"").into());
         }
         let keep = |map: BTreeMap<String, Entry>| -> BTreeMap<String, String> {
             map.into_iter()
@@ -345,6 +345,25 @@ fn extract_keys(source: &str) -> Vec<String> {
     keys
 }
 
+/// The group names, colour labels and hints of the `palette!` list and the
+/// built-in theme names in `palette.rs`; the Appearance page shows them
+/// through `tr_dyn`.
+#[cfg(test)]
+fn palette_texts(source: &str) -> Vec<String> {
+    let mut texts = Vec::new();
+    let literals = |chunk: &str| -> Vec<String> { chunk.split('"').skip(1).step_by(2).map(str::to_string).collect() };
+    if let Some(start) = source.find("palette! {") {
+        let block = &source[start..];
+        let end = block.find("\n}\n").unwrap_or(block.len());
+        texts.extend(literals(&block[..end]));
+    }
+    for line in source.lines().filter(|l| l.trim_start().starts_with("make(\"")) {
+        // make("light", "Light", Palette::LIGHT): the second literal is the name.
+        texts.extend(literals(line).into_iter().nth(1));
+    }
+    texts
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -363,6 +382,9 @@ mod tests {
                         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                         out.extend(extract_keys(&text).into_iter().map(|k| (k, name.clone())));
                         out.extend(extract_labels(&text).into_iter().map(|k| (k, name.clone())));
+                        if path.ends_with("theme/palette.rs") {
+                            out.extend(palette_texts(&text).into_iter().map(|k| (k, name.clone())));
+                        }
                     }
                 }
             }

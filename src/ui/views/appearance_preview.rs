@@ -48,7 +48,7 @@ pub fn show(ui: &mut egui::Ui) {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.label(RichText::new(tr("Portmanteau")).font(serif(15.0)).color(TEXT()));
-                        for name in ["File", "Edit"] {
+                        for name in [tr("File"), tr("Edit")] {
                             ui.add(egui::Button::new(RichText::new(name).font(ui_small()).color(TEXT())).fill(RAISED()).stroke(Stroke::new(1.0, BORDER())));
                         }
                         let (rect, _) = ui.allocate_exact_size(egui::vec2(80.0, 5.0), egui::Sense::hover());
@@ -78,11 +78,11 @@ pub fn show(ui: &mut egui::Ui) {
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        pill(ui, "Revised", SUCCESS(), ACCENT_SOFT());
-                        pill(ui, "Draft", INFO(), ACCENT_SOFT());
-                        pill(ui, "Script", SPECIAL(), ACCENT_SOFT());
-                        pill(ui, "Warning", WARNING(), ACCENT_SOFT());
-                        pill(ui, "Error", DANGER(), ACCENT_SOFT());
+                        pill(ui, tr("Revised"), SUCCESS(), ACCENT_SOFT());
+                        pill(ui, tr("Draft"), INFO(), ACCENT_SOFT());
+                        pill(ui, tr("Script"), SPECIAL(), ACCENT_SOFT());
+                        pill(ui, tr("Warning"), WARNING(), ACCENT_SOFT());
+                        pill(ui, tr("Error"), DANGER(), ACCENT_SOFT());
                     });
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
@@ -101,7 +101,7 @@ pub fn show(ui: &mut egui::Ui) {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         let mut head = LayoutJob::default();
-                        run(&mut head, "Chapter One", serif(20.0), HEADING());
+                        run(&mut head, tr("Chapter One"), serif(20.0), HEADING());
                         ui.add(egui::Label::new(head));
                         ui.add_space(4.0);
                         let text = PAPER_TEXT();

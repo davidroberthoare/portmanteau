@@ -11,6 +11,25 @@ use crate::theme::*;
 use crate::i18n::tr;
 use crate::ui::views::{content_frame, meta_line, page_head, primary_button};
 
+/// A checkpoint's kind as shown (the stored kind stays English).
+fn checkpoint_kind(kind: &str) -> String {
+    match kind {
+        "manual" => tr("manual").to_string(),
+        "export" => tr("export").to_string(),
+        "milestone" => tr("milestone").to_string(),
+        other => crate::i18n::tr_dyn(other),
+    }
+}
+
+/// A checkpoint's name as shown: the one the program writes before an export
+/// is translated, a name the writer typed is left alone.
+fn checkpoint_label(label: &str) -> String {
+    match label.strip_prefix("Before export · ") {
+        Some(format) => crate::i18n::trf("Before export · {format}", &[("format", format.to_string())]),
+        None => label.to_string(),
+    }
+}
+
 pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     page_head(
         ui,
@@ -20,12 +39,12 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         |ui| {
             meta_line(
                 ui,
-                &[&format!(
-                    "{} checkpoint{} · {} snapshot{}",
-                    app.ws.project.checkpoints.len(),
-                    if app.ws.project.checkpoints.len() == 1 { "" } else { "s" },
-                    snapshot_count(app),
-                    if snapshot_count(app) == 1 { "" } else { "s" }
+                &[&crate::i18n::trf(
+                    "{checkpoints} · {snapshots}",
+                    &[
+                        ("checkpoints", { let n = app.ws.project.checkpoints.len(); if n == 1 { tr("1 checkpoint").to_string() } else { crate::i18n::trf("{n} checkpoints", &[("n", n.to_string())]) } }),
+                        ("snapshots", { let n = snapshot_count(app); if n == 1 { tr("1 snapshot").to_string() } else { crate::i18n::trf("{n} snapshots", &[("n", n.to_string())]) } }),
+                    ],
                 )],
             );
         },
@@ -52,7 +71,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                 ui.add_space(2.0);
                                 ui.label(
                                     RichText::new(
-                                        "A full copy of the project at this moment, including every document and note.",
+                                        tr("A full copy of the project at this moment, including every document and note."),
                                     )
                                     .font(ui_small())
                                     .color(MUTED()),
@@ -61,9 +80,9 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 if primary_button(ui, tr("Save checkpoint")).clicked() {
                                     let label = if app.checkpoint_label.trim().is_empty() {
-                                        format!(
-                                            "Checkpoint · {}",
-                                            chrono::Local::now().format("%d %b %H:%M")
+                                        crate::i18n::trf(
+                                            "Checkpoint · {date}",
+                                            &[("date", chrono::Local::now().format("%d %b %H:%M").to_string())],
                                         )
                                     } else {
                                         app.checkpoint_label.clone()
@@ -230,12 +249,16 @@ fn checkpoints_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                                     ui.painter().circle_filled(dot_rect.center(), 3.5, color);
                                     ui.vertical(|ui| {
                                         ui.label(
-                                            RichText::new(&cp.label).font(ui_body()).color(TEXT()),
+                                            RichText::new(checkpoint_label(&cp.label)).font(ui_body()).color(TEXT()),
                                         );
                                         ui.label(
-                                            RichText::new(format!(
-                                                "{} · {} words · {}",
-                                                cp.created, cp.words, cp.kind
+                                            RichText::new(crate::i18n::trf(
+                                                "{date} · {words} words · {kind}",
+                                                &[
+                                                    ("date", cp.created.to_string()),
+                                                    ("words", cp.words.to_string()),
+                                                    ("kind", checkpoint_kind(&cp.kind)),
+                                                ],
                                             ))
                                             .font(ui_small())
                                             .color(MUTED()),
@@ -318,11 +341,7 @@ fn snapshots_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                                 meta_line(
                                     ui,
-                                    &[&format!(
-                                        "{} version{}",
-                                        snaps.len(),
-                                        if snaps.len() == 1 { "" } else { "s" }
-                                    )],
+                                    &[&if snaps.len() == 1 { tr("1 version").to_string() } else { crate::i18n::trf("{n} versions", &[("n", snaps.len().to_string())]) }],
                                 );
                             });
                         });
@@ -341,9 +360,9 @@ fn snapshots_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                                                     .color(if i == 0 { TEXT() } else { MUTED() }),
                                             );
                                             ui.label(
-                                                RichText::new(format!(
-                                                    "{} · {} words",
-                                                    snap.created, snap.words
+                                                RichText::new(crate::i18n::trf(
+                                                    "{date} · {words} words",
+                                                    &[("date", snap.created.to_string()), ("words", snap.words.to_string())],
                                                 ))
                                                 .font(ui_small())
                                                 .color(MUTED()),
