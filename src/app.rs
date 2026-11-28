@@ -2629,7 +2629,12 @@ impl PortmanteauApp {
         crate::ui::editor::shift_return_breaks_line(&ctx);
         self.handle_shortcuts(&ctx);
         self.undo_redo_shortcuts(&ctx);
-        self.paste_image_shortcut(&ctx);
+        if self.view == View::Research {
+            // Files and pictures pasted here are attached to the open note.
+            ui::views::research::paste_attachments(self, &ctx);
+        } else {
+            self.paste_image_shortcut(&ctx);
+        }
         self.insert_dropped_images(&ctx);
         crate::ui::mention::publish_targets(&ctx, &self.ws.project);
         ctx.data_mut(|data| data.insert_temp(Id::unique("spell-on"), self.settings.spellcheck));

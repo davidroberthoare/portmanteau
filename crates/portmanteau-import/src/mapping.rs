@@ -8,6 +8,10 @@
 
 use std::collections::{BTreeMap, HashMap};
 
+/// Prefix of the token (and of the placeholder paragraph style id) that asks
+/// for a new style: `new:Block Quote`.
+pub const NEW_PREFIX: &str = "new:";
+
 /// What a source style becomes.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
@@ -17,6 +21,10 @@ pub enum Target {
     Title,
     /// One of the project's paragraph styles, by id ("body", "dialogue", …).
     Style(String),
+    /// A style that does not exist yet, named after the imported one. The
+    /// paragraphs carry the placeholder id `new:<Name>`; whoever applies the
+    /// import (the API) adds the style to the project's style sheet.
+    New(String),
     /// Let the importer decide from the text (screenplay action vs dialogue…).
     Auto,
     /// Leave the paragraph out.
@@ -31,6 +39,7 @@ impl Target {
             Target::Heading(level) => format!("heading:{level}"),
             Target::Title => "title".into(),
             Target::Style(id) => format!("style:{id}"),
+            Target::New(name) => format!("{NEW_PREFIX}{name}"),
             Target::Auto => "auto".into(),
             Target::Skip => "skip".into(),
         }
@@ -43,7 +52,10 @@ impl Target {
             "auto" => Target::Auto,
             "skip" => Target::Skip,
             _ => {
-                if let Some(level) = token.strip_prefix("heading:") {
+                if let Some(name) = token.strip_prefix(NEW_PREFIX) {
+                    let name = name.trim();
+                    (!name.is_empty()).then(|| Target::New(name.to_string()))?
+                } else if let Some(level) = token.strip_prefix("heading:") {
                     Target::Heading(level.parse::<u8>().ok()?.clamp(1, 9))
                 } else {
                     let id = token.strip_prefix("style:")?;

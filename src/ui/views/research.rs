@@ -282,6 +282,146 @@ fn accept_dropped_files(app: &mut PortmanteauApp, ctx: &egui::Context) {
     }
 }
 
+/// Existing files named by pasted text: one absolute path or `file://` address
+/// per line (what file managers put on the clipboard as text). Anything else
+/// in the text means it is ordinary writing, and nothing is returned.
+pub fn pasted_file_paths(text: &str) -> Vec<std::path::PathBuf> {
+    let lines: Vec<&str> = text.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')).collect();
+    if lines.is_empty() || lines.len() > 50 {
+        return Vec::new();
+    }
+    let mut paths = Vec::new();
+    for line in lines {
+        let raw = match line.strip_prefix("file://") {
+            // file:///home/me/a.png or file://localhost/home/me/a.png
+            Some(rest) => {
+                let rest = rest.strip_prefix("localhost").unwrap_or(rest);
+                let decoded = percent_decode(rest);
+                // A Windows address reads file:///C:/Users/me/a.png
+                match decoded.as_bytes() {
+                    [b'/', letter, b':', ..] if letter.is_ascii_alphabetic() => decoded[1..].to_string(),
+                    _ => decoded,
+                }
+            }
+            None => line.trim_matches(|c| c == '"' || c == '\'').to_string(),
+        };
+        let path = std::path::PathBuf::from(raw);
+        if !path.is_absolute() || !path.is_file() {
+            return Vec::new();
+        }
+        paths.push(path);
+    }
+    paths
+}
+
+fn percent_decode(text: &str) -> String {
+    let bytes = text.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(value) = u8::from_str_radix(&text[i + 1..i + 3], 16) {
+                out.push(value);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Ctrl/Cmd+V on the Research page: files copied in a file manager, or a
+/// picture on the clipboard, become attachments of the open note (the text of
+/// an ordinary paste goes to the note as usual). Runs before the page is
+/// drawn so a pasted file list never lands in the text as a path.
+pub fn paste_attachments(app: &mut PortmanteauApp, ctx: &egui::Context) {
+    let Some(id) = app.selected_research.clone() else { return };
+    // 1. Pasted text that names files. Only where it cannot be typing into a
+    //    one-line field (the title, the source): nothing focused, or the body.
+    let body_id_unique = egui::Id::unique(("research_body", id.as_str()));
+    let focused = ctx.memory(|m| m.focused());
+    let text_ok = focused.is_none() || focused == Some(body_id_unique);
+    let mut files: Vec<std::path::PathBuf> = Vec::new();
+    if text_ok {
+        ctx.input_mut(|input| {
+            input.events.retain(|event| match event {
+                egui::Event::Paste(text) => {
+                    let found = pasted_file_paths(text);
+                    if found.is_empty() {
+                        true
+                    } else {
+                        files.extend(found);
+                        false
+                    }
+                }
+                _ => true,
+            });
+        });
+    }
+    // 2. Ctrl/Cmd+V that carried no text: a file list or a picture.
+    let pressed = ctx.input(|i| {
+        i.modifiers.command
+            && !i.modifiers.shift
+            && i.key_pressed(egui::Key::V)
+            && !i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))
+    });
+    if files.is_empty() && pressed {
+        files = crate::platform::clipboard_files().into_iter().filter(|p| p.is_file()).collect();
+        if files.is_empty() {
+            if let Some(image) = crate::platform::clipboard_image() {
+                match write_pasted_picture(image) {
+                    Ok(path) => {
+                        attach(app, &id, &path);
+                        if let Some(folder) = path.parent() {
+                            let _ = std::fs::remove_dir_all(folder);
+                        }
+                    }
+                    Err(error) => app.toast(tr("Could not attach the file"), error, ToastKind::Error),
+                }
+            }
+        }
+    }
+    for path in files {
+        attach(app, &id, &path);
+    }
+}
+
+/// A clipboard picture as a PNG file in a scratch folder, named for the moment
+/// it was pasted. The caller attaches it (which copies it) and removes the folder.
+fn write_pasted_picture(image: crate::platform::ClipImage) -> Result<std::path::PathBuf, String> {
+    let buffer = image::RgbaImage::from_raw(image.width as u32, image.height as u32, image.bytes)
+        .ok_or_else(|| tr("The clipboard image did not have the expected size.").to_string())?;
+    let folder = std::env::temp_dir().join(portmanteau_core::new_id("pasted"));
+    std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    let stamp = chrono_stamp();
+    let path = folder.join(format!("Pasted picture {stamp}.png"));
+    buffer.save(&path).map_err(|e| e.to_string())?;
+    Ok(path)
+}
+
+/// `2026-11-28 14.03.22` from the system clock (UTC); a file name, so no colons.
+fn chrono_stamp() -> String {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let (days, rem) = (secs / 86_400, secs % 86_400);
+    // Civil date from days since 1970-01-01 (Howard Hinnant's algorithm).
+    let z = days as i64 + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1_460 + doe / 36_524 - doe / 146_096) / 365;
+    let y = yoe + era * 400;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    let y = if m <= 2 { y + 1 } else { y };
+    format!("{y:04}-{m:02}-{d:02} {:02}.{:02}.{:02}", rem / 3600, rem % 3600 / 60, rem % 60)
+}
+
 fn attach(app: &mut PortmanteauApp, id: &str, path: &std::path::Path) {
     let res = app.ws.execute("research.attach", json!({"id": id, "path": path.display().to_string()}));
     if res.ok {
@@ -1047,9 +1187,80 @@ mod tests {
                 }
                 // The full app publishes the mentionable things every frame.
                 crate::ui::mention::publish_targets(ui.ctx(), &ui_app.borrow().ws.project);
+                // As in the full app, paste handling runs before the page is drawn.
+                paste_attachments(&mut ui_app.borrow_mut(), ui.ctx());
                 show(&mut ui_app.borrow_mut(), ui);
             });
         (harness, app)
+    }
+
+    #[test]
+    fn pasted_text_naming_files_is_recognised_and_ordinary_text_is_not() {
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("paste-paths"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let a = dir.join("map one.png");
+        let b = dir.join("notes.txt");
+        std::fs::write(&a, b"x").unwrap();
+        std::fs::write(&b, b"y").unwrap();
+        let (a_text, b_text) = (a.display().to_string(), b.display().to_string());
+        assert_eq!(pasted_file_paths(&a_text), std::slice::from_ref(&a));
+        assert_eq!(pasted_file_paths(&format!("{a_text}\n{b_text}\n")), [a.clone(), b.clone()]);
+        assert_eq!(pasted_file_paths(&format!("\"{a_text}\"")), std::slice::from_ref(&a), "quoted, as Windows copies a path");
+        assert_eq!(pasted_file_paths(&format!("file://{}", a_text.replace(' ', "%20"))), std::slice::from_ref(&a));
+        assert_eq!(pasted_file_paths(&format!("# copy\nfile://localhost{}\n", b_text)), std::slice::from_ref(&b));
+        assert!(pasted_file_paths("Meet me at the lighthouse.").is_empty());
+        assert!(pasted_file_paths(&format!("{a_text}\nand some words")).is_empty(), "a mixed paste is writing");
+        assert!(pasted_file_paths(&dir.join("missing.png").display().to_string()).is_empty());
+        assert!(pasted_file_paths("relative/path.png").is_empty());
+        assert!(pasted_file_paths(&dir.display().to_string()).is_empty(), "a folder is not a file");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn pasting_a_file_path_in_research_attaches_the_file_instead_of_typing_it() {
+        let mut app = PortmanteauApp::new(None);
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("paste-attach"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("tide table.pdf");
+        std::fs::write(&file, b"%PDF-1.4").unwrap();
+        app.ws.save(Some(dir.join("book.portmanteau"))).unwrap();
+        let (mut harness, app) = research_harness(app);
+        harness.run_steps(3);
+        let id = app.borrow().selected_research.clone().unwrap();
+        let before = app.borrow().ws.project.document(&id).unwrap().content.plain_text();
+        harness.input_mut().events.push(egui::Event::Paste(file.display().to_string()));
+        harness.run_steps(3);
+        let app = app.borrow();
+        let doc = app.ws.project.document(&id).unwrap();
+        assert!(doc.research.as_ref().unwrap().attachments.iter().any(|a| a == "tide table.pdf"));
+        assert_eq!(doc.content.plain_text(), before, "the path was not typed into the note");
+        assert!(dir.join("book.portmanteau/assets/research").join(&id).join("tide table.pdf").is_file());
+        drop(app);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn pasting_a_file_path_in_an_unsaved_project_asks_to_save_first() {
+        let mut app = PortmanteauApp::new(None);
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("paste-unsaved"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("x.png");
+        std::fs::write(&file, b"x").unwrap();
+        app.ws.path = None;
+        let (mut harness, app) = research_harness(app);
+        harness.run_steps(3);
+        let id = app.borrow().selected_research.clone().unwrap();
+        harness.input_mut().events.push(egui::Event::Paste(file.display().to_string()));
+        harness.run_steps(3);
+        let app = app.borrow();
+        let attachments = app.ws.project.document(&id).unwrap().research.as_ref().map_or(0, |r| r.attachments.len());
+        assert_eq!(attachments, 0);
+        assert!(
+            app.toast.as_ref().is_some_and(|t| t.detail.contains("Save the project")),
+            "the save-first message is shown"
+        );
+        drop(app);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

@@ -19,7 +19,7 @@ use eframe::egui::{
     Stroke, TextEdit, Vec2,
 };
 use portmanteau_core::{
-    Alignment, CompileType, CustomStyle, ElementStyle, ElementStyles, ExportSettings, ParagraphStyle, Project,
+    Alignment, CompileType, CustomStyle, ElementStyle, ElementStyles, ExportSettings, Project,
     StyleSheet, TextTransform,
 };
 
@@ -230,6 +230,7 @@ pub fn style_editor(
     styles: &mut ElementStyles,
     scope: &str,
     default_type: CompileType,
+    mut sheets: Option<&mut [StyleSheet]>,
 ) -> bool {
     let id = egui::Id::new(("style_editor_pick", scope));
     let (mut kind, mut key): (CompileType, String) = ui
@@ -339,13 +340,52 @@ pub fn style_editor(
                 .find(|(_, k)| *k == key)
                 .map(|(l, _)| *l)
                 .unwrap_or("Style");
-            if let Some(mut draft) = styles.element_mut(&key).cloned() {
+            // TV and stage have a look of their own, kept in their style
+            // sheets rather than in the shared element styles.
+            let own_sheet_style = sheets.as_deref_mut().and_then(|sheets| {
+                let sheet = sheets.iter_mut().find(|sheet| {
+                    StyleSheet::is_independent_script_sheet(&sheet.id) && sheet.id == sheet_id_for(kind)
+                })?;
+                let wanted = key.replace('_', "-");
+                sheet.styles.iter_mut().find(|style| style.id == wanted)
+            });
+            if let Some(style) = own_sheet_style {
+                let mut draft = style.format.clone();
+                if element_row(ui, &format!("{scope}_{key}_{}", kind.label()), label, &mut draft) {
+                    style.format = draft;
+                    changed = true;
+                }
+            } else if let Some(mut draft) = styles.element_mut(&key).cloned() {
                 if element_row(ui, &format!("{scope}_{key}"), label, &mut draft) {
                     if let Some(target) = styles.element_mut(&key) {
                         *target = draft;
                         changed = true;
                     }
                 }
+            }
+        }
+    }
+    // Writing behaviour (Settings only): Enter -> next style, display uppercase,
+    // and the page margins of a script format. They live in the style sheet of
+    // this kind of manuscript, next to the element's look.
+    if let Some(sheets) = sheets {
+        let sheet_id = sheet_id_for(kind);
+        if let Some(sheet) = sheets.iter_mut().find(|sheet| sheet.id == sheet_id) {
+            let wanted_name = key
+                .strip_prefix("custom:")
+                .and_then(|i| i.parse::<usize>().ok())
+                .and_then(|i| styles.custom.get(i))
+                .map(|custom| custom.name.clone());
+            let wanted_id = key.replace('_', "-");
+            let found = sheet.styles.iter().position(|style| match &wanted_name {
+                Some(name) => style.name == *name,
+                None => style.id == wanted_id,
+            });
+            if let Some(index) = found {
+                changed |= writing_behaviour_row(ui, sheet_id, sheet, index);
+            }
+            if sheet.medium.is_script() {
+                changed |= page_margins_row(ui, sheet);
             }
         }
     }
@@ -499,181 +539,75 @@ fn grid_drag(
     .changed()
 }
 
-/// Edit stylesheet names, display transforms and next-style rules. Formatting
-/// fields stay in `ElementStyle` and are edited by the shared element-style
-/// editor; this panel controls the paragraph semantics used while writing.
-pub fn style_sheets_editor(ui: &mut egui::Ui, sheets: &mut [StyleSheet]) -> bool {
-    let mut changed = false;
-    for sheet in sheets.iter_mut() {
-        let options: Vec<(String, String)> = sheet
-            .styles
-            .iter()
-            .map(|style| (style.id.clone(), style.name.clone()))
-            .collect();
-        egui::CollapsingHeader::new(
-            RichText::new(format!("{} stylesheet", sheet.name))
-                .font(ui_body())
-                .color(TEXT()),
-        )
-        .id_salt(("style_sheet", sheet.id.as_str()))
-        .default_open(false)
-        .show(ui, |ui| {
-            ui.add_space(4.0);
-            if sheet.medium.is_script() {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(tr("Page margins")).font(ui_small()).color(MUTED()));
-                    for (label, field) in [
-                        ("Left", &mut sheet.margins.left),
-                        ("Right", &mut sheet.margins.right),
-                        ("Top", &mut sheet.margins.top),
-                        ("Bottom", &mut sheet.margins.bottom),
-                    ] {
-                        ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
-                        let mut inches = *field / 72.0;
-                        if ui
-                            .add(
-                                egui::DragValue::new(&mut inches)
-                                    .speed(0.05)
-                                    .range(0.25..=3.0)
-                                    .suffix("\""),
-                            )
-                            .changed()
-                        {
-                            *field = inches * 72.0;
-                            changed = true;
-                        }
-                    }
-                });
-                ui.add_space(4.0);
-            }
-            if quiet_button(ui, tr("Reset to industry standard")).clicked() {
-                *sheet = StyleSheet::for_medium(sheet.medium, &ElementStyles::default());
-                changed = true;
-            }
-            ui.add_space(4.0);
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(tr("Default paragraph")).font(ui_small()).color(MUTED()));
-                egui::ComboBox::from_id_salt(("default_style", sheet.id.as_str()))
-                    .selected_text(
-                        sheet
-                            .style(&sheet.default_style)
-                            .map(|style| style.name.as_str())
-                            .unwrap_or("Choose style"),
-                    )
-                    .show_ui(ui, |ui| {
-                        for (id, name) in &options {
-                            changed |= ui
-                                .selectable_value(&mut sheet.default_style, id.clone(), name)
-                                .changed();
-                        }
-                    });
-            });
-
-            let mut additions = Vec::new();
-            for index in 0..sheet.styles.len() {
-                let mut draft = sheet.styles[index].clone();
-                ui.add_space(4.0);
-                Frame::new()
-                    .fill(RAISED())
-                    .stroke(Stroke::new(1.0, BORDER()))
-                    .corner_radius(CornerRadius::same(5))
-                    .inner_margin(Margin::symmetric(9, 6))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            ui.label(RichText::new(tr("Style")).font(ui_small()).color(MUTED()));
-                            changed |= ui
-                                .add(
-                                    TextEdit::singleline(&mut draft.name)
-                                        .font(ui_small())
-                                        .desired_width(110.0),
-                                )
-                                .changed();
-                            ui.label(RichText::new(tr("Enter →")).font(ui_small()).color(MUTED()));
-                            egui::ComboBox::from_id_salt((
-                                "next_style",
-                                sheet.id.as_str(),
-                                draft.id.as_str(),
-                            ))
-                            .selected_text(
-                                draft
-                                    .next_style
-                                    .as_deref()
-                                    .and_then(|id| options.iter().find(|(key, _)| key == id))
-                                    .map(|(_, name)| name.as_str())
-                                    .unwrap_or("Repeat current"),
-                            )
-                            .show_ui(ui, |ui| {
-                                changed |= ui
-                                    .selectable_value(
-                                        &mut draft.next_style,
-                                        None,
-                                        "Repeat current",
-                                    )
-                                    .changed();
-                                for (id, name) in &options {
-                                    changed |= ui
-                                        .selectable_value(
-                                            &mut draft.next_style,
-                                            Some(id.clone()),
-                                            name,
-                                        )
-                                        .changed();
-                                }
-                            });
-                        });
-                        let mut uppercase = draft.text_transform == TextTransform::Uppercase;
-                        if ui.checkbox(&mut uppercase, tr("Display uppercase")).changed() {
-                            draft.text_transform = if uppercase {
-                                TextTransform::Uppercase
-                            } else {
-                                TextTransform::None
-                            };
-                            changed = true;
-                        }
-                        egui::CollapsingHeader::new(
-                            RichText::new(tr("Appearance"))
-                                .font(ui_small())
-                                .color(MUTED()),
-                        )
-                        .id_salt(("style_appearance", sheet.id.as_str(), draft.id.as_str()))
-                        .show(ui, |ui| {
-                            changed |= element_row(
-                                ui,
-                                &format!("sheet_{}_{}", sheet.id, draft.id),
-                                "Paragraph",
-                                &mut draft.format,
-                            );
-                        });
-                    });
-                if draft != sheet.styles[index] {
-                    sheet.styles[index] = draft;
-                    changed = true;
-                }
-            }
-
-            if quiet_button(ui, tr("Add custom paragraph style")).clicked() {
-                let mut suffix = sheet.styles.len() + 1;
-                let mut id = format!("custom-{suffix}");
-                while sheet.styles.iter().any(|style| style.id == id) {
-                    suffix += 1;
-                    id = format!("custom-{suffix}");
-                }
-                additions.push(ParagraphStyle {
-                    id,
-                    name: "Custom style".into(),
-                    format: ElementStyle::default(),
-                    semantic_kind: None,
-                    next_style: Some(sheet.default_style.clone()),
-                    text_transform: TextTransform::None,
-                });
-            }
-            if !additions.is_empty() {
-                sheet.styles.extend(additions);
-                changed = true;
-            }
-        });
+/// The style sheet that describes one kind of manuscript.
+fn sheet_id_for(kind: CompileType) -> &'static str {
+    match kind {
+        CompileType::Prose => "prose",
+        CompileType::Screenplay => "film-screenplay",
+        CompileType::TvScript => "tv-script",
+        CompileType::StagePlay => "stage-play",
     }
+}
+
+/// The writing behaviour of one element in a style sheet: what Enter starts
+/// next, and whether the editor shows it in capitals. Belongs to the element
+/// being edited in [`style_editor`]; the export formats do not read these
+/// from Compile.
+fn writing_behaviour_row(ui: &mut egui::Ui, sheet_id: &str, sheet: &mut StyleSheet, style_index: usize) -> bool {
+    let mut changed = false;
+    let options: Vec<(String, String)> =
+        sheet.styles.iter().map(|style| (style.id.clone(), style.name.clone())).collect();
+    let style = &mut sheet.styles[style_index];
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Enter →")).font(ui_small()).color(MUTED()));
+        egui::ComboBox::from_id_salt(("next_style", sheet_id, style.id.as_str()))
+            .selected_text(
+                style
+                    .next_style
+                    .as_deref()
+                    .and_then(|id| options.iter().find(|(key, _)| key == id))
+                    .map(|(_, name)| name.clone())
+                    .unwrap_or_else(|| tr("Repeat current").to_string()),
+            )
+            .show_ui(ui, |ui| {
+                changed |= ui.selectable_value(&mut style.next_style, None, tr("Repeat current")).changed();
+                for (id, name) in &options {
+                    changed |= ui.selectable_value(&mut style.next_style, Some(id.clone()), name).changed();
+                }
+            });
+        let mut uppercase = style.text_transform == TextTransform::Uppercase;
+        if ui.checkbox(&mut uppercase, tr("Display uppercase")).changed() {
+            style.text_transform = if uppercase { TextTransform::Uppercase } else { TextTransform::None };
+            changed = true;
+        }
+    });
+    changed
+}
+
+/// Page margins of a script style sheet, in inches.
+fn page_margins_row(ui: &mut egui::Ui, sheet: &mut StyleSheet) -> bool {
+    let mut changed = false;
+    ui.add_space(4.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Page margins")).font(ui_small()).color(MUTED()));
+        for (label, field) in [
+            ("Left", &mut sheet.margins.left),
+            ("Right", &mut sheet.margins.right),
+            ("Top", &mut sheet.margins.top),
+            ("Bottom", &mut sheet.margins.bottom),
+        ] {
+            ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
+            let mut inches = *field / 72.0;
+            if ui
+                .add(egui::DragValue::new(&mut inches).speed(0.05).range(0.25..=3.0).suffix("\""))
+                .changed()
+            {
+                *field = inches * 72.0;
+                changed = true;
+            }
+        }
+    });
     changed
 }
 

@@ -580,8 +580,10 @@ impl Workspace {
                         .map(str::to_string)
                         .or_else(|| default_parent.clone());
                     let id = self.project.add_document(parent, &title, kind, part.medium);
+                    let mut content = part.content.clone();
+                    self.create_imported_styles(&id, &mut content);
                     if let Some(doc) = self.project.document_mut(&id) {
-                        doc.content = part.content.clone();
+                        doc.content = content;
                         if !part.synopsis.is_empty() {
                             doc.synopsis.set_plain_text(part.synopsis.clone(), "body");
                         }
@@ -2172,6 +2174,61 @@ struct PreparedImport {
     path: Option<String>,
 }
 
+impl Workspace {
+    /// Imported paragraphs mapped to "Create new style" carry the placeholder
+    /// id `new:<Name>`. Give each name a real style in the document's style
+    /// sheet (inheriting the sheet's default, Body, look) and point the
+    /// paragraphs at it. A style of that name already there is reused.
+    fn create_imported_styles(&mut self, doc_id: &str, content: &mut portmanteau_core::RichDocument) {
+        if !content.paragraphs.iter().any(|p| p.style_id.starts_with(portmanteau_import::NEW_PREFIX)) {
+            return;
+        }
+        let Some(sheet_id) = self.project.document(doc_id).map(|d| d.style_sheet_id.clone()) else { return };
+        let Some(sheet) = self.project.style_sheets.iter_mut().find(|s| s.id == sheet_id) else { return };
+        let mut resolved: std::collections::HashMap<String, String> = Default::default();
+        for paragraph in &mut content.paragraphs {
+            let Some(name) = paragraph.style_id.strip_prefix(portmanteau_import::NEW_PREFIX).map(str::to_string)
+            else {
+                continue;
+            };
+            let id = resolved.entry(name.to_lowercase()).or_insert_with(|| {
+                if let Some(existing) = sheet.styles.iter().find(|s| s.name.eq_ignore_ascii_case(&name)) {
+                    return existing.id.clone();
+                }
+                let slug: String = name
+                    .to_lowercase()
+                    .chars()
+                    .map(|c| if c.is_alphanumeric() { c } else { '-' })
+                    .collect::<String>()
+                    .trim_matches('-')
+                    .to_string();
+                let base = if slug.is_empty() { "style".to_string() } else { slug };
+                let mut id = base.clone();
+                let mut n = 2;
+                while sheet.styles.iter().any(|s| s.id == id) {
+                    id = format!("{base}-{n}");
+                    n += 1;
+                }
+                let format = sheet
+                    .style(&sheet.default_style)
+                    .or_else(|| sheet.styles.first())
+                    .map(|s| s.format.clone())
+                    .unwrap_or_default();
+                sheet.styles.push(portmanteau_core::ParagraphStyle {
+                    id: id.clone(),
+                    name: name.clone(),
+                    format,
+                    semantic_kind: None,
+                    next_style: None,
+                    text_transform: Default::default(),
+                });
+                id
+            });
+            paragraph.style_id = id.clone();
+        }
+    }
+}
+
 /// A bare file name: nothing that could reach outside the note's folder.
 pub fn is_safe_attachment_name(name: &str) -> bool {
     !(name.is_empty()
@@ -2292,7 +2349,7 @@ pub fn command_catalogue() -> Vec<Value> {
     let entries = [
         ("project.info", "Summarise the open project", "{}"),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
-        ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body"}}"#),
+        ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
         ("project.new", "Create a project", r#"{"title":"...","kind":"Novel"}"#),
         ("project.open", "Open a project folder package", r#"{"path":"..."}"#),
         ("project.save", "Save the project to a folder package", r#"{"path":"..."}"#),
@@ -2558,6 +2615,91 @@ mod tests {
         assert!(res.ok, "{}", res.message);
         let id = res.data["id"].as_str().unwrap();
         assert_eq!(ws.project.document(id).unwrap().content.paragraphs[0].style_id, "dialogue");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn covers_may_be_png_or_jpeg_and_reach_the_exports() {
+        const TINY_PNG: [u8; 67] = [
+            0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48,
+            0x44, 0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00,
+            0x00, 0x1F, 0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78,
+            0x9C, 0x63, 0x00, 0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00,
+            0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+        ];
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("api-cover"));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["cover.gif", "cover.pdf", "cover.webp"] {
+            let file = dir.join(name);
+            std::fs::write(&file, b"x").unwrap();
+            let refused = Workspace::demo()
+                .execute("project.set_cover", json!({"path": file.display().to_string()}));
+            assert!(!refused.ok && refused.message.contains(".png or .jpg"), "{name}: {}", refused.message);
+        }
+        // Upper-case and .jpeg extensions count.
+        let jpeg = dir.join("Cover.JPEG");
+        std::fs::write(&jpeg, [0xFF, 0xD8, 0xFF, 0xD9]).unwrap();
+        assert!(Workspace::demo().execute("project.set_cover", json!({"path": jpeg.display().to_string()})).ok);
+
+        let png = dir.join("cover.png");
+        std::fs::write(&png, TINY_PNG).unwrap();
+        let mut ws = Workspace::demo();
+        ws.save(Some(dir.join("book.portmanteau"))).unwrap();
+        let set = ws.execute("project.set_cover", json!({"path": png.display().to_string()}));
+        assert!(set.ok, "{}", set.message);
+        let stored = set.data["cover_image"].as_str().unwrap().to_string();
+        assert!(stored.ends_with(".png") && dir.join("book.portmanteau").join(&stored).is_file(), "{stored}");
+
+        let epub = dir.join("book.epub");
+        let made = ws.execute("export.run", json!({"format":"EPUB","path": epub.display().to_string()}));
+        assert!(made.ok, "{}", made.message);
+        let mut archive = zip::ZipArchive::new(std::fs::File::open(&epub).unwrap()).unwrap();
+        assert!(archive.by_name("OEBPS/cover-image/cover.png").is_ok(), "the EPUB carries the png cover");
+        let pdf = dir.join("book.pdf");
+        let made = ws.execute("export.run", json!({"format":"PDF","path": pdf.display().to_string()}));
+        assert!(made.ok, "{}", made.message);
+        let with_cover = std::fs::read(&pdf).unwrap();
+        assert!(with_cover.windows(6).any(|w| w == b"/Image"), "the PDF draws the cover picture");
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_style_mapped_to_new_is_added_to_the_style_sheet_once() {
+        let mut ws = Workspace::demo();
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("api-newstyle"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("a.docx");
+        {
+            let mut zip = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+            zip.start_file("word/document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+            std::io::Write::write_all(
+                &mut zip,
+                br#"<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>One.</w:t></w:r></w:p><w:p><w:r><w:t>Two.</w:t></w:r></w:p></w:body></w:document>"#,
+            )
+            .unwrap();
+            zip.finish().unwrap();
+        }
+        let payload = json!({"path": path.display().to_string(), "style_map": {"Normal": "new:Block Text"}});
+        let preview = ws.execute("document.import_preview", payload.clone());
+        assert!(preview.ok, "{}", preview.message);
+        assert_eq!(preview.data["styles"][0]["target"], "new:Block Text");
+        let sheets_before: usize = ws.project.style_sheets.iter().map(|s| s.styles.len()).sum();
+        let first = ws.execute("document.import", payload.clone());
+        assert!(first.ok, "{}", first.message);
+        let id = first.data["id"].as_str().unwrap().to_string();
+        let doc = ws.project.document(&id).unwrap();
+        let style_id = doc.content.paragraphs[0].style_id.clone();
+        assert_eq!(style_id, "block-text");
+        assert_eq!(doc.content.paragraphs[1].style_id, "block-text");
+        let sheet = ws.project.style_sheets.iter().find(|s| s.id == doc.style_sheet_id).unwrap();
+        let made = sheet.style("block-text").expect("style created");
+        assert_eq!(made.name, "Block Text");
+        assert_eq!(made.format, sheet.style(&sheet.default_style).unwrap().format);
+        // Importing again reuses it instead of adding another.
+        let second = ws.execute("document.import", payload);
+        assert!(second.ok);
+        let sheets_after: usize = ws.project.style_sheets.iter().map(|s| s.styles.len()).sum();
+        assert_eq!(sheets_after, sheets_before + 1);
         let _ = std::fs::remove_dir_all(dir);
     }
 

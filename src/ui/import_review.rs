@@ -22,7 +22,7 @@ use serde_json::{json, Value};
 
 use crate::app::{PortmanteauApp, ToastKind, View};
 use crate::theme::*;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 
 /// The writer's choice for one document the file would create.
 #[derive(Clone, Debug, PartialEq)]
@@ -254,6 +254,9 @@ fn target_label(token: &str, sheet: &StyleSheet) -> String {
             .iter()
             .find(|style| style.id == id)
             .map_or_else(|| id.to_string(), |style| style.name.clone());
+    }
+    if let Some(name) = token.strip_prefix("new:") {
+        return trf("Create new style “{name}”", &[("name", name.to_string())]);
     }
     match token {
         "title" => tr("Work title").into(),
@@ -499,7 +502,7 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
         let choices = target_choices(&format_key, medium, &sheet);
         card(ui, tr("Paragraph styles"), |ui| {
             ui.label(
-                RichText::new(tr("What each style in the file becomes. Your choices are remembered for the next file from the same program."))
+                RichText::new(tr("What each style in the file becomes. Your choices are remembered for the next file from the same program. Choose “Create new style” when none of your styles fits: a style with the same name is added to this project and the paragraphs use it."))
                     .font(ui_small())
                     .color(MUTED()),
             );
@@ -524,6 +527,13 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                                 format!("{} (default)", target_label(default, &sheet)),
                             );
                             for choice in choices.iter().filter(|c| c.as_str() != default) {
+                                // "Skip" stays last: the new-style choice goes before it.
+                                if choice == "skip" {
+                                    let new_style = format!("new:{name}");
+                                    if new_style != default {
+                                        ui.selectable_value(&mut chosen, new_style.clone(), target_label(&new_style, &sheet));
+                                    }
+                                }
                                 ui.selectable_value(&mut chosen, choice.clone(), target_label(choice, &sheet));
                             }
                         });

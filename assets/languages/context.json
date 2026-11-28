@@ -84,7 +84,6 @@
   "Database": "Page and binder name for the story database: characters, places, events, props.",
   "Days": "Statistics chart period: one bar per day.",
   "Decide later": "Button that postpones a choice.",
-  "Default paragraph": "The plain body-text paragraph style.",
   "Defaults": "Settings heading for the starting values used by new projects.",
   "Defaults applied": "Notice after global defaults were copied into the current project.",
   "Defaults reset": "Notice after defaults were returned to the program's own.",

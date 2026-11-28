@@ -22,7 +22,7 @@ Everything below works today unless it says otherwise.
 - Screenplay, TV and stage formats, with character-name suggestions drawn from the story database and the script.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.
 - Undo and redo for the open document's text, styles and marks.
-- Offline spell-checking (British and American English), a personal dictionary, a distraction-free focus mode, adjustable text size, a daily word goal.
+- Offline spell-checking (Canadian, British and American English; Canadian is the default), a personal dictionary, a distraction-free focus mode, adjustable text size, a daily word goal.
 - Find and replace in the open document, and across the whole project with options for case, whole words and regular expressions.
 
 ### Plan and keep track

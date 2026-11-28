@@ -21,7 +21,7 @@ mod plain_text;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-pub use mapping::{SourceStyle, Target};
+pub use mapping::{SourceStyle, Target, NEW_PREFIX};
 
 use portmanteau_core::{DocKind, Medium, RichDocument};
 

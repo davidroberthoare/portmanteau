@@ -79,6 +79,7 @@ pub(crate) fn import(
             let style_id = match log.resolve(fdx_type, Target::Style(own.into())) {
                 Target::Skip => continue,
                 Target::Style(id) => id,
+                target @ Target::New(_) => target.token(),
                 _ => own.to_string(),
             };
             paragraphs.push(RichParagraph { style_id, content: runs });

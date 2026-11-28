@@ -92,7 +92,8 @@ that window in a screenshot.
 
 Choosing French or Spanish as the interface language also switches the spelling
 dictionary (`spellcheck::for_interface`); English keeps the English variant the
-writer chose. Dictionaries are Hunspell files in `assets/dict/` (en_US, en_GB,
+writer chose; a new install defaults to Canadian English (`en_CA`,
+`spellcheck::DEFAULT_LANGUAGE`). Dictionaries are Hunspell files in `assets/dict/` (en_CA, en_US, en_GB,
 fr_FR, es_ES), compiled in. The Spelling language setting can still be changed
 separately afterwards. A new interface language with no dictionary leaves the
 spelling language alone.

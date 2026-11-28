@@ -1300,7 +1300,7 @@ fn default_true() -> bool {
 }
 
 fn default_language() -> String {
-    "en_US".to_string()
+    "en_CA".to_string()
 }
 
 /// How page numbers are written in a compiled PDF.

@@ -413,7 +413,7 @@ When you add a command, update **all** of these:
 | --- | --- | --- |
 | `project.info` | Summarise the open project | `{}` |
 | `project.update` | Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement) | `{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}` |
-| `document.import_preview` | Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings | `{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body"}}` |
+| `document.import_preview` | Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings | `{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}` (a target is `heading:N`, `title`, `style:<id>`, `new:<Name>` = add a style of that name to the project's style sheet, `auto`, `skip`) |
 | `project.new` | Create a project | `{"title":"...","kind":"Novel"}` |
 | `project.open` | Open a project folder package | `{"path":"..."}` |
 | `project.save` | Save the project to a folder package | `{"path":"..."}` |

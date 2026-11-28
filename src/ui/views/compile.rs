@@ -638,7 +638,7 @@ fn style_panel(ui: &mut egui::Ui, styles: &mut ElementStyles, global_font: &mut 
                 .color(MUTED()),
             );
             ui.add_space(8.0);
-            style_editor(ui, styles, "compile", compile_type);
+            style_editor(ui, styles, "compile", compile_type, None);
         });
 }
 

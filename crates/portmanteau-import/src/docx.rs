@@ -307,6 +307,9 @@ impl Reader<'_> {
             }
             Target::Heading(level) => Some(Part::Heading { level, text: trimmed }),
             Target::Style(id) => Some(Part::Paragraph(RichParagraph { style_id: id, content })),
+            target @ Target::New(_) => {
+                Some(Part::Paragraph(RichParagraph { style_id: target.token(), content }))
+            }
             Target::Auto => {
                 let style = if self.medium.is_script() {
                     let kind = element_kind(&name).unwrap_or_else(|| script::classify(&text));

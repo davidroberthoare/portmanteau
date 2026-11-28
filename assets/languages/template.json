@@ -161,10 +161,6 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
-    "Add custom paragraph style": {
-      "translation": "",
-      "used_in": "mod.rs"
-    },
     "Add files with the button, or drop them on this window. They are copied into the project; nothing leaves this machine.": {
       "translation": "",
       "used_in": "research.rs"
@@ -237,7 +233,7 @@
     "Appearance": {
       "context": "Settings tab for colours and themes.",
       "translation": "",
-      "used_in": "mod.rs, settings.rs"
+      "used_in": "settings.rs"
     },
     "Appearances": {
       "context": "Database item section: the documents where this character or place appears.",
@@ -754,6 +750,10 @@
       "translation": "",
       "used_in": "database.rs"
     },
+    "Create new style “{name}”": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
     "Create project": {
       "context": "Button in the New project window.",
       "translation": "",
@@ -795,11 +795,6 @@
       "context": "Button that postpones a choice.",
       "translation": "",
       "used_in": "app.rs"
-    },
-    "Default paragraph": {
-      "context": "The plain body-text paragraph style.",
-      "translation": "",
-      "used_in": "mod.rs"
     },
     "Defaults": {
       "context": "Settings heading for the starting values used by new projects.",
@@ -895,10 +890,6 @@
     },
     "Display": {
       "context": "Settings tab for how the program looks (text size, zoom…).",
-      "translation": "",
-      "used_in": "settings.rs"
-    },
-    "Display and default styles": {
       "translation": "",
       "used_in": "settings.rs"
     },
@@ -2268,6 +2259,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Repeat current": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Replace": {
       "context": "Hint of the replacement box, and button that replaces the current match.",
       "translation": "",
@@ -2340,10 +2335,6 @@
     "Reset this format to base style": {
       "translation": "",
       "used_in": "compile.rs"
-    },
-    "Reset to industry standard": {
-      "translation": "",
-      "used_in": "mod.rs"
     },
     "Response": {
       "context": "Command desk: heading for the box showing the result of a command.",
@@ -2889,7 +2880,7 @@
     },
     "The clipboard image did not have the expected size.": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, research.rs"
     },
     "The compiled file downloads through your browser.": {
       "translation": "",
@@ -3255,7 +3246,7 @@
       "translation": "",
       "used_in": "research.rs"
     },
-    "What each style in the file becomes. Your choices are remembered for the next file from the same program.": {
+    "What each style in the file becomes. Your choices are remembered for the next file from the same program. Choose “Create new style” when none of your styles fits: a style with the same name is added to this project and the paragraphs use it.": {
       "translation": "",
       "used_in": "import_review.rs"
     },
@@ -3401,10 +3392,6 @@
       "translation": "",
       "used_in": "settings.rs"
     },
-    "Writing behavior · per-format styles (film, TV, stage)": {
-      "translation": "",
-      "used_in": "settings.rs"
-    },
     "Writing goals": {
       "translation": "",
       "used_in": "project.rs"
@@ -3421,6 +3408,10 @@
     "Writing style": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "Writing styles": {
+      "translation": "",
+      "used_in": "settings.rs"
     },
     "You did what you set out to do.": {
       "translation": "",

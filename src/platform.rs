@@ -29,6 +29,18 @@ pub fn clipboard_image() -> Option<ClipImage> {
     Some(ClipImage { width: image.width, height: image.height, bytes: image.bytes.into_owned() })
 }
 
+/// Files copied in a file manager (Explorer, Finder, Files), when the system
+/// clipboard carries them as a file list.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn clipboard_files() -> Vec<std::path::PathBuf> {
+    arboard::Clipboard::new().and_then(|mut clipboard| clipboard.get().file_list()).unwrap_or_default()
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn clipboard_files() -> Vec<std::path::PathBuf> {
+    Vec::new()
+}
+
 #[cfg(target_arch = "wasm32")]
 pub fn clipboard_text() -> Result<String, String> {
     Err("Pasting from the clipboard isn't available in the browser version yet. Paste into the note instead.".into())

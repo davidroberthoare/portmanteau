@@ -12,7 +12,7 @@ use crate::theme::*;
 use crate::i18n::tr;
 use crate::ui::views::{
     content_frame, manuscript_preview_navigator, style_editor,
-    meta_line, page_head, primary_button, quiet_button, section_label, style_sheets_editor,
+    meta_line, page_head, primary_button, quiet_button, section_label,
     BUILTIN_ELEMENTS,
 };
 
@@ -301,7 +301,7 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                             .inner_margin(Margin::symmetric(14, 11))
                             .show(ui, |ui| {
                                 ui.set_width(ui.available_width());
-                                section_label(ui, tr("Display and default styles"));
+                                section_label(ui, tr("Writing styles"));
                                 ui.add_space(2.0);
                                 ui.label(
                                     RichText::new(
@@ -339,14 +339,10 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                     &mut app.settings.styles,
                                     "settings",
                                     CompileType::Prose,
+                                    Some(&mut app.settings.style_sheets),
                                 );
                                 if base_styles_changed {
                                     app.settings.sync_sheet_formats_from_element_styles();
-                                }
-                                ui.add_space(8.0);
-                                section_label(ui, tr("Writing behavior · per-format styles (film, TV, stage)"));
-                                if style_sheets_editor(ui, &mut app.settings.style_sheets) {
-                                    app.settings.sync_element_styles_from_sheets();
                                 }
                             });
                     });
