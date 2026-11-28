@@ -3,7 +3,7 @@
 use eframe::egui::{
     self, Align, CornerRadius, Frame, Layout, Margin, RichText, ScrollArea, Sense, Stroke, Vec2,
 };
-use portmanteau_core::{DocKind, Medium, ProjectKind};
+use portmanteau_core::{DocKind, Medium};
 
 use crate::app::{PortmanteauApp, View};
 use crate::theme::*;
@@ -242,7 +242,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 let title_color = if row.include { TEXT() } else { MUTED() };
                 let mut title = if row.kind.is_folder() { crate::i18n::folder_name(&row.title) } else { row.title.clone() };
                 if !row.include {
-                    title.push_str(&tr("  (excluded)"));
+                    title.push_str(tr("  (excluded)"));
                 }
                 // The painter clips without an ellipsis, which hid the end of a
                 // long chapter name. Truncate to the available width so a writer
@@ -257,7 +257,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     title_rect.left_center(),
                     egui::Align2::LEFT_CENTER,
                     title,
-                    if selected { ui_body() } else { ui_body() },
+                    ui_body(),
                     title_color,
                 );
 
@@ -311,9 +311,20 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         ui.close();
                     }
                     ui.separator();
-                    if ui.button(tr("Delete")).clicked() {
-                        action = Some(Action::Delete(row.id.clone()));
-                        ui.close();
+                    // Deleting a document takes two clicks: the first arms the
+                    // button for a few seconds, the second deletes.
+                    let armed_id = egui::Id::unique(("binder_delete_armed", &row.id));
+                    let now = ui.input(|i| i.time);
+                    let armed = ui.data(|d| d.get_temp::<f64>(armed_id)).is_some_and(|at| now - at < 5.0);
+                    if armed {
+                        let confirm = egui::Button::new(RichText::new(tr("Click again to delete")).color(ON_ACCENT())).fill(DANGER());
+                        if ui.add(confirm).clicked() {
+                            ui.data_mut(|d| d.remove::<f64>(armed_id));
+                            action = Some(Action::Delete(row.id.clone()));
+                            ui.close();
+                        }
+                    } else if ui.button(tr("Delete")).clicked() {
+                        ui.data_mut(|d| d.insert_temp(armed_id, now));
                     }
                 });
             }
@@ -378,45 +389,16 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         });
 
     ui.add_space(6.0);
-    // Removed: a "Session target" card (today's words, a streak and a total)
-    // that repeated the top bar's progress meter. The streak is the only
-    // thing it had that is not shown elsewhere; it belongs on the Versions
-    // screen beside the fourteen-day chart.
 
     if let Some(action) = action {
         match action {
-            Action::Select(id) => {
-                app.selected = Some(id);
-                app.selected_block = 0;
-            }
+            Action::Select(id) => app.select_doc(Some(id)),
             Action::Toggle(id) => {
                 if !app.collapsed.remove(&id) {
                     app.collapsed.insert(id);
                 }
             }
-            Action::NewUnder(parent) => {
-                let parent = parent.or_else(|| app.ws.project.new_document_home(app.selected.as_deref()));
-                let is_script = matches!(
-                    app.ws.project.kind,
-                    ProjectKind::Film | ProjectKind::Television | ProjectKind::Theatre
-                );
-                let id = if is_script {
-                    app.ws.project.add_document(
-                        parent,
-                        "Untitled scene",
-                        DocKind::Scene,
-                        Medium::Screenplay,
-                    )
-                } else {
-                    app.ws
-                        .project
-                        .add_document(parent, "Untitled chapter", DocKind::Chapter, Medium::Prose)
-                };
-                app.ws.dirty = true;
-                app.selected = Some(id);
-                app.selected_block = 0;
-                app.block_focus = Some(0);
-            }
+            Action::NewUnder(parent) => app.new_document(parent),
             Action::NewFolder(parent) => {
                 let parent = parent.or_else(|| app.ws.project.new_document_home(app.selected.as_deref()));
                 let id = app
@@ -424,8 +406,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     .project
                     .add_document(parent, tr("New folder"), DocKind::Folder, Medium::Prose);
                 app.ws.dirty = true;
-                app.selected = Some(id);
-                app.selected_block = 0;
+                app.select_doc(Some(id));
             }
             Action::Snapshot(id) => {
                 let is_folder = app
@@ -437,10 +418,9 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 if is_folder {
                     return;
                 }
-                if let Some(doc) = app.ws.project.document_mut(&id) {
-                    let label = format!("Snapshot · {}", chrono::Local::now().format("%d %b %H:%M"));
-                    doc.snapshot(label.clone(), "Snapshot from the binder");
-                    app.ws.dirty = true;
+                let label = format!("Snapshot · {}", chrono::Local::now().format("%d %b %H:%M"));
+                let payload = serde_json::json!({"id": id, "name": label, "note": "Snapshot from the binder"});
+                if app.ws.execute("document.snapshot", payload).ok {
                     app.toast(tr("Version saved"), label, crate::app::ToastKind::Ok);
                 }
             }
@@ -455,22 +435,31 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     app.ws.dirty = true;
                 }
             }
-            Action::Delete(id) => {
-                app.ws.project.delete_document(&id);
-                app.ws.dirty = true;
-                if app.selected.as_deref() == Some(id.as_str()) {
-                    app.selected = app
-                        .ws
-                        .project
-                        .documents
-                        .iter()
-                        .find(|d| d.kind == DocKind::Chapter)
-                        .map(|d| d.id.clone());
-                }
-            }
+            Action::Delete(id) => delete_document(app, &id),
             Action::View(v) => app.view = v,
             Action::HideBinder => app.set_binder_visible(false),
         }
+    }
+}
+
+/// Delete a document and everything under it, through the `document.delete`
+/// command. When the open document was in the deleted subtree, another one is
+/// opened instead.
+fn delete_document(app: &mut PortmanteauApp, id: &str) {
+    if !app.ws.execute("document.delete", serde_json::json!({"id": id})).ok {
+        return;
+    }
+    let still_there = app.selected.as_deref().is_some_and(|s| app.ws.project.document(s).is_some());
+    if !still_there {
+        let next = app
+            .ws
+            .project
+            .documents
+            .iter()
+            .find(|d| d.kind == DocKind::Chapter)
+            .or_else(|| app.ws.project.documents.iter().find(|d| !d.kind.is_folder()))
+            .map(|d| d.id.clone());
+        app.select_doc(next);
     }
 }
 
@@ -552,5 +541,22 @@ fn paint_doc_icon(painter: &egui::Painter, center: egui::Pos2, kind: DocKind, sc
             painter.line_segment([pos2(l, page.top() + 7.0), pos2(r, page.top() + 7.0)], line);
             painter.line_segment([pos2(l, page.top() + 10.0), pos2(r, page.top() + 10.0)], line);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn deleting_the_folder_that_holds_the_open_document_opens_another() {
+        let mut app = PortmanteauApp::new(None);
+        let folder = app.ws.project.add_document(None, "Doomed", DocKind::Folder, Medium::Prose);
+        let inside = app.ws.project.add_document(Some(folder.clone()), "Inside", DocKind::Chapter, Medium::Prose);
+        app.select_doc(Some(inside.clone()));
+        delete_document(&mut app, &folder);
+        assert!(app.ws.project.document(&inside).is_none(), "the child goes with its folder");
+        let selected = app.selected.clone().expect("something else is opened");
+        assert!(app.ws.project.document(&selected).is_some());
     }
 }

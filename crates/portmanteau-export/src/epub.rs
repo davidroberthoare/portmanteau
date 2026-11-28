@@ -223,12 +223,13 @@ fn contents_list(pages: &[Page]) -> String {
         .collect()
 }
 
-fn nav_document(pages: &[Page]) -> String {
+fn nav_document(pages: &[Page], heading: &str) -> String {
+    let heading = xml_escape(heading);
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n\
          <html xmlns=\"{XHTML_NS}\" xmlns:epub=\"http://www.idpf.org/2007/ops\">\n\
-         <head><title>Contents</title></head><body>\n\
-         <nav epub:type=\"toc\" id=\"toc\"><h1>Contents</h1><ol>\n{}</ol></nav>\n</body></html>",
+         <head><title>{heading}</title></head><body>\n\
+         <nav epub:type=\"toc\" id=\"toc\"><h1>{heading}</h1><ol>\n{}</ol></nav>\n</body></html>",
         contents_list(pages)
     )
 }
@@ -281,9 +282,9 @@ fn book_pages(
             in_nav: false,
         });
     }
-    for doc in front_matter(project, settings) {
+    for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         pages.push(Page {
-            file: format!("front-{}.xhtml", slugify(&doc.title)),
+            file: format!("front-{:03}.xhtml", n + 1),
             title: doc.title.clone(),
             body: format!(
                 "<h2 class=\"heading\">{}</h2>\n{}",
@@ -293,8 +294,9 @@ fn book_pages(
             in_nav: true,
         });
     }
+    let mut run_on_target: Option<usize> = None;
     for (index, section) in sections.iter().enumerate() {
-        let title = section_title(project, section.doc, index, settings);
+        let title = section_title(&sections, index, settings);
         // A script prints only what the writer typed, as in the PDF; its title
         // still names the page in the reader's menu.
         let heading = if section.doc.medium.is_script() {
@@ -302,19 +304,29 @@ fn book_pages(
         } else {
             format!("<h1 class=\"heading chapter\">{}</h1>\n", xml_escape(&title))
         };
+        let body = format!(
+            "{heading}{}",
+            html_document_body(project, section.doc, settings, classes)
+        );
+        // Scenes of a script run on from the document before, as in the other
+        // formats; only a chapter-level document starts a new file.
+        if section.doc.medium.is_script() && !starts_new_page(section.doc) {
+            if let Some(previous) = run_on_target {
+                pages[previous].body.push_str(&body);
+                continue;
+            }
+        }
+        run_on_target = Some(pages.len());
         pages.push(Page {
             file: format!("chapter-{:03}.xhtml", index + 1),
             title,
-            body: format!(
-                "{heading}{}",
-                html_document_body(project, section.doc, settings, classes)
-            ),
+            body,
             in_nav: true,
         });
     }
-    for doc in back_matter(project, settings) {
+    for (n, doc) in back_matter(project, settings).into_iter().enumerate() {
         pages.push(Page {
-            file: format!("back-{}.xhtml", slugify(&doc.title)),
+            file: format!("back-{:03}.xhtml", n + 1),
             title: doc.title.clone(),
             body: format!(
                 "<h2 class=\"heading\">{}</h2>\n{}",
@@ -334,7 +346,12 @@ fn book_pages(
     pages
 }
 
+#[cfg(test)]
 pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> Vec<u8> {
+    try_epub_manuscript(project, settings).expect("epub")
+}
+
+pub(crate) fn try_epub_manuscript(project: &Project, settings: &ExportSettings) -> Result<Vec<u8>, String> {
     let mut classes = ParagraphClasses::default();
     classes.pictures = PictureMode::Packaged { root: settings.asset_root.clone(), files: Vec::new() };
     let pages = book_pages(project, settings, &mut classes);
@@ -349,21 +366,20 @@ pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> V
         let stored = SimpleFileOptions::default().compression_method(CompressionMethod::Stored);
         let deflated = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         let mut add = |name: &str, options: SimpleFileOptions, bytes: &[u8]| {
-            zip.start_file(name, options).unwrap();
-            zip.write_all(bytes).unwrap();
+            zip_add(&mut zip, name, options, bytes)
         };
 
         // The mimetype entry must come first and be stored uncompressed.
-        add("mimetype", stored, b"application/epub+zip");
-        add("META-INF/container.xml", deflated, CONTAINER_XML.as_bytes());
-        add("OEBPS/style.css", deflated, css.as_bytes());
+        add("mimetype", stored, b"application/epub+zip")?;
+        add("META-INF/container.xml", deflated, CONTAINER_XML.as_bytes())?;
+        add("OEBPS/style.css", deflated, css.as_bytes())?;
 
         let mut manifest = String::new();
         let mut spine = String::new();
         let mut metadata_extra = String::new();
 
         for font in &fonts {
-            add(&format!("OEBPS/fonts/{}", font.file), deflated, font.bytes);
+            add(&format!("OEBPS/fonts/{}", font.file), deflated, font.bytes)?;
             manifest.push_str(&format!(
                 "<item id=\"{}\" href=\"fonts/{}\" media-type=\"font/ttf\"/>\n",
                 epub_font_id(font.file),
@@ -372,12 +388,12 @@ pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> V
         }
 
         if let Some((ext, media, bytes)) = &cover {
-            add(&format!("OEBPS/cover-image/cover.{ext}"), deflated, bytes);
+            add(&format!("OEBPS/cover-image/cover.{ext}"), deflated, bytes)?;
             let page = xhtml_document(
                 "Cover",
                 &format!("<div class=\"cover\"><img src=\"cover-image/cover.{ext}\" alt=\"cover\"/></div>\n"),
             );
-            add("OEBPS/cover.xhtml", deflated, page.as_bytes());
+            add("OEBPS/cover.xhtml", deflated, page.as_bytes())?;
             manifest.push_str("<item id=\"cover\" href=\"cover.xhtml\" media-type=\"application/xhtml+xml\"/>\n");
             manifest.push_str(&format!(
                 "<item id=\"cover-img\" href=\"cover-image/cover.{ext}\" media-type=\"{media}\" properties=\"cover-image\"/>\n"
@@ -391,7 +407,7 @@ pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> V
                 &format!("OEBPS/{}", page.file),
                 deflated,
                 xhtml_document(&page.title, &page.body).as_bytes(),
-            );
+            )?;
             manifest.push_str(&format!(
                 "<item id=\"f{index}\" href=\"{}\" media-type=\"application/xhtml+xml\"/>\n",
                 page.file
@@ -401,20 +417,20 @@ pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> V
 
         if let PictureMode::Packaged { files, .. } = &classes.pictures {
             for (index, (name, picture)) in files.iter().enumerate() {
-                add(&format!("OEBPS/images/{name}"), deflated, &picture.bytes);
+                add(&format!("OEBPS/images/{name}"), deflated, &picture.bytes)?;
                 manifest.push_str(&format!(
                     "<item id=\"pic{index}\" href=\"images/{name}\" media-type=\"{}\"/>\n",
                     picture.media
                 ));
             }
         }
-        add("OEBPS/nav.xhtml", deflated, nav_document(&pages).as_bytes());
+        add("OEBPS/nav.xhtml", deflated, nav_document(&pages, settings.toc_heading()).as_bytes())?;
         manifest.push_str("<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n");
         manifest.push_str("<item id=\"css\" href=\"style.css\" media-type=\"text/css\"/>\n");
 
         let opf = package_document(project, &manifest, &spine, &metadata_extra);
-        add("OEBPS/content.opf", deflated, opf.as_bytes());
-        zip.finish().unwrap();
+        add("OEBPS/content.opf", deflated, opf.as_bytes())?;
+        zip.finish().map_err(|e| format!("Could not finish the EPUB: {e}"))?;
     }
-    buf
+    Ok(buf)
 }

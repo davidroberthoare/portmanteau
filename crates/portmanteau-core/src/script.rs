@@ -164,7 +164,7 @@ impl ElementKind {
 fn is_transition(s: &str) -> bool {
     let u = s
         .trim()
-        .trim_end_matches(|c: char| c == '.' || c == ':')
+        .trim_end_matches(['.', ':'])
         .trim()
         .to_uppercase();
     u == "FADE IN"
@@ -262,7 +262,7 @@ pub fn parse_loose(text: &str) -> Vec<Block> {
 use crate::Block;
 
 /// Render a block to Fountain.
-pub fn block_to_fountain(block: &Block, medium: crate::Medium) -> String {
+pub fn block_to_fountain(block: &Block, _medium: crate::Medium) -> String {
     let t = block.text.trim_end();
     match block.kind {
         ElementKind::SceneHeading => {
@@ -273,13 +273,7 @@ pub fn block_to_fountain(block: &Block, medium: crate::Medium) -> String {
             }
         }
         ElementKind::Action | ElementKind::General | ElementKind::StageDirection => t.to_string(),
-        ElementKind::Character => {
-            if medium == crate::Medium::StagePlay {
-                format!("\n{}", t.to_uppercase())
-            } else {
-                format!("\n{}", t.to_uppercase())
-            }
-        }
+        ElementKind::Character => format!("\n{}", t.to_uppercase()),
         ElementKind::Parenthetical => format!("\n({})", t.trim_matches(|c| c == '(' || c == ')')),
         ElementKind::Dialogue => format!("\n{}", t),
         ElementKind::Transition => format!("\n> {}", t.to_uppercase()),

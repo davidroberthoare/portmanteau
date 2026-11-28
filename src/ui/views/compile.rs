@@ -14,7 +14,7 @@ use portmanteau_core::{
     NumberFormat, PageMargins, PaperSize, Project, ProjectKind, RegionMode,
 };
 
-use crate::app::{CompileSection, CompileTab, PortmanteauApp, ToastKind};
+use crate::app::{CompileSection, PortmanteauApp, ToastKind};
 use crate::theme::*;
 use crate::i18n::tr;
 use crate::ui::views::{
@@ -47,11 +47,9 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         },
     );
 
-    let mut tab = app.compile_tab;
-    let mut settings = match tab {
-        CompileTab::Format(kind) => app.ws.project.settings_for(kind),
-    };
-    let CompileTab::Format(kind) = tab;
+    let mut tab = app.compile_format;
+    let mut settings = app.ws.project.settings_for(tab);
+    let kind = tab;
     let mut compile = false;
     let selected_id = app.selected.clone();
     // Automatic mode resolves to a concrete type for the preview and the
@@ -82,9 +80,9 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         .show(ui, |ui| {
                             ui.set_width(ui.available_width());
                             for kind in ExportKind::all() {
-                                let selected = tab == CompileTab::Format(kind);
+                                let selected = tab == kind;
                                 if tab_button(ui, tab_label(kind), format_color(kind), selected) {
-                                    tab = CompileTab::Format(kind);
+                                    tab = kind;
                                     settings = app.ws.project.settings_for(kind);
                                     app.ws.project.export = settings.clone();
                                     app.preview_page = 0;
@@ -138,7 +136,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         });
     });
 
-    app.compile_tab = tab;
+    app.compile_format = tab;
     let before = app.ws.project.settings_for(settings.kind);
     app.ws.project.set_settings(settings.clone());
     app.ws.project.export = settings.clone();
@@ -1413,7 +1411,7 @@ fn page_estimate(ctx: &egui::Context, project: &Project, settings: &ExportSettin
 /// format that is selected there, without opening the screen. Says where the
 /// file went; a failure is reported by `run_export`.
 pub(crate) fn compile_with_last_settings(app: &mut PortmanteauApp) {
-    let CompileTab::Format(kind) = app.compile_tab;
+    let kind = app.compile_format;
     let settings = app.ws.project.settings_for(kind);
     if let Some(path) = run_export(app, &settings) {
         // In the browser the file was downloaded; there is nothing to open.
@@ -1507,7 +1505,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pm-quick-compile-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let mut app = PortmanteauApp::new(None);
-        app.compile_tab = CompileTab::Format(ExportKind::Markdown);
+        app.compile_format = ExportKind::Markdown;
         let mut settings = app.ws.project.settings_for(ExportKind::Markdown);
         settings.output_path = dir.display().to_string();
         settings.output_filename = "quick.md".into();
@@ -1540,7 +1538,7 @@ mod tests {
         settings.output_path = dir.display().to_string();
         settings.output_filename = "click.pdf".into();
         app.ws.project.set_settings(settings);
-        app.compile_tab = crate::app::CompileTab::Format(ExportKind::Pdf);
+        app.compile_format = ExportKind::Pdf;
 
         let app = Rc::new(RefCell::new(app));
         let ui_app = Rc::clone(&app);
@@ -1583,7 +1581,7 @@ mod tests {
     #[test]
     fn ticking_custom_margins_seeds_the_automatic_values_and_unticking_returns_to_auto() {
         let mut app = PortmanteauApp::new(None);
-        app.compile_tab = crate::app::CompileTab::Format(ExportKind::Pdf);
+        app.compile_format = ExportKind::Pdf;
         app.compile_section = crate::app::CompileSection::Layout;
         let before = app.ws.project.settings_for(ExportKind::Pdf);
         assert!(before.margins.is_none(), "margins start automatic");
@@ -1631,7 +1629,7 @@ mod tests {
     #[test]
     fn the_three_tabs_show_their_own_settings() {
         let mut app = PortmanteauApp::new(None);
-        app.compile_tab = crate::app::CompileTab::Format(ExportKind::Pdf);
+        app.compile_format = ExportKind::Pdf;
         let app = Rc::new(RefCell::new(app));
         let ui_app = Rc::clone(&app);
         let mut harness = Harness::builder()

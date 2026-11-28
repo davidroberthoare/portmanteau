@@ -182,12 +182,16 @@ fn selected_kind(app: &PortmanteauApp) -> Option<ItemKind> {
 }
 
 fn add_item(app: &mut PortmanteauApp, kind: ItemKind) {
-    let mut item = DatabaseItem::new(kind, format!("New {}", kind.label().to_lowercase()));
-    item.color = (app.ws.project.items.len() % FACE_COLORS.len()) as u8;
-    let id = item.id.clone();
-    app.ws.project.items.push(item);
+    let color = (app.ws.project.items.len() % FACE_COLORS.len()) as u8;
+    let response = app.ws.execute(
+        "item.add",
+        serde_json::json!({"kind": format!("{kind:?}"), "title": format!("New {}", kind.label().to_lowercase())}),
+    );
+    let Some(id) = response.data["id"].as_str().filter(|_| response.ok).map(str::to_string) else { return };
+    if let Some(item) = app.ws.project.items.iter_mut().find(|item| item.id == id) {
+        item.color = color;
+    }
     app.selected_item = Some(id);
-    app.ws.dirty = true;
 }
 
 fn item_row(ui: &mut egui::Ui, item: &DatabaseItem, selected: bool) -> bool {

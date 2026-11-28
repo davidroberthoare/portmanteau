@@ -1853,7 +1853,7 @@ mod link_tests {
                 (" here.".into(), None)
             ]
         );
-        assert_eq!(d.link_at(10, false).map(|(l, r)| (l, r)), Some(("https://example.org/chart".into(), 8..21)));
+        assert_eq!(d.link_at(10, false), Some(("https://example.org/chart".into(), 8..21)));
         assert!(d.link_at(8 + 13, false).is_none(), "the end edge is outside");
         assert!(d.link_at(8 + 13, true).is_some(), "but a caret just after it is inside");
         assert!(d.set_link(8..21, None));

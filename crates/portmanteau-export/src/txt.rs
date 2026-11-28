@@ -20,15 +20,18 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         out.push_str("\n\n");
     } else if settings.include_title_page {
         out.push_str(&format!("{}\n", project.title.to_uppercase()));
-        if !project.subtitle.is_empty() {
-            out.push_str(&format!("{}\n", project.subtitle));
+        if !project.subtitle.trim().is_empty() {
+            out.push_str(&format!("{}\n", project.subtitle.trim()));
         }
-        out.push_str(&format!("\nby {}\n\n", project.author));
+        if !project.author.trim().is_empty() {
+            out.push_str(&format!("\nby {}\n", project.author.trim()));
+        }
+        out.push('\n');
         out.push_str(&"-".repeat(40));
         out.push_str("\n\n");
     }
     if settings.include_toc {
-        out.push_str("CONTENTS\n\n");
+        out.push_str(&format!("{}\n\n", settings.toc_heading().to_uppercase()));
         for (index, title) in contents_entries(project, settings).iter().enumerate() {
             out.push_str(&format!("{}. {}\n", index + 1, title));
         }
@@ -41,16 +44,20 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
             out.push_str("\n\n");
         }
     }
-    for (i, section) in manuscript_sections(project, settings).iter().enumerate() {
-        let title = section_title(project, section.doc, i, settings);
-        out.push_str(&format!("\n{}\n{}\n\n", title.to_uppercase(), "-".repeat(title.len())));
+    let sections = manuscript_sections(project, settings);
+    for (i, section) in sections.iter().enumerate() {
+        let title = section_title(&sections, i, settings);
         if section.doc.medium.is_script() {
+            // A script prints only what the writer typed, as in the PDF.
+            out.push('\n');
             let blocks = screenplay_blocks(project, section.doc);
             for block in &blocks {
                 out.push_str(&script::block_to_plain(block));
                 out.push_str("\n\n");
             }
         } else {
+            let heading = title.to_uppercase();
+            out.push_str(&format!("\n{heading}\n{}\n\n", "-".repeat(heading.chars().count())));
             for para in prose_paragraphs(project, section.doc, settings) {
                 out.push_str(&para.plain_text());
                 out.push_str("\n\n");

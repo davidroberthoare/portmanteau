@@ -119,11 +119,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         title_rect.left_center(),
                         egui::Align2::LEFT_CENTER,
                         &row.title,
-                        if row.kind == DocKind::Folder {
-                            ui_body()
-                        } else {
-                            ui_body()
-                        },
+                        ui_body(),
                         if row.include { TEXT() } else { MUTED() },
                     );
 

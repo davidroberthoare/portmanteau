@@ -12,6 +12,11 @@ fn epub_file(bytes: &[u8], name: &str) -> String {
     text
 }
 
+fn epub_names(bytes: &[u8]) -> Vec<String> {
+    let archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+    archive.file_names().map(str::to_owned).collect()
+}
+
 /// The CSS declarations that apply to the paragraph or heading containing
 /// `text`: find its element, read its classes, and collect each class's rule
 /// from `css`. This tests what a reader would see, not how it is spelled.
@@ -770,6 +775,18 @@ fn script_scenes_run_on_and_only_a_chapter_level_document_starts_a_page() {
 
     let docx = docx_document_xml(docx_manuscript(&p, &s));
     assert_eq!(docx.matches("<w:pageBreakBefore/>").count(), 1, "one episode break after the first");
+
+    // The EPUB keeps the scenes in their episode's file; only the second
+    // episode opens a new one.
+    let mut es = p.settings_for(ExportKind::Epub);
+    es.compile_type = Some(CompileType::TvScript);
+    es.include_title_page = false;
+    let epub = epub_manuscript(&p, &es);
+    let first = epub_file(&epub, "OEBPS/chapter-001.xhtml");
+    assert!(first.contains("Scene a") && first.contains("Scene c"), "scenes run on in the first episode");
+    assert!(!first.contains("Episode 2"));
+    assert!(epub_file(&epub, "OEBPS/chapter-005.xhtml").contains("Episode 2"));
+    assert!(!epub_names(&epub).iter().any(|n| n.ends_with("chapter-002.xhtml")), "no file for a run-on scene");
 }
 
 #[test]
@@ -1481,4 +1498,110 @@ fn a_picture_that_declares_a_huge_size_is_refused() {
     std::fs::write(dir.join("assets/images/huge.png"), png).unwrap();
     assert!(load_picture(Some(&dir), "images/huge.png").is_none());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn matter_pages_with_the_same_title_do_not_collide_in_the_epub() {
+    let mut p = Project::new("Twins", ProjectKind::Novel);
+    for title in ["Preface", "Preface"] {
+        p.add_document(None, title, DocKind::FrontMatter, Medium::Prose);
+    }
+    for title in ["Notes", "Notes"] {
+        p.add_document(None, title, DocKind::BackMatter, Medium::Prose);
+    }
+    let mut s = p.settings_for(ExportKind::Epub);
+    s.compile_type = Some(CompileType::Prose);
+    let bytes = try_epub_manuscript(&p, &s).expect("epub");
+    let names = epub_names(&bytes);
+    for expected in ["OEBPS/front-001.xhtml", "OEBPS/front-002.xhtml", "OEBPS/back-001.xhtml", "OEBPS/back-002.xhtml"] {
+        assert!(names.iter().any(|n| n == expected), "{expected} missing in {names:?}");
+    }
+}
+
+#[test]
+fn a_quote_in_picture_alt_text_cannot_break_out_of_the_attribute() {
+    assert_eq!(html_escape("a\"b"), "a&quot;b");
+    let mut p = Project::new("Alt", ProjectKind::Novel);
+    let id = p.add_document(None, "One", DocKind::Chapter, Medium::Prose);
+    let doc = p.documents.iter_mut().find(|d| d.id == id).unwrap();
+    doc.content = RichDocument::from_plain_text("Hello", "body");
+    doc.content.paragraphs[0].content = vec![InlineContent::Image(ImageObject {
+        alt_text: "say \"x\" onload=\"evil()\"".into(),
+        ..Default::default()
+    })];
+    for kind in [ExportKind::Html, ExportKind::Epub] {
+        let s = p.settings_for(kind);
+        let text = output_text(kind, &p, &s);
+        assert!(!text.contains("alt=\"say \"x"), "{kind:?}: raw quote in an attribute");
+        assert!(!text.contains("onload=\"evil"), "{kind:?}");
+    }
+}
+
+#[test]
+fn a_scene_between_chapters_does_not_bump_the_chapter_number() {
+    let mut p = Project::new("Count", ProjectKind::Novel);
+    for (title, kind) in [("A", DocKind::Chapter), ("S", DocKind::Scene), ("B", DocKind::Chapter)] {
+        p.add_document(None, title, kind, Medium::Prose);
+    }
+    let mut s = p.settings_for(ExportKind::Txt);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_chapter_numbers = true;
+    let entries = contents_entries(&p, &s);
+    assert_eq!(entries, vec!["Chapter 1".to_owned(), "S".to_owned(), "Chapter 2".to_owned()]);
+}
+
+#[test]
+fn a_long_contents_list_continues_on_further_pages() {
+    let mut p = Project::new("Long", ProjectKind::Novel);
+    for n in 1..=60 {
+        let id = p.add_document(None, format!("Title {n}"), DocKind::Chapter, Medium::Prose);
+        let doc = p.documents.iter_mut().find(|d| d.id == id).unwrap();
+        doc.content = RichDocument::from_plain_text("Text.", "body");
+    }
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_toc = true;
+    s.include_title_page = false;
+    s.include_chapter_numbers = false;
+    let layout = pdf_layout(&p, &s);
+    let contents = layout.sections.iter().find(|section| section.label == "Contents").expect("contents section");
+    assert!(contents.page_count >= 2, "60 entries need more than one page");
+    let listed: String = layout.pages[contents.start_page..contents.start_page + contents.page_count]
+        .iter()
+        .flat_map(|page| page.items.iter())
+        .flat_map(|item| item.segments.iter().map(|segment| segment.text.clone()))
+        .collect::<Vec<_>>()
+        .join("|");
+    for n in 1..=60 {
+        assert!(listed.contains(&format!("Title {n}")), "Title {n} missing from the contents");
+    }
+}
+
+#[test]
+fn text_writers_skip_a_blank_byline_and_escape_markdown() {
+    let mut p = Project::new("A_B", ProjectKind::Novel);
+    p.author = "  ".into();
+    p.add_document(None, "One", DocKind::Chapter, Medium::Prose);
+    let mut s = p.settings_for(ExportKind::Markdown);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = true;
+    let md = markdown_manuscript(&p, &s);
+    assert!(!md.contains("by "), "{md}");
+    assert!(md.contains("# A\\_B"), "{md}");
+    let txt = txt_manuscript(&p, &s);
+    assert!(!txt.contains("by "), "{txt}");
+}
+
+#[test]
+fn xml_escape_drops_characters_xml_cannot_carry() {
+    assert_eq!(xml_escape("a\u{0}b\u{8}c\u{1b}d\te"), "abcd\te");
+}
+
+#[test]
+fn separate_script_files_get_unique_names() {
+    let mut used = Vec::new();
+    assert_eq!(unique_group_name("s", "", "pdf", &mut used), "s-script.pdf");
+    assert_eq!(unique_group_name("s", "", "pdf", &mut used), "s-script-2.pdf");
+    assert_eq!(unique_group_name("s", "Pilot", "pdf", &mut used), "s-pilot.pdf");
+    assert_eq!(unique_group_name("s", "Pilot!", "pdf", &mut used), "s-pilot-2.pdf");
 }

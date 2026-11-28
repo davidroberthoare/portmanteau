@@ -718,7 +718,9 @@ impl PaperSize {
 /// paragraph dialog. Serialises as `"Left"`, `"Center"`, `"Right"` or
 /// `"Justify"`.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
+#[derive(Default)]
 pub enum Alignment {
+    #[default]
     Left,
     Center,
     Right,
@@ -745,11 +747,6 @@ impl Alignment {
     }
 }
 
-impl Default for Alignment {
-    fn default() -> Self {
-        Alignment::Left
-    }
-}
 
 /// Type for one kind of manuscript element. Every output format starts from
 /// the project's element styles when it has no saved settings of its own.
@@ -1726,17 +1723,9 @@ impl Project {
         self.styles.update_from_sheets(&self.style_sheets);
     }
 
-    /// Add any built-in stylesheet an older project lacks (TV, stage) and move
-    /// TV and stage documents off the film sheet they used to share.
+    /// Add any built-in stylesheet the project lacks (TV, stage).
     pub fn ensure_style_sheets(&mut self) {
         StyleSheet::ensure_industry_defaults(&mut self.style_sheets, &self.styles);
-        for doc in &mut self.documents {
-            if doc.style_sheet_id == "film-screenplay"
-                && matches!(doc.medium, Medium::TvScript | Medium::StagePlay)
-            {
-                doc.style_sheet_id = doc.medium.default_stylesheet_id().into();
-            }
-        }
     }
 
     /// The effective format for one paragraph style. `configured` holds an
@@ -2020,7 +2009,7 @@ impl Project {
         let other_order = self
             .document(&other)
             .map(|d| d.order)
-            .unwrap_or(new_pos as i32);
+            .unwrap_or(new_pos);
         if let Some(d) = self.document_mut(id) {
             d.order = other_order;
             d.touch();
@@ -2134,29 +2123,12 @@ impl Project {
         self.ordered_documents()
             .into_iter()
             .filter(|d| d.include_in_export && !d.kind.is_folder())
-            .filter(|d| {
-                let mut p = d.parent.clone();
-                while let Some(pid) = p {
-                    if let Some(parent) = self.document(&pid) {
-                        if parent.title == "Research" {
-                            return false;
-                        }
-                        p = parent.parent.clone();
-                    } else {
-                        break;
-                    }
-                }
-                true
-            })
+            .filter(|d| !self.in_research(d))
             .collect()
     }
 
     pub fn words(&self) -> u32 {
-        self.documents
-            .iter()
-            .filter(|d| d.include_in_export && !d.kind.is_folder())
-            .map(|d| d.words())
-            .sum()
+        self.manuscript_documents().iter().map(|d| d.words()).sum()
     }
 
     /// Words added today.
@@ -2185,7 +2157,7 @@ impl Project {
                 if kind == Some(ElementKind::SceneHeading) {
                     let text = paragraph.text_only();
                     let loc = text
-                        .split(|c| c == '-' || c == '—')
+                        .split(['-', '—'])
                         .next()
                         .unwrap_or("")
                         .trim();
@@ -2229,8 +2201,9 @@ impl Project {
             .map(|c| c.payload.clone());
         if let Some(payload) = payload {
             if let Ok(mut restored) = serde_json::from_str::<Project>(&payload) {
-                let checkpoints = std::mem::take(&mut self.checkpoints);
-                restored.checkpoints = checkpoints;
+                restored.checkpoints = std::mem::take(&mut self.checkpoints);
+                restored.asset_root = self.asset_root.take();
+                restored.activity = std::mem::take(&mut self.activity);
                 *self = restored;
                 self.touch();
                 return true;
@@ -2243,6 +2216,21 @@ impl Project {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn restoring_a_checkpoint_keeps_the_folder_and_the_activity_log() {
+        let mut p = Project::new("T", ProjectKind::Novel);
+        let id = p.checkpoint("c", "manual");
+        p.asset_root = Some("/tmp/somewhere".into());
+        p.record_activity(
+            "2026-01-01T10",
+            "doc-x",
+            crate::activity::ActivityTotals { added: 5, ..Default::default() },
+        );
+        assert!(p.restore_checkpoint(&id));
+        assert_eq!(p.asset_root.as_deref(), Some(std::path::Path::new("/tmp/somewhere")));
+        assert!(!p.activity.is_empty());
+    }
 
     #[test]
     fn new_project_has_scaffold() {
@@ -2490,10 +2478,12 @@ mod tests {
 
     #[test]
     fn element_style_alignment_and_indents_round_trip() {
-        let mut style = ElementStyle::default();
-        style.align = Alignment::Center;
-        style.first_line_indent = 18.0;
-        style.right_indent = 6.0;
+        let style = ElementStyle {
+            align: Alignment::Center,
+            first_line_indent: 18.0,
+            right_indent: 6.0,
+            ..ElementStyle::default()
+        };
 
         let json = serde_json::to_string(&style).unwrap();
         let restored: ElementStyle = serde_json::from_str(&json).unwrap();
@@ -2579,10 +2569,12 @@ mod tests {
         assert!(styles.custom.is_empty());
         assert!(styles.custom_named("Epigraph").is_none());
 
-        let mut style = ElementStyle::default();
-        style.font = "Liberation Serif".into();
-        style.size = 10.0;
-        style.align = Alignment::Center;
+        let style = ElementStyle {
+            font: "Liberation Serif".into(),
+            size: 10.0,
+            align: Alignment::Center,
+            ..ElementStyle::default()
+        };
         styles.custom.push(CustomStyle {
             name: "Epigraph".into(),
             style,

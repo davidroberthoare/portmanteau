@@ -330,7 +330,7 @@ pub fn show(app: &mut PortmanteauApp, ctx: &egui::Context) {
             let response = app.ws.execute("document.import", review.payload(true));
             if response.ok {
                 review.remember(&mut app.settings.import);
-                app.selected = response.data["id"].as_str().map(str::to_string);
+                app.select_doc(response.data["id"].as_str().map(str::to_string));
                 app.view = View::Write;
                 let kind = if response.data["warnings"].as_array().is_some_and(|w| !w.is_empty()) {
                     ToastKind::Info
@@ -687,7 +687,7 @@ mod tests {
         // Clearing every override forgets the mapping.
         next.overrides.clear();
         next.remember(&mut prefs);
-        assert!(prefs.style_maps.get("fdx").is_none());
+        assert!(!prefs.style_maps.contains_key("fdx"));
     }
 
     #[test]

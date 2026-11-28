@@ -259,13 +259,14 @@ fn checkpoints_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                                 .map(|s| app.ws.project.document(s).is_some())
                                 .unwrap_or(false)
                             {
-                                app.selected = app
+                                let first_chapter = app
                                     .ws
                                     .project
                                     .documents
                                     .iter()
                                     .find(|d| d.kind == portmanteau_core::DocKind::Chapter)
                                     .map(|d| d.id.clone());
+                                app.select_doc(first_chapter);
                             }
                             app.toast(
                                 tr("Project restored"),
@@ -378,17 +379,7 @@ fn snapshots_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                         app.open_diff(&doc_id, &snap_id);
                     }
                     if let Some((doc_id, snap_id)) = restore {
-                        if let Some(doc) = app.ws.project.document_mut(&doc_id) {
-                            if doc.restore_snapshot(&snap_id) {
-                                app.selected = Some(doc_id);
-                                app.ws.dirty = true;
-                                app.toast(
-                                    tr("Snapshot restored"),
-                                    tr("The document was rolled back"),
-                                    ToastKind::Info,
-                                );
-                            }
-                        }
+                        app.restore_snapshot(&doc_id, &snap_id);
                     }
                 });
         });

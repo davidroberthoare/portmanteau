@@ -117,10 +117,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     for row_start in (*start..*end).step_by(cols) {
                         let row_end = (row_start + cols).min(*end);
                         ui.horizontal_top(|ui| {
-                            for i in row_start..row_end {
+                            for card in &mut cards[row_start..row_end] {
                                 card_ui(
                                     ui,
-                                    &mut cards[i],
+                                    card,
                                     card_w,
                                     zoom,
                                     selected.as_deref(),
@@ -154,7 +154,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     }
                 }
                 if let Some(synopsis) = edit.synopsis {
-                    if doc.synopsis.plain_text() != synopsis {
+                    if doc.synopsis.editor_text() != synopsis {
                         doc.synopsis.sync_editor_text(&synopsis, &synopsis_sheet);
                         changed = true;
                     }
@@ -178,7 +178,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     }
 
     if let Some(id) = select {
-        app.selected = Some(id);
+        app.select_doc(Some(id));
     }
     crate::ui::editor::apply_field_spell(app, spelling);
     if let Some(id) = open {
@@ -186,7 +186,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     }
 
     if new_card {
-        app.new_chapter_public();
+        app.new_chapter();
         // Stay on the corkboard. The new card is drawn next frame; ask that
         // frame to put the caret in its title so the writer can type at once.
         if let Some(id) = app.selected.clone() {
@@ -266,7 +266,7 @@ fn collect(app: &PortmanteauApp) -> Vec<Card> {
             Card {
                 id: d.id.clone(),
                 title: d.title.clone(),
-                synopsis: d.synopsis.plain_text(),
+                synopsis: d.synopsis.editor_text(),
                 words: d.words(),
                 status: d.status.clone(),
                 label: d.label.clone(),
@@ -365,7 +365,7 @@ fn card_ui(
         .is_some_and(|payload| payload.as_str() != card.id.as_str());
     // The payload survives the whole drag gesture, so the card that started
     // the drag can be dimmed even while the pointer is over another card.
-    let dragged_id = egui::DragAndDrop::payload::<String>(&ui.ctx());
+    let dragged_id = egui::DragAndDrop::payload::<String>(ui.ctx());
     let is_drag_source = resp.dragged()
         || dragged_id
             .as_ref()
@@ -380,8 +380,6 @@ fn card_ui(
         (3.0, ACCENT())
     } else if is_selected {
         (1.4, ACCENT())
-    } else if pointer_over {
-        (1.0, BORDER())
     } else {
         (1.0, BORDER())
     };

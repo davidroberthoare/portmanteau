@@ -30,10 +30,6 @@ fn ui_scale() -> f32 {
     f32::from_bits(UI_SCALE.load(std::sync::atomic::Ordering::Relaxed))
 }
 
-// Interface type scale, in points at 100% text size. Every piece of chrome
-// text uses one of these roles, so changing a value here (or the user's
-// "Interface text size" preference, which scales all of them) restyles the
-// whole app consistently.
 /// The zoom control reads 100% at its default. Each medium maps that to the
 /// on-screen scale of its stylesheet size that reads comfortably.
 pub const DEFAULT_EDITOR_ZOOM: f32 = 1.0;
@@ -53,6 +49,10 @@ pub fn field_text_zoom() -> f32 {
 /// Height of buttons nested inside a padded toolbar group.
 pub const TOOLBAR_GROUP_H: f32 = TOOLBAR_CONTROL_H - 4.0;
 
+// Interface type scale, in points at 100% text size. Every piece of chrome
+// text uses one of these roles, so changing a value here (or the user's
+// "Interface text size" preference, which scales all of them) restyles the
+// whole app consistently.
 pub const FONT_SMALL_PT: f32 = 11.5;
 pub const FONT_BODY_PT: f32 = 13.0;
 pub const FONT_STRONG_PT: f32 = 14.5;

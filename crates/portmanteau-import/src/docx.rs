@@ -39,9 +39,12 @@ pub(crate) fn import(
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
         .map_err(|error| format!("Could not open the DOCX file: {error}"))?;
     let body_xml = match read_part(&mut archive, "word/document.xml") {
-        Part_::Text(text) => text,
-        Part_::Missing => return Err("This DOCX file has no word/document.xml".into()),
-        Part_::TooLarge => {
+        ZipPart::Text(text) => text,
+        ZipPart::Missing => return Err("This DOCX file has no word/document.xml".into()),
+        ZipPart::Unreadable => {
+            return Err("The text of this DOCX file (word/document.xml) could not be read; it may be damaged".into())
+        }
+        ZipPart::TooLarge => {
             return Err(format!(
                 "The document text is larger than {} MB once unpacked; refusing to read it",
                 MAX_PART_BYTES / (1024 * 1024)
@@ -99,7 +102,7 @@ pub(crate) fn import(
 fn is(node: &Node, name: &str) -> bool {
     node.is_element()
         && node.tag_name().name() == name
-        && node.tag_name().namespace().map_or(true, |ns| ns == W)
+        && node.tag_name().namespace().is_none_or(|ns| ns == W)
 }
 
 fn count(document: &roxmltree::Document, name: &str) -> usize {
@@ -107,17 +110,18 @@ fn count(document: &roxmltree::Document, name: &str) -> usize {
 }
 
 /// The outcome of reading one zip entry.
-#[allow(non_camel_case_types)]
-enum Part_ {
+enum ZipPart {
     Text(String),
     Missing,
+    /// Present but not readable: damaged, or not UTF-8 text.
+    Unreadable,
     TooLarge,
 }
 
-impl Part_ {
+impl ZipPart {
     fn text(self) -> Option<String> {
         match self {
-            Part_::Text(text) => Some(text),
+            ZipPart::Text(text) => Some(text),
             _ => None,
         }
     }
@@ -126,22 +130,22 @@ impl Part_ {
 /// Read one entry, never more than `MAX_PART_BYTES` of *decompressed* output.
 /// The size the zip header claims is the attacker's to choose, so the cap is
 /// applied to the bytes that actually come out.
-fn read_part(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str) -> Part_ {
-    let Ok(file) = archive.by_name(name) else { return Part_::Missing };
+fn read_part(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str) -> ZipPart {
+    let Ok(file) = archive.by_name(name) else { return ZipPart::Missing };
     let mut bytes = Vec::new();
     if file.take(MAX_PART_BYTES + 1).read_to_end(&mut bytes).is_err() {
-        return Part_::Missing;
+        return ZipPart::Unreadable;
     }
     if bytes.len() as u64 > MAX_PART_BYTES {
-        return Part_::TooLarge;
+        return ZipPart::TooLarge;
     }
     match String::from_utf8(bytes) {
-        Ok(text) => Part_::Text(text),
-        Err(_) => Part_::Missing,
+        Ok(text) => ZipPart::Text(text),
+        Err(_) => ZipPart::Unreadable,
     }
 }
 
-fn parse_xml(xml: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
+pub(crate) fn parse_xml(xml: &str) -> Result<roxmltree::Document<'_>, roxmltree::Error> {
     roxmltree::Document::parse_with_options(
         xml,
         roxmltree::ParsingOptions {
@@ -429,7 +433,7 @@ fn split_documents(parts: Vec<Part>, medium: Medium, split: Split) -> Vec<Import
             Part::Paragraph(paragraph) => current.content.paragraphs.push(paragraph),
         }
     }
-    if !current.content.paragraphs.is_empty() || documents.is_empty() {
+    if !current.content.paragraphs.is_empty() || !current.title.is_empty() || documents.is_empty() {
         documents.push(current);
     }
     documents

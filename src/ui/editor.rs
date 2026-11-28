@@ -1,4 +1,5 @@
-//! The writing surface: a paper-like prose editor and a typed screenplay editor.
+//! The writing surface: a paper-like editor where prose and screenplays are one
+//! flowing styled text (a screenplay differs only in its paragraph styles).
 
 use std::collections::HashMap;
 
@@ -91,12 +92,6 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     } else {
         (ui.available_width() - 72.0).clamp(420.0, wide)
     };
-    let is_script = app
-        .ws
-        .project
-        .document(&doc_id)
-        .is_some_and(|document| document.medium.is_script());
-    let mut take_snapshot = false;
     ScrollArea::vertical()
         .id_salt("editor_scroll")
         .auto_shrink([false, false])
@@ -114,7 +109,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         spread: 0,
                         color: Color32::from_black_alpha(24),
                     })
-                    .inner_margin(if is_script {
+                    .inner_margin(if is_script_view {
                         Margin::ZERO
                     } else {
                         let side = if app.focus_mode { 64 } else { 54 };
@@ -127,7 +122,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     })
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        if is_script {
+                        if is_script_view {
                             ui.add_space(margins.top * script_scale);
                             ui.horizontal_top(|ui| {
                                 let spacing = ui.spacing().item_spacing.x;
@@ -136,12 +131,12 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                 ui.vertical(|ui| {
                                     ui.spacing_mut().item_spacing.x = spacing;
                                     ui.set_width(text_pt * script_scale);
-                                    script_page(app, ui, &doc_id);
+                                    script_flow_page(app, ui, &doc_id);
                                 });
                             });
                             ui.add_space(margins.bottom * script_scale);
                         } else {
-                            prose_page(app, ui, &doc_id, &mut take_snapshot);
+                            prose_page(app, ui, &doc_id);
                         }
                     });
             });
@@ -150,10 +145,6 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             // the script too.
             ui.add_space(CARET_BOTTOM_CLEARANCE + 80.0);
         });
-
-    if take_snapshot {
-        app.take_snapshot_public();
-    }
 }
 
 /// Folders are pure containers, so the Write view shows this panel rather than
@@ -406,13 +397,7 @@ fn toolbar(
                         } else {
                             tr("Spelling").to_string()
                         };
-                        let color = if app.show_spelling {
-                            ACCENT()
-                        } else if miss_count > 0 {
-                            MUTED()
-                        } else {
-                            MUTED()
-                        };
+                        let color = if app.show_spelling { ACCENT() } else { MUTED() };
                         let galley = ui.fonts_mut(|fonts| {
                             fonts.layout_no_wrap(label, ui_body(), color)
                         });
@@ -631,7 +616,7 @@ fn spelling_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, mis
                 ui.label(
                     RichText::new(crate::i18n::trf("Spelling · {count}", &[("count", miss.len().to_string())]))
                         .font(ui_body())
-                        .color(if miss.is_empty() { MUTED() } else { MUTED() }),
+                        .color(MUTED()),
                 );
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     let close = egui::Button::new(
@@ -697,56 +682,59 @@ fn spelling_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, mis
         });
 
     if let Some((word, replacement)) = action {
-        if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            let mut changed = false;
-            for paragraph in &mut doc.content.paragraphs {
-                let current = paragraph.plain_text();
-                let next = replace_word_in_text(&current, &word, &replacement);
-                if next != current {
-                    paragraph.set_plain_text(next);
-                    changed = true;
-                }
-            }
-            if changed {
-                doc.touch();
-                app.ws.dirty = true;
-            }
-        }
+        // Every whole-word match, from the end of the text backwards so an
+        // earlier replacement never moves a later range. Each goes through the
+        // same path as the right-click menu, so marks, links and pictures stay.
+        let actions: Vec<SpellAction> = app
+            .ws
+            .project
+            .document(doc_id)
+            .map(|doc| {
+                let text = doc.content.editor_text();
+                let mut ranges = word_ranges(&text, &word);
+                ranges.sort_by_key(|range| std::cmp::Reverse(range.start));
+                ranges
+                    .into_iter()
+                    .map(|range| SpellAction::Replace {
+                        doc_id: doc_id.to_string(),
+                        replacement: match_initial_case(&text[range.clone()], &replacement),
+                        range,
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        apply_spell_actions(app, actions);
     }
 }
 
-/// Replace a whole token in `text`, matching case-insensitively but keeping a
-/// leading capital if the original had one.
-fn replace_word_in_text(text: &str, target: &str, replacement: &str) -> String {
+/// The byte ranges of every whole word in `text` that is `target`, ignoring
+/// case. A word is letters, with `'` or `-` allowed inside it.
+fn word_ranges(text: &str, target: &str) -> Vec<std::ops::Range<usize>> {
     let target = target.to_lowercase();
-    let mut out = String::with_capacity(text.len());
-    let mut token = String::new();
-    for ch in text.chars() {
-        if ch.is_alphabetic() || ((ch == '\'' || ch == '-') && !token.is_empty()) {
-            token.push(ch);
-        } else {
-            flush_replacement(&mut token, &mut out, target.as_str(), replacement);
-            out.push(ch);
+    let mut found = Vec::new();
+    let mut start: Option<usize> = None;
+    let mut check = |start: usize, end: usize| {
+        let lower = text[start..end].to_lowercase();
+        let word = lower.trim_matches(|c: char| !c.is_alphabetic() && c != '\'' && c != '-');
+        if word.trim_matches(|c: char| c == '\'' || c == '-') == target {
+            found.push(start..end);
+        }
+    };
+    for (index, ch) in text.char_indices() {
+        let in_word = ch.is_alphabetic() || ((ch == '\'' || ch == '-') && start.is_some());
+        match (in_word, start) {
+            (true, None) => start = Some(index),
+            (false, Some(from)) => {
+                check(from, index);
+                start = None;
+            }
+            _ => {}
         }
     }
-    flush_replacement(&mut token, &mut out, target.as_str(), replacement);
-    out
-}
-
-fn flush_replacement(token: &mut String, out: &mut String, target: &str, replacement: &str) {
-    if token.is_empty() {
-        return;
+    if let Some(from) = start {
+        check(from, text.len());
     }
-    let lower = token.to_lowercase();
-    let normalized = lower
-        .trim_matches(|c: char| !c.is_alphabetic() && c != '\'' && c != '-');
-    let normalized = normalized.trim_matches(|c: char| c == '\'' || c == '-');
-    if normalized == target {
-        out.push_str(&match_initial_case(token, replacement));
-    } else {
-        out.push_str(token);
-    }
-    token.clear();
+    found
 }
 
 fn match_initial_case(original: &str, replacement: &str) -> String {
@@ -820,8 +808,7 @@ fn spell_layout_job(
 enum SpellAction {
     Replace {
         doc_id: String,
-        /// `Some(index)` for a screenplay block, `None` for the prose body.
-        block: Option<usize>,
+        /// A byte range of the document's `editor_text()`.
         range: std::ops::Range<usize>,
         replacement: String,
     },
@@ -953,8 +940,6 @@ pub(crate) fn without_word_being_typed(ctx: &egui::Context, id: Id, text: &str, 
     spans
 }
 
-/// Apply the menu's choices after the document borrow has ended, so the
-/// document is never borrowed while a widget runs (AGENTS.md §8).
 /// Misspelled byte ranges of a field's text, for its layouter (empty when
 /// spell-checking is off). One dictionary pass per frame; the layouter reuses it.
 pub(crate) fn field_spans(checker: &SpellChecker, enabled: bool, text: &str) -> Vec<(usize, usize)> {
@@ -979,6 +964,7 @@ pub(crate) struct FieldSpell {
 /// field. A suggestion is applied to `field` at once; "Ignore" and "Add to
 /// dictionary" change the checker, which the caller may be holding, so they are
 /// returned for `apply_field_spell` to run after its borrows end.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn field_spell_menu(
     ui: &mut egui::Ui,
     checker: &SpellChecker,
@@ -1091,81 +1077,38 @@ pub(crate) fn apply_field_spell(app: &mut PortmanteauApp, outcomes: Vec<FieldSpe
     }
 }
 
+/// Apply the menu's choices after the document borrow has ended, so the
+/// document is never borrowed while a widget runs (AGENTS.md §8).
 fn apply_spell_actions(app: &mut PortmanteauApp, actions: Vec<SpellAction>) {
     for action in actions {
         match action {
             SpellAction::Replace {
                 doc_id,
-                block,
                 range,
                 replacement,
             } => {
-                let Some(sheet) = app
-                    .ws
-                    .project
-                    .style_sheets
-                    .iter()
-                    .find(|sheet| {
-                        app.ws
-                            .project
-                            .document(&doc_id)
-                            .is_some_and(|doc| doc.style_sheet_id == sheet.id)
-                    })
-                    .cloned()
-                else {
+                let Some(doc) = app.ws.project.document(&doc_id) else {
                     continue;
                 };
+                let sheet = app.ws.project.style_sheet_for(doc);
                 let Some(doc) = app.ws.project.document_mut(&doc_id) else {
                     continue;
                 };
                 let text = doc.content.editor_text();
-                let (start_byte, end_byte) = if let Some(index) = block {
-                    let Some(paragraph) = doc.content.paragraphs.get(index) else {
-                        continue;
-                    };
-                    let local = paragraph.editor_text();
-                    if range.start > range.end
-                        || range.end > local.len()
-                        || !local.is_char_boundary(range.start)
-                        || !local.is_char_boundary(range.end)
-                    {
-                        continue;
-                    }
-                    let prefix_chars: usize = doc.content.paragraphs[..index]
-                        .iter()
-                        .map(|p| p.editor_text().chars().count() + 1)
-                        .sum();
-                    let start_chars = prefix_chars + local[..range.start].chars().count();
-                    let end_chars = prefix_chars + local[..range.end].chars().count();
-                    let start_byte = text
-                        .char_indices()
-                        .nth(start_chars)
-                        .map(|(byte, _)| byte)
-                        .unwrap_or(text.len());
-                    let end_byte = text
-                        .char_indices()
-                        .nth(end_chars)
-                        .map(|(byte, _)| byte)
-                        .unwrap_or(text.len());
-                    (start_byte, end_byte)
-                } else {
-                    if range.start > range.end
-                        || range.end > text.len()
-                        || !text.is_char_boundary(range.start)
-                        || !text.is_char_boundary(range.end)
-                    {
-                        continue;
-                    }
-                    (range.start, range.end)
-                };
-                if text.is_char_boundary(start_byte) && text.is_char_boundary(end_byte) {
-                    let start = text[..start_byte].chars().count();
-                    let end = text[..end_byte].chars().count();
-                    doc.content
-                        .replace_range(start..end, &replacement, &sheet);
-                    doc.touch();
-                    app.ws.dirty = true;
+                if range.start > range.end
+                    || range.end > text.len()
+                    || !text.is_char_boundary(range.start)
+                    || !text.is_char_boundary(range.end)
+                {
+                    continue;
                 }
+                let start = text[..range.start].chars().count();
+                let end = start + text[range.clone()].chars().count();
+                // The new word wears what the old one wore.
+                let marks = marks_at_document_char(&doc.content, start);
+                doc.content.replace_range_with_marks(start..end, &replacement, &marks, &sheet);
+                doc.touch();
+                app.ws.dirty = true;
             }
             SpellAction::Ignore(word) => app.spell.ignore(&word),
             SpellAction::Add(word) => app.add_to_dictionary(&word),
@@ -1173,7 +1116,7 @@ fn apply_spell_actions(app: &mut PortmanteauApp, actions: Vec<SpellAction>) {
     }
 }
 
-fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, take_snapshot: &mut bool) {
+fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
     // The page count the exporter will produce; recomputed a moment after typing
     // pauses, never on every keystroke.
     let pages = crate::ui::preview::page_counts(ui, &app.ws.project).label(doc_id);
@@ -1190,14 +1133,7 @@ fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, take_sn
         .ws
         .project
         .document(doc_id)
-        .and_then(|doc| {
-            app.ws
-                .project
-                .style_sheets
-                .iter()
-                .find(|sheet| sheet.id == doc.style_sheet_id)
-                .cloned()
-        })
+        .map(|doc| app.ws.project.style_sheet_for(doc))
         .unwrap_or_else(|| portmanteau_core::StyleSheet::novel_prose(&styles));
     let content_snapshot = app
         .ws
@@ -1234,7 +1170,7 @@ fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, take_sn
         ui.add_space(14.0);
         let prose_id = Id::unique(("prose_body", doc_id));
         let ctx = ui.ctx().clone();
-        let toolbar = inline_format_toolbar(ui, &ctx, prose_id, &mut doc.content);
+        let toolbar = inline_format_toolbar(&ctx, prose_id, &mut doc.content);
         if toolbar.changed {
             doc.touch();
             dirty = true;
@@ -1332,7 +1268,6 @@ fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, take_sn
                 spell_actions.push(match choice {
                     SpellChoice::Replace(range, replacement) => SpellAction::Replace {
                         doc_id: doc_id.to_string(),
-                        block: None,
                         range,
                         replacement,
                     },
@@ -1353,7 +1288,6 @@ fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, take_sn
                 ui.label(RichText::new(pages.as_str()).font(serif(9.0)).color(MUTED()));
             });
         });
-        let _ = take_snapshot;
     }
     apply_spell_actions(app, spell_actions);
     if dirty {
@@ -1368,10 +1302,6 @@ fn script_margins(app: &PortmanteauApp, doc_id: &str) -> portmanteau_core::rich_
         .document(doc_id)
         .map(|doc| app.ws.project.style_sheet_for(doc).margins)
         .unwrap_or_default()
-}
-
-fn script_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
-    script_flow_page(app, ui, doc_id);
 }
 
 /// Screenplay view over the same single flowing rich-text buffer used by
@@ -1391,14 +1321,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         .ws
         .project
         .document(doc_id)
-        .and_then(|doc| {
-            app.ws
-                .project
-                .style_sheets
-                .iter()
-                .find(|sheet| sheet.id == doc.style_sheet_id)
-                .cloned()
-        })
+        .map(|doc| app.ws.project.style_sheet_for(doc))
         .unwrap_or_else(|| portmanteau_core::StyleSheet::film_screenplay(&styles));
     let mut character_names = app
         .ws
@@ -1409,7 +1332,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         .map(|item| item.title.trim().to_owned())
         .filter(|name| !name.is_empty())
         .collect::<Vec<_>>();
-    character_names.sort_by(|left, right| left.to_lowercase().cmp(&right.to_lowercase()));
+    character_names.sort_by_key(|name| name.to_lowercase());
     character_names.dedup_by(|left, right| left.eq_ignore_ascii_case(right));
     let content_snapshot = app
         .ws
@@ -1465,16 +1388,6 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
             .map(|paragraph| paragraph.style_id.clone())
             .unwrap_or_else(|| sheet.default_style.clone());
 
-        let mut chosen_style: Option<String> = None;
-
-        if let Some(style_id) = chosen_style.take() {
-            if let Some(paragraph) = doc.content.paragraphs.get_mut(selected) {
-                paragraph.style_id = style_id;
-                doc.touch();
-                dirty = true;
-            }
-        }
-
         if let Some(focus_paragraph) = app.block_focus {
             ui.memory_mut(|memory| memory.request_focus(flow_id));
             let focus_char = rich_paragraph_start(&doc.content, focus_paragraph)
@@ -1500,6 +1413,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 ui.input_mut(|input| input.consume_key(Modifiers::SHIFT, Key::Tab));
             let forwards = ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Tab));
             let kind = ctrl_digit_element(ui, doc.medium);
+            let mut chosen_style: Option<String> = None;
             if backwards || forwards {
                 if let Some(position) = sheet
                     .styles
@@ -1518,7 +1432,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 chosen_style =
                     Some(portmanteau_core::rich_text::script_style_id(kind).to_owned());
             }
-            if let Some(style_id) = chosen_style.take() {
+            if let Some(style_id) = chosen_style {
                 if let Some(paragraph) = doc.content.paragraphs.get_mut(selected) {
                     paragraph.style_id = style_id;
                     doc.touch();
@@ -1529,7 +1443,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
 
         ui.add_space(8.0);
         let ctx = ui.ctx().clone();
-        let toolbar = inline_format_toolbar(ui, &ctx, flow_id, &mut doc.content);
+        let toolbar = inline_format_toolbar(&ctx, flow_id, &mut doc.content);
         if toolbar.changed {
             doc.touch();
             dirty = true;
@@ -1638,7 +1552,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
             doc.touch();
             dirty = true;
         }
-        if focused_after_edit(&output) && (text_changed || cue.last_caret != caret) {
+        if output.response.has_focus() && (text_changed || cue.last_caret != caret) {
             if let Some(caret) = caret {
                 keep_caret_clear_of_bottom(ui, &output, caret);
             }
@@ -1837,7 +1751,6 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 app,
                 vec![SpellAction::Replace {
                     doc_id: doc_id.to_owned(),
-                    block: None,
                     range,
                     replacement,
                 }],
@@ -1845,7 +1758,6 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
             SpellChoice::Ignore(word) => app.spell.ignore(&word),
             SpellChoice::Add(word) => app.add_to_dictionary(&word),
         }
-        dirty = true;
     }
     if dirty {
         app.ws.dirty = true;
@@ -1918,6 +1830,7 @@ pub(crate) fn script_flow_layout_job(
 /// column (left and right indents), then stack the rows into one galley with
 /// the styles' space before/after and alignment. One TextEdit still owns the
 /// caret and selection; only the row positions differ from a plain job.
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn script_flow_galley(
     ui: &egui::Ui,
     text: &str,
@@ -2111,8 +2024,7 @@ pub(crate) fn wrapped_picture(paragraph: &portmanteau_core::RichParagraph) -> Op
 fn job_from_char(job: &egui::text::LayoutJob, chars: usize, width: f32) -> egui::text::LayoutJob {
     use egui::epaint::text::ByteRangeExt;
     let start = job.text.char_indices().nth(chars).map_or(job.text.len(), |(byte, _)| byte);
-    let mut out = egui::text::LayoutJob::default();
-    out.wrap = job.wrap.clone();
+    let mut out = egui::text::LayoutJob { wrap: job.wrap.clone(), ..Default::default() };
     out.wrap.max_width = width;
     for section in &job.sections {
         let range = section.byte_range.as_usize();
@@ -2133,6 +2045,7 @@ pub(crate) fn is_heading_style(style_id: &str, sheet: &portmanteau_core::StyleSh
             .is_some_and(|style| style.name.to_ascii_lowercase().contains("heading"))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn append_script_paragraph(
     job: &mut egui::text::LayoutJob,
     line: &str,
@@ -2264,27 +2177,49 @@ fn paragraph_leading(
         * zoom
 }
 
-fn focused_after_edit(output: &egui::text_edit::TextEditOutput) -> bool {
-    output.response.has_focus()
+/// The piece of paragraph content that covers character `char_index`: the text
+/// run holding it, a hard break or a picture. `None` past the end.
+fn inline_at(
+    content: &[portmanteau_core::InlineContent],
+    char_index: usize,
+) -> Option<&portmanteau_core::InlineContent> {
+    let mut offset = 0usize;
+    for item in content {
+        let length = match item {
+            portmanteau_core::InlineContent::Text(run) => run.text.chars().count(),
+            portmanteau_core::InlineContent::HardBreak | portmanteau_core::InlineContent::Image(_) => 1,
+        };
+        if char_index < offset + length {
+            return Some(item);
+        }
+        offset += length;
+    }
+    None
 }
 
 fn inline_marks_at(
     content: &[portmanteau_core::InlineContent],
     char_index: usize,
 ) -> Vec<portmanteau_core::InlineMark> {
+    match inline_at(content, char_index) {
+        Some(portmanteau_core::InlineContent::Text(run)) => run.marks.clone(),
+        _ => Vec::new(),
+    }
+}
+
+/// The marks on the character at `char_index` of the whole document (a
+/// paragraph break counts as one character).
+fn marks_at_document_char(content: &portmanteau_core::RichDocument, char_index: usize) -> Vec<portmanteau_core::InlineMark> {
     let mut offset = 0usize;
-    for item in content {
-        match item {
-            portmanteau_core::InlineContent::Text(run) => {
-                let length = run.text.chars().count();
-                if char_index < offset + length {
-                    return run.marks.clone();
-                }
-                offset += length;
-            }
-            portmanteau_core::InlineContent::HardBreak
-            | portmanteau_core::InlineContent::Image(_) => offset += 1,
+    for paragraph in &content.paragraphs {
+        let length = paragraph.content.iter().map(|item| match item {
+            portmanteau_core::InlineContent::Text(run) => run.text.chars().count(),
+            _ => 1,
+        }).sum::<usize>();
+        if char_index <= offset + length {
+            return inline_marks_at(&paragraph.content, char_index - offset);
         }
+        offset += length + 1;
     }
     Vec::new()
 }
@@ -2301,43 +2236,17 @@ pub(crate) fn element_ink(kind: ElementKind) -> Color32 {
 
 
 fn inline_linked_at(content: &[portmanteau_core::InlineContent], char_index: usize) -> bool {
-    let mut offset = 0usize;
-    for item in content {
-        match item {
-            portmanteau_core::InlineContent::Text(run) => {
-                let length = run.text.chars().count();
-                if char_index < offset + length {
-                    return run.link.is_some();
-                }
-                offset += length;
-            }
-            portmanteau_core::InlineContent::HardBreak
-            | portmanteau_core::InlineContent::Image(_) => offset += 1,
-        }
-    }
-    false
+    matches!(inline_at(content, char_index), Some(portmanteau_core::InlineContent::Text(run)) if run.link.is_some())
 }
 
 fn inline_image_at(
     content: &[portmanteau_core::InlineContent],
     char_index: usize,
 ) -> Option<&portmanteau_core::ImageObject> {
-    let mut offset = 0usize;
-    for item in content {
-        match item {
-            portmanteau_core::InlineContent::Text(run) => {
-                offset += run.text.chars().count();
-            }
-            portmanteau_core::InlineContent::HardBreak => offset += 1,
-            portmanteau_core::InlineContent::Image(image) => {
-                if offset == char_index {
-                    return Some(image);
-                }
-                offset += 1;
-            }
-        }
+    match inline_at(content, char_index) {
+        Some(portmanteau_core::InlineContent::Image(image)) => Some(image),
+        _ => None,
     }
-    None
 }
 
 fn apply_inline_marks(
@@ -2397,6 +2306,9 @@ pub(crate) fn load_rich_image_textures(
             loaded.insert(image.asset_id, texture.clone());
             continue;
         }
+        if app.image_failed.contains(&key) {
+            continue;
+        }
         let relative = std::path::Path::new(&image.asset_id);
         if relative.is_absolute()
             || relative.components().any(|component| {
@@ -2406,10 +2318,12 @@ pub(crate) fn load_rich_image_textures(
                 )
             })
         {
+            app.image_failed.insert(key);
             continue;
         }
         let path = root.join("assets").join(relative);
         let Ok(decoded) = image::open(path) else {
+            app.image_failed.insert(key);
             continue;
         };
         let rgba = decoded.to_rgba8();
@@ -2507,7 +2421,7 @@ pub(crate) fn paint_rich_images(
                         let at = egui::pos2(galley_pos.x - 12.0 * zoom, rect.top() + 9.0 * zoom);
                         let spot = egui::Rect::from_center_size(at, Vec2::splat(size * 2.4));
                         let response = ui
-                            .interact(spot, egui::Id::unique(("picture_anchor", paragraph_index)), egui::Sense::hover())
+                            .interact(spot, ui.scope_id().with(("picture_anchor", paragraph_index)), egui::Sense::hover())
                             .on_hover_text(tr("This picture is anchored to the text here. Right-click the picture for its settings."));
                         let color = if response.hovered() { ACCENT() } else { MUTED() };
                         paint_anchor(ui.painter(), at, size, color);
@@ -2658,11 +2572,14 @@ struct SelectionAnchor {
     popup_hovered: bool,
 }
 
+/// Link spans of a laid-out text, by a hash of the text.
+type LinkSpans = std::collections::HashMap<u64, Vec<(std::ops::Range<usize>, String)>>;
+
 thread_local! {
     /// The link spans of the text each layouter was last asked to lay out,
     /// keyed by a hash of that text, so a click on the finished galley can
     /// tell whether it landed on a link.
-    static LINK_SPANS: std::cell::RefCell<std::collections::HashMap<u64, Vec<(std::ops::Range<usize>, String)>>> =
+    static LINK_SPANS: std::cell::RefCell<LinkSpans> =
         std::cell::RefCell::new(std::collections::HashMap::new());
 }
 
@@ -2830,7 +2747,6 @@ pub(crate) fn remember_selection_anchor(
 /// Floating bold / italic / underline / strike popup that appears above the
 /// selected text. The text editors all share it.
 pub(crate) fn inline_format_toolbar(
-    _ui: &mut egui::Ui,
     ctx: &egui::Context,
     id: Id,
     content: &mut portmanteau_core::RichDocument,
@@ -2881,19 +2797,8 @@ pub(crate) fn inline_format_toolbar(
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing.x = 2.0;
-                        for (label, mark, tip) in [
-                            ("B", portmanteau_core::InlineMark::Bold, "Bold"),
-                            ("I", portmanteau_core::InlineMark::Italic, "Italic"),
-                            ("U", portmanteau_core::InlineMark::Underline, "Underline"),
-                            ("S", portmanteau_core::InlineMark::Strikethrough, "Strikethrough"),
-                        ] {
-                            let mut text = RichText::new(label).font(ui_strong()).color(TEXT());
-                            text = match mark {
-                                portmanteau_core::InlineMark::Bold => text.strong(),
-                                portmanteau_core::InlineMark::Italic => text.italics(),
-                                portmanteau_core::InlineMark::Underline => text.underline(),
-                                portmanteau_core::InlineMark::Strikethrough => text.strikethrough(),
-                            };
+                        for (label, mark, tip) in crate::ui::rich_toolbar::mark_buttons() {
+                            let text = crate::ui::rich_toolbar::mark_text(label, mark, TEXT());
                             let button = egui::Button::new(text)
                                 .fill(Color32::TRANSPARENT)
                                 .stroke(Stroke::NONE)
@@ -3113,525 +3018,6 @@ fn link_editor_window(
     outcome.unwrap_or(LinkOutcome::Open(edit))
 }
 
-/// Transitional reference implementation retained while the flow editor is
-/// built out. The live editor above uses one shared TextEdit for the entire
-/// screenplay document.
-#[allow(dead_code)]
-fn legacy_script_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
-    // The page count the exporter will produce; recomputed a moment after typing
-    // pauses, never on every keystroke.
-    let pages = crate::ui::preview::page_counts(ui, &app.ws.project).label(doc_id);
-    let mut dirty = false;
-    let zoom = app.editor_zoom.clamp(0.7, 1.6) * SCRIPT_ZOOM_BASE;
-    let mut add_at: Option<usize> = None;
-    let mut remove_at: Option<usize> = None;
-    let mut cycle_at: Option<(usize, bool)> = None;
-    let mut new_character: Option<NewCharacterState> = None;
-    let project_title = app.ws.project.title.clone();
-    // Clone the element styles before the document is borrowed mutably. Each
-    // block takes its type and indent from the matching script element style,
-    // the same table the paged preview and compile use.
-    let styles = app.ws.project.styles.clone();
-    let style_sheet = app
-        .ws
-        .project
-        .document(doc_id)
-        .and_then(|doc| {
-            app.ws
-                .project
-                .style_sheets
-                .iter()
-                .find(|sheet| sheet.id == doc.style_sheet_id)
-                .cloned()
-        })
-        .unwrap_or_else(|| portmanteau_core::StyleSheet::film_screenplay(&styles));
-    let spell_on = app.settings.spellcheck;
-    // Disjoint borrow of the checker, taken before the document is borrowed
-    // mutably, so every block's layouter and menu can consult it live.
-    let checker = &app.spell;
-    let mut spell_actions: Vec<SpellAction> = Vec::new();
-    // Character names are read before the document is borrowed mutably: the
-    // autocomplete only needs owned strings from the project.
-    let character_names: Vec<String> = {
-        let mut names: Vec<String> = app
-            .ws
-            .project
-            .items
-            .iter()
-            .filter(|item| item.kind == ItemKind::Character)
-            .map(|item| item.title.trim().to_string())
-            .filter(|name| !name.is_empty())
-            .collect();
-        names.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()));
-        names.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
-        names
-    };
-    {
-        let Some(doc) = app.ws.project.document_mut(doc_id) else { return };
-        let mut blocks = doc.content.to_script_blocks(&style_sheet);
-        paper_header(ui, &project_title, doc.medium, &doc.status, doc.words(), &pages);
-        ui.add_space(14.0);
-
-        ui.horizontal(|ui| {
-            ui.label(
-                RichText::new(doc.title.to_uppercase())
-                    .font(mono(10.0))
-                    .color(MUTED()),
-            );
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                let synopsis = doc.synopsis.plain_text();
-                let snippet: String = synopsis.chars().take(58).collect();
-                let meta = if synopsis.chars().count() > 58 {
-                    format!("{snippet}…")
-                } else {
-                    snippet
-                };
-                ui.label(
-                    RichText::new(meta)
-                        .font(mono(8.5))
-                        .color(MUTED()),
-                );
-            });
-        });
-        ui.add_space(4.0);
-        paper_rule(ui);
-        ui.add_space(10.0);
-
-        // Element palette for the selected block.
-        let selected_kind = blocks
-            .get(app.selected_block)
-            .map(|b| b.kind)
-            .unwrap_or(ElementKind::Action);
-        ui.horizontal_wrapped(|ui| {
-            for (index, kind) in ElementKind::all(doc.medium).into_iter().enumerate() {
-                let active = kind == selected_kind;
-                let btn = egui::Button::new(
-                    RichText::new(kind.short())
-                        .font(ui_small())
-                        .color(if active { ON_ACCENT() } else { MUTED() }),
-                )
-                .fill(if active { ACCENT() } else { BORDER() })
-                .corner_radius(CornerRadius::same(10))
-                .min_size(Vec2::new(0.0, 19.0));
-                if ui
-                    .add(btn)
-                    .on_hover_text(format!("{} · Ctrl+{}", crate::i18n::tr_dyn(kind.label()), index + 1))
-                    .clicked()
-                {
-                    if let Some(block) = blocks.get_mut(app.selected_block) {
-                        block.kind = kind;
-                        dirty = true;
-                    }
-                }
-            }
-            ui.add_space(6.0);
-            let add = egui::Button::new(
-                RichText::new(tr("+ block")).font(ui_small()).color(MUTED()),
-            )
-            .frame(false);
-            if ui.add(add).clicked() {
-                blocks.push(portmanteau_core::Block::new(
-                    doc.medium.default_element(),
-                    "",
-                ));
-                app.selected_block = blocks.len().saturating_sub(1);
-                app.block_focus = Some(app.selected_block);
-                dirty = true;
-            }
-        });
-        ui.add_space(12.0);
-
-        if blocks.is_empty() {
-            blocks.push(portmanteau_core::Block::new(
-                doc.medium.default_element(),
-                "",
-            ));
-            app.block_focus = Some(0);
-        }
-
-        let first_scene_number = 1usize;
-        let mut scene_no = first_scene_number;
-        let content_width = ui.available_width();
-        for i in 0..blocks.len() {
-            let block_id = Id::unique(("script_block", doc_id, i));
-            let kind = blocks[i].kind;
-            if app.block_focus == Some(i) {
-                ui.memory_mut(|m| m.request_focus(block_id));
-            }
-            // Keyboard: Enter starts a new element, Tab cycles its type,
-            // Ctrl/Cmd+1…8 selects a type directly. Arrow keys stay bound to
-            // the text caret.
-            let focused = ui.memory(|m| m.has_focus(block_id));
-            if focused {
-                // egui resolved this pass's focus direction at `begin_pass`
-                // from the event filter stored with the focused widget. A block
-                // that has only just been given focus has no filter yet:
-                // `set_focus_lock_filter` only takes effect once the widget has
-                // held focus for a whole frame, so an unmodified arrow (or Tab)
-                // on the first focused frames was already recorded as "move to
-                // the next widget". The block owns those keys — the TextEdit
-                // moves the caret and the type cycle below claims Tab — so drop
-                // the pending directional move and keep focus here.
-                ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
-                // A Character cue hands Enter to its CompletionPopup (see
-                // below), which consumes the key before the TextEdit sees it.
-                // Reading it here would steal the accept key, so a Character
-                // block checks the leftover Enter after the popup has run.
-                if kind != ElementKind::Character {
-                    let enter = ui.input_mut(|inp| {
-                        inp.consume_key(Modifiers::NONE, Key::Enter)
-                    });
-                    if enter {
-                        add_at = Some(i);
-                    }
-                }
-                // Shift+Tab has to be matched before plain Tab: `consume_key`
-                // ignores extra Shift/Alt modifiers, so a `NONE` pattern would
-                // otherwise swallow Shift+Tab and cycle forwards.
-                let shift_tab = ui.input_mut(|inp| inp.consume_key(Modifiers::SHIFT, Key::Tab));
-                let tab = ui.input_mut(|inp| inp.consume_key(Modifiers::NONE, Key::Tab));
-                if tab || shift_tab {
-                    cycle_at = Some((i, tab));
-                }
-                if let Some(kind) = ctrl_digit_element(ui, doc.medium) {
-                    blocks[i].kind = kind;
-                    app.selected_block = i;
-                    dirty = true;
-                }
-                if ui.input(|inp| inp.key_pressed(Key::Backspace))
-                    && blocks[i].text.is_empty()
-                    && blocks.len() > 1
-                {
-                    remove_at = Some(i);
-                }
-            }
-
-            let is_scene = kind == ElementKind::SceneHeading;
-            let scene_label = if is_scene {
-                let label = format!("{scene_no}");
-                scene_no += 1;
-                label
-            } else {
-                String::new()
-            };
-            ui.horizontal(|ui| {
-                ui.set_width(content_width);
-                // Element gutter: scene numbers only.
-                let (grect, gresp) = ui.allocate_exact_size(Vec2::new(40.0, 18.0), Sense::hover());
-                if gresp.hovered() {
-                    ui.painter().rect_filled(grect, CornerRadius::same(3), BORDER().gamma_multiply(0.6));
-                }
-                if !scene_label.is_empty() {
-                    ui.painter().text(
-                        grect.right_center() - Vec2::new(1.0, 8.0),
-                        egui::Align2::RIGHT_BOTTOM,
-                        scene_label,
-                        mono(7.5 * zoom),
-                        MUTED(),
-                    );
-                }
-
-                let style = styles.style_for_kind(kind);
-                let indent = style.indent.max(0.0).min(content_width * 0.42);
-                if indent > 0.0 {
-                    ui.add_space(indent);
-                }
-                let width = (content_width - indent - 46.0).max(80.0);
-                let family = family_for_font(&style.font);
-                let font_size = style.size.max(6.0) * zoom;
-                let rows = ((blocks[i].text.chars().count() as f32 * font_size * 0.62)
-                    / width.max(80.0))
-                .ceil()
-                .clamp(1.0, 8.0) as usize;
-                // The layouter must use the same colour (`element_ink`).
-                let text_color = element_ink(kind);
-                let base_format = egui::TextFormat {
-                    font_id: FontId::new(font_size, family.clone()),
-                    color: text_color,
-                    ..Default::default()
-                };
-                // One dictionary pass per block per frame, shared by the
-                // layouter's measuring and drawing passes.
-                let spans = if spell_on {
-                    checker.misspelled_spans(&blocks[i].text)
-                } else {
-                    Vec::new()
-                };
-                let mut layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| {
-                    let display_text =
-                        transform_for_display(text.as_str(), style.uppercase || kind.is_uppercase());
-                    let display_spans = if style.uppercase || kind.is_uppercase() {
-                        Vec::new()
-                    } else {
-                        spans.clone()
-                    };
-                    let mut job = spell_layout_job(&display_text, &display_spans, &base_format);
-                    job.wrap.max_width = wrap_width;
-                    ui.ctx().fonts_mut(|f| f.layout_job(job))
-                };
-                let before = blocks[i].text.clone();
-                let character_hint = if kind == ElementKind::Character {
-                    next_speaker(&blocks, i)
-                } else {
-                    None
-                };
-                let mut edit = TextEdit::multiline(&mut blocks[i].text)
-                    .font(FontId::new(font_size, family.clone()))
-                    .layouter(&mut layouter)
-                    .text_color(text_color)
-                    .frame(Frame::NONE)
-                    .desired_width(width)
-                    .desired_rows(rows)
-                    .margin(Margin::symmetric(2, 1))
-                    .hint_text(
-                        RichText::new(crate::i18n::tr_dyn(kind.label()))
-                            .font(FontId::new(font_size, family))
-                            .color(MUTED()),
-                    );
-                if kind == ElementKind::Transition {
-                    edit = edit.align(egui::Align2::RIGHT_TOP);
-                }
-                let mut accepted_dirty = false;
-                let mut new_character_name: Option<String> = None;
-                let output: egui::text_edit::TextEditOutput =
-                    if kind == ElementKind::Character {
-                        // The popup owns the TextEdit's id and its keyboard
-                        // handling: unmodified Up/Down move the highlighted
-                        // suggestion, Enter accepts, and Escape dismisses.
-                        // Shift/Ctrl+arrows keep reaching the TextEdit, so
-                        // word-processor selection and word jumps still work.
-                        let mut typed_word = String::new();
-                        let completion = egui::CompletionPopup::new(block_id)
-                            // A cue is one line; newlines do not occur inside it,
-                            // so the whole line is the word the popup filters on.
-                            .word_boundary(|c| c == '\n')
-                            // Tab is the element-type cycle, so only Enter accepts.
-                            .accept_keys(vec![egui::Key::Enter])
-                            .align(egui::RectAlign::BOTTOM_START)
-                            .max_height(240.0)
-                            .show(ui, edit, |query| {
-                                typed_word = query.word.to_string();
-                                let word = query.word.trim();
-                                if word.is_empty() {
-                                    // An empty cue only offers the seesaw's
-                                    // next speaker; with no such speaker there
-                                    // is nothing to suggest and the popup stays
-                                    // closed, so Enter starts a new element.
-                                    return character_hint
-                                        .as_deref()
-                                        .map(|speaker| {
-                                            vec![egui::Suggestion::new(speaker)
-                                                .content(format!("↺ {speaker}"))]
-                                        })
-                                        .unwrap_or_default();
-                                }
-                                let needle = word.to_lowercase();
-                                // A complete, existing name means the writer is
-                                // done with this cue: close the popup so Enter
-                                // advances to the next element like every other
-                                // kind instead of re-accepting the same name.
-                                if character_names
-                                    .iter()
-                                    .any(|name| name.to_lowercase() == needle)
-                                {
-                                    return Vec::new();
-                                }
-                                let matches: Vec<egui::Suggestion> = character_names
-                                    .iter()
-                                    .filter(|name| name.to_lowercase().contains(&needle))
-                                    .map(|name| egui::Suggestion::new(name.clone()))
-                                    .collect();
-                                if matches.is_empty() {
-                                    // Nothing matches, so the only useful row
-                                    // is the one that creates a new sheet.
-                                    vec![egui::Suggestion::new(NEW_CHARACTER_SENTINEL)
-                                        .content("+ New character…")]
-                                } else {
-                                    matches
-                                }
-                            });
-                        if let Some(accepted) = &completion.accepted {
-                            if accepted.insert == NEW_CHARACTER_SENTINEL {
-                                // The popup has already replaced the cue with the
-                                // sentinel; undo that and open the modal instead.
-                                new_character_name = Some(typed_word.clone());
-                            } else {
-                                // The popup inserted the name itself, but the
-                                // TextEdit did not process the key, so mark the
-                                // document dirty here.
-                                accepted_dirty = true;
-                            }
-                        }
-                        completion.text_edit
-                    } else {
-                        edit.id(block_id).show(ui)
-                    };
-                if let Some(name) = new_character_name {
-                    blocks[i].text = before;
-                    new_character = Some(NewCharacterState {
-                        doc_id: doc_id.to_string(),
-                        block: i,
-                        name,
-                        role: String::new(),
-                    });
-                } else if accepted_dirty {
-                    doc.touch();
-                    dirty = true;
-                }
-                if kind == ElementKind::Character
-                    && focused
-                    && ui.input_mut(|inp| inp.consume_key(Modifiers::NONE, Key::Enter))
-                {
-                    // The popup was not open (a freshly focused block, or one
-                    // dismissed with Escape), so Enter still starts a new
-                    // element as it does on every other kind.
-                    add_at = Some(i);
-                }
-                if spell_on {
-                    let key = Id::unique(("spell_menu", doc_id, i));
-                    let byte = spell_menu_byte(
-                        ui.ctx(),
-                        key,
-                        &output.response,
-                        &output.galley,
-                        output.galley_pos,
-                        blocks[i].text.as_str(),
-                    );
-                    let mut choice = None;
-                    output.response.context_menu(|ui| {
-                        choice = spell_menu_ui(ui, checker, &blocks[i].text, byte);
-                    });
-                    if let Some(choice) = choice {
-                        spell_actions.push(match choice {
-                            SpellChoice::Replace(range, replacement) => SpellAction::Replace {
-                                doc_id: doc_id.to_string(),
-                                block: Some(i),
-                                range,
-                                replacement,
-                            },
-                            SpellChoice::Ignore(word) => SpellAction::Ignore(word),
-                            SpellChoice::Add(word) => SpellAction::Add(word),
-                        });
-                    }
-                }
-                let resp = &output.response;
-                // Tab is screenplay input, not focus navigation. egui reads the
-                // focused widget's `EventFilter` at the start of every pass, so
-                // the lock must be installed after the TextEdit has drawn: the
-                // widget installs its own filter (with `tab: false`) while it
-                // draws and would otherwise overwrite this one.
-                if resp.has_focus() {
-                    ui.memory_mut(|mem| {
-                        mem.set_focus_lock_filter(
-                            block_id,
-                            egui::EventFilter {
-                                // Keep Tab/Shift+Tab for the type cycle.
-                                tab: true,
-                                // Caret movement inside the multiline widget.
-                                horizontal_arrows: true,
-                                vertical_arrows: true,
-                                escape: false,
-                            },
-                        )
-                    });
-                }
-                if resp.clicked() {
-                    app.selected_block = i;
-                }
-                if resp.changed() {
-                    doc.touch();
-                    dirty = true;
-                }
-                if kind == ElementKind::Transition {
-                    ui.add_space(4.0);
-                }
-            });
-            ui.add_space(if matches!(
-                kind,
-                ElementKind::Character | ElementKind::Parenthetical | ElementKind::Dialogue
-            ) {
-                1.0
-            } else {
-                8.0
-            });
-        }
-        app.block_focus = None;
-
-        ui.add_space(18.0);
-        ui.horizontal(|ui| {
-            let add = egui::Button::new(
-                RichText::new(tr("+ Add element")).font(ui_small()).color(MUTED()),
-            )
-            .frame(false);
-            if ui.add(add).clicked() {
-                let last_kind = blocks.last().map(|b| b.kind).unwrap_or(ElementKind::Action);
-                blocks.push(portmanteau_core::Block::new(next_kind(last_kind, doc.medium), ""));
-                app.selected_block = blocks.len() - 1;
-                app.block_focus = Some(app.selected_block);
-                dirty = true;
-            }
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.label(
-                    RichText::new(format!("{pages} pages"))
-                        .font(ui_small())
-                        .color(MUTED()),
-                );
-            });
-        });
-        doc.content = portmanteau_core::RichDocument::from_script_blocks(&blocks);
-    }
-
-    if let Some((i, forward)) = cycle_at {
-        if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            let mut blocks = doc.content.to_script_blocks(&style_sheet);
-            if let Some(block) = blocks.get_mut(i) {
-                block.kind = if forward {
-                    block.kind.next(doc.medium)
-                } else {
-                    block.kind.prev(doc.medium)
-                };
-                doc.content = portmanteau_core::RichDocument::from_script_blocks(&blocks);
-                app.selected_block = i;
-                app.ws.dirty = true;
-            }
-        }
-    }
-    if let Some(i) = add_at {
-        if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            let mut blocks = doc.content.to_script_blocks(&style_sheet);
-            if let Some(block) = blocks.get_mut(i) {
-                block.text = block.text.trim_end_matches('\n').to_string();
-                let next = next_kind(block.kind, doc.medium);
-                blocks.insert(i + 1, portmanteau_core::Block::new(next, ""));
-            }
-            doc.content = portmanteau_core::RichDocument::from_script_blocks(&blocks);
-            app.selected_block = i + 1;
-            app.block_focus = Some(i + 1);
-            app.ws.dirty = true;
-        }
-    }
-    if let Some(i) = remove_at {
-        if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            let mut blocks = doc.content.to_script_blocks(&style_sheet);
-            if blocks.len() > 1 {
-                blocks.remove(i);
-                doc.content = portmanteau_core::RichDocument::from_script_blocks(&blocks);
-                let next = i.saturating_sub(1);
-                app.selected_block = next;
-                app.block_focus = Some(next);
-                app.ws.dirty = true;
-            }
-        }
-    }
-    if let Some(state) = new_character {
-        app.new_character = Some(state);
-    }
-    apply_spell_actions(app, spell_actions);
-    if dirty {
-        app.ws.dirty = true;
-    }
-}
-
 /// Apply an all-caps paragraph style for display without changing the
 /// canonical text. Avoid Unicode expansions that would desynchronise egui's
 /// character-index caret positions from the stored buffer.
@@ -3840,25 +3226,6 @@ fn next_speaker(blocks: &[portmanteau_core::Block], index: usize) -> Option<Stri
     }
 }
 
-fn next_kind(after: ElementKind, medium: Medium) -> ElementKind {
-    match after {
-        ElementKind::Character => ElementKind::Dialogue,
-        ElementKind::Parenthetical => ElementKind::Dialogue,
-        ElementKind::Dialogue => ElementKind::Action,
-        ElementKind::SceneHeading => ElementKind::Action,
-        ElementKind::Transition => ElementKind::SceneHeading,
-        ElementKind::Act => ElementKind::Scene,
-        ElementKind::Scene => ElementKind::StageDirection,
-        _ => {
-            if medium == Medium::StagePlay {
-                ElementKind::StageDirection
-            } else {
-                ElementKind::Action
-            }
-        }
-    }
-}
-
 fn paper_header(
     ui: &mut egui::Ui,
     project_title: &str,
@@ -3918,7 +3285,7 @@ fn empty_state(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         .corner_radius(CornerRadius::same(6))
         .min_size(Vec2::new(120.0, 32.0));
         if ui.add(btn).clicked() {
-            app.new_chapter_public();
+            app.new_chapter();
         }
     });
 }
@@ -4791,7 +4158,7 @@ mod ui_tests {
             ],
             2,
         );
-        assert_eq!(fixture.harness.ctx.memory(|m| m.focused().is_some()), true);
+        assert!(fixture.harness.ctx.memory(|m| m.focused().is_some()));
         fixture.harness.key_press(Key::Enter);
         fixture.harness.run_steps(3);
         let paragraphs = paragraph_summary(&fixture);
@@ -5121,7 +4488,6 @@ mod ui_tests {
             &mut app,
             vec![SpellAction::Replace {
                 doc_id: prose_id.clone(),
-                block: None,
                 range: 4..7,
                 replacement: "quick".into(),
             }],
@@ -5137,7 +4503,6 @@ mod ui_tests {
             &mut app,
             vec![SpellAction::Replace {
                 doc_id: script_id.clone(),
-                block: Some(0),
                 range: 4..7,
                 replacement: "quick".into(),
             }],
@@ -5154,7 +4519,6 @@ mod ui_tests {
             &mut app,
             vec![SpellAction::Replace {
                 doc_id: prose_id.clone(),
-                block: None,
                 range: 999..1002,
                 replacement: "x".into(),
             }],
@@ -5169,6 +4533,35 @@ mod ui_tests {
             vec![SpellAction::Ignore("zzzzqqq".into())],
         );
         assert!(app.spell.is_correct("zzzzqqq"), "ignored words are accepted");
+    }
+
+    #[test]
+    fn replacing_a_misspelled_word_keeps_bold_and_every_match() {
+        let mut app = PortmanteauApp::new(None);
+        let id = app.ws.project.add_document(None, "Spell", DocKind::Chapter, Medium::Prose);
+        {
+            let doc = app.ws.project.document_mut(&id).unwrap();
+            doc.set_plain_text("the Qik fox and the qik dog");
+            // Bold the second one.
+            assert!(doc.content.toggle_mark(20..23, portmanteau_core::InlineMark::Bold));
+        }
+        let text = app.ws.project.document(&id).unwrap().content.editor_text();
+        let mut ranges = word_ranges(&text, "qik");
+        assert_eq!(ranges.len(), 2);
+        ranges.sort_by_key(|range| std::cmp::Reverse(range.start));
+        let actions = ranges
+            .into_iter()
+            .map(|range| SpellAction::Replace {
+                doc_id: id.clone(),
+                replacement: match_initial_case(&text[range.clone()], "quick"),
+                range,
+            })
+            .collect();
+        apply_spell_actions(&mut app, actions);
+        let content = &app.ws.project.document(&id).unwrap().content;
+        assert_eq!(content.editor_text(), "the Quick fox and the quick dog");
+        assert_eq!(content.marks_in(22..27), [portmanteau_core::InlineMark::Bold], "the new word keeps the bold");
+        assert!(content.marks_in(4..9).is_empty());
     }
 
     /// Capability probes for the automated UI harness.

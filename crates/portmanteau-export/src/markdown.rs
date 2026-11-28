@@ -5,7 +5,7 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
     for item in &paragraph.content {
         match item {
             InlineContent::Text(run) => {
-                let mut text = paragraph.transform(&run.text);
+                let mut text = md_escape(&paragraph.transform(&run.text));
                 if text.is_empty() {
                     continue;
                 }
@@ -22,7 +22,7 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
                     text = format!("~~{text}~~");
                 }
                 if let Some(href) = run.link.as_deref().and_then(export_href) {
-                    text = format!("[{text}]({})", href.replace('(', "%28").replace(')', "%29"));
+                    text = format!("[{text}]({href})");
                 }
                 out.push_str(&text);
             }
@@ -30,7 +30,7 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
             InlineContent::Image(image) if image.alt_text.is_empty() => out.push_str("[Image]"),
             InlineContent::Image(image) => out.push_str(&format!(
                 "[Image: {}]",
-                paragraph.transform(&image.alt_text)
+                md_escape(&paragraph.transform(&image.alt_text))
             )),
         }
     }
@@ -48,36 +48,40 @@ pub(crate) fn markdown_prose_paragraph(paragraph: &ProseParagraph) -> String {
 pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) -> String {
     let mut out = String::new();
     if settings.include_title_page {
-        out.push_str(&format!("# {}\n\n", project.title));
-        if !project.subtitle.is_empty() {
-            out.push_str(&format!("*{}*\n\n", project.subtitle));
+        out.push_str(&format!("# {}\n\n", md_escape(&project.title)));
+        if !project.subtitle.trim().is_empty() {
+            out.push_str(&format!("*{}*\n\n", md_escape(project.subtitle.trim())));
         }
-        out.push_str(&format!("by {}\n\n---\n\n", project.author));
+        if !project.author.trim().is_empty() {
+            out.push_str(&format!("by {}\n\n", md_escape(project.author.trim())));
+        }
+        out.push_str("---\n\n");
     }
     if settings.include_toc {
-        out.push_str(&format!("## {}\n\n", settings.toc_heading()));
-        for (i, section) in manuscript_sections(project, settings).iter().enumerate() {
-            let title = section_title(project, section.doc, i, settings);
-            out.push_str(&format!("{}. {}\n", i + 1, title));
+        out.push_str(&format!("## {}\n\n", md_escape(settings.toc_heading())));
+        for (i, title) in contents_entries(project, settings).iter().enumerate() {
+            out.push_str(&format!("{}. {}\n", i + 1, md_escape(title)));
         }
         out.push('\n');
     }
     for doc in front_matter(project, settings) {
-        out.push_str(&format!("## {}\n\n", doc.title));
+        out.push_str(&format!("## {}\n\n", md_escape(&doc.title)));
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&markdown_prose_paragraph(&para));
             out.push_str("\n\n");
         }
     }
-    for (i, section) in manuscript_sections(project, settings).iter().enumerate() {
-        let title = section_title(project, section.doc, i, settings);
-        out.push_str(&format!("## {}\n\n", title));
+    let sections = manuscript_sections(project, settings);
+    for (i, section) in sections.iter().enumerate() {
+        let title = section_title(&sections, i, settings);
         if section.doc.medium.is_script() {
+            // A script prints only what the writer typed, as in the PDF.
             out.push_str("```fountain\n");
             let blocks = screenplay_blocks(project, section.doc);
             out.push_str(&script::to_fountain(&blocks, section.doc.medium));
             out.push_str("```\n\n");
         } else {
+            out.push_str(&format!("## {}\n\n", md_escape(&title)));
             for para in prose_paragraphs(project, section.doc, settings) {
                 out.push_str(&markdown_prose_paragraph(&para));
                 out.push_str("\n\n");
@@ -85,7 +89,7 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
     for doc in back_matter(project, settings) {
-        out.push_str(&format!("## {}\n\n", doc.title));
+        out.push_str(&format!("## {}\n\n", md_escape(&doc.title)));
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&markdown_prose_paragraph(&para));
             out.push_str("\n\n");

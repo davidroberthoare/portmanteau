@@ -64,7 +64,7 @@ Do not trade these away to make a build or a check pass.
 
 
 - Rust + eframe/egui, native desktop first; a WebAssembly build of the same app is planned (`docs/release-and-updates-plan.md`) and must not make desktop worse. No network, accounts, telemetry, background daemons or long-running processes (never start dev servers/watchers). **One exception** (owner, 2026-11-22): the update check and update download, which talk only to GitHub, send nothing about the writer or projects, and can be switched off.
-- Command layer is authoritative: new behaviour is a command (API arm + catalogue entry + MCP tool + README row + test) before or alongside UI. No domain logic in widgets.
+- Command layer is authoritative: new behaviour is a command (API arm + catalogue entry + MCP tool + AGENTS.md §7 table row + test) before or alongside UI. No domain logic in widgets.
 - `--screenshot` must keep working; a blank PNG is a failure.
 - **No backwards compatibility, ever, until the owner says otherwise.** The project has no users; any change may be breaking. Don't add migrations, aliases or compatibility shims.
 - No collaboration features unless the owner asks.
@@ -101,7 +101,7 @@ label, case-insensitive). `PORTMANTEAU_DOC` matches a substring of a document
 title. `PORTMANTEAU_DIFF` opens the first available snapshot comparison.
 
 Build outputs, screenshots, exports and local project files are git-ignored.
-Do not commit `target/`, `shots/`, `exports/` or `*.portmanteau.json`.
+Do not commit `target/`, `shots/`, `exports/` or local project folders.
 
 ---
 
@@ -132,7 +132,7 @@ Repo root is `app/` (own `.git`, branch `master`). The parent folder `myScript/`
 ### Corrections to the original design
 
 - **Visual language is now light**, not dark: warm-gray chrome, soft-white paper (`src/theme.rs`, `docs/ui-style-guidelines.md`). Ignore the "dark ink-and-paper" rule. A dark theme is optional future work on the same tokens.
-- **Persistence is a project folder package** (small files, rich bodies as `.rich.json`, Fountain with `/* @kind */` markers, atomic temp-and-rename save), not one `.portmanteau.json`. Legacy `.json` support was dropped.
+- **Persistence is a project folder package** (small files, rich bodies as `.rich.json`, Fountain with `/* @kind */` markers, atomic temp-and-rename save), not a single JSON file (a `.portmanteau` project folder).
 - **Content model is `RichDocument`** (styled paragraphs, inline marks, images) shared by prose, scripts and long-form fields; the old text/blocks split is gone. Projects own editable style sheets; program defaults are copied into new projects.
 - Settings is a workspace (global defaults + per-project overrides). Per-format, per-element export styles exist (`Project.formats`, `ElementStyles`); PDF/EPUB/HTML consume them.
 - Compile = one manuscript type per export (Prose/Screenplay/TV/Stage), scope Draft or subtree, optional one file per script. Default paper is US Letter; script geometry scales with paper width/612pt.
@@ -384,11 +384,10 @@ surface. The desktop layer only holds view state and calls the API.
   dedication, author's note, contents, chapter numbers), body/back matter flags
   (scene numbers, synopsis, notes, acknowledgements, author bio) and output path.
 
-Project files are pretty-printed JSON with the extension
-`.portmanteau.json`. `schema` is currently `1`. Unknown fields are ignored by
-serde, which is how old files survive model changes. If you remove a field,
-mention it in `docs/notes.md`; if you rename one, add a migration or keep a
-serde alias.
+A project is a `.portmanteau` project folder (see §4); `project.json` is its
+manifest. `schema` is currently `1`. There is no backwards compatibility: if you
+remove or rename a field, mention it in `docs/notes.md`; old files may simply
+break.
 
 ---
 
@@ -407,52 +406,57 @@ When you add a command, update **all** of these:
 1. the match arm in `Workspace::execute`;
 2. the catalogue entry;
 3. an MCP tool in `crates/portmanteau-mcp/src/lib.rs` if agents should use it;
-4. the command table in `README.md`;
+4. the command table in this file (§7; the README has none);
 5. a test in `crates/portmanteau-api/src/lib.rs` when it has real logic.
 
 | Command | Purpose | Example payload |
 | --- | --- | --- |
-| `project.info` | Summary of the open project | `{}` |
-| `project.update` | Change title, subtitle, author, genre, logline, contact, draft_label, draft_date, daily_target | `{"contact":"Ada\nada@example.com","draft_date":"14 March 2027"}` |
-| `project.set_cover` | Set the cover picture (.png/.jpg; a saved project keeps a copy) or clear it with an empty path | `{"path":"/tmp/cover.jpg"}` |
-| `research.list` | List research notes (kind, source, words, attachments) | `{}` |
-| `document.picture` | Change a picture's size, alignment, wrapping, padding, caption, or remove it (`"remove":true`) | `{"id":"doc-…","paragraph":3,"align":"right","wrap":true}` |
-| `research.update` | Change a note's title, body, kind or source | `{"id":"doc-…","kind":"Interview"}` |
-| `research.attach` | Copy a file into a note's attachments (project must be saved) | `{"id":"doc-…","path":"/tmp/x.pdf"}` |
-| `research.detach` | Remove an attachment | `{"id":"doc-…","name":"x.pdf"}` |
-| `document.import_preview` | Read an import file without changing anything: documents, paragraph styles and targets, details, warnings | `{"path":"/tmp/a.docx","style_map":{"Quote":"style:body"}}` |
-| `project.new` | Create a project | `{"title":"…","kind":"Novel"}` |
-| `project.open` | Open a project file | `{"path":"…"}` |
-| `project.save` | Save (optionally as) | `{"path":"…"}` |
-| `project.update` | Title, author, genre, logline, daily target | `{"title":"…"}` |
-| `project.checkpoint` | Whole-project version | `{"label":"…"}` |
-| `project.restore_checkpoint` | Restore a checkpoint | `{"id":"cp-…"}` |
-| `project.snapshots` | List every document snapshot | `{}` |
-| `document.list` | Flat binder list with counts | `{}` |
-| `document.get` | One document, including snapshots | `{"id":"doc-…"}` |
-| `document.create` | Add a document | `{"parent":"doc-…","title":"…","kind":"Chapter","medium":"Prose"}` |
-| `document.update` | Title, text, metadata, medium | `{"id":"doc-…","text":"…"}` |
-| `document.delete` | Delete a subtree | `{"id":"doc-…"}` |
-| `document.move` | Reorder or reparent | `{"id":"doc-…","direction":"up"}` or `{"id":"doc-…","parent":"doc-…"}` |
-| `document.snapshot` | Save a document version | `{"id":"doc-…","name":"…"}` |
-| `snapshot.restore` | Restore a document version | `{"document_id":"…","id":"snap-…"}` |
-| `snapshot.diff` | Compare snapshot with current | `{"document_id":"…","id":"snap-…"}` |
-| `character.add` | Add a character sheet | `{"name":"…","role":"…"}` |
-| `character.update` | Edit a character | `{"id":"char-…","want":"…"}` |
-| `research.add` | Research note + binder entry | `{"title":"…","body":"…"}` |
-| `idea.add` / `idea.update` / `idea.delete` | Idea board | `{"title":"…","body":"…"}` |
-| `beat.update` | Tick or rewrite a beat | `{"id":"beat-…","done":true}` |
-| `search.find` | Find text (plain/whole word/regex; groups Manuscript, Matter, Research, Database) | `{"query":"…","regex":false,"groups":["Research"]}` |
-| `search.replace` | Replace matches, optionally in one document/item; snapshots first | `{"query":"…","replacement":"…","id":"doc-…","field":"Text","start":12}` (`field` alone: every match in that field; `start` picks one) |
-| `stats` | Words, pages, scenes, log | `{}` |
-| `stats.activity` | Writing activity: typing and reading time, words added/edited/deleted by day, week, hour of day and document; goal progress, streaks, badges | `{}` |
-| `stats.analysis` | How the prose reads (sentence length, readability, dialogue share, -ly words, top and echoed words) for a document or the manuscript | `{"id":"doc-…"}` |
-| `stats.record` | Note work done in an hour (the app calls this as the writer works; reading time alone does not mark the project unsaved) | `{"hour":"2026-11-26T14","doc":"doc-…","typing_secs":120,"added":80}` |
-| `script.parse` | Loose text → typed blocks + Fountain | `{"text":"INT. …"}` |
-| `export.preview` | What a compile would contain: included and skipped documents for one manuscript type | `{"compile_type":"screenplay","scope":"draft"}` |
-| `export.formats` | Supported formats | `{}` |
-| `export.run` | Write a real file | `{"format":"PDF","path":"exports"}` |
-| `commands` | The catalogue | `{}` |
+| `project.info` | Summarise the open project | `{}` |
+| `project.update` | Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement) | `{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}` |
+| `document.import_preview` | Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings | `{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body"}}` |
+| `project.new` | Create a project | `{"title":"...","kind":"Novel"}` |
+| `project.open` | Open a project folder package | `{"path":"..."}` |
+| `project.save` | Save the project to a folder package | `{"path":"..."}` |
+| `project.pack` | Write the project (and its attachments) to one .zip file, for a backup or to send to someone | `{"path":"My Novel.portmanteau.zip"}` |
+| `project.open_zip` | Unpack a project .zip into a new folder and open it | `{"path":"My Novel.portmanteau.zip","folder":"My Novel.portmanteau"}` |
+| `project.set_cover` | Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image | `{"path":"/path/to/cover.jpg"}` |
+| `project.checkpoint` | Save a full version checkpoint | `{"label":"..."}` |
+| `project.restore_checkpoint` | Restore a checkpoint | `{"id":"cp-..."}` |
+| `project.snapshots` | List document snapshots | `{}` |
+| `document.list` | List every binder document | `{}` |
+| `document.get` | Read one document | `{"id":"doc-..."}` |
+| `document.create` | Add a document | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
+| `document.import` | Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across | `{"path":"manuscript.docx","split":true}` |
+| `document.update` | Change title, text, synopsis or metadata | `{"id":"doc-...","text":"..."}` |
+| `document.delete` | Delete a document and its children | `{"id":"doc-..."}` |
+| `document.move` | Move a document up, down or into a folder | `{"id":"doc-...","direction":"up"}` |
+| `document.snapshot` | Snapshot a document | `{"id":"doc-...","name":"..."}` |
+| `snapshot.restore` | Restore a document snapshot | `{"document_id":"...","id":"snap-..."}` |
+| `snapshot.diff` | Compare a snapshot with the current document | `{"document_id":"...","id":"snap-..."}` |
+| `item.add` | Add a story-database item | `{"kind":"Character","title":"...","notes":"...","tags":["..."]}` |
+| `item.update` | Change a story-database item | `{"id":"item-...","title":"...","tags":["..."]}` |
+| `document.picture` | Change a picture's size, alignment (left/center/right), text wrapping, padding, caption or description, or remove it ("remove":true) | `{"id":"doc-...","paragraph":3,"width":200,"align":"right","wrap":true,"padding":12,"caption":"..."}` |
+| `research.add` | Add a research note | `{"title":"...","body":"...","kind":"Interview","source":"..."}` |
+| `research.list` | List research notes with their kind, source and attachments | `{}` |
+| `research.update` | Change a research note's title, body, kind or source | `{"id":"doc-...","kind":"Data","source":"..."}` |
+| `research.attach` | Copy a file into a research note's attachments (the project must be saved) | `{"id":"doc-...","path":"/path/to/file.pdf"}` |
+| `research.detach` | Remove an attachment from a research note | `{"id":"doc-...","name":"file.pdf"}` |
+| `research.delete` | Delete a research note and its attached files | `{"id":"doc-..."}` |
+| `search.find` | Find text across documents, research and database notes (plain, whole-word or regex; filter by group and by field) | `{"query":"...","case_sensitive":false,"whole_word":false,"regex":false,"groups":["Manuscript","Research"],"fields":["Text","Synopsis","Notes"],"limit":200}` |
+| `search.replace` | Replace every match, or just those in one document/item (id), one field of it (field) or one match (start); each changed document gets a snapshot first | `{"query":"...","replacement":"...","id":"doc-...","field":"Text","start":12}` |
+| `stats` | Word, page and session statistics | `{}` |
+| `stats.activity` | Writing activity: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges | `{}` |
+| `stats.analysis` | How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words, echoed words; for one document (id) or the whole manuscript | `{"id":"doc-..."}` |
+| `stats.record` | Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works | `{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}` |
+| `script.parse` | Parse plain text into script blocks | `{"text":"INT. ..."}` |
+| `export.preview` | Preview the compiled manuscript: included and skipped documents for one manuscript type | `{"compile_type":"screenplay","scope":"draft"}` |
+| `export.formats` | List supported output formats | `{}` |
+| `export.settings.get` | Read the settings for one output format | `{"format":"PDF"}` |
+| `export.settings.update` | Change the settings for one output format (paper, margins in points or "auto", header/footer, element styles, include flags) | `{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}` |
+| `style.get` | Read the project's per-element styles | `{}` |
+| `style.update` | Change one or more per-element styles | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
+| `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}` |
+| `commands` | This catalogue | `{}` |
 
 Notes:
 
@@ -473,9 +477,9 @@ cargo run -p portmanteau-cli -- document.list
 cargo run -p portmanteau-cli -- document.move '{"id":"doc-…","direction":"up"}'
 cargo run -p portmanteau-cli -- snapshot.diff '{"document_id":"doc-…","id":"snap-…"}'
 cargo run -p portmanteau-cli -- export.run '{"format":"EPUB","path":"exports"}'
-cargo run -p portmanteau-cli -- project.info --project /path/to/book.portmanteau.json
+cargo run -p portmanteau-cli -- project.info --project /path/to/book.portmanteau
 cargo run -p portmanteau-cli -- document.move '{"id":"doc-…","direction":"up"}' \
-  --project /path/to/book.portmanteau.json --save
+  --project /path/to/book.portmanteau --save
 ```
 
 The CLI uses the demonstration project unless `--project` is passed. Mutating
@@ -484,13 +488,8 @@ commands write their own output regardless.
 
 ### MCP
 
-`portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools include
-`project_info`, `list_binder`, `read_document`, `create_document`,
-`update_document`, `delete_document`, `move_document`, `snapshot_document`,
-`list_snapshots`, `restore_snapshot`, `compare_snapshot`, `checkpoint`,
-`search_project`, `replace_text`, `project_stats`, `parse_script`, `compile_preview`,
-`list_export_formats`, `export_manuscript`, `add_character`,
-`add_research_note`, `add_idea` and `list_commands`.
+`portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools (from
+`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `delete_document`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `get_export_settings`, `update_export_settings`, `get_project_style`, `update_project_style`, `add_item`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `update_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
 
 Run it with `cargo run -p portmanteau-mcp` and speak JSON-RPC on stdin/stdout. It starts
 with the demonstration project in memory; persistence happens through the
@@ -574,7 +573,7 @@ Current test coverage:
    on bad input.
 4. Add an MCP tool definition and mapping if it belongs in the agent surface.
 5. Add a test using `Workspace::demo()`.
-6. Add the row to the README command table.
+6. Add the row to the command table in §7 of this file.
 
 ### Add an export format
 

@@ -20,6 +20,7 @@ use crate::i18n::tr;
 use crate::ui::find_ui;
 use crate::ui::views::{content_frame, meta_line, page_head};
 
+#[derive(Default)]
 pub struct SearchPage {
     pub query: String,
     pub replacement: String,
@@ -36,24 +37,6 @@ pub struct SearchPage {
     /// What `hits` was computed for; None means "compute again".
     ran: Option<FindQuery>,
     folded: HashSet<String>,
-}
-
-impl Default for SearchPage {
-    fn default() -> Self {
-        Self {
-            query: String::new(),
-            replacement: String::new(),
-            options: FindOptions::default(),
-            groups: Vec::new(),
-            fields: Vec::new(),
-            show_replace: false,
-            focus: false,
-            hits: Vec::new(),
-            error: None,
-            ran: None,
-            folded: HashSet::new(),
-        }
-    }
 }
 
 impl SearchPage {

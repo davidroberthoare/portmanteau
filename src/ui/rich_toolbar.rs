@@ -1,8 +1,8 @@
 //! A fixed formatting toolbar for any rich-text field.
 //!
-//! **Where it is used now:** the research note body (`views/research.rs`), and
-//! nowhere else on purpose. The other fields (synopsis, notes, database notes,
-//! the prose and script editors) use the floating popup
+//! **Where it is used now:** the research note body (`views/research.rs`) and
+//! the database item notes (`views/database.rs`). The other fields (synopsis,
+//! document notes, the prose and script editors) use the floating popup
 //! (`editor::inline_format_toolbar`). Nothing else needs changing to leave it
 //! that way.
 //!
@@ -71,12 +71,27 @@ struct Pending {
     off: Vec<InlineMark>,
 }
 
-const MARKS: [(&str, InlineMark, &str); 4] = [
-    ("B", InlineMark::Bold, "Bold (Ctrl/Cmd+B)"),
-    ("I", InlineMark::Italic, "Italic (Ctrl/Cmd+I)"),
-    ("U", InlineMark::Underline, "Underline (Ctrl/Cmd+U)"),
-    ("S", InlineMark::Strikethrough, "Strikethrough"),
-];
+/// The four character-mark buttons, shared by this bar and the floating
+/// popup: the letter on the button, the mark, and the hover text.
+pub(crate) fn mark_buttons() -> [(&'static str, InlineMark, &'static str); 4] {
+    [
+        ("B", InlineMark::Bold, tr("Bold (Ctrl/Cmd+B)")),
+        ("I", InlineMark::Italic, tr("Italic (Ctrl/Cmd+I)")),
+        ("U", InlineMark::Underline, tr("Underline (Ctrl/Cmd+U)")),
+        ("S", InlineMark::Strikethrough, tr("Strikethrough")),
+    ]
+}
+
+/// A mark button's letter, drawn the way the mark looks.
+pub(crate) fn mark_text(label: &str, mark: InlineMark, color: Color32) -> RichText {
+    let text = RichText::new(label).font(ui_strong()).color(color);
+    match mark {
+        InlineMark::Bold => text.strong(),
+        InlineMark::Italic => text.italics(),
+        InlineMark::Underline => text.underline(),
+        InlineMark::Strikethrough => text.strikethrough(),
+    }
+}
 
 fn pending_key(field: Id) -> Id {
     Id::unique(("rich-toolbar-pending", field))
@@ -167,15 +182,9 @@ pub fn show(ui: &mut egui::Ui, field: Id, content: &mut RichDocument, options: &
                     ui.separator();
                     ui.add_space(4.0);
                 }
-                for (label, mark, tip) in MARKS {
+                for (label, mark, tip) in mark_buttons() {
                     let on = active.contains(&mark);
-                    let mut text = RichText::new(label).font(ui_strong()).color(if on { ACCENT() } else { TEXT() });
-                    text = match mark {
-                        InlineMark::Bold => text.strong(),
-                        InlineMark::Italic => text.italics(),
-                        InlineMark::Underline => text.underline(),
-                        InlineMark::Strikethrough => text.strikethrough(),
-                    };
+                    let text = mark_text(label, mark, if on { ACCENT() } else { TEXT() });
                     let button = egui::Button::new(text)
                         .fill(if on { ACCENT_SOFT() } else { Color32::TRANSPARENT })
                         .stroke(Stroke::NONE)

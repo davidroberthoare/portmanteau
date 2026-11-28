@@ -65,23 +65,27 @@ pub(crate) fn load_picture(asset_root: Option<&Path>, asset_id: &str) -> Option<
     };
     // Refuse absurd sizes (a small file can declare a huge picture): at most
     // 12,000 pixels a side and 60 million in all.
-    if px.0 == 0 || px.1 == 0 || px.0 > 12_000 || px.1 > 12_000 || u64::from(px.0) * u64::from(px.1) > 60_000_000 {
+    if !sane_px(px) {
         return None;
     }
     Some(Arc::new(LoadedPicture { bytes, ext, media, px }))
 }
 
+/// Whether a picture's pixel size is one worth decoding: not empty, not huge.
+fn sane_px(px: (u32, u32)) -> bool {
+    px.0 != 0 && px.1 != 0 && px.0 <= 12_000 && px.1 <= 12_000 && u64::from(px.0) * u64::from(px.1) <= 60_000_000
+}
+
 /// The cover picture for a book (this format's own, else the project's), as a
 /// picture a writer can draw. Resolved and checked by `epub::cover_image`.
 pub(crate) fn cover_picture(project: &Project, settings: &ExportSettings) -> Option<Arc<LoadedPicture>> {
-    let (ext, media, bytes) = crate::epub::cover_image(project, settings)?;
+    let (_, media, bytes) = crate::epub::cover_image(project, settings)?;
     let (ext, media, px) = if media == "image/png" {
         ("png", "image/png", png_size(&bytes)?)
     } else {
-        let _ = ext;
         ("jpg", "image/jpeg", jpeg_size(&bytes)?)
     };
-    if px.0 == 0 || px.1 == 0 || px.0 > 12_000 || px.1 > 12_000 || u64::from(px.0) * u64::from(px.1) > 60_000_000 {
+    if !sane_px(px) {
         return None;
     }
     Some(Arc::new(LoadedPicture { bytes, ext, media, px }))

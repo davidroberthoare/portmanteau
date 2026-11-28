@@ -130,7 +130,7 @@ impl SpellChecker {
             if alphabetic_count(token) < 2 || self.is_correct(token) {
                 continue;
             }
-            for piece in token.split(|c| c == '\'' || c == '-') {
+            for piece in token.split(['\'', '-']) {
                 let word = normalise(piece);
                 if alphabetic_count(&word) < 2 || self.is_correct(&word) {
                     continue;

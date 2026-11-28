@@ -40,15 +40,8 @@ fn roundtrip_doc(doc: &Document) -> Document {
 }
 
 fn script_blocks(doc: &Document) -> Vec<Block> {
-    let sheet = doc
-        .style_sheet_id
-        .as_str();
     let styles = portmanteau_core::ElementStyles::default();
-    let style_sheet = if sheet == "film-screenplay" {
-        portmanteau_core::StyleSheet::film_screenplay(&styles)
-    } else {
-        portmanteau_core::StyleSheet::film_screenplay(&styles)
-    };
+    let style_sheet = portmanteau_core::StyleSheet::film_screenplay(&styles);
     doc.content.to_script_blocks(&style_sheet)
 }
 

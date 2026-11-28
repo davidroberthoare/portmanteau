@@ -74,14 +74,31 @@ fn io(error: impl std::fmt::Display) -> InstallError {
 
 // ---- Trust ---------------------------------------------------------------------
 
-/// Check that `sig` is a valid signature of `sums` by the key in `public_key`.
-pub fn verify_signature(public_key: &str, sums: &[u8], sig: &str) -> Result<(), InstallError> {
+/// The trusted comment the release workflow signs into every release.
+pub fn trusted_comment_for(tag: &str) -> String {
+    format!("Portmanteau {tag}")
+}
+
+/// Check that `sig` is a valid signature of `sums` by the key in `public_key`,
+/// and that it was made for this very release: the signed (trusted) comment
+/// must be `expected_comment`. Without that, an older signed `SHA256SUMS`
+/// could be replayed under a newer release.
+pub fn verify_signature(
+    public_key: &str,
+    sums: &[u8],
+    sig: &str,
+    expected_comment: &str,
+) -> Result<(), InstallError> {
     let key = minisign_verify::PublicKey::decode(public_key)
         .map_err(|e| InstallError::Untrusted(format!("the built-in public key is unreadable ({e})")))?;
     let signature = minisign_verify::Signature::decode(sig)
         .map_err(|e| InstallError::Untrusted(format!("the signature file is unreadable ({e})")))?;
     key.verify(sums, &signature, false)
-        .map_err(|e| InstallError::Untrusted(format!("the signature does not match ({e})")))
+        .map_err(|e| InstallError::Untrusted(format!("the signature does not match ({e})")))?;
+    if signature.trusted_comment() != expected_comment {
+        return Err(InstallError::Untrusted("the signature was made for a different release".into()));
+    }
+    Ok(())
 }
 
 /// The checksum listed for `name` in a `sha256sum`-style file.
@@ -100,8 +117,15 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 
 /// Check a downloaded archive against the signed list. The only way bytes get
 /// from "downloaded" to "trusted".
-pub fn verify_archive(public_key: &str, sums: &[u8], sig: &str, name: &str, archive: &[u8]) -> Result<(), InstallError> {
-    verify_signature(public_key, sums, sig)?;
+pub fn verify_archive(
+    public_key: &str,
+    sums: &[u8],
+    sig: &str,
+    expected_comment: &str,
+    name: &str,
+    archive: &[u8],
+) -> Result<(), InstallError> {
+    verify_signature(public_key, sums, sig, expected_comment)?;
     let sums = std::str::from_utf8(sums).map_err(|_| InstallError::Untrusted("the checksum list is not text".into()))?;
     let want = expected_sha256(sums, name)
         .ok_or_else(|| InstallError::Untrusted(format!("{name} is not in the signed checksum list")))?;
@@ -129,6 +153,8 @@ pub fn platform_archive_name() -> Option<&'static str> {
 /// The three files an install needs from a release.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Plan {
+    /// The release's tag, which the signature must name.
+    pub tag: String,
     pub archive: Asset,
     pub sums: Asset,
     pub sig: Asset,
@@ -146,7 +172,7 @@ pub fn plan_for(release: &Release, archive_name: Option<&str>) -> Result<Plan, I
             .cloned()
             .ok_or_else(|| InstallError::Unsupported(format!("this release has no {name}")))
     };
-    Ok(Plan { archive: find(archive_name)?, sums: find(SUMS_NAME)?, sig: find(SIG_NAME)? })
+    Ok(Plan { tag: release.tag.clone(), archive: find(archive_name)?, sums: find(SUMS_NAME)?, sig: find(SIG_NAME)? })
 }
 
 /// Can this release be installed from inside the app on this system?
@@ -212,15 +238,20 @@ pub fn download_verified(
     let sums = download(&plan.sums.url, MAX_SMALL_BYTES, &|_, _| {}, cancel)?;
     let sig = download(&plan.sig.url, MAX_SMALL_BYTES, &|_, _| {}, cancel)?;
     let sig = String::from_utf8(sig).map_err(|_| InstallError::Untrusted("the signature file is not text".into()))?;
-    verify_signature(PUBLIC_KEY, &sums, &sig)?;
+    let comment = trusted_comment_for(&plan.tag);
+    verify_signature(PUBLIC_KEY, &sums, &sig, &comment)?;
     stage("Downloading…");
     let archive = download(&plan.archive.url, MAX_ARCHIVE_BYTES, progress, cancel)?;
     stage("Verifying…");
-    verify_archive(PUBLIC_KEY, &sums, &sig, &plan.archive.name, &archive)?;
+    verify_archive(PUBLIC_KEY, &sums, &sig, &comment, &plan.archive.name, &archive)?;
     Ok(archive)
 }
 
 // ---- Unpacking ---------------------------------------------------------------------
+
+fn too_big() -> String {
+    "the archive unpacks to an unreasonable size".into()
+}
 
 /// Unpack a release archive (`.tar.gz` or `.zip`) into `dest`, which must be
 /// an empty or new folder. Links, absolute paths and `..` are refused. Returns
@@ -236,14 +267,16 @@ pub fn unpack(archive: &[u8], name: &str, dest: &Path) -> Result<PathBuf, Instal
             if !(kind.is_file() || kind.is_dir()) {
                 return Err(InstallError::Untrusted("the archive contains a link or special file".into()));
             }
-            total += entry.header().size().unwrap_or(0);
-            if total > MAX_UNPACKED_BYTES {
-                return Err(InstallError::Untrusted("the archive unpacks to an unreasonable size".into()));
+            // The header's size is only a claim; the bytes written count.
+            let claimed = entry.header().size().unwrap_or(0);
+            if total.saturating_add(claimed) > MAX_UNPACKED_BYTES {
+                return Err(InstallError::Untrusted(too_big()));
             }
             // `unpack_in` refuses paths that would leave `dest`.
             if !entry.unpack_in(dest).map_err(io)? {
                 return Err(InstallError::Untrusted("the archive tries to write outside its folder".into()));
             }
+            total += claimed;
         }
     } else if name.ends_with(".zip") {
         let mut zip = zip::ZipArchive::new(std::io::Cursor::new(archive)).map_err(io)?;
@@ -261,15 +294,18 @@ pub fn unpack(archive: &[u8], name: &str, dest: &Path) -> Result<PathBuf, Instal
                 fs::create_dir_all(&target).map_err(io)?;
                 continue;
             }
-            total += file.size();
-            if total > MAX_UNPACKED_BYTES {
-                return Err(InstallError::Untrusted("the archive unpacks to an unreasonable size".into()));
-            }
             if let Some(parent) = target.parent() {
                 fs::create_dir_all(parent).map_err(io)?;
             }
             let mut out = fs::File::create(&target).map_err(io)?;
-            std::io::copy(&mut file, &mut out).map_err(io)?;
+            // Count what is really written, not what the entry says it holds:
+            // one byte past the allowance is already too much.
+            let allowance = MAX_UNPACKED_BYTES - total;
+            let written = std::io::copy(&mut (&mut file).take(allowance + 1), &mut out).map_err(io)?;
+            if written > allowance {
+                return Err(InstallError::Untrusted(too_big()));
+            }
+            total += written;
             out.flush().map_err(io)?;
             #[cfg(unix)]
             if let Some(mode) = file.unix_mode() {
@@ -398,32 +434,52 @@ pub fn swap_in(
     replace_running: &dyn Fn(&Path) -> std::io::Result<()>,
 ) -> Result<(), InstallError> {
     let install_dir = layout.install_dir();
+    // Check the package before touching anything.
     match layout {
-        Layout::MacBundle { bundle, .. } => {
-            let new_bundle = package.join("Portmanteau.app");
-            if !new_bundle.is_dir() {
-                return Err(InstallError::Untrusted("the archive has no Portmanteau.app".into()));
-            }
-            swap_bundle(bundle, &new_bundle)?;
+        Layout::MacBundle { .. } if !package.join("Portmanteau.app").is_dir() => {
+            return Err(InstallError::Untrusted("the archive has no Portmanteau.app".into()));
         }
-        Layout::Loose { .. } => {
-            let new_exe = package.join(exe_name("portmanteau"));
-            if !new_exe.is_file() {
-                return Err(InstallError::Untrusted("the archive has no portmanteau program".into()));
-            }
-            replace_running(&new_exe).map_err(io)?;
+        Layout::Loose { .. } if !package.join(exe_name("portmanteau")).is_file() => {
+            return Err(InstallError::Untrusted("the archive has no portmanteau program".into()));
         }
+        _ => {}
     }
     // The command-line tool and MCP server travel with the app; update the
-    // ones that are installed beside it.
+    // ones that are installed beside it. They go first, and the ones replaced
+    // are remembered, so that if the main program then cannot be swapped the
+    // companions go back and the install stays one consistent version.
+    let mut replaced: Vec<PathBuf> = Vec::new();
     for base in EXTRA_PROGRAMS {
         let name = exe_name(base);
         let (new, target) = (package.join(&name), install_dir.join(&name));
         if new.is_file() && target.exists() {
-            replace_file(&target, &new)?;
+            if let Err(error) = replace_file(&target, &new) {
+                restore_files(&replaced);
+                return Err(error);
+            }
+            replaced.push(target);
         }
     }
+    let main = match layout {
+        Layout::MacBundle { bundle, .. } => swap_bundle(bundle, &package.join("Portmanteau.app")),
+        Layout::Loose { .. } => replace_running(&package.join(exe_name("portmanteau"))).map_err(io),
+    };
+    if let Err(error) = main {
+        restore_files(&replaced);
+        return Err(error);
+    }
     Ok(())
+}
+
+/// Undo [`replace_file`] for each target: the saved `<target>.old` goes back.
+fn restore_files(targets: &[PathBuf]) {
+    for target in targets {
+        let old = old_name(target);
+        if old.exists() {
+            let _ = fs::remove_file(target);
+            let _ = fs::rename(&old, target);
+        }
+    }
 }
 
 /// Remove files an earlier update left behind (`*.old`) next to the program.
@@ -498,9 +554,15 @@ mod tests {
     /// A throwaway key pair, the public half in `.minisign` text form, and a
     /// signature over `message` made the way the release workflow does.
     fn sign(message: &[u8]) -> (String, String) {
+        sign_as(message, TEST_COMMENT)
+    }
+
+    const TEST_COMMENT: &str = "Portmanteau v9.9.9";
+
+    fn sign_as(message: &[u8], comment: &str) -> (String, String) {
         let pair = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
         let public = pair.pk.to_box().unwrap().to_string();
-        let sig = minisign::sign(Some(&pair.pk), &pair.sk, Cursor::new(message), Some("test"), None).unwrap();
+        let sig = minisign::sign(Some(&pair.pk), &pair.sk, Cursor::new(message), Some(comment), None).unwrap();
         (public, sig.to_string())
     }
 
@@ -549,14 +611,14 @@ mod tests {
         let archive = b"pretend archive";
         let sums = format!("{}  portmanteau-linux-x86_64.tar.gz\n", sha256_hex(archive));
         let (public, sig) = sign(sums.as_bytes());
-        verify_archive(&public, sums.as_bytes(), &sig, "portmanteau-linux-x86_64.tar.gz", archive).unwrap();
+        verify_archive(&public, sums.as_bytes(), &sig, TEST_COMMENT, "portmanteau-linux-x86_64.tar.gz", archive).unwrap();
     }
 
     #[test]
     fn a_changed_archive_is_refused() {
         let sums = format!("{}  a.zip\n", sha256_hex(b"real"));
         let (public, sig) = sign(sums.as_bytes());
-        let error = verify_archive(&public, sums.as_bytes(), &sig, "a.zip", b"tampered").unwrap_err();
+        let error = verify_archive(&public, sums.as_bytes(), &sig, TEST_COMMENT, "a.zip", b"tampered").unwrap_err();
         assert!(matches!(error, InstallError::Untrusted(_)), "{error}");
     }
 
@@ -566,7 +628,7 @@ mod tests {
         let (public, sig) = sign(sums.as_bytes());
         // An attacker swaps in their own file and rewrites the list to match.
         let forged = format!("{}  a.zip\n", sha256_hex(b"evil"));
-        assert!(verify_archive(&public, forged.as_bytes(), &sig, "a.zip", b"evil").is_err());
+        assert!(verify_archive(&public, forged.as_bytes(), &sig, TEST_COMMENT, "a.zip", b"evil").is_err());
     }
 
     #[test]
@@ -574,22 +636,32 @@ mod tests {
         let sums = format!("{}  a.zip\n", sha256_hex(b"real"));
         let (_, sig_from_stranger) = sign(sums.as_bytes());
         let (owners_public, _) = sign(b"unrelated");
-        assert!(verify_archive(&owners_public, sums.as_bytes(), &sig_from_stranger, "a.zip", b"real").is_err());
+        assert!(verify_archive(&owners_public, sums.as_bytes(), &sig_from_stranger, TEST_COMMENT, "a.zip", b"real").is_err());
     }
 
     #[test]
     fn the_real_key_rejects_a_stranger_and_garbage() {
         let sums = b"x  a.zip\n";
         let (_, sig) = sign(sums);
-        assert!(verify_signature(PUBLIC_KEY, sums, &sig).is_err());
-        assert!(verify_signature(PUBLIC_KEY, sums, "not a signature").is_err());
+        assert!(verify_signature(PUBLIC_KEY, sums, &sig, TEST_COMMENT).is_err());
+        assert!(verify_signature(PUBLIC_KEY, sums, "not a signature", TEST_COMMENT).is_err());
+    }
+
+    #[test]
+    fn a_signature_made_for_another_release_is_refused() {
+        let sums = format!("{}  a.zip\n", sha256_hex(b"real"));
+        let (public, sig) = sign_as(sums.as_bytes(), "Portmanteau v0.1.0");
+        assert!(verify_archive(&public, sums.as_bytes(), &sig, "Portmanteau v0.1.0", "a.zip", b"real").is_ok());
+        let error = verify_archive(&public, sums.as_bytes(), &sig, "Portmanteau v0.2.0", "a.zip", b"real").unwrap_err();
+        assert!(matches!(error, InstallError::Untrusted(_)));
+        assert_eq!(trusted_comment_for("v0.2.0"), "Portmanteau v0.2.0");
     }
 
     #[test]
     fn an_archive_missing_from_the_list_is_refused() {
         let sums = format!("{}  other.zip\n", sha256_hex(b"x"));
         let (public, sig) = sign(sums.as_bytes());
-        assert!(verify_archive(&public, sums.as_bytes(), &sig, "a.zip", b"x").is_err());
+        assert!(verify_archive(&public, sums.as_bytes(), &sig, TEST_COMMENT, "a.zip", b"x").is_err());
     }
 
     #[test]
@@ -735,6 +807,25 @@ mod tests {
         let error = swap_in(&package, &Layout::detect(&exe), &|_| Err(std::io::Error::other("disk full"))).unwrap_err();
         assert!(matches!(error, InstallError::Io(_)));
         assert_eq!(fs::read_to_string(&exe).unwrap(), "old app");
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn a_failed_main_swap_puts_the_companions_back() {
+        let root = scratch("companions");
+        let (install, package) = (root.join("install"), root.join("package"));
+        fs::create_dir_all(&install).unwrap();
+        fs::create_dir_all(&package).unwrap();
+        let exe = install.join(exe_name("portmanteau"));
+        let cli = install.join(exe_name("portmanteau-cli"));
+        fs::write(&exe, "old app").unwrap();
+        fs::write(&cli, "old cli").unwrap();
+        fs::write(package.join(exe_name("portmanteau")), "new app").unwrap();
+        fs::write(package.join(exe_name("portmanteau-cli")), "new cli").unwrap();
+        let error = swap_in(&package, &Layout::detect(&exe), &|_| Err(std::io::Error::other("busy"))).unwrap_err();
+        assert!(matches!(error, InstallError::Io(_)));
+        assert_eq!(fs::read_to_string(&exe).unwrap(), "old app");
+        assert_eq!(fs::read_to_string(&cli).unwrap(), "old cli", "the companion is back too");
         let _ = fs::remove_dir_all(root);
     }
 

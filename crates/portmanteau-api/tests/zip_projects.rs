@@ -149,10 +149,10 @@ fn the_catalogue_lists_the_zip_commands() {
 fn a_project_round_trips_through_zip_bytes_in_memory_with_its_attachments() {
     let dir = std::env::temp_dir().join(format!("portmanteau-bytes-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(dir.join("assets/images")).unwrap();
-    std::fs::write(dir.join("assets/images/pic.png"), b"not really a png").unwrap();
     let mut ws = Workspace::welcome();
     ws.save(Some(dir.clone())).unwrap();
+    std::fs::create_dir_all(dir.join("assets/images")).unwrap();
+    std::fs::write(dir.join("assets/images/pic.png"), b"not really a png").unwrap();
     let bytes = Workspace::open(&dir).unwrap().zip_bytes().unwrap();
     std::fs::remove_dir_all(&dir).unwrap();
 

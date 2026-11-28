@@ -239,14 +239,12 @@ fn preferences_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 .color(MUTED()),
             );
         });
-    if changed {
-        if crate::settings::save_settings(&app.settings).is_ok() {
-            app.toast(
-                tr("Preferences saved"),
-                crate::settings::config_path().display().to_string(),
-                ToastKind::Info,
-            );
-        }
+    if changed && crate::settings::save_settings(&app.settings).is_ok() {
+        app.toast(
+            tr("Preferences saved"),
+            crate::settings::config_path().display().to_string(),
+            ToastKind::Info,
+        );
     }
 }
 

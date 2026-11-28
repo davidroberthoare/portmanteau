@@ -5,7 +5,7 @@
 //!   portmanteau-cli project.info
 //!   portmanteau-cli stats
 //!   portmanteau-cli export.run '{"format":"EPUB","path":"exports"}'
-//!   portmanteau-cli document.move '{"id":"doc-…","direction":"up"}' --project book.portmanteau.json --save
+//!   portmanteau-cli document.move '{"id":"doc-…","direction":"up"}' --project book.portmanteau --save
 
 use portmanteau_api::Workspace;
 
@@ -13,7 +13,7 @@ fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "--help" || args[0] == "-h" {
         println!(
-            "Portmanteau command line\n\nUsage:\n  portmanteau-cli <command> [json-payload] [--project path] [--save]\n\nCommands: project.info, document.list, stats, export.run, commands …\n          check-updates (asks GitHub for a newer release; touches no project)\n\n--project opens a project file instead of the demonstration project.\n--save writes the project back after a successful command (mutations are\notherwise discarded when the process exits)."
+            "Portmanteau command line\n\nUsage:\n  portmanteau-cli <command> [json-payload] [--project path] [--save]\n\nCommands: project.info, document.list, stats, export.run, commands …\n          check-updates (asks GitHub for a newer release; touches no project)\n\n--project opens a .portmanteau project folder instead of the demonstration project.\n--save writes the project back after a successful command (mutations are\notherwise discarded when the process exits)."
         );
         return;
     }
@@ -52,11 +52,13 @@ fn main() {
         Workspace::demo()
     };
     let command = &args[0];
-    let payload: serde_json::Value = args
-        .get(1)
-        .filter(|a| !a.starts_with("--"))
-        .and_then(|s| serde_json::from_str(s).ok())
-        .unwrap_or(serde_json::json!({}));
+    let payload: serde_json::Value = match args.get(1).filter(|a| !a.starts_with("--")) {
+        Some(text) => serde_json::from_str(text).unwrap_or_else(|e| {
+            eprintln!("The payload is not valid JSON: {e}");
+            std::process::exit(2);
+        }),
+        None => serde_json::json!({}),
+    };
     let res = ws.execute(command, payload);
     let save = args.iter().any(|a| a == "--save");
     let saved = if res.ok && save {

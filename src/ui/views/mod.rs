@@ -502,7 +502,7 @@ fn grid_drag(
 /// Edit stylesheet names, display transforms and next-style rules. Formatting
 /// fields stay in `ElementStyle` and are edited by the shared element-style
 /// editor; this panel controls the paragraph semantics used while writing.
-pub fn style_sheets_editor(ui: &mut egui::Ui, sheets: &mut Vec<StyleSheet>) -> bool {
+pub fn style_sheets_editor(ui: &mut egui::Ui, sheets: &mut [StyleSheet]) -> bool {
     let mut changed = false;
     for sheet in sheets.iter_mut() {
         let options: Vec<(String, String)> = sheet

@@ -34,9 +34,8 @@ pub fn load_all(dir: &Path) -> (Vec<Language>, Vec<String>) {
             .and_then(|text| Language::from_json(&text));
         match result {
             Ok(language) => match languages.iter().position(|l| l.code == language.code) {
-                Some(index) if language.code == "en" => {
+                Some(_) if language.code == "en" => {
                     problems.push(format!("{file}: English is built in and cannot be replaced"));
-                    let _ = index;
                 }
                 Some(index) => languages[index] = language,
                 None => languages.push(language),

@@ -17,8 +17,8 @@ pub fn tool_definitions() -> Value {
         t("set_cover", "Set the book's cover picture (.png or .jpg), or clear it with an empty path. EPUB uses it unless that format has its own cover_image.", json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"]})),
         t("update_project_details", "Change the project's own details. contact is free text, one line each (name, address, email, phone), printed bottom-left on a script's title page. draft_label is the draft's name (\"Draft\"); draft_date is printed as typed, and blank means the day of export.", json!({"type":"object","properties":{"title":{"type":"string"},"subtitle":{"type":"string"},"author":{"type":"string"},"genre":{"type":"string"},"logline":{"type":"string"},"contact":{"type":"string"},"draft_label":{"type":"string"},"draft_date":{"type":"string"},"goals":{"type":"object","description":"Writing goals: daily_words, weekly_words, daily_minutes, weekly_minutes (0 = none), show_meter, encouragement","properties":{"daily_words":{"type":"integer"},"weekly_words":{"type":"integer"},"daily_minutes":{"type":"integer"},"weekly_minutes":{"type":"integer"},"show_meter":{"type":"boolean"},"encouragement":{"type":"boolean"}}}}})),
         t("project_create", "Create a new project.", json!({"type":"object","properties":{"title":{"type":"string"},"kind":{"type":"string","enum":["Novel","Film","Television","Theatre","Mixed"]}},"required":["title"]})),
-        t("project_save", "Save the project to disk as a folder package (or legacy .json).", json!({"type":"object","properties":{"path":{"type":"string"}}})),
-        t("project_open", "Open a project folder package or a legacy .json project file.", json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"]})),
+        t("project_save", "Save the project to disk as a .portmanteau project folder.", json!({"type":"object","properties":{"path":{"type":"string"}}})),
+        t("project_open", "Open a .portmanteau project folder.", json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"]})),
         t("project_pack", "Write the project and its attachments to one .zip file (a backup, or to send to someone).", json!({"type":"object","properties":{"path":{"type":"string"}},"required":["path"]})),
         t("project_open_zip", "Unpack a project .zip into a new folder and open it.", json!({"type":"object","properties":{"path":{"type":"string"},"folder":{"type":"string"}},"required":["path","folder"]})),
         t("list_binder", "List every document in the binder with parent, kind, medium, words, status and export flag.", json!({"type":"object","properties":{}})),
@@ -26,7 +26,7 @@ pub fn tool_definitions() -> Value {
         t("create_document", "Create a document, chapter, scene or research note.", json!({"type":"object","properties":{"parent":{"type":"string"},"title":{"type":"string"},"kind":{"type":"string"},"medium":{"type":"string"}},"required":["title"]})),
         t("import_preview", "Read a Fountain, FDX, DOCX or plain-text file and report what importing it would do, without changing the project: the documents it would create (title, kind, words), the paragraph styles it uses with their default and current targets, the title-page details found, and warnings. Takes the same arguments as import_document.", json!({"type":"object","properties":{"path":{"type":"string"},"text":{"type":"string"},"format":{"type":"string","enum":["fountain","fdx","docx","text"]},"medium":{"type":"string"},"split":{"type":"boolean"},"style_map":{"type":"object","additionalProperties":{"type":"string"}}}})),
         t("import_document", "Import a Fountain, Final Draft (FDX), Word (DOCX) or plain-text file. A long file is split into several documents at its headings, sections or chapter lines. Returns the new document ids and warnings for anything that could not be carried across (images, footnotes, unknown paragraph types).", json!({"type":"object","properties":{"path":{"type":"string"},"text":{"type":"string"},"format":{"type":"string","enum":["fountain","fdx","docx","text"],"description":"Optional when path has a known extension."},"title":{"type":"string"},"parent":{"type":"string"},"medium":{"type":"string"},"split":{"type":"boolean","description":"false keeps the whole file as one document."},"style_map":{"type":"object","additionalProperties":{"type":"string"},"description":"Word and Final Draft only: source paragraph style name to what it becomes (heading:1, title, style:<id>, auto, skip)."},"documents":{"type":"array","description":"Per-document choices from a preview, by index: {include, title, kind, parent}.","items":{"type":"object"}},"details":{"type":"object","description":"Exact title, author, contact and draft_date to set on the project (the review's choices).","additionalProperties":{"type":"string"}},"replace_details":{"type":"boolean","description":"A title page in the file fills the project's blank title, author, contact and draft date. true lets it replace values already set."}}})),
-        t("update_document", "Update a document's title, prose text, synopsis, notes, status, label or export flag.", json!({"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"synopsis":{"type":"string"},"notes":{"type":"string"},"status":{"type":"string"},"label":{"type":"string"},"include_in_export":{"type":"boolean"}},"required":["id"]})),
+        t("update_document", "Update a document's title, prose text, synopsis, notes, status, label or export flag.", json!({"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"text":{"type":"string"},"synopsis":{"type":"string"},"notes":{"type":"string"},"status":{"type":"string"},"label":{"type":"string"},"include_in_export":{"type":"boolean"},"medium":{"type":"string"},"word_target":{"type":"integer"}},"required":["id"]})),
         t("update_picture", "Change a picture in a document: size in points (width alone keeps the proportions), align left/center/right, wrap (text runs beside a left or right picture), padding around a wrapped picture, caption, description; `remove: true` deletes the picture. `paragraph` is the 0-based paragraph holding the picture.", json!({"type":"object","properties":{"id":{"type":"string"},"paragraph":{"type":"integer"},"remove":{"type":"boolean"},"width":{"type":"number"},"height":{"type":"number"},"align":{"type":"string","enum":["left","center","right"]},"wrap":{"type":"boolean"},"padding":{"type":"number"},"caption":{"type":"string"},"alt_text":{"type":"string"}},"required":["id","paragraph"]})),
         t("delete_document", "Delete a document and everything beneath it.", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
         t("move_document", "Reorder a document among its siblings (up/down) or move it into a folder.", json!({"type":"object","properties":{"id":{"type":"string"},"direction":{"type":"string","enum":["up","down"]},"parent":{"type":["string","null"]}},"required":["id"]})),
@@ -36,7 +36,7 @@ pub fn tool_definitions() -> Value {
         t("compare_snapshot", "Compare a saved document snapshot with the current text; returns line-level changes.", json!({"type":"object","properties":{"document_id":{"type":"string"},"id":{"type":"string"}},"required":["document_id","id"]})),
         t("checkpoint", "Save a full-project checkpoint before a milestone or export.", json!({"type":"object","properties":{"label":{"type":"string"}},"required":["label"]})),
         t("search_project", "Find text in the manuscript, front/back matter, research and database notes. Plain text by default; options for case, whole word and regular expressions; groups narrow it.", json!({"type":"object","properties":{"query":{"type":"string"},"case_sensitive":{"type":"boolean"},"whole_word":{"type":"boolean"},"regex":{"type":"boolean"},"groups":{"type":"array","items":{"type":"string","enum":["Manuscript","Matter","Research","Database"]}},"fields":{"type":"array","items":{"type":"string","enum":["Text","Synopsis","Notes"]},"description":"Which parts to search; omit for all."},"limit":{"type":"integer"}},"required":["query"]})),
-        t("replace_text", "Replace matches of a search. Optionally limit to one document or item id. Each changed document is snapshotted first.", json!({"type":"object","properties":{"query":{"type":"string"},"replacement":{"type":"string"},"case_sensitive":{"type":"boolean"},"whole_word":{"type":"boolean"},"regex":{"type":"boolean"},"groups":{"type":"array","items":{"type":"string","enum":["Manuscript","Matter","Research","Database"]}},"fields":{"type":"array","items":{"type":"string","enum":["Text","Synopsis","Notes"]}},"id":{"type":"string"}},"required":["query","replacement"]})),
+        t("replace_text", "Replace matches of a search. Optionally limit to one document or item id. Each changed document is snapshotted first.", json!({"type":"object","properties":{"query":{"type":"string"},"replacement":{"type":"string"},"case_sensitive":{"type":"boolean"},"whole_word":{"type":"boolean"},"regex":{"type":"boolean"},"groups":{"type":"array","items":{"type":"string","enum":["Manuscript","Matter","Research","Database"]}},"fields":{"type":"array","items":{"type":"string","enum":["Text","Synopsis","Notes"]}},"id":{"type":"string"},"field":{"type":"string","enum":["Text","Synopsis","Notes"],"description":"With id: replace only in this field"},"start":{"type":"integer","description":"With id: the offset of one match (from search_project) to replace alone"}},"required":["query","replacement"]})),
         t("project_stats", "Word counts, page estimates, scenes, chapters and session history.", json!({"type":"object","properties":{}})),
         t("writing_activity", "How the writer has been working: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges.", json!({"type":"object","properties":{}})),
         t("analyze_writing", "How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words and echoed words. Give a document id, or leave it out for the whole manuscript.", json!({"type":"object","properties":{"id":{"type":"string"}}})),
@@ -53,6 +53,10 @@ pub fn tool_definitions() -> Value {
         t("list_research", "List research notes with their kind, source, word count and attachments.", json!({"type":"object","properties":{}})),
         t("update_research_note", "Change a research note: title, body, kind (Note, Interview, Data, Archive, Image, Place) or source.", json!({"type":"object","properties":{"id":{"type":"string"},"title":{"type":"string"},"body":{"type":"string"},"kind":{"type":"string"},"source":{"type":"string"}},"required":["id"]})),
         t("attach_research_file", "Copy a file into a research note's attachments. The project must have been saved.", json!({"type":"object","properties":{"id":{"type":"string"},"path":{"type":"string"}},"required":["id","path"]})),
+        t("restore_checkpoint", "Restore the whole project to a saved checkpoint (the checkpoint list is kept).", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
+        t("update_item", "Change a story-database item: kind, title, notes, tags or colour.", json!({"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["Character","Place","Event","Prop","Custom"]},"title":{"type":"string"},"notes":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"color":{"type":"integer"}},"required":["id"]})),
+        t("delete_research_note", "Delete a research note and its attached files.", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
+        t("detach_research_file", "Remove one attached file from a research note.", json!({"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"]})),
         t("list_commands", "List every raw API command (for building new clients).", json!({"type":"object","properties":{}}))
     ])
 }
@@ -64,17 +68,17 @@ pub fn call_tool(ws: &mut Workspace, name: &str, args: &Value) -> ApiResponse {
         "set_cover" => ("project.set_cover", args.clone()),
         "project_create" => ("project.new", args.clone()),
         "project_save" => ("project.save", args.clone()),
-        "project_open" => ("project.open", json!({"path": arg(args, "path")})),
-        "project_pack" => ("project.pack", json!({"path": arg(args, "path")})),
-        "project_open_zip" => ("project.open_zip", json!({"path": arg(args, "path"), "folder": arg(args, "folder")})),
+        "project_open" => ("project.open", args.clone()),
+        "project_pack" => ("project.pack", args.clone()),
+        "project_open_zip" => ("project.open_zip", args.clone()),
         "list_binder" => ("document.list", json!({})),
-        "read_document" => ("document.get", json!({"id": arg(args, "id")})),
+        "read_document" => ("document.get", args.clone()),
         "create_document" => ("document.create", args.clone()),
         "import_preview" => ("document.import_preview", args.clone()),
         "import_document" => ("document.import", args.clone()),
         "update_document" => ("document.update", args.clone()),
         "update_picture" => ("document.picture", args.clone()),
-        "delete_document" => ("document.delete", json!({"id": arg(args, "id")})),
+        "delete_document" => ("document.delete", args.clone()),
         "move_document" => ("document.move", args.clone()),
         "snapshot_document" => ("document.snapshot", args.clone()),
         "list_snapshots" => ("project.snapshots", json!({})),
@@ -90,7 +94,7 @@ pub fn call_tool(ws: &mut Workspace, name: &str, args: &Value) -> ApiResponse {
         "compile_preview" => ("export.preview", args.clone()),
         "list_export_formats" => ("export.formats", json!({})),
         "export_manuscript" => ("export.run", args.clone()),
-        "get_export_settings" => ("export.settings.get", json!({"format": arg(args, "format")})),
+        "get_export_settings" => ("export.settings.get", args.clone()),
         "update_export_settings" => ("export.settings.update", args.clone()),
         "get_project_style" => ("style.get", json!({})),
         "update_project_style" => ("style.update", args.clone()),
@@ -99,6 +103,10 @@ pub fn call_tool(ws: &mut Workspace, name: &str, args: &Value) -> ApiResponse {
         "list_research" => ("research.list", json!({})),
         "update_research_note" => ("research.update", args.clone()),
         "attach_research_file" => ("research.attach", args.clone()),
+        "restore_checkpoint" => ("project.restore_checkpoint", args.clone()),
+        "update_item" => ("item.update", args.clone()),
+        "delete_research_note" => ("research.delete", args.clone()),
+        "detach_research_file" => ("research.detach", args.clone()),
         "list_commands" => ("commands", json!({})),
         other => {
             return ApiResponse {
@@ -115,22 +123,12 @@ pub fn call_tool(ws: &mut Workspace, name: &str, args: &Value) -> ApiResponse {
     ws.execute(command, payload)
 }
 
-fn arg(args: &Value, key: &str) -> String {
-    args.get(key)
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string()
-}
-
 /// Handle one JSON-RPC message. Returns `None` for notifications.
 pub fn handle_message(ws: &mut Workspace, message: &Value) -> Option<Value> {
     let id = message.get("id").cloned();
     let method = message.get("method").and_then(|m| m.as_str()).unwrap_or("");
     let params = message.get("params").cloned().unwrap_or(json!({}));
-    let id = match id {
-        Some(id) => id,
-        None => return None,
-    };
+    let id = id?;
     let result = match method {
         "initialize" => Ok(json!({
             "protocolVersion": "2024-11-05",
@@ -257,5 +255,18 @@ mod tests {
         )
         .unwrap();
         assert_eq!(res["result"]["isError"], false);
+    }
+
+    #[test]
+    fn every_listed_tool_is_wired_to_a_command() {
+        let mut ws = Workspace::demo();
+        for tool in tool_definitions().as_array().unwrap() {
+            let name = tool["name"].as_str().unwrap();
+            if matches!(name, "project_save" | "export_manuscript") {
+                continue; // these write files even with an empty payload
+            }
+            let res = call_tool(&mut ws, name, &json!({}));
+            assert!(!res.message.starts_with("Unknown MCP tool"), "{name} is listed but not wired");
+        }
     }
 }

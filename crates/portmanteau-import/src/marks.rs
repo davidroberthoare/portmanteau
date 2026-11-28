@@ -106,7 +106,7 @@ pub(crate) fn runs(text: &str) -> Vec<TextRun> {
         let underscore = *kind == Kind::Underline;
         if let Some(position) = open.iter().rposition(|(k, _)| k == kind) {
             // Closing: must hug the text it closes.
-            if !before_space && !(underscore && word_after) {
+            if !(before_space || underscore && word_after) {
                 let (_, start) = open.remove(position);
                 paired[start] = true;
                 paired[index] = true;
@@ -114,7 +114,7 @@ pub(crate) fn runs(text: &str) -> Vec<TextRun> {
             }
         }
         // Opening: must hug the text it opens.
-        if !after_space && !(underscore && word_before) {
+        if !(after_space || underscore && word_before) {
             open.push((*kind, index));
         }
     }

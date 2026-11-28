@@ -166,13 +166,13 @@ impl Updater {
     pub fn tick(&mut self, ctx: &egui::Context, prefs: &mut UpdatePrefs, may_check_by_itself: bool) -> bool {
         if !self.started {
             self.started = true;
-            // A development aid, like PORTMANTEAU_VIEW: pretend a release exists.
             if may_check_by_itself {
                 // Leftovers from the last update (the old program, kept in case it failed).
                 if let Ok(exe) = std::env::current_exe() {
                     install::clean_up_old_files(&exe);
                 }
             }
+            // A development aid, like PORTMANTEAU_VIEW: pretend a release exists.
             if let Ok(fake) = std::env::var("PORTMANTEAU_FAKE_UPDATE") {
                 self.state = UpdateState::Available(fake_release(&fake));
                 self.panel_open = true;
@@ -205,7 +205,7 @@ impl Updater {
         };
         // A manual check always answers. The daily one speaks up only through
         // the icon, and stays quiet when offline.
-        if self.manual && self.state != UpdateState::Idle {
+        if self.manual {
             self.panel_open = true;
         }
         self.manual = false;
@@ -406,7 +406,7 @@ pub fn release_note_lines(notes: &str) -> Vec<String> {
 
 fn fake_release(version: &str) -> Release {
     Release {
-        version: portmanteau_update::parse_version(version).unwrap_or_else(|| semver_zero()),
+        version: portmanteau_update::parse_version(version).unwrap_or(portmanteau_update::Version::new(0, 0, 0)),
         tag: format!("v{version}"),
         page_url: "https://github.com/davidroberthoare/portmanteau/releases".into(),
         notes: "## What's new\n\n- A sample release note, shown because PORTMANTEAU_FAKE_UPDATE is set.\n- Checking fetched nothing; Install and restart will fail, as this release does not exist.".into(),
@@ -421,10 +421,6 @@ fn fake_release(version: &str) -> Release {
             })
             .collect(),
     }
-}
-
-fn semver_zero() -> portmanteau_update::Version {
-    portmanteau_update::Version::new(0, 0, 0)
 }
 
 #[cfg(test)]

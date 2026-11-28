@@ -44,7 +44,7 @@ pub fn slugify(text: &str) -> String {
 /// A safe single path component derived from an id. Keeps only ASCII
 /// alphanumerics and `-`, so a hostile id such as `../../evil` cannot escape
 /// the package. Normal ids (`doc-xxxxxxxx`, `cp-xxxxxxxx`) are unaffected.
-fn safe_component(s: &str) -> String {
+pub(crate) fn safe_component(s: &str) -> String {
     let out: String = s
         .chars()
         .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
@@ -56,16 +56,12 @@ fn safe_component(s: &str) -> String {
     }
 }
 
-fn id8(id: &str) -> String {
-    safe_component(id).chars().take(8).collect()
-}
-
 fn document_name(doc: &Document) -> String {
     format!(
         "{:02}-{}-{}.rich.json",
         doc.order,
         slugify(&doc.title),
-        id8(&doc.id)
+        safe_component(&doc.id)
     )
 }
 
@@ -74,12 +70,12 @@ fn item_name(index: usize, item: &DatabaseItem) -> String {
         "{:02}-{}-{}.rich.json",
         index,
         slugify(&item.title),
-        id8(&item.id)
+        safe_component(&item.id)
     )
 }
 
 fn snapshot_stem(snap: &Snapshot) -> String {
-    format!("{}-{}", id8(&snap.id), slugify(&snap.name))
+    format!("{}-{}", safe_component(&snap.id), slugify(&snap.name))
 }
 
 fn write_file(path: &Path, body: impl AsRef<[u8]>) -> Result<(), String> {
@@ -98,6 +94,9 @@ fn copy_dir(from: &Path, to: &Path) -> Result<(), String> {
         let file_type = entry
             .file_type()
             .map_err(|e| format!("Could not inspect {}: {e}", entry.path().display()))?;
+        if file_type.is_symlink() {
+            continue;
+        }
         if file_type.is_dir() {
             copy_dir(&entry.path(), &target)?;
         } else {
@@ -173,7 +172,7 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
             let body = serde_json::to_string_pretty(&snap.content)
                 .map_err(|e| format!("Could not serialise snapshot {}: {e}", snap.name))?;
             files.push((
-                format!("snapshots/{}/{}.rich.json", id8(&doc.id), snapshot_stem(snap)),
+                format!("snapshots/{}/{}.rich.json", safe_component(&doc.id), snapshot_stem(snap)),
                 body.into_bytes(),
             ));
         }
@@ -224,7 +223,15 @@ fn unique_suffix() -> String {
 /// The package is built in a fresh sibling directory and only swapped into
 /// place once it is complete, so an interruption cannot destroy the existing
 /// project.
-pub fn save_folder(project: &Project, dir: &Path) -> Result<(), String> {
+///
+/// `assets_from` is the folder whose `assets/` carry across (the project's
+/// current folder; for Save As that is not `dir`). `None` keeps what `dir`
+/// already holds.
+pub fn save_folder_from(
+    project: &Project,
+    dir: &Path,
+    assets_from: Option<&Path>,
+) -> Result<(), String> {
     let parent = match dir.parent() {
         Some(p) if !p.as_os_str().is_empty() => p,
         _ => Path::new("."),
@@ -249,7 +256,7 @@ pub fn save_folder(project: &Project, dir: &Path) -> Result<(), String> {
 
     // The package is rebuilt from scratch, so carry the attachment binaries
     // across before the swap. `project.json` only stores their basenames.
-    let existing_assets = dir.join("assets");
+    let existing_assets = assets_from.unwrap_or(dir).join("assets");
     if existing_assets.is_dir() {
         if let Err(e) = copy_dir(&existing_assets, &temp.join("assets")) {
             let _ = std::fs::remove_dir_all(&temp);
@@ -283,6 +290,11 @@ pub fn save_folder(project: &Project, dir: &Path) -> Result<(), String> {
             Err(format!("Could not replace {}: {e}", dir.display()))
         }
     }
+}
+
+/// [`save_folder_from`] keeping the `assets/` already inside `dir`.
+pub fn save_folder(project: &Project, dir: &Path) -> Result<(), String> {
+    save_folder_from(project, dir, None)
 }
 
 /// Read a folder package, re-attaching bodies from their derived filenames.
@@ -327,7 +339,7 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
     }
 
     for doc in &mut project.documents {
-        let stem_dir = id8(&doc.id);
+        let stem_dir = safe_component(&doc.id);
         for snap in &mut doc.snapshots {
             let path = format!("snapshots/{stem_dir}/{}.rich.json", snapshot_stem(snap));
             if let Some(body) = read_text(&path) {

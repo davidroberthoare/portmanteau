@@ -159,7 +159,7 @@ impl Project {
     fn in_scope(&self, doc: &Document, scope: &CompileScope) -> bool {
         match scope {
             CompileScope::Draft => true,
-            CompileScope::Documents(ids) => ids.iter().any(|id| *id == doc.id),
+            CompileScope::Documents(ids) => ids.contains(&doc.id),
             CompileScope::Subtree(root) => {
                 if doc.id == *root {
                     return true;

@@ -236,8 +236,8 @@ pub struct PdfText {
     pub source: Option<PdfSource>,
 }
 
-/// Where a laid-out line came from in its document. The editor uses it to put
-/// page markers in the text and to turn a click on a page into a caret.
+/// Where a laid-out line came from in its document. The editor uses it to turn
+/// a click on a page into a caret.
 #[derive(Clone, Debug)]
 pub struct PdfSource {
     pub doc_id: std::sync::Arc<str>,
@@ -510,6 +510,7 @@ impl Flow {
     /// A picture on a line of its own, `width` x `height` points, aligned in the
     /// measure that starts at `left` and is `available` wide. A picture too tall
     /// for what is left of the page moves to the next one.
+    #[allow(clippy::too_many_arguments)]
     fn picture(
         &mut self,
         image: &ImageObject,
@@ -546,8 +547,6 @@ impl Flow {
         self.cursor += height;
     }
 
-    /// The page currently being filled counts, so a one-page section reports
-    /// one page even before the flow finishes it.
     /// The 0-based page the next line of text lands on. A section that starts
     /// by running on from the previous text starts on the page still being
     /// filled, not the one after it.
@@ -561,10 +560,7 @@ impl Flow {
 
     fn finish_page(&mut self) {
         if !self.current.is_blank() {
-            self.pages.push(std::mem::replace(
-                &mut self.current,
-                PdfPageLayout::default(),
-            ));
+            self.pages.push(std::mem::take(&mut self.current));
         }
         self.cursor = self.frame.top;
     }
@@ -841,6 +837,12 @@ pub fn pdf_page_count(project: &Project, settings: &ExportSettings) -> usize {
 
 /// Render the compiled manuscript as PDF bytes.
 pub fn pdf_manuscript(project: &Project, settings: &ExportSettings) -> Vec<u8> {
+    try_pdf_manuscript(project, settings)
+        .unwrap_or_else(|error| panic!("the PDF could not be written: {error}"))
+}
+
+/// The PDF as bytes, or the reason it could not be written.
+pub(crate) fn try_pdf_manuscript(project: &Project, settings: &ExportSettings) -> Result<Vec<u8>, String> {
     let layout = pdf_layout(project, settings);
     draw(project, &layout)
 }
@@ -1166,7 +1168,12 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
 
     let mut flow = Flow::with_pages(frame, pages);
     flow.asset_root = settings.asset_root.clone();
-    flow.parity_shift = usize::from(settings.include_toc);
+    let contents_pages = if settings.include_toc {
+        contents_page_count(settings, &frame, manuscript_sections(project, settings).len())
+    } else {
+        0
+    };
+    flow.parity_shift = contents_pages;
     let mut headings: Vec<(String, usize)> = Vec::new();
 
     for doc in front_matter(project, settings) {
@@ -1200,7 +1207,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
             flow.page_break();
         }
         let start = flow.here();
-        let title = section_title(project, section.doc, index, settings);
+        let title = section_title(&compiled, index, settings);
         headings.push((title.clone(), start));
         flow_chapter_heading(
             &mut flow,
@@ -1279,10 +1286,12 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     if settings.include_toc && !headings.is_empty() {
         let insert_at = usize::from(settings.include_title_page && !pages.is_empty())
             .min(pages.len());
-        pages.insert(insert_at, PdfPageLayout::default());
+        for _ in 0..contents_pages {
+            pages.insert(insert_at, PdfPageLayout::default());
+        }
         for section in &mut sections {
             if section.start_page >= insert_at {
-                section.start_page += 1;
+                section.start_page += contents_pages;
             }
         }
         sections.insert(
@@ -1291,7 +1300,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
                 label: "Contents".into(),
                 doc_id: None,
                 start_page: insert_at,
-                page_count: 1,
+                page_count: contents_pages,
             },
         );
         contents_at = Some(insert_at);
@@ -1300,8 +1309,11 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     let infos = page_infos(project, settings, &sections, pages.len());
     let labels = page_labels(settings, &infos);
     if let Some(at) = contents_at {
-        if let Some(toc) = prose_contents_page(settings, &frame, &headings, &labels) {
-            pages[at] = toc;
+        for (offset, toc) in prose_contents_page(settings, &frame, &headings, &labels, contents_pages)
+            .into_iter()
+            .enumerate()
+        {
+            pages[at + offset] = toc;
         }
     }
 
@@ -1502,7 +1514,7 @@ fn flow_prose_paragraph(
                 let face = base.with_marks(bold, italic);
                 push_text(&mut chars, &paragraph.transform(&run.text), face);
             }
-            InlineContent::HardBreak => push_text(&mut chars, " ", base),
+            InlineContent::HardBreak => push_text(&mut chars, "\n", base),
             InlineContent::Image(image) if image.alt_text.is_empty() => {
                 push_text(&mut chars, "[Image]", base)
             }
@@ -1661,7 +1673,8 @@ fn prose_contents_page(
     frame: &Frame,
     headings: &[(String, usize)],
     labels: &[String],
-) -> Option<PdfPageLayout> {
+    page_count: usize,
+) -> Vec<PdfPageLayout> {
     let body = &settings.styles.body;
     let size = body.size.max(8.0);
     let face = Face::from_style(body, &settings.font);
@@ -1680,18 +1693,22 @@ fn prose_contents_page(
             });
 
     let step = (size * 1.8).max(14.0);
-    let mut y = frame.top + 56.0;
+    let (first_y, later_y) = contents_page_starts(frame);
     let limit = frame.height - frame.bottom;
+    let mut pages: Vec<Vec<PdfText>> = Vec::new();
+    let mut y = first_y;
     for (title, start) in headings {
         if y > limit {
-            break;
+            // The list goes on to a further contents page.
+            pages.push(std::mem::take(&mut items));
+            y = later_y;
         }
-        // The contents page is inserted before the first heading, so every
-        // heading moves one page later. Physical pages count from the start
-        // number, exactly as the footer does.
-        // Headings were noted before the contents page was inserted.
+        // The contents pages are inserted before the first heading, so every
+        // heading moves later by their number. Physical pages count from the
+        // start number, exactly as the footer does. Headings were noted
+        // before the contents pages were inserted.
         let number = if settings.toc_page_numbers {
-            labels.get(*start + 1).cloned().unwrap_or_default()
+            labels.get(*start + page_count).cloned().unwrap_or_default()
         } else {
             String::new()
         };
@@ -1740,7 +1757,34 @@ fn prose_contents_page(
         }
         y += step;
     }
-    Some(PdfPageLayout { items, images: Vec::new() })
+    pages.push(items);
+    pages
+        .into_iter()
+        .map(|items| PdfPageLayout { items, images: Vec::new() })
+        .collect()
+}
+
+/// Where the first baseline of the first contents page (below the heading)
+/// and of each further page falls.
+fn contents_page_starts(frame: &Frame) -> (f32, f32) {
+    (frame.top + 56.0, frame.top + 20.0)
+}
+
+/// How many pages a Contents list of `entries` lines needs.
+fn contents_page_count(settings: &ExportSettings, frame: &Frame, entries: usize) -> usize {
+    if entries == 0 {
+        return 0;
+    }
+    let size = settings.styles.body.size.max(8.0);
+    let step = (size * 1.8).max(14.0);
+    let (first_y, later_y) = contents_page_starts(frame);
+    let limit = frame.height - frame.bottom;
+    let fits = |from: f32| (((limit - from) / step).floor().max(0.0) as usize) + 1;
+    let first = fits(first_y);
+    if entries <= first {
+        return 1;
+    }
+    1 + (entries - first).div_ceil(fits(later_y).max(1))
 }
 
 /// Which region of the book a page belongs to, and what it is, so headers
@@ -1782,15 +1826,21 @@ fn page_infos(
             None if settings.include_title_page && section.start_page == 0 => continue,
             None => Region::Front,
         };
-        if region == Region::Body {
+        if region == Region::Body
+            && section
+                .doc_id
+                .as_ref()
+                .and_then(|id| project.document(id))
+                .is_some_and(|d| d.kind == DocKind::Chapter)
+        {
             chapter += 1;
         }
         let end = (section.start_page + section.page_count.max(1)).min(page_count);
-        for page in section.start_page..end {
-            infos[page].region = Some(region);
-            infos[page].chapter_opener = section.doc_id.is_some() && page == section.start_page;
-            infos[page].chapter = section.label.clone();
-            infos[page].chapter_number = if region == Region::Body {
+        for (page, info) in infos.iter_mut().enumerate().take(end).skip(section.start_page) {
+            info.region = Some(region);
+            info.chapter_opener = section.doc_id.is_some() && page == section.start_page;
+            info.chapter = section.label.clone();
+            info.chapter_number = if region == Region::Body {
                 chapter.to_string()
             } else {
                 String::new()
@@ -1965,7 +2015,7 @@ fn krilla_font(face: Face) -> krilla::text::Font {
     fonts[face.index()].clone()
 }
 
-fn draw(project: &Project, layout: &PdfLayout) -> Vec<u8> {
+fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
     use krilla::geom::Point;
     use krilla::page::PageSettings;
     use krilla::paint::Fill;
@@ -2025,7 +2075,7 @@ fn draw(project: &Project, layout: &PdfLayout) -> Vec<u8> {
 
     document
         .finish()
-        .unwrap_or_else(|error| panic!("the PDF could not be written: {error}"))
+        .map_err(|error| format!("The PDF could not be written: {error:?}"))
 }
 
 #[cfg(test)]
@@ -2274,8 +2324,8 @@ mod tests {
                 assert!(section.page_count > 0, "{kind}: {section:?}");
                 let end = section.start_page + section.page_count;
                 assert!(end <= layout.page_count(), "{kind}: {section:?}");
-                for page in section.start_page..end {
-                    covered[page] = true;
+                for seen in &mut covered[section.start_page..end] {
+                    *seen = true;
                 }
             }
             assert!(covered.iter().all(|c| *c), "{kind}: {:?}", layout.sections);
@@ -2435,7 +2485,7 @@ mod tests {
         ] {
             settings.paper = paper;
             let layout = pdf_layout(&project, &settings);
-            let path = temp_pdf(paper.label(), &draw(&project, &layout));
+            let path = temp_pdf(paper.label(), &draw(&project, &layout).unwrap());
             let info = run_tool("pdfinfo", &[], &path);
             let (width, height) = page_size_pts(&info);
             assert!(
@@ -2523,7 +2573,7 @@ mod tests {
         settings.header_footer.page_numbers = true;
         let layout = pdf_layout(&project, &settings);
         assert!(layout.page_count() >= 2, "the demo needs a script page");
-        let path = temp_pdf("numbering", &draw(&project, &layout));
+        let path = temp_pdf("numbering", &draw(&project, &layout).unwrap());
         let xml = text_from_pdf(&["-bbox"], &path);
         let pages: Vec<&str> = xml.split("<page ").skip(1).collect();
         assert!(pages.len() >= 2, "expected a title page and a script page");
@@ -2644,7 +2694,7 @@ mod tests {
         for n in 1..=3 {
             let id = project.add_document(
                 Some(draft.clone()),
-                &format!("Chapter {n}"),
+                format!("Chapter {n}"),
                 DocKind::Chapter,
                 portmanteau_core::Medium::Prose,
             );

@@ -90,11 +90,12 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
     Color32::from_rgb(r, g, b)
 }
 
-/// A colour with transparency; `a` is 0-255 and the colour is not premultiplied.
+/// A colour from a 24-bit `0xRRGGBB` number.
 const fn hx(rgb24: u32) -> Color32 {
     Color32::from_rgb((rgb24 >> 16) as u8, (rgb24 >> 8) as u8, rgb24 as u8)
 }
 
+/// A colour with transparency; `a` is 0-255 and the colour is not premultiplied.
 fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color32 {
     Color32::from_rgba_unmultiplied(r, g, b, a)
 }

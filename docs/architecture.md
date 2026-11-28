@@ -88,9 +88,8 @@ Persistence is a folder package. `project.json` is the manifest — binder
 structure and short metadata — and each document body sits beside it as a
 Markdown or lossless-Fountain file, with snapshots and checkpoint payloads in
 their own directories. A project stays portable, diffable and easy to inspect;
-a writer can read the manuscript in any text editor. Legacy single-file
-`.portmanteau.json` projects still open and save, while new saves use the
-folder form. A transactional store can sit behind the same commands later.
+a writer can read the manuscript in any text editor. A project is always a
+`.portmanteau` project folder. A transactional store can sit behind the same commands later.
 
 ### `portmanteau-mcp` and `portmanteau-cli`
 

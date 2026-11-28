@@ -265,28 +265,34 @@ pub(crate) fn back_matter<'a>(project: &'a Project, settings: &ExportSettings) -
         .collect()
 }
 
-pub(crate) fn section_title(_project: &Project, doc: &Document, index: usize, settings: &ExportSettings) -> String {
-    if !settings.include_chapter_numbers {
-        return doc.title.clone();
-    }
-    if doc.kind == DocKind::Chapter {
-        format!("Chapter {}", index + 1)
-    } else if doc.kind == DocKind::Scene {
-        doc.title.clone()
+/// The number a chapter carries: how many chapter-level sections come up to
+/// and including `index`. Scenes and other sections do not count.
+pub(crate) fn chapter_ordinal(sections: &[Section], index: usize) -> usize {
+    sections
+        .iter()
+        .take(index + 1)
+        .filter(|section| section.doc.kind == DocKind::Chapter)
+        .count()
+}
+
+/// The heading a section prints: "Chapter N" for a chapter when numbering is
+/// on, otherwise the document's own title.
+pub(crate) fn section_title(sections: &[Section], index: usize, settings: &ExportSettings) -> String {
+    let doc = sections[index].doc;
+    if settings.include_chapter_numbers && doc.kind == DocKind::Chapter {
+        format!("Chapter {}", chapter_ordinal(sections, index))
     } else {
         doc.title.clone()
     }
 }
 
-
 /// The entries of a Contents list: one title per compiled section, numbered
 /// the way the chapter headings are. Writers that cannot know page numbers
 /// (DOCX, plain text) print this as a simple list.
 pub(crate) fn contents_entries(project: &Project, settings: &ExportSettings) -> Vec<String> {
-    manuscript_sections(project, settings)
-        .iter()
-        .enumerate()
-        .map(|(index, section)| section_title(project, section.doc, index, settings))
+    let sections = manuscript_sections(project, settings);
+    (0..sections.len())
+        .map(|index| section_title(&sections, index, settings))
         .collect()
 }
 

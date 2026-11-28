@@ -192,7 +192,7 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         ui.add_space(3.0);
         let synopsis_id = egui::Id::unique(("inspector_synopsis", doc_id));
         let ctx = ui.ctx().clone();
-        let toolbar = inline_format_toolbar(ui, &ctx, synopsis_id, &mut doc.synopsis);
+        let toolbar = inline_format_toolbar(&ctx, synopsis_id, &mut doc.synopsis);
         if toolbar.changed {
             doc.touch();
             app.ws.dirty = true;
@@ -318,8 +318,7 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         }
 
         // Taking, comparing and restoring versions lives on the Versions tab
-        // (and in Edit > Take snapshot). This tab used to repeat a snapshot
-        // box and the latest version here; one home is enough.
+        // (and in Edit > Take snapshot).
     }
     crate::ui::editor::apply_field_spell(app, spelling);
     pictures_section(app, ui, doc_id);
@@ -545,7 +544,7 @@ fn notes_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         ui.add_space(3.0);
         let notes_id = egui::Id::unique(("inspector_notes", doc_id));
         let ctx = ui.ctx().clone();
-        let toolbar = inline_format_toolbar(ui, &ctx, notes_id, &mut doc.notes);
+        let toolbar = inline_format_toolbar(&ctx, notes_id, &mut doc.notes);
         if toolbar.changed {
             doc.touch();
             app.ws.dirty = true;
@@ -670,7 +669,7 @@ fn history_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
     hairline(ui);
     ui.add_space(8.0);
     if take_snapshot {
-        app.take_snapshot_public();
+        app.take_snapshot();
     }
     let Some(doc) = app.ws.project.document(doc_id) else { return };
     section_label(ui, tr("Document versions"));
@@ -733,12 +732,7 @@ fn history_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         app.open_diff(doc_id, &snap_id);
     }
     if let Some(snap_id) = restore {
-        if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            if doc.restore_snapshot(&snap_id) {
-                app.ws.dirty = true;
-                app.toast(tr("Version restored"), "The document was rolled back", ToastKind::Info);
-            }
-        }
+        app.restore_snapshot(doc_id, &snap_id);
     }
 }
 

@@ -159,7 +159,7 @@ pub fn match_locale<'a>(languages: &'a [Language], locale: &str) -> Option<&'a L
     languages
         .iter()
         .find(|l| norm(&l.code) == wanted)
-        .or_else(|| languages.iter().find(|l| base(&norm(&l.code)) == base(&wanted) && norm(&l.code) == base(&wanted)))
+        .or_else(|| languages.iter().find(|l| norm(&l.code) == base(&wanted)))
         .or_else(|| languages.iter().find(|l| base(&norm(&l.code)) == base(&wanted)))
 }
 
@@ -206,11 +206,31 @@ pub fn tr_dyn(english: &str) -> String {
 /// Translate a text with `{name}` placeholders and fill them in:
 /// `trf("{count} words", &[("count", n.to_string())])`.
 pub fn trf(english: &'static str, args: &[(&str, String)]) -> String {
-    let mut text = tr(english).to_string();
-    for (name, value) in args {
-        text = text.replace(&format!("{{{name}}}"), value);
+    let template = tr(english);
+    let mut out = String::with_capacity(template.len());
+    let mut rest = template;
+    // One pass over the template, so a value that itself contains "{other}"
+    // is never substituted again.
+    while let Some(open) = rest.find('{') {
+        out.push_str(&rest[..open]);
+        let after = &rest[open + 1..];
+        let filled = after.find('}').and_then(|close| {
+            let name = &after[..close];
+            args.iter().find(|(n, _)| *n == name).map(|(_, value)| (value, close))
+        });
+        match filled {
+            Some((value, close)) => {
+                out.push_str(value);
+                rest = &after[close + 1..];
+            }
+            None => {
+                out.push('{');
+                rest = after;
+            }
+        }
     }
-    text
+    out.push_str(rest);
+    out
 }
 
 /// The texts a `fn label(…)` returns, which the app shows through `tr_dyn`
@@ -221,8 +241,7 @@ fn extract_labels(source: &str) -> Vec<String> {
     let mut from = 0;
     // `fn label(` and `fn description(` both return texts shown through `tr_dyn`.
     let markers = ["fn label(", "fn description("];
-    loop {
-        let Some((at, _)) = markers.iter().filter_map(|m| source[from..].find(m).map(|i| (i, m))).min_by_key(|(i, _)| *i) else { break };
+    while let Some((at, _)) = markers.iter().filter_map(|m| source[from..].find(m).map(|i| (i, m))).min_by_key(|(i, _)| *i) {
         let start = from + at;
         // Export formats, paper sizes and number styles keep their own names.
         let owner = source[..start].rfind("impl ").map(|i| source[i..].lines().next().unwrap_or("")).unwrap_or("");
@@ -532,6 +551,8 @@ mod tests {
     #[test]
     fn placeholders_are_filled_after_translating() {
         assert_eq!(trf("{n} words in {where}", &[("n", "12".into()), ("where", "Draft".into())]), "12 words in Draft");
+        // A value that looks like a placeholder is left alone.
+        assert_eq!(trf("{a} {b}", &[("a", "{b}".into()), ("b", "x".into())]), "{b} x");
     }
 
     #[test]

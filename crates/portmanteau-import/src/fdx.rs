@@ -20,15 +20,8 @@ pub(crate) fn import(
     options: &ImportOptions,
     notes: &mut Notes,
 ) -> Result<Parsed, String> {
-    let document = roxmltree::Document::parse_with_options(
-        xml,
-        roxmltree::ParsingOptions {
-            allow_dtd: false,
-            nodes_limit: 4_000_000,
-            ..roxmltree::ParsingOptions::default()
-        },
-    )
-    .map_err(|error| format!("Could not read the FDX file as XML: {error}"))?;
+    let document = crate::docx::parse_xml(xml)
+        .map_err(|error| format!("Could not read the FDX file as XML: {error}"))?;
     if document.root_element().tag_name().name() != "FinalDraft" {
         return Err("This XML file is not a Final Draft document".into());
     }
@@ -43,10 +36,11 @@ pub(crate) fn import(
         .children()
         .find(|node| node.has_tag_name("Content"));
     if let Some(content) = content {
-        // Dual dialogue wraps ordinary paragraphs, so look inside it too.
+        // Dual dialogue may wrap ordinary paragraphs, so look inside any
+        // paragraph; only the paragraphs of a script note are left to it.
         for node in content.descendants().filter(|n| n.has_tag_name("Paragraph")) {
-            if node.ancestors().skip(1).any(|a| a.has_tag_name("Paragraph")) {
-                continue; // a note's own paragraph, handled below
+            if node.ancestors().skip(1).any(|a| a.has_tag_name("ScriptNote")) {
+                continue; // a note's own paragraph
             }
             let fdx_type = node.attribute("Type").unwrap_or("General");
             let kind = element_kind(fdx_type).unwrap_or_else(|| {

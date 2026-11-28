@@ -91,8 +91,7 @@ impl Workspace {
     }
 
     pub fn new_project(title: &str, kind: ProjectKind) -> Self {
-        let mut project = Project::new(title, kind);
-        project.author = "Your name".into();
+        let project = Project::new(title, kind);
         Self {
             project,
             path: None,
@@ -122,11 +121,9 @@ impl Workspace {
         })
     }
 
-    /// Write the project, as it is now in memory, to one `.zip`: the folder
-    /// package plus the files under `assets/`. Good for a backup or for sending
-    /// the project to someone. The file is written whole or not at all.
-    /// The project, with its attachments, as the bytes of a `.zip`. The same
-    /// content `pack_zip` writes; the browser version stores and downloads it.
+    /// The project, with its attachments, as the bytes of a `.zip`: the folder
+    /// package plus the files under `assets/`. The same content `pack_zip`
+    /// writes; the browser version stores and downloads it.
     pub fn zip_bytes(&self) -> Result<Vec<u8>, String> {
         let assets = match &self.path {
             Some(dir) => read_assets(&dir.join("assets"), "assets")?,
@@ -162,10 +159,8 @@ impl Workspace {
     /// A project held entirely in memory, from the bytes of a project `.zip`.
     pub fn from_zip_bytes(bytes: &[u8]) -> Result<Self, String> {
         let unpacked = archive::unpack_zip(bytes)?;
-        let mut project = unpacked.project;
-        project.ensure_style_sheets();
         Ok(Self {
-            project,
+            project: unpacked.project,
             path: None,
             dirty: false,
             log: vec!["Opened a project zip".into()],
@@ -175,12 +170,10 @@ impl Workspace {
         })
     }
 
+    /// Write the project and its attachments to one `.zip` (see
+    /// [`Workspace::zip_bytes`]). The file is written whole or not at all.
     pub fn pack_zip(&self, zip_path: &Path) -> Result<String, String> {
-        let assets = match &self.path {
-            Some(dir) => read_assets(&dir.join("assets"), "assets")?,
-            None => Vec::new(),
-        };
-        let bytes = archive::pack_zip(&self.project, assets)?;
+        let bytes = self.zip_bytes()?;
         if let Some(parent) = zip_path.parent() {
             if !parent.as_os_str().is_empty() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -227,8 +220,28 @@ impl Workspace {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
             }
         }
+        if self.path.as_deref() != Some(target.as_path()) && target.exists() {
+            let non_empty = !target.is_dir()
+                || std::fs::read_dir(&target).map_or(true, |mut d| d.next().is_some());
+            if non_empty && !target.join("project.json").is_file() {
+                return Err(format!(
+                    "{} already exists and is not a Portmanteau project; choose a new or empty folder",
+                    target.display()
+                ));
+            }
+        }
         std::fs::create_dir_all(&target).map_err(|e| e.to_string())?;
-        storage::save_folder(&self.project, &target)?;
+        storage::save_folder_from(&self.project, &target, self.path.as_deref())?;
+        if self.path.is_none() {
+            for (path, data) in std::mem::take(&mut self.memory_assets) {
+                let file = target.join(&path);
+                if let Some(parent) = file.parent() {
+                    std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+                }
+                std::fs::write(&file, data)
+                    .map_err(|e| format!("Could not write {}: {e}", file.display()))?;
+            }
+        }
         self.path = Some(target.clone());
         self.project.asset_root = Some(target.clone());
         self.dirty = false;
@@ -247,9 +260,7 @@ impl Workspace {
                     .and_then(|v| v.as_str())
                     .and_then(parse_project_kind)
                     .unwrap_or(ProjectKind::Novel);
-                self.project = Project::new(&title, kind);
-                self.dirty = true;
-                self.log.push(format!("Created {}", title));
+                *self = Workspace::new_project(&title, kind);
                 ApiResponse::ok(command, "Project created", self.project_summary())
             }
             "project.open" => {
@@ -438,17 +449,18 @@ impl Workspace {
             "document.create" => {
                 let parent = str_arg(&payload, "parent")
                     .or_else(|| self.project.folder_id("Draft"));
+                if let Err(e) = self.check_parent(parent.as_deref()) {
+                    return ApiResponse::err(command, e);
+                }
                 let title = str_arg(&payload, "title").unwrap_or_else(|| "Untitled".into());
-                let kind = payload
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_doc_kind)
-                    .unwrap_or(DocKind::Text);
-                let medium = payload
-                    .get("medium")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_medium)
-                    .unwrap_or(Medium::Prose);
+                let kind = match parse_arg(&payload, "kind", "document kind", parse_doc_kind) {
+                    Ok(kind) => kind.unwrap_or(DocKind::Text),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
+                let medium = match parse_arg(&payload, "medium", "medium", parse_medium) {
+                    Ok(medium) => medium.unwrap_or(Medium::Prose),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let id = self
                     .project
                     .add_document(parent, &title, kind, medium);
@@ -472,7 +484,7 @@ impl Workspace {
                             "index": index,
                             "title": title,
                             "kind": part.kind,
-                            "words": count_words_in(&part.content),
+                            "words": portmanteau_core::count_words(&part.content.text_only()),
                             "paragraphs": part.content.paragraphs.len(),
                             "excerpt": part.content.plain_text().chars().take(90).collect::<String>(),
                         })
@@ -523,13 +535,26 @@ impl Workspace {
                 let titles = self.import_titles(&prepared, &payload);
                 let default_parent = str_arg(&payload, "parent")
                     .or_else(|| self.project.folder_id("Draft"));
-                let kind_override = payload
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_doc_kind);
+                let kind_override = match parse_arg(&payload, "kind", "document kind", parse_doc_kind) {
+                    Ok(kind) => kind,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 // The writer's per-document choices from the review: which to
                 // keep, what to call them, what kind they are, where they go.
                 let edits = payload.get("documents").and_then(|v| v.as_array());
+                if let Err(e) = self.check_parent(default_parent.as_deref()) {
+                    return ApiResponse::err(command, e);
+                }
+                for (index, _) in imported.documents.iter().enumerate() {
+                    let edit = edits.and_then(|list| list.get(index));
+                    if edit.and_then(|e| e.get("include")).and_then(|v| v.as_bool()) == Some(false) {
+                        continue;
+                    }
+                    let parent = edit.and_then(|e| e.get("parent")).and_then(|v| v.as_str());
+                    if let Err(e) = self.check_parent(parent) {
+                        return ApiResponse::err(command, e);
+                    }
+                }
                 let mut created = Vec::new();
                 for (index, part) in imported.documents.iter().enumerate() {
                     let edit = edits.and_then(|list| list.get(index));
@@ -616,6 +641,10 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A document id is required");
                 };
+                let new_medium = match parse_arg(&payload, "medium", "medium", parse_medium) {
+                    Ok(medium) => medium,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let Some(doc) = self.project.document_mut(&id) else {
                     return ApiResponse::err(command, "Document not found");
                 };
@@ -647,10 +676,8 @@ impl Workspace {
                 if let Some(v) = payload.get("word_target").and_then(|v| v.as_u64()) {
                     doc.word_target = v as u32;
                 }
-                if let Some(v) = payload.get("medium").and_then(|v| v.as_str()) {
-                    if let Some(m) = parse_medium(v) {
-                        doc.convert_medium(m);
-                    }
+                if let Some(m) = new_medium {
+                    doc.convert_medium(m);
                 }
                 doc.touch();
                 self.dirty = true;
@@ -767,7 +794,22 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A document id is required");
                 };
+                if self.project.document(&id).is_none() {
+                    return ApiResponse::err(command, "Document not found");
+                }
+                let notes: Vec<String> = self
+                    .subtree_ids(&id)
+                    .into_iter()
+                    .filter(|doc_id| {
+                        self.project
+                            .document(doc_id)
+                            .is_some_and(|d| d.research.is_some() || self.project.in_research(d))
+                    })
+                    .collect();
                 self.project.delete_document(&id);
+                for note in &notes {
+                    self.remove_research_files(note);
+                }
                 self.dirty = true;
                 ApiResponse::ok(command, "Document deleted", json!({"id": id}))
             }
@@ -876,11 +918,10 @@ impl Workspace {
                 )
             }
             "item.add" => {
-                let kind = payload
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_item_kind)
-                    .unwrap_or(ItemKind::Character);
+                let kind = match parse_arg(&payload, "kind", "item kind", parse_item_kind) {
+                    Ok(kind) => kind.unwrap_or(ItemKind::Character),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let title = str_arg(&payload, "title").unwrap_or_else(|| "New item".into());
                 let mut item = DatabaseItem::new(kind, title);
                 if let Some(v) = payload.get("notes").and_then(|v| v.as_str()) {
@@ -898,14 +939,14 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "An item id is required");
                 };
+                let new_kind = match parse_arg(&payload, "kind", "item kind", parse_item_kind) {
+                    Ok(kind) => kind,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let Some(item) = self.project.items.iter_mut().find(|i| i.id == id) else {
                     return ApiResponse::err(command, "Item not found");
                 };
-                if let Some(kind) = payload
-                    .get("kind")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_item_kind)
-                {
+                if let Some(kind) = new_kind {
                     item.kind = kind;
                 }
                 if let Some(v) = payload.get("title").and_then(|v| v.as_str()) {
@@ -930,15 +971,27 @@ impl Workspace {
                 else {
                     return ApiResponse::err(command, "The project has no Research folder");
                 };
+                if let Err(e) = self.check_parent(Some(&folder)) {
+                    return ApiResponse::err(command, e);
+                }
+                let research_kind = match str_arg(&payload, "kind") {
+                    None => "Note",
+                    Some(k) => match canonical_research_kind(&k) {
+                        Some(kind) => kind,
+                        None => {
+                            return ApiResponse::err(
+                                command,
+                                format!("Unknown research kind {k:?}; use {}", RESEARCH_KINDS.join(", ")),
+                            )
+                        }
+                    },
+                };
                 let id = self.project.add_document(Some(folder), &title, DocKind::Research, Medium::Note);
                 if let Some(doc) = self.project.document_mut(&id) {
                     doc.set_plain_text(body);
                     doc.include_in_export = false;
                     let meta = doc.research_meta();
-                    meta.kind = str_arg(&payload, "kind")
-                        .and_then(|k| canonical_research_kind(&k))
-                        .unwrap_or("Note")
-                        .to_string();
+                    meta.kind = research_kind.to_string();
                     meta.source = str_arg(&payload, "source").unwrap_or_default();
                 }
                 self.dirty = true;
@@ -967,6 +1020,9 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A research note id is required");
                 };
+                if self.project.document(&id).is_none_or(|d| !self.project.in_research(d)) {
+                    return ApiResponse::err(command, "That is not a research note");
+                }
                 let Some(doc) = self.project.document_mut(&id) else {
                     return ApiResponse::err(command, "Research note not found");
                 };
@@ -1079,7 +1135,14 @@ impl Workspace {
                         Some(other) => return ApiResponse::err(command, format!("Unknown field {other} (Text, Synopsis, Notes)")),
                         None => None,
                     };
-                    let scope = match (source, field, payload.get("start").and_then(|v| v.as_u64())) {
+                    let start = payload.get("start").and_then(|v| v.as_u64());
+                    if source.is_none() && (field.is_some() || start.is_some()) {
+                        return ApiResponse::err(
+                            command,
+                            "\"field\" and \"start\" narrow a replacement to one document or item; give its \"id\"",
+                        );
+                    }
+                    let scope = match (source, field, start) {
                         (Some(source), field, Some(start)) => ReplaceScope::Hit(source, field.unwrap_or(HitField::Body), start as usize),
                         (Some(source), Some(field), None) => ReplaceScope::Field(source, field),
                         (Some(source), None, None) => ReplaceScope::Source(source),
@@ -1140,11 +1203,10 @@ impl Workspace {
             }
             "script.parse" => {
                 let text = str_arg(&payload, "text").unwrap_or_default();
-                let medium = payload
-                    .get("medium")
-                    .and_then(|v| v.as_str())
-                    .and_then(parse_medium)
-                    .unwrap_or(Medium::Screenplay);
+                let medium = match parse_arg(&payload, "medium", "medium", parse_medium) {
+                    Ok(medium) => medium.unwrap_or(Medium::Screenplay),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let blocks = script::parse_loose(&text);
                 ApiResponse::ok(
                     command,
@@ -1166,10 +1228,10 @@ impl Workspace {
                 ApiResponse::ok(command, "Export formats", Value::Array(formats))
             }
             "export.preview" => {
-                let kind = parse_export_kind(
-                    payload.get("format").and_then(|v| v.as_str()).unwrap_or(""),
-                )
-                .unwrap_or(self.project.export.kind);
+                let kind = match export_kind_arg(&payload) {
+                    Ok(kind) => kind.unwrap_or(self.project.export.kind),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let mut settings = self.project.settings_for(kind);
                 if let Err(e) = apply_settings_overrides(&mut settings, &payload) {
                     return ApiResponse::err(command, e);
@@ -1217,23 +1279,9 @@ impl Workspace {
                 )
             }
             "export.run" => {
-                let kind = match payload.get("format") {
-                    Some(value) => {
-                        let raw = value
-                            .as_str()
-                            .map(str::to_string)
-                            .unwrap_or_else(|| value.to_string());
-                        match parse_export_kind(&raw) {
-                            Some(k) => k,
-                            None => {
-                                return ApiResponse::err(
-                                    command,
-                                    format!("Unknown format: {}", raw),
-                                )
-                            }
-                        }
-                    }
-                    None => self.project.export.kind,
+                let kind = match export_kind_arg(&payload) {
+                    Ok(kind) => kind.unwrap_or(self.project.export.kind),
+                    Err(e) => return ApiResponse::err(command, e),
                 };
                 let mut settings = self.project.settings_for(kind);
                 settings.kind = kind;
@@ -1242,6 +1290,7 @@ impl Workspace {
                 }
                 self.project.set_settings(settings.clone());
                 self.project.export = settings.clone();
+                self.dirty = true;
                 // Not saved with the settings: lets a project-relative cover be found.
                 settings.asset_root = self.path.clone();
                 let target = if settings.output_path.trim().is_empty() {
@@ -1259,13 +1308,12 @@ impl Workspace {
                         )))
                     }
                 };
+                self.project.checkpoint(format!("Before export · {}", settings.kind.label()), "export");
                 match portmanteau_export::export(&self.project, &settings, target.as_deref()) {
                     Ok(info) => {
                         self.last_message = info.message.clone();
                         self.log.push(format!("Exported {} → {}", info.format, info.path));
-                        self.project.checkpoint(format!("Before export · {}", info.format), "export");
                         self.last_export = Some(info.clone());
-                        self.dirty = true;
                         ApiResponse::ok(
                             command,
                             info.message.clone(),
@@ -1276,23 +1324,10 @@ impl Workspace {
                 }
             }
             "export.settings.get" => {
-                let kind = match payload.get("format") {
-                    Some(value) => {
-                        let raw = value
-                            .as_str()
-                            .map(str::to_string)
-                            .unwrap_or_else(|| value.to_string());
-                        match parse_export_kind(&raw) {
-                            Some(k) => k,
-                            None => {
-                                return ApiResponse::err(
-                                    command,
-                                    format!("Unknown format: {}", raw),
-                                )
-                            }
-                        }
-                    }
-                    None => return ApiResponse::err(command, "A format is required"),
+                let kind = match export_kind_arg(&payload) {
+                    Ok(Some(kind)) => kind,
+                    Ok(None) => return ApiResponse::err(command, "A format is required"),
+                    Err(e) => return ApiResponse::err(command, e),
                 };
                 let settings = self.project.settings_for(kind);
                 ApiResponse::ok(
@@ -1302,23 +1337,10 @@ impl Workspace {
                 )
             }
             "export.settings.update" => {
-                let kind = match payload.get("format") {
-                    Some(value) => {
-                        let raw = value
-                            .as_str()
-                            .map(str::to_string)
-                            .unwrap_or_else(|| value.to_string());
-                        match parse_export_kind(&raw) {
-                            Some(k) => k,
-                            None => {
-                                return ApiResponse::err(
-                                    command,
-                                    format!("Unknown format: {}", raw),
-                                )
-                            }
-                        }
-                    }
-                    None => return ApiResponse::err(command, "A format is required"),
+                let kind = match export_kind_arg(&payload) {
+                    Ok(Some(kind)) => kind,
+                    Ok(None) => return ApiResponse::err(command, "A format is required"),
+                    Err(e) => return ApiResponse::err(command, e),
                 };
                 let mut settings = self.project.settings_for(kind);
                 settings.kind = kind;
@@ -1362,7 +1384,7 @@ impl Workspace {
     /// Only the *intended* location: nothing has been checked or created.
     pub fn research_assets_dir(&self, id: &str) -> Option<PathBuf> {
         let root = self.path.as_ref()?;
-        Some(root.join("assets").join("research").join(safe_dir_name(id)))
+        Some(root.join("assets").join("research").join(storage::safe_component(id)))
     }
 
     /// The note's attachment folder, with the guarantee that it is exactly
@@ -1372,7 +1394,7 @@ impl Workspace {
     /// step is checked and a link in any of those places is refused. `create`
     /// makes the folder first, never through a link.
     fn checked_research_dir(&self, id: &str, create: bool) -> Result<PathBuf, String> {
-        self.checked_project_dir(&["assets", "research", &safe_dir_name(id)], create)
+        self.checked_project_dir(&["assets", "research", &storage::safe_component(id)], create)
     }
 
     /// Copy a picture into the project's `assets/images` as `<stem>.<ext>` and
@@ -1385,7 +1407,7 @@ impl Workspace {
             .map(|e| e.to_string_lossy().to_ascii_lowercase())
             .unwrap_or_default();
         let dir = self.checked_project_dir(&["assets", "images"], true)?;
-        let name = format!("{}.{ext}", safe_dir_name(stem));
+        let name = format!("{}.{ext}", storage::safe_component(stem));
         let dest = dir.join(&name);
         if let Ok(meta) = std::fs::symlink_metadata(&dest) {
             if !meta.file_type().is_file() {
@@ -1476,8 +1498,8 @@ impl Workspace {
             .filter(|n| is_safe_attachment_name(n))
             .ok_or("That file name is not allowed")?
             .to_string();
-        if self.project.document(id).is_none() {
-            return Err("Research note not found".into());
+        if self.project.document(id).is_none_or(|d| !self.project.in_research(d)) {
+            return Err("That is not a research note".into());
         }
         let dir = self.checked_research_dir(id, true)?;
         let dest = dir.join(&name);
@@ -1524,10 +1546,38 @@ impl Workspace {
         if self.project.document(id).is_none_or(|d| !self.project.in_research(d)) {
             return Err("That is not a research note".into());
         }
-        let intended = self.research_assets_dir(id);
-        let verified = self.checked_research_dir(id, false).ok();
+        let notes: Vec<String> = self.subtree_ids(id);
         self.project.delete_document(id);
-        match (verified, intended) {
+        for note in &notes {
+            self.remove_research_files(note);
+        }
+        Ok(())
+    }
+
+    /// `id` and every document below it.
+    fn subtree_ids(&self, id: &str) -> Vec<String> {
+        let mut ids = vec![id.to_string()];
+        let mut i = 0;
+        while i < ids.len() {
+            let current = ids[i].clone();
+            ids.extend(
+                self.project
+                    .documents
+                    .iter()
+                    .filter(|d| d.parent.as_deref() == Some(current.as_str()))
+                    .map(|d| d.id.clone()),
+            );
+            i += 1;
+        }
+        ids
+    }
+
+    /// Remove a research note's stored files. Only the note's own folder is
+    /// ever removed; a link standing in its place is removed as a link and
+    /// nothing behind it is touched.
+    fn remove_research_files(&self, id: &str) {
+        let intended = self.research_assets_dir(id);
+        match (self.checked_research_dir(id, false).ok(), intended) {
             (Some(dir), _) => {
                 let _ = std::fs::remove_dir_all(dir);
             }
@@ -1538,7 +1588,16 @@ impl Workspace {
             }
             (None, None) => {}
         }
-        Ok(())
+    }
+
+    /// An error unless `parent` is `None` or names an existing document.
+    fn check_parent(&self, parent: Option<&str>) -> Result<(), String> {
+        match parent {
+            Some(id) if self.project.document(id).is_none() => {
+                Err(format!("No document {id} to put it in"))
+            }
+            _ => Ok(()),
+        }
     }
 
     /// The title each imported document will get: its own heading, else the
@@ -1658,16 +1717,16 @@ impl Workspace {
     pub fn activity_report(&self) -> Value {
         use portmanteau_core::activity;
         let log = &self.project.activity;
+        let now = chrono::Local::now().date_naive();
         let today = portmanteau_core::today();
         let progress = portmanteau_core::progress::progress(log, &self.project.goals, &today);
         let days = activity::per_day(log);
         let last_days: Vec<Value> = (0..30)
             .rev()
-            .filter_map(|back| {
-                let d = chrono::Local::now().date_naive() - chrono::Duration::days(back);
-                let key = d.format("%Y-%m-%d").to_string();
+            .map(|back| {
+                let key = (now - chrono::Duration::days(back)).format("%Y-%m-%d").to_string();
                 let t = days.get(&key).copied().unwrap_or_default();
-                Some(json!({"date": key, "totals": t}))
+                json!({"date": key, "totals": t})
             })
             .collect();
         let weeks = activity::per_week(log);
@@ -1685,7 +1744,7 @@ impl Workspace {
                 })
             })
             .collect();
-        let month_start = (chrono::Local::now().date_naive() - chrono::Duration::days(29)).format("%Y-%m-%d").to_string();
+        let month_start = (now - chrono::Duration::days(29)).format("%Y-%m-%d").to_string();
         json!({
             "today": today,
             "goals": self.project.goals,
@@ -1745,7 +1804,9 @@ impl Workspace {
 }
 
 pub fn default_save_path(project: &Project) -> PathBuf {
-    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
+    let home = std::env::var("HOME")
+        .or_else(|_| std::env::var("USERPROFILE"))
+        .unwrap_or_else(|_| ".".into());
     PathBuf::from(home)
         .join("Portmanteau")
         .join(format!("{}.portmanteau", storage::slugify(&project.title)))
@@ -1886,10 +1947,8 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
     if let Some(v) = payload.get("output_path").and_then(|v| v.as_str()) {
         settings.output_path = v.into();
     }
-    if let Some(v) = payload.get("paper").and_then(|v| v.as_str()) {
-        if let Some(p) = parse_paper(v) {
-            settings.paper = p;
-        }
+    if let Some(p) = parse_arg(payload, "paper", "paper size", parse_paper)? {
+        settings.paper = p;
     }
     // A width and height in millimetres make the paper a custom size.
     if payload.get("paper_width_mm").is_some() || payload.get("paper_height_mm").is_some() {
@@ -2113,12 +2172,6 @@ struct PreparedImport {
     path: Option<String>,
 }
 
-/// A document id as a directory name inside the package.
-fn safe_dir_name(id: &str) -> String {
-    let out: String = id.chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').collect();
-    if out.is_empty() { "item".into() } else { out }
-}
-
 /// A bare file name: nothing that could reach outside the note's folder.
 pub fn is_safe_attachment_name(name: &str) -> bool {
     !(name.is_empty()
@@ -2140,10 +2193,6 @@ fn format_key(format: ImportFormat) -> &'static str {
         ImportFormat::Docx => "docx",
         ImportFormat::PlainText => "text",
     }
-}
-
-fn count_words_in(content: &portmanteau_core::RichDocument) -> usize {
-    content.text_only().split_whitespace().count()
 }
 
 /// Read the file (or inline text), settle the format and options, and run the
@@ -2168,7 +2217,7 @@ fn prepare_import(payload: &Value) -> Result<PreparedImport, String> {
         )?,
     };
     let options = ImportOptions {
-        medium: payload.get("medium").and_then(|v| v.as_str()).and_then(parse_medium),
+        medium: parse_arg(payload, "medium", "medium", parse_medium)?,
         split: match payload.get("split") {
             Some(v) if v.as_bool() == Some(false) || v.as_str() == Some("never") => Split::Never,
             _ => Split::Auto,
@@ -2185,6 +2234,30 @@ fn prepare_import(payload: &Value) -> Result<PreparedImport, String> {
     };
     let imported = portmanteau_import::import(format, &bytes, &options)?;
     Ok(PreparedImport { imported, path })
+}
+
+/// A named value in the payload: `None` when the key is absent (or null), an
+/// error when it is present but `parse` does not know it.
+fn parse_arg<T>(
+    payload: &Value,
+    key: &str,
+    what: &str,
+    parse: fn(&str) -> Option<T>,
+) -> Result<Option<T>, String> {
+    match payload.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(value) => {
+            let raw = value.as_str().map(str::to_string).unwrap_or_else(|| value.to_string());
+            parse(&raw)
+                .map(Some)
+                .ok_or_else(|| format!("Unknown {what}: {raw}"))
+        }
+    }
+}
+
+/// The `format` of a payload as an export format (see [`parse_arg`]).
+fn export_kind_arg(payload: &Value) -> Result<Option<ExportKind>, String> {
+    parse_arg(payload, "format", "format", parse_export_kind)
 }
 
 fn parse_export_kind(s: &str) -> Option<ExportKind> {
@@ -2704,7 +2777,7 @@ mod tests {
         );
         assert!(res.ok, "{}", res.message);
         assert!(res.data["added"].as_u64().unwrap() > 0);
-        assert!(res.data["lines"].as_array().unwrap().len() > 0);
+        assert!(!res.data["lines"].as_array().unwrap().is_empty());
     }
 
     #[test]

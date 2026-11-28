@@ -36,6 +36,7 @@ mod markdown;
 mod txt;
 mod bundle;
 use content::*;
+use pdf::try_pdf_manuscript;
 use picture::*;
 use util::*;
 use web::*;
@@ -63,22 +64,8 @@ pub struct ExportInfo {
 }
 
 pub fn default_filename(project: &Project, kind: ExportKind) -> String {
-    let base: String = project
-        .title
-        .chars()
-        .map(|c| {
-            if c.is_alphanumeric() {
-                c.to_ascii_lowercase()
-            } else {
-                '-'
-            }
-        })
-        .collect::<String>()
-        .split('-')
-        .filter(|s| !s.is_empty())
-        .collect::<Vec<_>>()
-        .join("-");
-    let base = if base.is_empty() { "manuscript" } else { &base };
+    let base = slugify(&project.title);
+    let base = if base.is_empty() { "manuscript" } else { base.as_str() };
     format!("{}.{}", base, kind.extension())
 }
 
@@ -108,11 +95,12 @@ pub fn export(
                 .map(|s| s.to_string_lossy().into_owned())
                 .unwrap_or_else(|| "manuscript".into());
             let (mut files, mut bytes, mut words) = (Vec::new(), 0usize, 0u32);
+            let mut used: Vec<String> = Vec::new();
             for group in &groups {
                 let mut each = settings.clone();
                 each.scope = portmanteau_core::CompileScope::Documents(group.ids.clone());
                 each.each_separately = false;
-                let name = format!("{stem}-{}.{}", slugify(&group.title), settings.kind.extension());
+                let name = unique_group_name(&stem, &group.title, settings.kind.extension(), &mut used);
                 let info = export_single(project, &each, Some(&dir.join(name)))?;
                 bytes += info.bytes;
                 words += info.words;
@@ -134,6 +122,22 @@ pub fn export(
         }
     }
     export_single(project, settings, output)
+}
+
+/// A file name for one script of a separate compile: `stem-slug.ext`, with
+/// `script` standing in for an empty slug and `-2`, `-3` … appended when two
+/// scripts would otherwise share a name.
+fn unique_group_name(stem: &str, title: &str, extension: &str, used: &mut Vec<String>) -> String {
+    let slug = slugify(title);
+    let slug = if slug.is_empty() { "script".to_owned() } else { slug };
+    let mut name = format!("{stem}-{slug}.{extension}");
+    let mut n = 2;
+    while used.contains(&name) {
+        name = format!("{stem}-{slug}-{n}.{extension}");
+        n += 1;
+    }
+    used.push(name.clone());
+    name
 }
 
 fn output_path(project: &Project, settings: &ExportSettings, output: Option<&Path>) -> PathBuf {
@@ -190,15 +194,15 @@ fn export_single(
     }
 
     let bytes: Vec<u8> = match settings.kind {
-        ExportKind::Pdf => pdf_manuscript(project, settings),
-        ExportKind::Epub => epub_manuscript(project, settings),
-        ExportKind::Docx => docx_manuscript(project, settings),
+        ExportKind::Pdf => try_pdf_manuscript(project, settings)?,
+        ExportKind::Epub => try_epub_manuscript(project, settings)?,
+        ExportKind::Docx => try_docx_manuscript(project, settings)?,
         ExportKind::Fdx => fdx_manuscript(project, settings).into_bytes(),
         ExportKind::Fountain => fountain_manuscript(project, settings).into_bytes(),
         ExportKind::Html => html_manuscript(project, settings).into_bytes(),
         ExportKind::Markdown => markdown_manuscript(project, settings).into_bytes(),
         ExportKind::Txt => txt_manuscript(project, settings).into_bytes(),
-        ExportKind::Bundle => bundle_manuscript(project)?,
+        ExportKind::Bundle => bundle_manuscript(project, settings)?,
     };
 
     write_output(&path, &bytes)?;

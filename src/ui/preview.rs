@@ -59,7 +59,27 @@ fn fingerprint(project: &Project, settings: &ExportSettings) -> u64 {
         doc.updated.hash(&mut hasher);
         doc.order.hash(&mut hasher);
         doc.parent.hash(&mut hasher);
+        doc.include_in_export.hash(&mut hasher);
+        doc.title.hash(&mut hasher);
+        doc.style_sheet_id.hash(&mut hasher);
+        std::mem::discriminant(&doc.medium).hash(&mut hasher);
         doc.content.paragraphs.len().hash(&mut hasher);
+        for paragraph in &doc.content.paragraphs {
+            paragraph.style_id.hash(&mut hasher);
+            for item in &paragraph.content {
+                match item {
+                    portmanteau_core::InlineContent::Text(run) => {
+                        run.text.hash(&mut hasher);
+                        run.link.hash(&mut hasher);
+                        for mark in &run.marks {
+                            std::mem::discriminant(mark).hash(&mut hasher);
+                        }
+                    }
+                    portmanteau_core::InlineContent::HardBreak => 1u8.hash(&mut hasher),
+                    portmanteau_core::InlineContent::Image(image) => image.asset_id.hash(&mut hasher),
+                }
+            }
+        }
     }
     hasher.finish()
 }

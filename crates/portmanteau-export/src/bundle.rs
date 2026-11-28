@@ -1,20 +1,18 @@
 use super::*;
 
-pub(crate) fn bundle_manuscript(project: &Project) -> Result<Vec<u8>, String> {
+pub(crate) fn bundle_manuscript(project: &Project, settings: &ExportSettings) -> Result<Vec<u8>, String> {
     let mut buf = Vec::new();
     {
         let cursor = std::io::Cursor::new(&mut buf);
         let mut zip = ZipWriter::new(cursor);
         let opts = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
         let json = serde_json::to_string_pretty(project).map_err(|e| e.to_string())?;
-        zip.start_file("project.json", opts).unwrap();
-        zip.write_all(json.as_bytes()).unwrap();
-        zip.start_file("manuscript.md", opts).unwrap();
-        zip.write_all(markdown_manuscript(project, &project.export).as_bytes())
-            .unwrap();
-        zip.start_file("screenplay.fountain", opts).unwrap();
-        zip.write_all(fountain_manuscript(project, &project.export).as_bytes())
-            .unwrap();
+        let is_script = project.compile_plan(settings).kind.is_script();
+        zip_add(&mut zip, "project.json", opts, json.as_bytes())?;
+        zip_add(&mut zip, "manuscript.md", opts, markdown_manuscript(project, settings).as_bytes())?;
+        if is_script {
+            zip_add(&mut zip, "screenplay.fountain", opts, fountain_manuscript(project, settings).as_bytes())?;
+        }
         let mut notes = String::new();
         for doc in &project.documents {
             if !doc.snapshots.is_empty() {
@@ -28,18 +26,18 @@ pub(crate) fn bundle_manuscript(project: &Project) -> Result<Vec<u8>, String> {
                 }
             }
         }
-        zip.start_file("version-notes.md", opts).unwrap();
-        zip.write_all(notes.as_bytes()).unwrap();
-        zip.start_file("README.txt", opts).unwrap();
-        zip.write_all(
-            format!(
-                "{} by {}\n\nThis bundle contains the project file, a Markdown manuscript, a Fountain screenplay, and version notes.\nOpen project.json with Portmanteau to continue writing.\n",
-                project.title, project.author
-            )
-            .as_bytes(),
-        )
-        .unwrap();
-        zip.finish().unwrap();
+        zip_add(&mut zip, "version-notes.md", opts, notes.as_bytes())?;
+        let contents = if is_script {
+            "the project file, a Markdown manuscript, a Fountain screenplay, and version notes"
+        } else {
+            "the project file, a Markdown manuscript, and version notes"
+        };
+        let readme = format!(
+            "{} by {}\n\nThis bundle contains {contents}.\nOpen project.json with Portmanteau to continue writing.\n",
+            project.title, project.author
+        );
+        zip_add(&mut zip, "README.txt", opts, readme.as_bytes())?;
+        zip.finish().map_err(|e| format!("Could not finish the bundle: {e}"))?;
     }
     Ok(buf)
 }

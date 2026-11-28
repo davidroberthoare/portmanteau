@@ -21,11 +21,6 @@
       "translation": "",
       "used_in": "editor.rs"
     },
-    "+ Add element": {
-      "context": "Button below a script that adds a new line (scene heading, action, dialogue…) to the document.",
-      "translation": "",
-      "used_in": "editor.rs"
-    },
     "+ New card": {
       "context": "Corkboard button that adds a new card (a new document).",
       "translation": "",
@@ -40,11 +35,6 @@
       "context": "Research page button that adds a new research note.",
       "translation": "",
       "used_in": "research.rs"
-    },
-    "+ block": {
-      "context": "Small button below a script that adds a new line (a script 'block').",
-      "translation": "",
-      "used_in": "editor.rs"
     },
     "+{count} added": {
       "context": "Version comparison summary: number of words added since the saved version. Keep {count}.",
@@ -337,6 +327,10 @@
       "translation": "",
       "used_in": "project.rs"
     },
+    "Bold (Ctrl/Cmd+B)": {
+      "translation": "",
+      "used_in": "rich_toolbar.rs"
+    },
     "Book margins (inside and outside)": {
       "translation": "",
       "used_in": "compile.rs"
@@ -414,7 +408,7 @@
     "Chapter One": {
       "context": "Title given to the first chapter of a new project.",
       "translation": "",
-      "used_in": "appearance_preview.rs"
+      "used_in": "app.rs, appearance_preview.rs"
     },
     "Chapter Two": {
       "context": "Title given to the second chapter of a new project.",
@@ -507,6 +501,10 @@
       "context": "Button on the Command desk that empties the response box.",
       "translation": "",
       "used_in": "agent.rs"
+    },
+    "Click again to delete": {
+      "translation": "",
+      "used_in": "binder.rs"
     },
     "Click again to remove": {
       "translation": "",
@@ -635,6 +633,10 @@
       "translation": "",
       "used_in": "app.rs, binder.rs, corkboard.rs"
     },
+    "Could not add the document": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Could not add the note": {
       "translation": "",
       "used_in": "research.rs"
@@ -686,6 +688,10 @@
     "Could not remove the file": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Could not reopen your last project": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Could not restore your last project": {
       "translation": "",
@@ -1424,6 +1430,10 @@
     "It is also in the binder, under Research": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Italic (Ctrl/Cmd+I)": {
+      "translation": "",
+      "used_in": "rich_toolbar.rs"
     },
     "Justify": {
       "context": "Text alignment choice: justified (straight left and right edges).",
@@ -2660,11 +2670,6 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
-    "Snapshot restored": {
-      "context": "Notice.",
-      "translation": "",
-      "used_in": "history.rs"
-    },
     "Software update": {
       "translation": "",
       "used_in": "update.rs"
@@ -2770,6 +2775,11 @@
       "context": "Full name of the Database page.",
       "translation": "",
       "used_in": "database.rs"
+    },
+    "Strikethrough": {
+      "context": "Hover text of the S button in the formatting toolbar: puts a line through the selected text.",
+      "translation": "",
+      "used_in": "rich_toolbar.rs"
     },
     "Structure": {
       "context": "Small heading above the Corkboard and Outline page titles.",
@@ -2888,10 +2898,6 @@
     "The current project now uses the global element styles": {
       "translation": "",
       "used_in": "settings.rs"
-    },
-    "The document was rolled back": {
-      "translation": "",
-      "used_in": "history.rs"
     },
     "The exported PDF's own pages, from your compile settings": {
       "translation": "",
@@ -3126,6 +3132,10 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Underline (Ctrl/Cmd+U)": {
+      "translation": "",
+      "used_in": "rich_toolbar.rs"
+    },
     "Undo    ⌘Z": {
       "context": "Edit menu item with its shortcut. Keep the shortcut and spaces.",
       "translation": "",
@@ -3190,7 +3200,7 @@
     "Version restored": {
       "context": "Notice.",
       "translation": "",
-      "used_in": "app.rs, inspector.rs"
+      "used_in": "app.rs"
     },
     "Version saved": {
       "context": "Notice.",
@@ -3497,6 +3507,11 @@
     "fairly hard": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "files": {
+      "context": "Small count label on a research note in the list, after the number of attached files (for example \"2 files\").",
+      "translation": "",
+      "used_in": "research.rs"
     },
     "first page is": {
       "context": "Compile header/footer: label before the number the first page gets (for example 'first page is 1').",

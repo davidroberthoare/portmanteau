@@ -1,3 +1,5 @@
+use super::*;
+
 
 pub(crate) fn paragraphs(text: &str) -> Vec<String> {
     text.split("\n\n")
@@ -19,20 +21,45 @@ pub(crate) fn slugify(s: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
+/// Text for an XML attribute or element. Characters XML 1.0 cannot carry at
+/// all (most control characters) are dropped.
 pub(crate) fn xml_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
-        .replace('"', "&quot;")
-        .replace('\'', "&apos;")
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&apos;"),
+            '\t' | '\n' | '\r' => out.push(c),
+            c if (c as u32) < 0x20 => {}
+            c => out.push(c),
+        }
+    }
+    out
 }
 
+/// Text for HTML, safe in an element or in a quoted attribute.
 pub(crate) fn html_escape(s: &str) -> String {
-    s.replace('&', "&amp;")
-        .replace('<', "&lt;")
-        .replace('>', "&gt;")
+    xml_escape(s).replace("&apos;", "'")
 }
 
+/// Text that Markdown would otherwise read as formatting.
+pub(crate) fn md_escape(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '#' | '|' => {
+                out.push('\\');
+                out.push(c);
+            }
+            c => out.push(c),
+        }
+    }
+    out
+}
 
 /// Standard base64 with padding, for `data:` addresses.
 pub(crate) fn base64(bytes: &[u8]) -> String {
@@ -47,4 +74,17 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
         out.push(if chunk.len() > 2 { TABLE[n as usize & 63] as char } else { '=' });
     }
     out
+}
+
+/// Add one file to a zip archive, with the failure as a message.
+pub(crate) fn zip_add<W: Write + std::io::Seek>(
+    zip: &mut ZipWriter<W>,
+    name: &str,
+    options: SimpleFileOptions,
+    bytes: &[u8],
+) -> Result<(), String> {
+    zip.start_file(name, options)
+        .map_err(|e| format!("Could not add {name} to the archive: {e}"))?;
+    zip.write_all(bytes)
+        .map_err(|e| format!("Could not write {name} to the archive: {e}"))
 }

@@ -347,6 +347,9 @@ struct DocxMedia {
     /// Largest a picture may be, in points.
     max: (f32, f32),
     asset_root: Option<PathBuf>,
+    /// Pictures placed so far; each gets its own drawing id, even when two
+    /// share one media file.
+    placed: u32,
 }
 
 /// A paragraph, or the drawing for one that holds only a picture.
@@ -361,10 +364,12 @@ fn docx_prose_or_picture(paragraph: &ProseParagraph, settings: &ExportSettings, 
                     media.files.len()
                 }
             };
+            media.placed += 1;
+            let id = media.placed;
             let (cx, cy) = ((w * 12700.0).round() as i64, (h * 12700.0).round() as i64);
             let descr = xml_escape(&image.alt_text);
             let graphic = format!(
-                "<wp:docPr id=\"{n}\" name=\"Picture {n}\" descr=\"{descr}\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"{n}\" name=\"img{n}\" descr=\"{descr}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdImg{n}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>"
+                "<wp:docPr id=\"{id}\" name=\"Picture {id}\" descr=\"{descr}\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:pic xmlns:pic=\"http://schemas.openxmlformats.org/drawingml/2006/picture\"><pic:nvPicPr><pic:cNvPr id=\"{id}\" name=\"img{n}\" descr=\"{descr}\"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed=\"rIdImg{n}\"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{cx}\" cy=\"{cy}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>"
             );
             if image.wrap && image.align != PictureAlign::Center {
                 // Text runs beside it: an anchored picture with square wrapping,
@@ -395,7 +400,12 @@ fn docx_prose_or_picture(paragraph: &ProseParagraph, settings: &ExportSettings, 
     docx_prose_paragraph(paragraph, &settings.font)
 }
 
+#[cfg(test)]
 pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> Vec<u8> {
+    try_docx_manuscript(project, settings).expect("docx")
+}
+
+pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) -> Result<Vec<u8>, String> {
     let mut body = String::new();
     let mut media = {
         let (pw, ph) = paper_pt(settings);
@@ -404,6 +414,7 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
             files: Vec::new(),
             max: ((pw - m.left - m.right).max(36.0), (ph - m.top - m.bottom).max(36.0)),
             asset_root: settings.asset_root.clone(),
+            placed: 0,
         }
     };
     let mut scenes = SceneNumbers::default();
@@ -439,7 +450,8 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
         }
     }
-    for (i, section) in manuscript_sections(project, settings).iter().enumerate() {
+    let sections = manuscript_sections(project, settings);
+    for (i, section) in sections.iter().enumerate() {
         if section.doc.medium.is_script() {
             // A script prints only what the writer typed, as in the PDF.
             let mut first_block = true;
@@ -456,7 +468,7 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
                 docx_paragraph(&mut body, &text, &docx_block_style_id(block.kind, &text), new_page);
             }
         } else {
-            let title = section_title(project, section.doc, i, settings);
+            let title = section_title(&sections, i, settings);
             docx_styled_paragraph(&mut body, &title, "Heading1");
             for para in prose_paragraphs(project, section.doc, settings) {
                 body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
@@ -489,7 +501,7 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
     let mut furniture_types = String::new();
     let mut section_extra = String::new();
     if !is_script {
-        let text_width = (page_w as i64 - ml as i64 - mr as i64).max(1);
+        let text_width = (page_w - ml - mr).max(1);
         let mut variants: Vec<(&str, &PageSlots)> = vec![("default", &hf.body.odd)];
         if hf.different_odd_even {
             variants.push(("even", &hf.body.even));
@@ -581,12 +593,9 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
     // Word's "Mirror margins": the left margin becomes the inside one.
     let mirror = settings.mirror_margins && !project.compile_plan(settings).kind.is_script();
     let word_settings = format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{}</w:settings>",
-        format!(
-            "{}{}",
-            if mirror { "<w:mirrorMargins/>" } else { "" },
-            if !is_script && hf.different_odd_even && !furniture_parts.is_empty() { "<w:evenAndOddHeaders/>" } else { "" }
-        )
+        "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<w:settings xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\">{}{}</w:settings>",
+        if mirror { "<w:mirrorMargins/>" } else { "" },
+        if !is_script && hf.different_odd_even && !furniture_parts.is_empty() { "<w:evenAndOddHeaders/>" } else { "" }
     );
     let core = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n<cp:coreProperties xmlns:cp=\"http://schemas.openxmlformats.org/package/2006/metadata/core-properties\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\"><dc:title>{}</dc:title><dc:creator>{}</dc:creator></cp:coreProperties>",
@@ -608,18 +617,16 @@ pub(crate) fn docx_manuscript(project: &Project, settings: &ExportSettings) -> V
             ("word/_rels/document.xml.rels", doc_rels.as_str()),
             ("docProps/core.xml", &core),
         ] {
-            zip.start_file(name, opts).unwrap();
-            zip.write_all(data.as_bytes()).unwrap();
+            zip_add(&mut zip, name, opts, data.as_bytes())?;
         }
         for (index, picture) in media.files.iter().enumerate() {
-            zip.start_file(format!("word/media/img{}.{}", index + 1, picture.ext), opts).unwrap();
-            zip.write_all(&picture.bytes).unwrap();
+            let name = format!("word/media/img{}.{}", index + 1, picture.ext);
+            zip_add(&mut zip, &name, opts, &picture.bytes)?;
         }
         for (name, data) in &furniture_parts {
-            zip.start_file(name.as_str(), opts).unwrap();
-            zip.write_all(data.as_bytes()).unwrap();
+            zip_add(&mut zip, name, opts, data.as_bytes())?;
         }
-        zip.finish().unwrap();
+        zip.finish().map_err(|e| format!("Could not finish the DOCX: {e}"))?;
     }
-    buf
+    Ok(buf)
 }

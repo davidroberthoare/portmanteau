@@ -68,6 +68,23 @@ pub struct Found {
     pub project_id: String,
     /// Whether the project had a folder when the copy was made.
     pub original: Option<PathBuf>,
+    /// The copy's own file, so it can be removed or set aside.
+    pub zip: PathBuf,
+}
+
+/// Keep the copy but out of the way: "Decide later" must not lose it when the
+/// next refresh would otherwise write over it. Renames the pair to
+/// `<name>-later-<unix seconds>`.
+pub fn set_aside(found: &Found) {
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let Some(name) = found.zip.file_stem().and_then(|s| s.to_str()) else { return };
+    let renamed = format!("{name}-later-{secs}");
+    let dir = found.zip.parent().map(Path::to_path_buf).unwrap_or_default();
+    let _ = std::fs::rename(&found.zip, dir.join(&renamed).with_extension("zip"));
+    let _ = std::fs::rename(found.zip.with_extension("json"), dir.join(&renamed).with_extension("json"));
 }
 
 /// The newest copy that can be read, if any.
@@ -79,7 +96,7 @@ pub fn find(dir: &Path) -> Option<Found> {
         .filter(|path| path.extension().is_some_and(|e| e == "zip"))
         .filter_map(|path| Some((path.metadata().ok()?.modified().ok()?, path)))
         .collect();
-    candidates.sort_by(|a, b| b.0.cmp(&a.0));
+    candidates.sort_by_key(|c| std::cmp::Reverse(c.0));
     for (modified, path) in candidates {
         let Ok(bytes) = std::fs::read(&path) else { continue };
         let original = std::fs::read(path.with_extension("json"))
@@ -91,7 +108,7 @@ pub fn find(dir: &Path) -> Option<Found> {
         };
         let saved = chrono::DateTime::<chrono::Local>::from(modified).format("%-d %B, %H:%M").to_string();
         let project_id = workspace.project.id.clone();
-        return Some(Found { workspace, saved, project_id, original });
+        return Some(Found { workspace, saved, project_id, original, zip: path });
     }
     None
 }
@@ -132,6 +149,20 @@ mod tests {
         assert!(found.workspace.dirty);
         let _ = std::fs::remove_dir_all(&dir);
         let _ = std::fs::remove_dir_all(&home);
+    }
+
+    #[test]
+    fn setting_a_copy_aside_keeps_it_but_stops_it_being_found_as_the_current_one() {
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("recovery-later"));
+        let ws = Workspace::demo();
+        write(&dir, &ws).unwrap();
+        let found = find(&dir).expect("found");
+        set_aside(&found);
+        assert!(!found.zip.exists());
+        let kept: Vec<_> = std::fs::read_dir(&dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
+        assert!(kept.iter().any(|n| n.contains("-later-") && n.ends_with(".zip")), "{kept:?}");
+        assert!(kept.iter().any(|n| n.contains("-later-") && n.ends_with(".json")), "{kept:?}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

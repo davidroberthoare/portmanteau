@@ -85,7 +85,7 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
             "    <Paragraph Type=\"Title\"><Text>{}</Text></Paragraph>\n",
             xml_escape(&project.title)
         ));
-        if !project.subtitle.is_empty() {
+        if !project.subtitle.trim().is_empty() {
             out.push_str(&format!(
                 "    <Paragraph Type=\"Subtitle\"><Text>{}</Text></Paragraph>\n",
                 xml_escape(&project.subtitle)
@@ -98,6 +98,7 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
         out.push_str("  </Content></TitlePage>\n");
     }
     out.push_str("  <Content>\n");
+    let mut scene = 0u32;
     for section in manuscript_sections(project, settings) {
         if section.doc.medium.is_script() {
             let fallback = StyleSheet::film_screenplay(&project.styles);
@@ -123,8 +124,14 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
                 if runs.is_empty() {
                     continue;
                 }
+                let number = if settings.include_scene_numbers && kind == ElementKind::SceneHeading {
+                    scene += 1;
+                    format!(" Number=\"{scene}\"")
+                } else {
+                    String::new()
+                };
                 out.push_str(&format!(
-                    "    <Paragraph Type=\"{}\">{runs}</Paragraph>\n",
+                    "    <Paragraph Type=\"{}\"{number}>{runs}</Paragraph>\n",
                     fdx_type(kind)
                 ));
             }

@@ -172,9 +172,11 @@ mod tests {
     #[test]
     fn take_hands_over_whole_seconds_and_keeps_the_rest() {
         let base = Instant::now();
-        let mut t = ActivityTracker::default();
-        t.pending = Pending { typing: 12.6, reading: 0.4 };
-        t.doc = "a".into();
+        let mut t = ActivityTracker {
+            pending: Pending { typing: 12.6, reading: 0.4 },
+            doc: "a".into(),
+            ..Default::default()
+        };
         let (doc, typing, reading) = t.take(at(base, 20), true).unwrap();
         assert_eq!((doc.as_str(), typing, reading), ("a", 12, 0));
         assert!((t.pending.typing - 0.6).abs() < 0.001);

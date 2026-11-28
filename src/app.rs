@@ -13,7 +13,7 @@ use eframe::egui::{
 
 use portmanteau_api::Workspace;
 use portmanteau_core::{
-    AppSettings, DatabaseItem, DocKind, ElementKind, ExportKind, ItemKind, Medium, ProjectKind,
+    AppSettings, DatabaseItem, DocKind, ElementKind, ExportKind, ItemKind, ProjectKind,
 };
 
 use crate::icons::{self, Icon};
@@ -124,13 +124,6 @@ fn initial_view() -> View {
         .unwrap_or(View::Write)
 }
 
-/// Which output format the Compile screen is showing. The Display/editor
-/// settings now live in the Settings workspace.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum CompileTab {
-    Format(ExportKind),
-}
-
 /// Which group of settings the Compile screen is showing for the format.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum CompileSection {
@@ -141,12 +134,6 @@ pub enum CompileSection {
     Layout,
     /// Element and paragraph styles.
     Styles,
-}
-
-impl Default for CompileTab {
-    fn default() -> Self {
-        CompileTab::Format(ExportKind::Pdf)
-    }
 }
 
 /// How the Write editor presents the page. Continuous is the editable paper;
@@ -168,14 +155,12 @@ impl WriteMode {
 
 /// A path shortened for display: the home folder becomes `~`.
 pub(crate) fn short_path(path: &Path) -> String {
-    let full = path.display().to_string();
-    if let Ok(home) = std::env::var("HOME") {
-        let home = home.trim_end_matches('/');
-        if let Some(rest) = full.strip_prefix(&format!("{home}/")) {
-            return format!("~/{rest}");
+    if let Some(home) = crate::settings::home_dir() {
+        if let Ok(rest) = path.strip_prefix(&home) {
+            return format!("~/{}", rest.display());
         }
     }
-    full
+    path.display().to_string()
 }
 
 /// The system file dialog for one of the path dialogs, starting near what is
@@ -251,19 +236,26 @@ pub(crate) fn safe_external_url(link: &str) -> Option<&str> {
 /// `safe_external_url`). The address is one argument to the opener, never part
 /// of a shell command line, so `&` or `;` in it mean nothing.
 fn open_url(url: &str) {
-    #[cfg(target_os = "macos")]
-    let mut command = std::process::Command::new("open");
-    // Not `explorer`: it treats its argument as a path or command, while the
-    // protocol handler takes a URL and nothing else.
-    #[cfg(target_os = "windows")]
-    let mut command = {
-        let mut command = std::process::Command::new("rundll32");
-        command.arg("url.dll,FileProtocolHandler");
-        command
-    };
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    let mut command = std::process::Command::new("xdg-open");
-    let _ = command.arg(url).spawn();
+    #[cfg(target_arch = "wasm32")]
+    if let Some(window) = web_sys::window() {
+        let _ = window.open_with_url_and_target(url, "_blank");
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        #[cfg(target_os = "macos")]
+        let mut command = std::process::Command::new("open");
+        // Not `explorer`: it treats its argument as a path or command, while the
+        // protocol handler takes a URL and nothing else.
+        #[cfg(target_os = "windows")]
+        let mut command = {
+            let mut command = std::process::Command::new("rundll32");
+            command.arg("url.dll,FileProtocolHandler");
+            command
+        };
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+        let mut command = std::process::Command::new("xdg-open");
+        let _ = command.arg(url).spawn();
+    }
 }
 
 /// Open a release page. Only GitHub addresses are ever opened from the update panel.
@@ -409,11 +401,11 @@ pub struct PortmanteauApp {
     pub ws: Workspace,
     pub settings: AppSettings,
     pub view: View,
-    /// Selected tab on the Compile screen.
-    pub compile_tab: CompileTab,
+    /// The output format the Compile screen is showing.
+    pub compile_format: ExportKind,
     /// Selected group of settings (Contents, Layout, Styles) under it.
     pub compile_section: CompileSection,
-    /// Selected tab on the Settings screen: 0 = Preferences, 1 = Display.
+    /// Selected tab on the Settings screen: 0 = Preferences, 1 = Display, 2 = Appearance.
     pub settings_tab: usize,
     /// Every theme on offer: the built-ins, then the themes folder's files.
     pub themes: Vec<crate::theme::Theme>,
@@ -500,6 +492,8 @@ pub struct PortmanteauApp {
     pub image_insert: Option<ImageInsertState>,
     pub picture_menu: Option<PictureMenu>,
     pub image_textures: HashMap<String, egui::TextureHandle>,
+    /// Pictures that could not be read, so they are not retried every frame.
+    pub image_failed: HashSet<String>,
     pub diff: Option<DiffState>,
     pub outline_filter: usize,
     pub screenshot: Option<PathBuf>,
@@ -509,7 +503,7 @@ pub struct PortmanteauApp {
     /// the screenplay element sizes; `−` / `+` in the editor toolbar change it
     /// within `0.7..=1.6`.
     pub editor_zoom: f32,
-/// Corkboard card scale. 1.0 is the default card width; the `−` / `+`
+    /// Corkboard card scale. 1.0 is the default card width; the `−` / `+`
     /// controls in the corkboard header change it within `0.6..=1.6`.
     pub corkboard_zoom: f32,
     /// What the config file last held, so changes can be saved once they settle.
@@ -523,16 +517,23 @@ pub struct PortmanteauApp {
 /// (if any); when there is none, or it can no longer be opened, the app opens
 /// the welcome project, or the Salt Road demonstration when `repeatable`
 /// (screenshots and tests).
-fn startup_workspace(wanted: Option<&str>, repeatable: bool, language: &crate::i18n::Language) -> Workspace {
+fn startup_workspace(
+    wanted: Option<&str>,
+    repeatable: bool,
+    language: &crate::i18n::Language,
+) -> (Workspace, Option<String>) {
     let welcome = || Workspace::welcome_with(&|english| language.welcome_text(english));
     match wanted {
-        Some(path) => Workspace::open(Path::new(path)).unwrap_or_else(|_| {
-            let mut ws = welcome();
-            ws.last_message = format!("Could not reopen {path}; opened the welcome project instead");
-            ws
-        }),
-        None if repeatable => Workspace::demo(),
-        None => welcome(),
+        Some(path) => match Workspace::open(Path::new(path)) {
+            Ok(ws) => (ws, None),
+            Err(error) => {
+                let mut ws = welcome();
+                ws.last_message = format!("Could not reopen {path}; opened the welcome project instead");
+                (ws, Some(error))
+            }
+        },
+        None if repeatable => (Workspace::demo(), None),
+        None => (welcome(), None),
     }
 }
 
@@ -624,7 +625,7 @@ impl PortmanteauApp {
             .find(|l| l.code == settings.interface_language)
             .cloned()
             .unwrap_or_else(crate::i18n::Language::english);
-        let ws = startup_workspace(wanted.as_deref(), repeatable, &startup_language);
+        let (ws, startup_error) = startup_workspace(wanted.as_deref(), repeatable, &startup_language);
         let showing_welcome = ws.log.first().is_some_and(|l| l == "Opened the welcome project");
         let selected = ws
             .project
@@ -646,16 +647,13 @@ impl PortmanteauApp {
             .or(selected);
         let selected_item = ws.project.items.first().map(|c| c.id.clone());
         let selected_research = ws.project.research_docs().first().map(|d| d.id.clone());
-        let mut collapsed = HashSet::new();
-        if let Some(draft) = ws.project.folder_id("Draft") {
-            collapsed.remove(&draft);
-        }
+        let collapsed = HashSet::new();
         let mut spell = crate::spellcheck::load(&settings.language);
         spell.set_custom(settings.custom_words.clone());
-        let compile_tab = ExportKind::all()
+        let compile_format = ExportKind::all()
             .into_iter()
             .find(|kind| kind.short() == settings.compile_format)
-            .map_or_else(CompileTab::default, CompileTab::Format);
+            .unwrap_or(ExportKind::Pdf);
         let start_paged = settings.paged_view;
         let editor_zoom = settings.editor_zoom.clamp(0.7, 1.6);
         let corkboard_zoom = settings.corkboard_zoom.clamp(0.6, 1.6);
@@ -667,7 +665,7 @@ impl PortmanteauApp {
             settings_saved,
             settings_changed_at: None,
             view: initial_view(),
-            compile_tab,
+            compile_format,
             // Development aid: PORTMANTEAU_COMPILE_SECTION=layout|styles.
             compile_section: match std::env::var("PORTMANTEAU_COMPILE_SECTION").as_deref() {
                 Ok("layout") => CompileSection::Layout,
@@ -763,6 +761,7 @@ impl PortmanteauApp {
             image_insert: None,
             picture_menu: None,
             image_textures: HashMap::new(),
+            image_failed: HashSet::new(),
             diff: None,
             outline_filter: 0,
             screenshot,
@@ -796,6 +795,9 @@ impl PortmanteauApp {
             }) {
                 app.open_diff(&doc_id, &snap_id);
             }
+        }
+        if let Some(error) = startup_error {
+            app.toast(tr("Could not reopen your last project"), error, ToastKind::Error);
         }
         app
     }
@@ -886,24 +888,24 @@ impl PortmanteauApp {
     /// Build a line-level comparison between a saved snapshot and the current
     /// document. The same operation is available as `snapshot.diff` to agents.
     pub fn open_diff(&mut self, doc_id: &str, snap_id: &str) {
-        let Some(doc) = self.ws.project.document(doc_id) else {
+        let response = self.ws.execute("snapshot.diff", serde_json::json!({"document_id": doc_id, "id": snap_id}));
+        if !response.ok {
             return;
-        };
-        let Some(snap) = doc.snapshots.iter().find(|s| s.id == snap_id) else {
-            return;
-        };
-        let lines = portmanteau_core::diff_lines(&snap.body_text(), &doc.body_text());
-        let (added, removed) = portmanteau_core::diff_counts(&lines);
+        }
+        let data = &response.data;
+        let text = |key: &str| data[key].as_str().unwrap_or_default().to_string();
+        let count = |key: &str| data[key].as_u64().unwrap_or(0);
+        let Ok(lines) = serde_json::from_value(data["lines"].clone()) else { return };
         self.diff = Some(DiffState {
             doc_id: doc_id.to_string(),
-            doc_title: doc.title.clone(),
-            snapshot_id: snap.id.clone(),
-            snapshot_name: snap.name.clone(),
-            created: snap.created.clone(),
-            added,
-            removed,
-            words_before: snap.words,
-            words_after: doc.words(),
+            doc_title: text("document"),
+            snapshot_id: text("snapshot_id"),
+            snapshot_name: text("snapshot"),
+            created: text("created"),
+            added: count("added") as usize,
+            removed: count("removed") as usize,
+            words_before: count("words_before") as u32,
+            words_after: count("words_after") as u32,
             lines,
         });
     }
@@ -929,29 +931,37 @@ impl PortmanteauApp {
         }
     }
 
-    /// Public door for the editor and empty states, which cannot call private
-    /// helpers from another module.
-    pub fn take_snapshot_public(&mut self) {
-        self.take_snapshot();
+    /// Select a document (or none) and reset the per-document editing state.
+    pub fn select_doc(&mut self, id: Option<String>) {
+        self.selected = id;
+        self.selected_block = 0;
+        self.block_focus = None;
     }
 
-    pub fn new_chapter_public(&mut self) {
-        self.new_chapter();
-    }
-
-    fn new_chapter(&mut self) {
-        let parent = self.ws.project.new_document_home(self.selected.as_deref());
+    /// Add a document under `parent` (`None`: the top of the Draft) the way the
+    /// "new chapter" buttons do: a chapter for books, a scene for scripts,
+    /// selected and ready to type in.
+    pub(crate) fn new_document(&mut self, parent: Option<String>) {
+        let parent = parent.or_else(|| self.ws.project.new_document_home(self.selected.as_deref()));
         let is_script = matches!(
             self.ws.project.kind,
             ProjectKind::Film | ProjectKind::Television | ProjectKind::Theatre
         );
         let (kind, medium, title) = if is_script {
-            (DocKind::Scene, Medium::Screenplay, "Untitled scene")
+            ("Scene", "Screenplay", "Untitled scene")
         } else {
-            (DocKind::Chapter, Medium::Prose, "Untitled chapter")
+            ("Chapter", "Prose", "Untitled chapter")
         };
-        let id = self.ws.project.add_document(parent, title, kind, medium);
-        if medium.is_script() {
+        let mut payload = serde_json::json!({"title": title, "kind": kind, "medium": medium});
+        if let Some(parent) = parent {
+            payload["parent"] = parent.into();
+        }
+        let response = self.ws.execute("document.create", payload);
+        let Some(id) = response.data["id"].as_str().filter(|_| response.ok).map(str::to_string) else {
+            self.toast(tr("Could not add the document"), response.message, ToastKind::Error);
+            return;
+        };
+        if is_script {
             if let Some(doc) = self.ws.project.document_mut(&id) {
                 doc.set_script_blocks(vec![portmanteau_core::Block::new(
                     ElementKind::SceneHeading,
@@ -959,25 +969,50 @@ impl PortmanteauApp {
                 )]);
             }
         }
-        self.ws.dirty = true;
-        self.selected = Some(id);
-        self.selected_block = 0;
+        self.select_doc(Some(id));
         self.block_focus = Some(0);
         self.toast(tr("New document"), crate::i18n::trf("{title} added to the binder", &[("title", title.to_string())]), ToastKind::Ok);
     }
 
-    fn take_snapshot(&mut self) {
+    pub(crate) fn new_chapter(&mut self) {
+        self.new_document(None);
+    }
+
+    /// Save a version of the open document under the name typed in the Versions tab.
+    pub(crate) fn take_snapshot(&mut self) {
         let Some(id) = self.selected.clone() else { return };
         let name = if self.snapshot_name.trim().is_empty() {
             format!("Snapshot · {}", chrono::Local::now().format("%d %b %H:%M"))
         } else {
             self.snapshot_name.clone()
         };
-        if let Some(doc) = self.ws.project.document_mut(&id) {
-            doc.snapshot(name.clone(), "Manual snapshot from the desktop");
-            self.ws.dirty = true;
+        let response = self.ws.execute(
+            "document.snapshot",
+            serde_json::json!({"id": id, "name": name, "note": "Manual snapshot from the desktop"}),
+        );
+        if response.ok {
             self.snapshot_name.clear();
             self.toast(tr("Version saved"), name, ToastKind::Ok);
+        }
+    }
+
+    /// Roll a document back to one of its saved versions.
+    pub(crate) fn restore_snapshot(&mut self, doc_id: &str, snap_id: &str) {
+        let name = self
+            .ws
+            .project
+            .document(doc_id)
+            .and_then(|d| d.snapshots.iter().find(|s| s.id == snap_id))
+            .map(|s| s.name.clone())
+            .unwrap_or_default();
+        let response = self.ws.execute("snapshot.restore", serde_json::json!({"document_id": doc_id, "id": snap_id}));
+        if response.ok {
+            self.selected = Some(doc_id.to_string());
+            self.toast(
+                tr("Version restored"),
+                crate::i18n::trf("Replaced with “{name}”", &[("name", name)]),
+                ToastKind::Info,
+            );
         }
     }
 
@@ -1024,7 +1059,7 @@ impl PortmanteauApp {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         self.updater.badge(ui, &self.settings.updates);
                         ui.add_space(8.0);
-                        let CompileTab::Format(kind) = self.compile_tab;
+                        let kind = self.compile_format;
                         if ui::views::quiet_button(ui, tr("Compile"))
                             .on_hover_text(crate::i18n::trf("Compile {format} again with its last settings", &[("format", kind.label().to_string())]))
                             .clicked()
@@ -1084,7 +1119,6 @@ impl PortmanteauApp {
             });
     }
 
-    #[cfg(not(target_arch = "wasm32"))]
     /// File › Export project as zip…: the project as it is now, with its
     /// attachments, in one file (a backup, or to send to someone).
     #[cfg(not(target_arch = "wasm32"))]
@@ -1174,10 +1208,7 @@ impl PortmanteauApp {
                     .path
                     .as_ref()
                     .map(|p| p.display().to_string())
-                    .unwrap_or_else(|| {
-                        let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-                        format!("{home}/Portmanteau/{}.portmanteau/", slug(&self.ws.project.title))
-                    });
+                    .unwrap_or_else(|| crate::settings::default_save_draft(&self.ws.project.title));
                 ui.close();
             }
             #[cfg(not(target_arch = "wasm32"))]
@@ -1439,7 +1470,7 @@ impl PortmanteauApp {
                         .unwrap_or_else(|| {
                     if cfg!(target_arch = "wasm32") {
                         tr("Saved in this browser · File › Export project as zip… to back up").into()
-                    } else if self.ws.project.title == "Welcome to Portmanteau" {
+                    } else if self.showing_welcome {
                         tr("Welcome project · in memory, not saved yet").into()
                     } else {
                         tr("Demonstration project · in memory").into()
@@ -1566,19 +1597,18 @@ impl PortmanteauApp {
                     .min_size(Vec2::new(140.0, 32.0));
                     if ui.add_enabled(ready, btn).clicked() {
                         let title = self.new_project_title.trim().to_string();
-                        self.ws = Workspace::new_project(&title, self.new_project_kind);
-                        self.ws.project.styles = self.settings.element_styles_for_new_project();
-                        self.ws.project.style_sheets =
-                            self.settings.style_sheets_for_new_project();
-                        let parent = self.ws.project.folder_id("Draft");
-                        let id = self.ws.project.add_document(
+                        let mut ws = Workspace::new_project(&title, self.new_project_kind);
+                        ws.project.styles = self.settings.element_styles_for_new_project();
+                        ws.project.style_sheets = self.settings.style_sheets_for_new_project();
+                        let parent = ws.project.folder_id("Draft");
+                        let id = ws.project.add_document(
                             parent,
-                            "Chapter One",
+                            tr("Chapter One"),
                             DocKind::Chapter,
                             self.new_project_kind.default_medium(),
                         );
-                        self.selected = Some(id);
-                        self.view = View::Write;
+                        self.install_workspace(ws);
+                        self.select_doc(Some(id));
                         self.show_new_project = false;
                         #[cfg(target_arch = "wasm32")]
                         {
@@ -2263,17 +2293,7 @@ impl PortmanteauApp {
             });
 
         if restore {
-            if let Some(doc) = self.ws.project.document_mut(&state.doc_id) {
-                if doc.restore_snapshot(&state.snapshot_id) {
-                    self.ws.dirty = true;
-                    self.selected = Some(state.doc_id.clone());
-                    self.toast(
-                        tr("Version restored"),
-                        crate::i18n::trf("Replaced with “{name}”", &[("name", state.snapshot_name.clone())]),
-                        ToastKind::Info,
-                    );
-                }
-            }
+            self.restore_snapshot(&state.doc_id, &state.snapshot_id);
         }
         if !open || close {
             self.diff = None;
@@ -2425,9 +2445,11 @@ impl PortmanteauApp {
                 i.key_pressed(Key::F11),
             )
         });
+        #[cfg(not(target_arch = "wasm32"))]
         if save && !save_as {
             self.save_project();
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if save_as {
             self.path_dialog = Some(PathDialog::SaveAs);
             self.path_draft = self
@@ -2435,11 +2457,9 @@ impl PortmanteauApp {
                 .path
                 .as_ref()
                 .map(|p| p.display().to_string())
-                .unwrap_or_else(|| {
-                    let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-                    format!("{home}/Portmanteau/{}.portmanteau/", slug(&self.ws.project.title))
-                });
+                .unwrap_or_else(|| crate::settings::default_save_draft(&self.ws.project.title));
         }
+        #[cfg(not(target_arch = "wasm32"))]
         if open {
             self.path_dialog = Some(PathDialog::Open);
             self.path_draft = self
@@ -2484,7 +2504,7 @@ impl PortmanteauApp {
     }
 }
 
-fn slug(title: &str) -> String {
+pub(crate) fn slug(title: &str) -> String {
     let s: String = title
         .chars()
         .map(|c| if c.is_alphanumeric() { c.to_ascii_lowercase() } else { '-' })
@@ -2675,7 +2695,7 @@ impl PortmanteauApp {
     /// where this one stopped. Written once a change has settled, not on every
     /// frame of a window being dragged.
     fn persist_session(&mut self, ctx: &egui::Context) {
-        let CompileTab::Format(kind) = self.compile_tab;
+        let kind = self.compile_format;
         self.settings.editor_zoom = self.editor_zoom;
         self.settings.corkboard_zoom = self.corkboard_zoom;
         self.settings.paged_view = self.write_mode == WriteMode::Paged;
@@ -2781,8 +2801,7 @@ impl PortmanteauApp {
             if homeless {
                 self.quit_after_save = true;
                 self.path_dialog = Some(PathDialog::SaveAs);
-                let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-                self.path_draft = format!("{home}/Portmanteau/{}.portmanteau/", slug(&self.ws.project.title));
+                self.path_draft = crate::settings::default_save_draft(&self.ws.project.title);
             } else {
                 match self.ws.save(None) {
                     Ok(_) => {
@@ -2864,10 +2883,14 @@ impl PortmanteauApp {
                 let found = *found;
                 if recover {
                     crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
+                    let _ = std::fs::remove_file(&found.zip);
                     self.install_workspace(found.workspace);
                     self.toast(tr("Changes restored"), "They are still unsaved: Save to keep them.", ToastKind::Ok);
                 } else if discard {
                     crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
+                    let _ = std::fs::remove_file(&found.zip);
+                } else {
+                    crate::recovery::set_aside(&found);
                 }
             }
         }
@@ -3066,6 +3089,7 @@ impl PortmanteauApp {
         self.selected_research = self.ws.project.research_docs().first().map(|d| d.id.clone());
         self.selected_item = self.ws.project.items.first().map(|c| c.id.clone());
         self.collapsed.clear();
+        self.image_failed.clear();
         self.history = crate::history::History::default();
         self.view = View::Write;
     }
@@ -3463,9 +3487,8 @@ mod shell_probe {
                     .paragraphs
                     .iter()
                     .position(|paragraph| paragraph.style_id == "character")
-                    .map(|index| {
+                    .inspect(|&index| {
                         doc.content.paragraphs[index].set_plain_text("");
-                        index
                     })
             })
             .expect("the script fixture should keep its Character cue");
@@ -3768,7 +3791,7 @@ mod shell_probe {
             None,
             "Image test",
             DocKind::Chapter,
-            Medium::Prose,
+            portmanteau_core::Medium::Prose,
         );
         app.ws
             .project
@@ -3851,19 +3874,20 @@ mod shell_probe {
     #[test]
     fn startup_opens_the_last_project_else_the_welcome_project() {
         // First launch: nothing remembered.
-        assert_eq!(startup_workspace(None, false, &crate::i18n::Language::english()).project.title, "Welcome to Portmanteau");
+        assert_eq!(startup_workspace(None, false, &crate::i18n::Language::english()).0.project.title, "Welcome to Portmanteau");
         // Screenshots and tests stay on the repeatable demonstration project.
-        assert_eq!(startup_workspace(None, true, &crate::i18n::Language::english()).project.title, "The Salt Road");
+        assert_eq!(startup_workspace(None, true, &crate::i18n::Language::english()).0.project.title, "The Salt Road");
         // The remembered project is gone: say so and fall back to the welcome project.
         let missing = std::env::temp_dir().join(portmanteau_core::new_id("no-such-project"));
-        let ws = startup_workspace(Some(&missing.display().to_string()), false, &crate::i18n::Language::english());
+        let (ws, error) = startup_workspace(Some(&missing.display().to_string()), false, &crate::i18n::Language::english());
+        assert!(error.is_some(), "the reason is handed back to be shown");
         assert_eq!(ws.project.title, "Welcome to Portmanteau");
         assert!(ws.last_message.contains("Could not reopen"), "{}", ws.last_message);
         // A project that is there is reopened, not replaced.
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("startup-project"));
         let mut saved = Workspace::new_project("My Novel", ProjectKind::Novel);
         saved.save(Some(dir.clone())).expect("save");
-        assert_eq!(startup_workspace(Some(&dir.display().to_string()), false, &crate::i18n::Language::english()).project.title, "My Novel");
+        assert_eq!(startup_workspace(Some(&dir.display().to_string()), false, &crate::i18n::Language::english()).0.project.title, "My Novel");
         let _ = std::fs::remove_dir_all(dir);
     }
 
@@ -4238,7 +4262,7 @@ mod shell_probe {
         app.editor_zoom = 1.3;
         app.corkboard_zoom = 0.8;
         app.write_mode = WriteMode::Paged;
-        app.compile_tab = CompileTab::Format(ExportKind::Epub);
+        app.compile_format = ExportKind::Epub;
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("session"));
         app.ws.save(Some(dir.clone())).expect("save");
         let ctx = egui::Context::default();

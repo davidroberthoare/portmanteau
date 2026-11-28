@@ -393,7 +393,7 @@ pub fn welcome_texts() -> Vec<String> {
 /// no translation). Names the program looks things up by (the binder's folders,
 /// the status list) are not passed through.
 pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
-    let mut p = Project::new(&t("Welcome to Portmanteau"), ProjectKind::Mixed);
+    let mut p = Project::new(t("Welcome to Portmanteau"), ProjectKind::Mixed);
     p.subtitle = t("A sample project. Explore it, change it, delete it.");
     p.author = t("You");
     p.logline = t("A tour of Portmanteau in one small project.");
@@ -402,7 +402,7 @@ pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
     let draft = p.folder_id("Draft").unwrap();
 
     // ---- Start here --------------------------------------------------------
-    let start = p.add_document(Some(draft.clone()), &t("Start here · Welcome"), DocKind::Chapter, Medium::Prose);
+    let start = p.add_document(Some(draft.clone()), t("Start here · Welcome"), DocKind::Chapter, Medium::Prose);
     {
         let doc = p.document_mut(&start).unwrap();
         // The browser version keeps the project in the browser and moves it in
@@ -427,8 +427,8 @@ pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
             t("Getting your work out. File › Compile & export… makes the finished file. Documents marked as not included in the compile, like this one, are left out, so this welcome page will never end up in your manuscript."),
             t("Have a look at the other samples in the Binder: a prose chapter, a screenplay scene, front and back matter, a research note, and two database entries. Then start something of your own."),
         ];
-        doc.set_plain_text(&paragraphs.join("\n"));
-        doc.set_synopsis_text(&t("How to get started: read this page, look through the samples, then make your own project."));
+        doc.set_plain_text(paragraphs.join("\n"));
+        doc.set_synopsis_text(t("How to get started: read this page, look through the samples, then make your own project."));
         doc.label = t("Instructions");
         doc.status = "To do".into();
         doc.pinned = true;
@@ -436,27 +436,27 @@ pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
     }
 
     // ---- Draft: one prose sample, one screenplay sample ---------------------
-    let chapter = p.add_document(Some(draft.clone()), &t("Sample chapter · Prose"), DocKind::Chapter, Medium::Prose);
+    let chapter = p.add_document(Some(draft.clone()), t("Sample chapter · Prose"), DocKind::Chapter, Medium::Prose);
     {
         let doc = p.document_mut(&chapter).unwrap();
         let heading = t("This is a sample chapter. Replace these words with your own, or delete the document from the Binder.");
         let styles = t("Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book. Change the look of any style under Settings, and every document follows.");
         let toolbar = t("Select this sentence to see the formatting toolbar, and try making a few words bold.");
-        doc.set_plain_text(&format!("{heading}\n{styles}\n{toolbar}"));
-        doc.set_synopsis_text(&t("A sample prose chapter. Its synopsis is what shows on the Corkboard card."));
-        doc.set_notes_text(&t("Notes stay with the document and never print. Use them for reminders to yourself."));
+        doc.set_plain_text(format!("{heading}\n{styles}\n{toolbar}"));
+        doc.set_synopsis_text(t("A sample prose chapter. Its synopsis is what shows on the Corkboard card."));
+        doc.set_notes_text(t("Notes stay with the document and never print. Use them for reminders to yourself."));
         doc.label = t("Sample");
         doc.status = "First draft".into();
         doc.word_target = 1000;
-        doc.snapshot(&t("Sample snapshot"), &t("A saved copy you can compare with or restore on the Versions tab."));
+        doc.snapshot(t("Sample snapshot"), t("A saved copy you can compare with or restore on the Versions tab."));
         let styles_short = t("Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book.");
-        doc.set_plain_text(&format!("{}\n{styles_short}\n{toolbar}", t("This is a sample chapter, now with a few more words than the snapshot above. Open Versions to compare the two.")));
+        doc.set_plain_text(format!("{}\n{styles_short}\n{toolbar}", t("This is a sample chapter, now with a few more words than the snapshot above. Open Versions to compare the two.")));
     }
 
-    let scene = p.add_document(Some(draft.clone()), &t("Sample scene · Screenplay"), DocKind::Scene, Medium::Screenplay);
+    let scene = p.add_document(Some(draft.clone()), t("Sample scene · Screenplay"), DocKind::Scene, Medium::Screenplay);
     {
         let doc = p.document_mut(&scene).unwrap();
-        doc.set_synopsis_text(&t("A sample screenplay scene: heading, action, character, dialogue."));
+        doc.set_synopsis_text(t("A sample screenplay scene: heading, action, character, dialogue."));
         doc.label = t("Sample");
         doc.status = "First draft".into();
         doc.set_script_blocks(vec![
@@ -470,23 +470,23 @@ pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
 
     // ---- Front and back matter ---------------------------------------------
     let front = p.folder_id("Front Matter").unwrap();
-    let dedication = p.add_document(Some(front), &t("Dedication (sample)"), DocKind::FrontMatter, Medium::Prose);
+    let dedication = p.add_document(Some(front), t("Dedication (sample)"), DocKind::FrontMatter, Medium::Prose);
     p.document_mut(&dedication)
         .unwrap()
-        .set_plain_text(&t("For anyone who has ever started a book. This is front matter: pages like the title page, copyright and dedication that come before the story."));
+        .set_plain_text(t("For anyone who has ever started a book. This is front matter: pages like the title page, copyright and dedication that come before the story."));
     let back = p.folder_id("Back Matter").unwrap();
-    let about = p.add_document(Some(back), &t("About the author (sample)"), DocKind::BackMatter, Medium::Prose);
+    let about = p.add_document(Some(back), t("About the author (sample)"), DocKind::BackMatter, Medium::Prose);
     p.document_mut(&about)
         .unwrap()
-        .set_plain_text(&t("Back matter comes after the story: acknowledgements, an author biography, an afterword. Write yours here, or delete this sample."));
+        .set_plain_text(t("Back matter comes after the story: acknowledgements, an author biography, an afterword. Write yours here, or delete this sample."));
 
     // ---- Research ------------------------------------------------------------
     let research = p.folder_id("Research").unwrap();
-    let note = p.add_document(Some(research), &t("Sample research note"), DocKind::Research, Medium::Note);
+    let note = p.add_document(Some(research), t("Sample research note"), DocKind::Research, Medium::Note);
     {
         let doc = p.document_mut(&note).unwrap();
-        doc.set_plain_text(&t("Research notes are for anything you gather but do not publish: interviews, articles, pictures and PDFs. Open the Research page to attach files and record where each came from. Notes are never included when you compile."));
-        doc.set_synopsis_text(&t("A sample research note."));
+        doc.set_plain_text(t("Research notes are for anything you gather but do not publish: interviews, articles, pictures and PDFs. Open the Research page to attach files and record where each came from. Notes are never included when you compile."));
+        doc.set_synopsis_text(t("A sample research note."));
         doc.include_in_export = false;
         let meta = doc.research_meta();
         meta.kind = "Note".into();
@@ -495,13 +495,13 @@ pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Project {
 
     // ---- Database -------------------------------------------------------------
     let sample_tag = t("sample");
-    let mut character = DatabaseItem::new(ItemKind::Character, &t("Sample character"));
-    character.notes.set_plain_text(&t("The Database page keeps characters, places, events and props. Write what you know here. In any document, type @ and pick this name to link to it; this page then shows every document that mentions it."), "body");
+    let mut character = DatabaseItem::new(ItemKind::Character, t("Sample character"));
+    character.notes.set_plain_text(t("The Database page keeps characters, places, events and props. Write what you know here. In any document, type @ and pick this name to link to it; this page then shows every document that mentions it."), "body");
     character.tags = vec![sample_tag.clone()];
     character.color = 0;
     p.items.push(character);
-    let mut place = DatabaseItem::new(ItemKind::Place, &t("Sample place"));
-    place.notes.set_plain_text(&t("A place in your story. Tags group items and can be searched."), "body");
+    let mut place = DatabaseItem::new(ItemKind::Place, t("Sample place"));
+    place.notes.set_plain_text(t("A place in your story. Tags group items and can be searched."), "body");
     place.tags = vec![sample_tag];
     place.color = 1;
     p.items.push(place);

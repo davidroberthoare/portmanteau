@@ -36,7 +36,7 @@ pub(crate) fn import(text: &str, split: Split) -> Parsed {
             });
         }
     }
-    if !current.content.paragraphs.is_empty() || documents.is_empty() {
+    if !current.content.paragraphs.is_empty() || !current.title.is_empty() || documents.is_empty() {
         documents.push(current);
     }
     Parsed {

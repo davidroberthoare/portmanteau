@@ -303,10 +303,12 @@ const FDX: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
     <Paragraph Type="Scene Heading"><SceneProperties Length="1/8"/><Text>INT. KITCHEN - DAY</Text></Paragraph>
     <Paragraph Type="Action"><Text>Mara </Text><Text Style="Bold+Italic">freezes</Text><Text>.</Text></Paragraph>
     <Paragraph Type="Action"><Text></Text></Paragraph>
-    <DualDialogue>
-      <Paragraph Type="Character"><Text>MARA</Text></Paragraph>
-      <Paragraph Type="Dialogue"><Text>Now.</Text></Paragraph>
-    </DualDialogue>
+    <Paragraph Type="General">
+      <DualDialogue>
+        <Paragraph Type="Character"><Text>MARA</Text></Paragraph>
+        <Paragraph Type="Dialogue"><Text>Now.</Text></Paragraph>
+      </DualDialogue>
+    </Paragraph>
     <Paragraph Type="Mystery Type"><Text>Who knows.</Text></Paragraph>
     <Paragraph Type="General">
       <Text>Noted.</Text>
@@ -727,4 +729,20 @@ fn fountain_and_plain_text_report_no_styles() {
     assert!(fountain("INT. ROOM - DAY\n\nSomeone speaks.\n").styles.is_empty());
     let text = import(ImportFormat::PlainText, b"One.\n\nTwo.", &opts()).unwrap();
     assert!(text.styles.is_empty());
+}
+
+#[test]
+fn a_final_heading_with_no_body_still_makes_a_document() {
+    let text = import(
+        ImportFormat::PlainText,
+        b"Chapter 1\n\nSome text here.\n\nChapter 2\n",
+        &opts(),
+    )
+    .unwrap();
+    assert_eq!(text.documents.len(), 2);
+    assert_eq!(text.documents[1].title, "Chapter 2");
+
+    let fountain_doc = fountain("# One\n\nINT. A - DAY\n\n# Two\n");
+    assert_eq!(fountain_doc.documents.len(), 2);
+    assert_eq!(fountain_doc.documents[1].title, "Two");
 }

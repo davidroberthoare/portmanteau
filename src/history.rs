@@ -29,8 +29,8 @@ const LONGEST_STEP: Duration = Duration::from_secs(4);
 const MAX_STEPS: usize = 200;
 
 /// Which rich-text field of the thing being edited a step belongs to. A
-/// document (research notes included) has three (`BODY`, `SYNOPSIS`,
-/// `NOTES`); a database item has one.
+/// document (research notes included) has three (body, synopsis, notes); a
+/// database item has one.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Field(pub usize);
 
@@ -38,8 +38,6 @@ impl Field {
     pub const BODY: Field = Field(0);
     #[cfg(test)]
     pub const SYNOPSIS: Field = Field(1);
-    #[cfg(test)]
-    pub const NOTES: Field = Field(2);
 }
 
 /// Anything with rich-text fields the history can watch. Adding another kind of

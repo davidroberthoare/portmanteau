@@ -141,11 +141,12 @@ pub(crate) enum PictureMode {
 }
 
 impl ParagraphClasses {
-    /// `<img>` markup for a picture, or `None` when it cannot be shown.
+    /// Whether this writer draws pictures at all (rather than placeholders).
     fn draws_pictures(&self) -> bool {
         !matches!(self.pictures, PictureMode::Placeholder)
     }
 
+    /// `<img>` markup for a picture, or `None` when it cannot be shown.
     fn picture_markup(&mut self, image: &ImageObject) -> Option<String> {
         let (root, packaged) = match &self.pictures {
             PictureMode::Placeholder => return None,

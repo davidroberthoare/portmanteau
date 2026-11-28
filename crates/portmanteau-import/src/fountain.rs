@@ -198,7 +198,7 @@ fn is_transition(text: &str) -> bool {
 
 fn is_character(text: &str) -> bool {
     is_upper_line(text)
-        && text.len() <= 60
+        && text.chars().count() <= 60
         && !text.ends_with(':')
         && !text.starts_with('(')
         && !is_scene_heading(text)
@@ -219,7 +219,7 @@ fn strip_scene_number(text: &str) -> &str {
 
 fn parse_items(body: &str, notes: &mut Notes) -> Vec<Item> {
     let lines: Vec<&str> = body.split('\n').collect();
-    let blank = |index: usize| lines.get(index).map_or(true, |l| l.trim().is_empty());
+    let blank = |index: usize| lines.get(index).is_none_or(|l| l.trim().is_empty());
     let mut items = Vec::new();
     let mut i = 0;
     let mut previous_blank = true;
@@ -284,7 +284,10 @@ fn parse_items(body: &str, notes: &mut Notes) -> Vec<Item> {
         } else {
             let (text, next) = gather(&lines, i, |l| l.trim().to_string());
             // `!` forces action; it is not part of the text.
-            let text = if text.starts_with('!') { text[1..].to_string() } else { text };
+            let text = match text.strip_prefix('!') {
+                Some(rest) => rest.to_string(),
+                None => text,
+            };
             items.push(Item::Element(ElementKind::Action, text));
             i = next;
             previous_blank = false;
@@ -413,7 +416,11 @@ fn build_documents(
             }
         }
     }
-    if !current.content.paragraphs.is_empty() || documents.is_empty() {
+    if !current.content.paragraphs.is_empty()
+        || !current.title.is_empty()
+        || !current.synopsis.is_empty()
+        || documents.is_empty()
+    {
         documents.push(current);
     }
     notes.dropped("outline marker", outline_markers);

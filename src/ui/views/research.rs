@@ -413,7 +413,7 @@ fn list_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, state: &mut ListState
                         clip.text(text_rect.left_top() + Vec2::new(0.0, 25.0), egui::Align2::LEFT_TOP, detail, ui_small(), MUTED());
                         let mut badges = format!("{words} w");
                         if *files > 0 {
-                            badges = format!("📎{files}  {badges}");
+                            badges = format!("{files} {}  {badges}", tr("files"));
                         }
                         ui.painter().text(
                             egui::pos2(rect.right() - 8.0, rect.top() + 9.0),
@@ -853,7 +853,7 @@ fn thumbnail(ctx: &egui::Context, path: &std::path::Path, kind: &str) -> Option<
     use std::sync::Mutex;
     type Slot = Arc<Mutex<Option<Option<Arc<Vec<u8>>>>>>;
     let key = egui::Id::unique(("research-thumb", path.display().to_string(), stamp(path)));
-    let slot: Slot = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(key, || Slot::default()).clone());
+    let slot: Slot = ctx.data_mut(|d| d.get_temp_mut_or_insert_with(key, Slot::default).clone());
     let state = slot.lock().ok()?.clone();
     match state {
         Some(done) => done,

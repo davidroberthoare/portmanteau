@@ -6,21 +6,39 @@ use std::path::PathBuf;
 
 use portmanteau_core::AppSettings;
 
+/// The writer's home folder: `$HOME`, else `%USERPROFILE%` (Windows).
+pub fn home_dir() -> Option<PathBuf> {
+    ["HOME", "USERPROFILE"]
+        .iter()
+        .filter_map(|name| std::env::var(name).ok())
+        .find(|value| !value.trim().is_empty())
+        .map(PathBuf::from)
+}
+
+/// Where Save As starts for a project that has no folder yet.
+pub fn default_save_draft(title: &str) -> String {
+    let home = home_dir().map_or_else(|| ".".to_string(), |h| h.display().to_string());
+    format!("{home}/Portmanteau/{}.portmanteau/", crate::app::slug(title))
+}
+
 /// Where the global configuration lives. Follows the XDG base directory
-/// convention, then `$HOME`, then the working directory.
+/// convention, then `%APPDATA%` on Windows, then the home folder, then the
+/// working directory.
 pub fn config_path() -> PathBuf {
     if let Ok(dir) = std::env::var("XDG_CONFIG_HOME") {
         if !dir.trim().is_empty() {
             return PathBuf::from(dir).join("portmanteau").join("config.json");
         }
     }
-    if let Ok(home) = std::env::var("HOME") {
-        if !home.trim().is_empty() {
-            return PathBuf::from(home)
-                .join(".config")
-                .join("portmanteau")
-                .join("config.json");
+    if cfg!(windows) {
+        if let Ok(dir) = std::env::var("APPDATA") {
+            if !dir.trim().is_empty() {
+                return PathBuf::from(dir).join("portmanteau").join("config.json");
+            }
         }
+    }
+    if let Some(home) = home_dir() {
+        return home.join(".config").join("portmanteau").join("config.json");
     }
     PathBuf::from("portmanteau-config.json")
 }

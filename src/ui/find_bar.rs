@@ -18,6 +18,7 @@ use crate::theme::*;
 use crate::i18n::tr;
 use crate::ui::find_ui;
 
+#[derive(Default)]
 pub struct FindBar {
     pub open: bool,
     pub query: String,
@@ -32,23 +33,6 @@ pub struct FindBar {
     pub error: Option<String>,
     /// What the matches were found for, to notice a changed query.
     seen: Option<(String, FindOptions, String)>,
-}
-
-impl Default for FindBar {
-    fn default() -> Self {
-        Self {
-            open: false,
-            query: String::new(),
-            replacement: String::new(),
-            options: FindOptions::default(),
-            show_replace: false,
-            focus: false,
-            matches: Vec::new(),
-            current: 0,
-            error: None,
-            seen: None,
-        }
-    }
 }
 
 const QUERY_ID: &str = "find_bar_query";

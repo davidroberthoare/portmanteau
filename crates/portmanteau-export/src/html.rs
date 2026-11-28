@@ -16,8 +16,8 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
     }
     if settings.include_toc {
         body.push_str(&format!("<nav class=\"toc\"><h2 class=\"heading\">{}</h2><ol>\n", html_escape(settings.toc_heading())));
-        for (index, section) in sections.iter().enumerate() {
-            let title = section_title(project, section.doc, index, settings);
+        for index in 0..sections.len() {
+            let title = section_title(&sections, index, settings);
             body.push_str(&format!(
                 "<li><a href=\"#s{index}\">{}</a></li>\n",
                 html_escape(&title)
@@ -29,7 +29,7 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
         body.push_str(&matter_section("frontmatter", doc, project, settings, &mut classes));
     }
     for (index, section) in sections.iter().enumerate() {
-        let title = section_title(project, section.doc, index, settings);
+        let title = section_title(&sections, index, settings);
         // A script prints only what the writer typed, as in the PDF.
         let heading = if section.doc.medium.is_script() {
             String::new()

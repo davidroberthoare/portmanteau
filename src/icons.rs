@@ -67,7 +67,6 @@ pub fn draw(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
             line(p(-0.3, -0.75), p(-0.3, 0.75));
         }
         Icon::History => {
-            let circle = Rect::from_center_size(c, Vec2::splat(r * 1.6));
             painter.add(egui::Shape::line(
                 vec![
                     p(0.75, 0.0),
@@ -85,7 +84,6 @@ pub fn draw(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
                 color,
                 Stroke::NONE,
             ));
-            let _ = circle;
         }
         Icon::Project => {
             // A title card: a sheet with a heading rule and two lines of detail.
