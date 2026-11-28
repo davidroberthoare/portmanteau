@@ -758,22 +758,33 @@ fn project_cover_texture(app: &mut PortmanteauApp, ctx: &egui::Context) -> Optio
     if app.image_failed.contains(&key) {
         return None;
     }
+    // A project file is untrusted: only a copy inside the project's own folder
+    // is read (never an absolute, drive or network path), and only a regular
+    // file of sane size. An unsaved project shows the letter until it is saved.
     let relative = std::path::Path::new(&cover);
-    let path = if relative.is_absolute() {
-        relative.to_path_buf()
-    } else if relative
+    let plain = relative
         .components()
-        .any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir))
-    {
-        app.image_failed.insert(key);
-        return None;
-    } else if let Some(root) = app.ws.path.clone() {
-        root.join(relative)
-    } else {
-        app.image_failed.insert(key);
-        return None;
+        .all(|c| matches!(c, std::path::Component::Normal(_)));
+    let path = match app.ws.path.clone() {
+        Some(root) if plain => {
+            let joined = root.join(relative);
+            match (joined.canonicalize(), root.canonicalize()) {
+                (Ok(file), Ok(root)) if file.starts_with(&root) => Some(file),
+                _ => None,
+            }
+        }
+        _ => None,
     };
-    let Ok(decoded) = image::open(path) else {
+    const MAX_COVER_BYTES: u64 = 25 * 1024 * 1024;
+    let readable = path
+        .as_ref()
+        .and_then(|p| std::fs::metadata(p).ok())
+        .is_some_and(|m| m.is_file() && m.len() <= MAX_COVER_BYTES);
+    let decoded = match (readable, path) {
+        (true, Some(path)) => image::open(path).ok(),
+        _ => None,
+    };
+    let Some(decoded) = decoded else {
         app.image_failed.insert(key);
         return None;
     };
@@ -796,18 +807,32 @@ mod tests {
         assert!(project_cover_texture(&mut app, &ctx).is_none());
 
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("cover-icon"));
-        std::fs::create_dir_all(&dir).unwrap();
-        let png = dir.join("cover.png");
+        std::fs::create_dir_all(dir.join("assets/images")).unwrap();
+        let png = dir.join("assets/images/cover.png");
         image::RgbaImage::from_pixel(40, 60, image::Rgba([200, 30, 90, 255]))
             .save(&png)
             .unwrap();
-        app.ws.project.cover_image = png.display().to_string();
+        app.ws.path = Some(dir.clone());
+
+        // The project's own copy is shown.
+        app.ws.project.cover_image = "assets/images/cover.png".into();
         assert!(project_cover_texture(&mut app, &ctx).is_some());
 
-        app.ws.project.cover_image = dir.join("missing.png").display().to_string();
-        assert!(project_cover_texture(&mut app, &ctx).is_none());
+        // Anything outside the project folder is refused, even if it exists.
+        app.ws.project.cover_image = png.display().to_string();
+        assert!(project_cover_texture(&mut app, &ctx).is_none(), "absolute path");
         app.ws.project.cover_image = "../escape.png".into();
-        assert!(project_cover_texture(&mut app, &ctx).is_none());
+        assert!(project_cover_texture(&mut app, &ctx).is_none(), "parent folder");
+        app.ws.project.cover_image = "assets/images/missing.png".into();
+        assert!(project_cover_texture(&mut app, &ctx).is_none(), "missing file");
+        app.ws.project.cover_image = "\\\\server\\share\\cover.png".into();
+        assert!(project_cover_texture(&mut app, &ctx).is_none(), "network path");
+
+        // An unsaved project reads nothing from disk.
+        std::fs::copy(&png, dir.join("assets/images/cover2.png")).unwrap();
+        app.ws.path = None;
+        app.ws.project.cover_image = "assets/images/cover2.png".into();
+        assert!(project_cover_texture(&mut app, &ctx).is_none(), "unsaved");
     }
 
     use super::*;
