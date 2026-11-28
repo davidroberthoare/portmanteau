@@ -743,6 +743,49 @@ fn paint_doc_icon(painter: &egui::Painter, center: egui::Pos2, kind: DocKind, sc
     }
 }
 
+/// The project's cover picture as a small texture for the binder card, or None
+/// when there is no cover (or it cannot be read). Decoded once and kept on the
+/// app; a failure is remembered so the file is not retried every frame.
+fn project_cover_texture(app: &mut PortmanteauApp, ctx: &egui::Context) -> Option<egui::TextureHandle> {
+    let cover = app.ws.project.cover_image.trim().to_string();
+    if cover.is_empty() {
+        return None;
+    }
+    let key = format!("cover:{}:{}", app.ws.project.id, cover);
+    if let Some(texture) = app.image_textures.get(&key) {
+        return Some(texture.clone());
+    }
+    if app.image_failed.contains(&key) {
+        return None;
+    }
+    let relative = std::path::Path::new(&cover);
+    let path = if relative.is_absolute() {
+        relative.to_path_buf()
+    } else if relative
+        .components()
+        .any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir))
+    {
+        app.image_failed.insert(key);
+        return None;
+    } else if let Some(root) = app.ws.path.clone() {
+        root.join(relative)
+    } else {
+        app.image_failed.insert(key);
+        return None;
+    };
+    let Ok(decoded) = image::open(path) else {
+        app.image_failed.insert(key);
+        return None;
+    };
+    // A small copy is plenty for a 30-pixel icon.
+    let small = decoded.thumbnail(128, 128).to_rgba8();
+    let size = [small.width() as usize, small.height() as usize];
+    let color = egui::ColorImage::from_rgba_unmultiplied(size, small.as_raw());
+    let texture = ctx.load_texture(key.clone(), color, egui::TextureOptions::LINEAR);
+    app.image_textures.insert(key, texture.clone());
+    Some(texture)
+}
+
 #[cfg(test)]
 mod tests {
     #[test]
@@ -905,47 +948,4 @@ mod tests {
         let selected = app.selected.clone().expect("something else is opened");
         assert!(app.ws.project.document(&selected).is_some());
     }
-}
-
-/// The project's cover picture as a small texture for the binder card, or None
-/// when there is no cover (or it cannot be read). Decoded once and kept on the
-/// app; a failure is remembered so the file is not retried every frame.
-fn project_cover_texture(app: &mut PortmanteauApp, ctx: &egui::Context) -> Option<egui::TextureHandle> {
-    let cover = app.ws.project.cover_image.trim().to_string();
-    if cover.is_empty() {
-        return None;
-    }
-    let key = format!("cover:{}:{}", app.ws.project.id, cover);
-    if let Some(texture) = app.image_textures.get(&key) {
-        return Some(texture.clone());
-    }
-    if app.image_failed.contains(&key) {
-        return None;
-    }
-    let relative = std::path::Path::new(&cover);
-    let path = if relative.is_absolute() {
-        relative.to_path_buf()
-    } else if relative
-        .components()
-        .any(|c| matches!(c, std::path::Component::ParentDir | std::path::Component::RootDir))
-    {
-        app.image_failed.insert(key);
-        return None;
-    } else if let Some(root) = app.ws.path.clone() {
-        root.join(relative)
-    } else {
-        app.image_failed.insert(key);
-        return None;
-    };
-    let Ok(decoded) = image::open(path) else {
-        app.image_failed.insert(key);
-        return None;
-    };
-    // A small copy is plenty for a 30-pixel icon.
-    let small = decoded.thumbnail(128, 128).to_rgba8();
-    let size = [small.width() as usize, small.height() as usize];
-    let color = egui::ColorImage::from_rgba_unmultiplied(size, small.as_raw());
-    let texture = ctx.load_texture(key.clone(), color, egui::TextureOptions::LINEAR);
-    app.image_textures.insert(key, texture.clone());
-    Some(texture)
 }
