@@ -7,7 +7,7 @@ use portmanteau_core::{DocKind, Medium};
 
 use crate::app::{PortmanteauApp, View};
 use crate::theme::*;
-use crate::i18n::tr;
+use crate::i18n::{tr, trf};
 
 struct Row {
     id: String,
@@ -99,7 +99,8 @@ enum Action {
     Drop(String, Place),
     /// A dragged row waited over a closed folder: open it.
     Expand(String),
-    Delete(String),
+    /// Ask before deleting (the context menu closes on a click, so the question is a dialog).
+    AskDelete(String),
     View(View),
     HideBinder,
 }
@@ -450,20 +451,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         ui.close();
                     }
                     ui.separator();
-                    // Deleting a document takes two clicks: the first arms the
-                    // button for a few seconds, the second deletes.
-                    let armed_id = egui::Id::unique(("binder_delete_armed", &row.id));
-                    let now = ui.input(|i| i.time);
-                    let armed = ui.data(|d| d.get_temp::<f64>(armed_id)).is_some_and(|at| now - at < 5.0);
-                    if armed {
-                        let confirm = egui::Button::new(RichText::new(tr("Click again to delete")).color(ON_ACCENT())).fill(DANGER());
-                        if ui.add(confirm).clicked() {
-                            ui.data_mut(|d| d.remove::<f64>(armed_id));
-                            action = Some(Action::Delete(row.id.clone()));
-                            ui.close();
-                        }
-                    } else if ui.button(tr("Delete")).clicked() {
-                        ui.data_mut(|d| d.insert_temp(armed_id, now));
+                    // Deleting asks first (a small dialog after the menu closes).
+                    if ui.button(tr("Delete")).clicked() {
+                        action = Some(Action::AskDelete(row.id.clone()));
+                        ui.close();
                     }
                 });
             }
@@ -471,6 +462,8 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             if let Some(id) = &dragging {
                 paint_drag_label(ui, app, id);
             }
+
+            confirm_delete_dialog(app, ui.ctx());
 
             // A project with nothing written yet: say what to do, kindly.
             if app.ws.project.documents.iter().all(|d| d.kind.is_folder()) {
@@ -595,7 +588,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             Action::Expand(id) => {
                 app.collapsed.remove(&id);
             }
-            Action::Delete(id) => delete_document(app, &id),
+            Action::AskDelete(id) => app.pending_delete = Some(id),
             Action::View(v) => app.view = v,
             Action::HideBinder => app.set_binder_visible(false),
         }
@@ -644,6 +637,54 @@ fn paint_drag_label(ui: &egui::Ui, app: &PortmanteauApp, id: &str) {
 /// Delete a document and everything under it, through the `document.delete`
 /// command. When the open document was in the deleted subtree, another one is
 /// opened instead.
+/// The "Delete this document?" question. Nothing is removed until the writer
+/// confirms; Escape or Cancel leaves everything as it was.
+fn confirm_delete_dialog(app: &mut PortmanteauApp, ctx: &egui::Context) {
+    let Some(id) = app.pending_delete.clone() else {
+        return;
+    };
+    let Some(title) = app.ws.project.document(&id).map(crate::ui::display_title) else {
+        app.pending_delete = None;
+        return;
+    };
+    let mut choice: Option<bool> = None;
+    egui::Window::new(tr("Delete document"))
+        .collapsible(false)
+        .resizable(false)
+        .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+        .show(ctx, |ui| {
+            ui.set_max_width(340.0);
+            ui.label(RichText::new(trf("Delete “{title}”?", &[("title", title)])).font(serif(16.0)));
+            ui.add_space(4.0);
+            ui.label(
+                RichText::new(tr("It and everything inside it will be removed from the project. This cannot be undone."))
+                    .font(ui_small())
+                    .color(MUTED()),
+            );
+            ui.add_space(8.0);
+            ui.horizontal(|ui| {
+                let delete = egui::Button::new(RichText::new(tr("Delete")).color(ON_ACCENT())).fill(DANGER());
+                if ui.add(delete).clicked() {
+                    choice = Some(true);
+                }
+                if ui.button(tr("Cancel")).clicked() {
+                    choice = Some(false);
+                }
+            });
+        });
+    if ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
+        choice = Some(false);
+    }
+    match choice {
+        Some(true) => {
+            app.pending_delete = None;
+            delete_document(app, &id);
+        }
+        Some(false) => app.pending_delete = None,
+        None => {}
+    }
+}
+
 fn delete_document(app: &mut PortmanteauApp, id: &str) {
     if !app.ws.execute("document.delete", serde_json::json!({"id": id})).ok {
         return;
@@ -886,6 +927,49 @@ mod tests {
         assert_eq!(place_for(&folder, true, 0.5), Place::Into("r".into(), false));
         assert_eq!(place_for(&folder, true, 0.9), Place::Into("r".into(), true), "below an open folder is its first slot");
         assert_eq!(place_for(&folder, false, 0.9), Place::After("r".into()));
+    }
+
+    #[test]
+    fn deleting_from_the_binder_asks_first_and_only_removes_on_confirm() {
+        use egui_kittest::kittest::Queryable;
+        use egui_kittest::Harness;
+        let mut app = PortmanteauApp::new(None);
+        let doomed = app.ws.project.add_document(None, "Doomed chapter", DocKind::Chapter, Medium::Prose);
+        let app = std::rc::Rc::new(std::cell::RefCell::new(app));
+        let ui_app = std::rc::Rc::clone(&app);
+        let mut themed = false;
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(500.0, 900.0))
+            .with_accessibility_check(false)
+            .allow_missing_glyphs()
+            .build_ui(move |ui| {
+                if !themed {
+                    crate::theme::install(ui.ctx());
+                    themed = true;
+                    return;
+                }
+                show(&mut ui_app.borrow_mut(), ui);
+            });
+        harness.run();
+
+        // Asking opens the dialog and deletes nothing.
+        app.borrow_mut().pending_delete = Some(doomed.clone());
+        harness.run();
+        assert!(app.borrow().ws.project.document(&doomed).is_some());
+
+        // Cancel keeps the document and closes the dialog.
+        harness.get_by_label("Cancel").click();
+        harness.run();
+        assert!(app.borrow().pending_delete.is_none());
+        assert!(app.borrow().ws.project.document(&doomed).is_some());
+
+        // Confirm removes it.
+        app.borrow_mut().pending_delete = Some(doomed.clone());
+        harness.run();
+        harness.get_by_label("Delete").click();
+        harness.run();
+        assert!(app.borrow().pending_delete.is_none());
+        assert!(app.borrow().ws.project.document(&doomed).is_none());
     }
 
     #[test]

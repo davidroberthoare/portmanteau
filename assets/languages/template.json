@@ -540,7 +540,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, import_review.rs, links.rs, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -706,10 +706,6 @@
       "context": "Button on the Command desk that empties the response box.",
       "translation": "",
       "used_in": "agent.rs"
-    },
-    "Click again to delete": {
-      "translation": "",
-      "used_in": "binder.rs"
     },
     "Click again to remove": {
       "translation": "",
@@ -1147,6 +1143,10 @@
       "translation": "",
       "used_in": "appearance.rs, binder.rs, database.rs, research.rs"
     },
+    "Delete document": {
+      "translation": "",
+      "used_in": "binder.rs"
+    },
     "Delete note": {
       "context": "Button that removes a research note.",
       "translation": "",
@@ -1155,6 +1155,10 @@
     "Delete this note and its files?": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Delete “{title}”?": {
+      "translation": "",
+      "used_in": "binder.rs"
     },
     "Deleted": {
       "context": "Statistics table column: words deleted while writing.",
@@ -1904,6 +1908,10 @@
       "context": "Research note kind: notes from talking to someone.",
       "translation": "",
       "used_in": "research.rs"
+    },
+    "It and everything inside it will be removed from the project. This cannot be undone.": {
+      "translation": "",
+      "used_in": "binder.rs"
     },
     "It is also in the binder, under Research": {
       "translation": "",

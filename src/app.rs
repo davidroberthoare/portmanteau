@@ -500,6 +500,8 @@ pub struct PortmanteauApp {
     pub image_textures: HashMap<String, egui::TextureHandle>,
     /// Pictures that could not be read, so they are not retried every frame.
     pub image_failed: HashSet<String>,
+    /// A binder document the writer asked to delete, waiting for confirmation.
+    pub pending_delete: Option<String>,
     pub diff: Option<DiffState>,
     pub outline_filter: usize,
     pub screenshot: Option<PathBuf>,
@@ -770,6 +772,7 @@ impl PortmanteauApp {
             picture_menu: None,
             image_textures: HashMap::new(),
             image_failed: HashSet::new(),
+            pending_delete: None,
             diff: None,
             outline_filter: 0,
             screenshot,
