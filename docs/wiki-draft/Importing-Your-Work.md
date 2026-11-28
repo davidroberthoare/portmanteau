@@ -1,0 +1,22 @@
+# Importing your work
+
+Bring an existing manuscript or script into a project with **File > Import Fountain, FDX, DOCX or Text…**.
+
+| File type | Notes |
+|---|---|
+| **Word (.docx)** | Chapters are found from headings; styles can be mapped to Portmanteau styles |
+| **Final Draft (.fdx)** | Scripts, with their element types, title page and styles |
+| **Fountain (.fountain)** | Plain-text screenplays |
+| **Plain text (.txt)** | Split into chapters or kept whole |
+
+## The review step
+
+Nothing is added until you have looked. A review window shows:
+
+- the **documents** that would be created (you can choose how a long file is split into chapters),
+- the **title-page details** found in the file (title, author, contact…) and whether to use them for the project,
+- for Word and Final Draft files, a **style mapping**: which of the file's styles become which of Portmanteau's styles. You can change any of them. When none of your styles fits, choose **Create new style “…”** in the list: a style with the same name is added to your project (it starts out looking like Body, so you can restyle it afterwards) and those paragraphs use it.
+
+Your choices are remembered for next time. Warnings (for example "a picture could not be read") are listed rather than hidden.
+
+After importing, the new documents appear in the binder, ready to edit. Take a [checkpoint](Versions-Checkpoints-and-Snapshots) first if you are importing into a project you care about.

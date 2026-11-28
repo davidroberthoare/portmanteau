@@ -1,0 +1,65 @@
+# Compile and export
+
+Compiling turns the documents in your binder into one finished file. If this is new to you, read [Key ideas](Key-Ideas) first: it explains why your project is many small documents and why the look of the output is set separately from the writing.
+
+![The Compile view](images/view-compile.png)
+
+The Compile view has three columns: the **output format** list on the left, the **settings** in the middle, and a **live preview** of the real pages on the right. You can also open it from the **Compile** button in the top bar, or with **Ctrl+Shift+E**. After the first time, the top-bar Compile button compiles again with the same settings.
+
+## 1. Choose an output
+
+| Output | Use it for |
+|---|---|
+| **PDF** | A print-ready manuscript or screenplay |
+| **EPUB** | An ebook for readers and stores |
+| **DOCX** | A Word file, for editors and agents who want one |
+| **FDX** | A Final Draft file (scripts) |
+| **Fountain** | Plain-text screenplay format (scripts) |
+| **HTML** | A web page |
+| **Markdown** | Plain text with simple markup |
+| **TXT** | Plain text |
+| **Bundle** | The whole project as one portable file |
+
+Each output remembers its own settings, so your PDF manuscript and your EPUB can look completely different from the same words.
+
+## 2. Where it goes
+
+Pick a **folder** (Browse… opens a chooser) and a **filename**. Leave the folder blank to use an `exports` folder. Press **Compile**. When it finishes, a notice names the file; click it to open it.
+
+## 3. Contents: what goes in
+
+![The Contents tab](images/view-compile.png)
+
+- **Compile as**: *Prose manuscript*, *Screenplay*, *TV script* or *Stage play*. One kind per export. Documents of the other kinds appear greyed out ("Different format") and are left out. Research notes are listed but unticked.
+- **Whole book**, or **only the selected document and what is inside it** (for example one chapter, or one part).
+- A **list of documents** with a tick for each, showing its word and page counts. Untick a document to leave it out. (The same tick is "Include in compile" in the inspector and the Compile column in the Outline.)
+- **Also include**: the **Title page** and a **Table of contents** (with options for its heading, whether page numbers show, and dots between title and number).
+- For scripts: **Script title page**, **Scene numbers**, **Include synopses**, **Include author notes**, and **Write each script as its own file** (useful when one project holds several scripts).
+- For formats that can have links (HTML, EPUB, Markdown, DOCX): **Write links as links**.
+
+The title page is built from the details on the [Project page](Project-Page).
+
+## 4. Layout: the pages
+
+![The Layout tab](images/compile-layout.png)
+
+- **Paper**: US Letter by default; others are available. Script spacing scales with the paper width.
+- **Book margins** (different inside and outside edges), **Start chapters on right-hand pages**, and **Custom margins** if you want to set them yourself.
+- **Include a cover**: uses the cover from the Project page, or **Choose another…** for this output only.
+- **Headers & footers**: **Page numbers** (with a numbering style and a starting number), **Different left-hand and right-hand pages**, **Different first page of each part**, and where the body starts counting from page 1.
+
+## 5. Styles: fonts, sizes and spacing
+
+![The Styles tab](images/compile-styles.png)
+
+A **Global font** applies to every style that doesn't set its own. Below it, choose a **Type** (Prose manuscript, Screenplay…) and a **Style** (Body, Chapter heading, Dialogue…), then set its font, size, line spacing, alignment, indents, spacing before and after, capitals and italics. These are *this output's* styles. Your starting defaults live in Settings > Display. More in [Styles and formats](Styles-and-Formats).
+
+## The live preview
+
+The preview draws the output's actual pages, not an approximation. Use **Prev / Next**, or the **Section** dropdown to jump (title page, contents, each chapter). The page count at the top (and in the inspector, binder and Outline) comes from the same layout. It updates a moment after you stop typing.
+
+## Tips
+
+- Compile often as you write: it's a quick way to see what your pages really look like.
+- Writing a novel and a script in one project? Compile twice, once "as" each kind.
+- Check **Contents** before sending a manuscript out: that research notes and your author notes are not ticked.

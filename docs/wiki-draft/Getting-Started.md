@@ -1,0 +1,37 @@
+# Getting started
+
+## Your first launch
+
+The first time you open Portmanteau it shows a small **welcome project**: instructions plus a sample of each kind of document. It is held in memory, so feel free to click around and change things. Use **File > Save As** (Ctrl+S) when you want to keep a project of your own.
+
+On later launches Portmanteau reopens the project you had open last time.
+
+## The window
+
+![The window, labelled by area](images/view-write.png)
+
+- **Top bar**: the menus (File, Edit, View, Insert, Help), your daily word-count meter, and a **Compile** button.
+- **Rail** (the column of icons on the far left): switches between the main views. From the top: Write, Corkboard, Outline, Research, Search, Database, Versions, Project, Compile. Settings (the cog) and Help sit at the bottom.
+- **Binder** (Write view, left): the tree of everything in your project.
+- **Editor** (middle): where you write.
+- **Inspector** (Write view, right): details about the document you are in: status, label, synopsis, word target, statistics. It has Document, Notes and Versions tabs.
+- **Status bar** (bottom): whether your changes are saved, and the word total for the whole project.
+
+You can hide the binder and inspector from the View menu, and **Focus mode (F11)** hides both so only the page is left.
+
+## Making and opening projects
+
+Everything is under the **File** menu: new project, Open project…, Open recent, Save, Save As, Import…, and (for sharing or backing up) **Export project as zip…** and **Open project zip…**.
+
+A saved project is a **folder** ending in `.portmanteau`. Inside are small readable files: one per document, plus the project's settings and any pictures or research files you attached. You can back it up, copy it or put it in a synced folder like any other folder.
+
+## How saving works (please read this one)
+
+- **Nothing is written over your project unless you say so.** Press **Ctrl+S** (File > Save). This is deliberate: a change you decide you don't want never reaches your file.
+- **Quitting asks.** If you close the window with unsaved changes you are asked: Save, Don't save, or Cancel.
+- **There is a safety copy.** While you have unsaved changes, Portmanteau keeps a copy of your project off to the side, refreshed every two minutes. If the app stops unexpectedly, the next launch offers to bring those changes back. Saving, or choosing Don't save, removes the copy.
+- **Checkpoints and snapshots** are different again: they are saved *versions* inside your project. See [Versions](Versions-Checkpoints-and-Snapshots).
+
+## Next
+
+Read [Key ideas](Key-Ideas): it explains the binder, formats and compiling, which are the parts that work differently from a word processor.
