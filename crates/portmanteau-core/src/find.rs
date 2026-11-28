@@ -279,7 +279,7 @@ impl Project {
             let source = FindSource::Document(doc.id.clone());
             for (field, rich) in [(HitField::Body, &doc.content), (HitField::Synopsis, &doc.synopsis), (HitField::Notes, &doc.notes)] {
                 if query.wants_field(field) {
-                    fields.push((source.clone(), doc.title.clone(), group, field, rich));
+                    fields.push((source.clone(), doc.display_title(), group, field, rich));
                 }
             }
         }

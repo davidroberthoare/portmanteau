@@ -428,6 +428,9 @@ pub struct PortmanteauApp {
     pub selected: Option<String>,
     pub selected_block: usize,
     pub block_focus: Option<usize>,
+    /// A document whose title field should take the keyboard on its next draw
+    /// (a new, still unnamed chapter).
+    pub title_focus: Option<String>,
     /// Set by the Paged view when a paragraph is clicked: the editor opens that
     /// document in Continuous with the caret there, then clears it.
     pub caret_request: Option<CaretRequest>,
@@ -690,6 +693,7 @@ impl PortmanteauApp {
             selected,
             selected_block: 0,
             block_focus: None,
+            title_focus: None,
             caret_request: None,
             inspector_tab: InspectorTab::Document,
             history: crate::history::History::default(),
@@ -947,12 +951,14 @@ impl PortmanteauApp {
             self.ws.project.kind,
             ProjectKind::Film | ProjectKind::Television | ProjectKind::Theatre
         );
-        let (kind, medium, title) = if is_script {
-            ("Scene", "Screenplay", "Untitled scene")
+        // The title starts empty: the field shows "Untitled chapter" as a hint
+        // and the writer types the real name straight away.
+        let (kind, medium) = if is_script {
+            ("Scene", "Screenplay")
         } else {
-            ("Chapter", "Prose", "Untitled chapter")
+            ("Chapter", "Prose")
         };
-        let mut payload = serde_json::json!({"title": title, "kind": kind, "medium": medium});
+        let mut payload = serde_json::json!({"title": "", "kind": kind, "medium": medium});
         if let Some(parent) = parent {
             payload["parent"] = parent.into();
         }
@@ -969,9 +975,19 @@ impl PortmanteauApp {
                 )]);
             }
         }
-        self.select_doc(Some(id));
-        self.block_focus = Some(0);
-        self.toast(tr("New document"), crate::i18n::trf("{title} added to the binder", &[("title", title.to_string())]), ToastKind::Ok);
+        let title = self
+            .ws
+            .project
+            .document(&id)
+            .map(crate::ui::display_title)
+            .unwrap_or_default();
+        self.select_doc(Some(id.clone()));
+        if is_script {
+            self.block_focus = Some(0);
+        } else {
+            self.title_focus = Some(id);
+        }
+        self.toast(tr("New document"), crate::i18n::trf("{title} added to the binder", &[("title", title)]), ToastKind::Ok);
     }
 
     pub(crate) fn new_chapter(&mut self) {
@@ -2610,6 +2626,7 @@ impl PortmanteauApp {
         let ctx = ui.ctx().clone();
         #[cfg(target_arch = "wasm32")]
         self.web_tick(&ctx);
+        crate::ui::editor::shift_return_breaks_line(&ctx);
         self.handle_shortcuts(&ctx);
         self.undo_redo_shortcuts(&ctx);
         self.paste_image_shortcut(&ctx);
@@ -3540,6 +3557,7 @@ mod shell_probe {
                     return;
                 }
                 let ctx = ui.ctx().clone();
+                crate::ui::editor::shift_return_breaks_line(&ctx);
                 let mut app = ui_app.borrow_mut();
                 app.top_bar(ui);
                 app.status_bar(ui);
@@ -4444,5 +4462,128 @@ mod shell_probe {
         assert!(app.image_target(&ctx).is_none(), "scripts take no pictures");
         app.view = View::Compile;
         assert!(app.image_target(&ctx).is_none());
+    }
+
+    /// A demo project open on its first prose chapter in the Write view.
+    fn prose_fixture() -> (PortmanteauApp, String) {
+        let mut app = PortmanteauApp::new(None);
+        app.settings.spellcheck = false;
+        app.show_spelling = false;
+        app.view = View::Write;
+        app.write_mode = WriteMode::Continuous;
+        app.focus_mode = false;
+        let doc_id = app
+            .ws
+            .project
+            .documents
+            .iter()
+            .find(|d| !d.medium.is_script() && d.title.starts_with("Chapter One"))
+            .map(|d| d.id.clone())
+            .expect("the demonstration project has Chapter One");
+        app.selected = Some(doc_id.clone());
+        (app, doc_id)
+    }
+
+    fn click_the_body(harness: &mut Harness<'static>) {
+        harness
+            .get_all_by_role(Role::MultilineTextInput)
+            .find(|node| in_editor_column(node.rect()) && node.value().is_some())
+            .expect("the prose body is a multiline input in the editor column")
+            .click();
+        harness.run_steps(2);
+    }
+
+    /// Shift+Return types a line break inside the paragraph; Return starts a new one.
+    #[test]
+    fn shift_return_in_the_prose_body_is_a_line_break_and_return_a_new_paragraph() {
+        let (app, doc_id) = prose_fixture();
+        let (mut harness, app) = shell_harness(app);
+        click_the_body(&mut harness);
+        let body_id = egui::Id::unique(("prose_body", doc_id.as_str()));
+        let at_start = |harness: &Harness<'static>| {
+            let mut state = egui::text_edit::TextEditState::load(&harness.ctx, body_id).unwrap_or_default();
+            state.cursor.set_char_range(Some(egui::text::CCursorRange::one(egui::text::CCursor::new(0))));
+            state.store(&harness.ctx, body_id);
+        };
+        let (paragraphs, breaks) = {
+            let app = app.borrow();
+            let content = &app.ws.project.document(&doc_id).unwrap().content;
+            let breaks = content
+                .paragraphs
+                .iter()
+                .flat_map(|p| &p.content)
+                .filter(|i| matches!(i, portmanteau_core::InlineContent::HardBreak))
+                .count();
+            (content.paragraphs.len(), breaks)
+        };
+        at_start(&harness);
+        harness.run_steps(1);
+        harness.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::Enter);
+        harness.run_steps(3);
+        {
+            let app = app.borrow();
+            let content = &app.ws.project.document(&doc_id).unwrap().content;
+            let now = content
+                .paragraphs
+                .iter()
+                .flat_map(|p| &p.content)
+                .filter(|i| matches!(i, portmanteau_core::InlineContent::HardBreak))
+                .count();
+            assert_eq!(content.paragraphs.len(), paragraphs, "Shift+Return must not add a paragraph");
+            assert_eq!(now, breaks + 1, "Shift+Return adds a line break");
+            assert!(matches!(
+                content.paragraphs[0].content.first(),
+                Some(portmanteau_core::InlineContent::HardBreak)
+            ));
+        }
+        at_start(&harness);
+        harness.run_steps(1);
+        harness.key_press(egui::Key::Enter);
+        harness.run_steps(3);
+        assert_eq!(
+            app.borrow().ws.project.document(&doc_id).unwrap().content.paragraphs.len(),
+            paragraphs + 1,
+            "plain Return still starts a paragraph"
+        );
+    }
+
+    /// The prose editor has the paragraph-style dropdown and it restyles the caret's paragraph.
+    #[test]
+    fn the_prose_editor_has_a_paragraph_style_dropdown() {
+        let (app, doc_id) = prose_fixture();
+        let (mut harness, app) = shell_harness(app);
+        click_the_body(&mut harness);
+        let before = app.borrow().ws.project.document(&doc_id).unwrap().content.paragraphs[0].style_id.clone();
+        assert_ne!(before, "chapter-heading");
+        let body_id = egui::Id::unique(("prose_body", doc_id.as_str()));
+        let mut state = egui::text_edit::TextEditState::load(&harness.ctx, body_id).unwrap_or_default();
+        state.cursor.set_char_range(Some(egui::text::CCursorRange::one(egui::text::CCursor::new(0))));
+        state.store(&harness.ctx, body_id);
+        harness.run_steps(2);
+        harness.get_by_value("Body").click();
+        harness.run_steps(3);
+        harness.get_by_label("Chapter Heading").click();
+        harness.run_steps(3);
+        let after = app.borrow().ws.project.document(&doc_id).unwrap().content.paragraphs[0].style_id.clone();
+        assert_eq!(after, "chapter-heading");
+        assert!(app.borrow().ws.dirty);
+    }
+
+    /// A new chapter has no title text to select: the field is empty (it shows a
+    /// hint) and takes the keyboard; the binder meanwhile shows "Untitled chapter".
+    #[test]
+    fn a_new_chapter_starts_with_an_empty_focused_title_and_a_fallback_name() {
+        let (mut app, _) = prose_fixture();
+        app.new_document(None);
+        let id = app.selected.clone().unwrap();
+        let doc = app.ws.project.document(&id).unwrap();
+        assert_eq!(doc.title, "");
+        assert_eq!(crate::ui::display_title(doc), "Untitled chapter");
+        assert_eq!(app.title_focus.as_deref(), Some(id.as_str()));
+        let (mut harness, app) = shell_harness(app);
+        harness.run_steps(3);
+        let title_id = egui::Id::unique(("prose_title", id.as_str()));
+        assert!(harness.ctx.memory(|m| m.has_focus(title_id)), "the title field has the keyboard");
+        assert!(app.borrow().title_focus.is_none());
     }
 }

@@ -445,7 +445,9 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
     for doc in front_matter(project, settings) {
-        docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        if !doc.title.trim().is_empty() {
+            docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
         }
@@ -469,14 +471,18 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             }
         } else {
             let title = section_title(&sections, i, settings);
-            docx_styled_paragraph(&mut body, &title, "Heading1");
+            if !title.is_empty() {
+                docx_styled_paragraph(&mut body, &title, "Heading1");
+            }
             for para in prose_paragraphs(project, section.doc, settings) {
                 body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
             }
         }
     }
     for doc in back_matter(project, settings) {
-        docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        if !doc.title.trim().is_empty() {
+            docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
         }

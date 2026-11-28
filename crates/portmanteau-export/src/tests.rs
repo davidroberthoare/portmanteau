@@ -1605,3 +1605,85 @@ fn separate_script_files_get_unique_names() {
     assert_eq!(unique_group_name("s", "Pilot", "pdf", &mut used), "s-pilot.pdf");
     assert_eq!(unique_group_name("s", "Pilot!", "pdf", &mut used), "s-pilot-2.pdf");
 }
+
+#[test]
+fn a_line_break_inside_a_paragraph_survives_every_prose_writer() {
+    use portmanteau_core::{InlineContent, RichParagraph, TextRun};
+    let mut p = Project::new("Breaks", ProjectKind::Novel);
+    let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
+    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph {
+        style_id: "body".into(),
+        content: vec![
+            InlineContent::Text(TextRun::plain("Roses are red")),
+            InlineContent::HardBreak,
+            InlineContent::Text(TextRun::plain("Violets are blue")),
+        ],
+    }];
+    for kind in PROSE_FORMATS {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = false;
+        let text = output_text(kind, &p, &s);
+        match kind {
+            ExportKind::Html | ExportKind::Epub => assert!(text.contains("red<br/>Violets"), "{kind:?}: {text}"),
+            ExportKind::Markdown => assert!(text.contains("red<br>Violets"), "{kind:?}: {text}"),
+            ExportKind::Docx => assert!(text.contains("<w:br/>"), "{kind:?}: {text}"),
+            ExportKind::Txt => assert!(text.contains("Roses are red\nViolets are blue"), "{kind:?}: {text:?}"),
+            ExportKind::Pdf => {
+                let layout = pdf_layout(&p, &s);
+                let lines: Vec<String> = layout
+                    .pages
+                    .iter()
+                    .flat_map(|page| &page.items)
+                    .map(|item| item.segments.iter().map(|segment| segment.text.clone()).collect::<String>())
+                    .collect();
+                assert!(lines.iter().any(|l| l.contains("Roses are red") && !l.contains("Violets")), "{lines:?}");
+                assert!(lines.iter().any(|l| l.contains("Violets are blue")), "{lines:?}");
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn a_line_break_survives_the_script_writers() {
+    use portmanteau_core::{InlineContent, RichParagraph, TextRun};
+    let mut p = Project::new("Breaks", ProjectKind::Film);
+    let id = p.add_document(None, "Scene", DocKind::Scene, Medium::Screenplay);
+    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph {
+        style_id: "action".into(),
+        content: vec![
+            InlineContent::Text(TextRun::plain("She waits")),
+            InlineContent::HardBreak,
+            InlineContent::Text(TextRun::plain("He does not")),
+        ],
+    }];
+    let mut s = p.settings_for(ExportKind::Fountain);
+    s.compile_type = Some(CompileType::Screenplay);
+    let fountain = fountain_manuscript(&p, &s);
+    assert!(fountain.contains("She waits\nHe does not"), "{fountain:?}");
+    let mut s = p.settings_for(ExportKind::Fdx);
+    s.compile_type = Some(CompileType::Screenplay);
+    let fdx = fdx_manuscript(&p, &s);
+    assert!(fdx.contains("<Text>\n</Text>"), "{fdx}");
+}
+
+#[test]
+fn an_untitled_chapter_prints_no_blank_heading_but_is_named_in_the_contents() {
+    let mut p = Project::new("Untitled", ProjectKind::Novel);
+    let id = p.add_document(None, "", DocKind::Chapter, Medium::Prose);
+    p.document_mut(&id).unwrap().content = RichDocument::from_plain_text("Only the words.", "body");
+    for kind in [ExportKind::Html, ExportKind::Epub, ExportKind::Markdown, ExportKind::Txt, ExportKind::Docx] {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_chapter_numbers = false;
+        s.include_toc = true;
+        let text = output_text(kind, &p, &s);
+        assert!(text.contains("Untitled chapter"), "{kind:?}: the contents names it: {text}");
+        assert_eq!(text.matches("Untitled chapter").count(), 1, "{kind:?}: but no heading repeats it: {text}");
+        assert!(!text.contains("<h1 class=\"heading chapter\"></h1>") && !text.contains("<h2 class=\"heading\"></h2>"), "{kind:?}: {text}");
+        assert!(!text.contains("## \n"), "{kind:?}");
+    }
+}

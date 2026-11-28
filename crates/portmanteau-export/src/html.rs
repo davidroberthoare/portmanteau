@@ -17,7 +17,7 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
     if settings.include_toc {
         body.push_str(&format!("<nav class=\"toc\"><h2 class=\"heading\">{}</h2><ol>\n", html_escape(settings.toc_heading())));
         for index in 0..sections.len() {
-            let title = section_title(&sections, index, settings);
+            let title = section_label(&sections, index, settings);
             body.push_str(&format!(
                 "<li><a href=\"#s{index}\">{}</a></li>\n",
                 html_escape(&title)
@@ -31,7 +31,7 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
     for (index, section) in sections.iter().enumerate() {
         let title = section_title(&sections, index, settings);
         // A script prints only what the writer typed, as in the PDF.
-        let heading = if section.doc.medium.is_script() {
+        let heading = if section.doc.medium.is_script() || title.is_empty() {
             String::new()
         } else {
             format!("<h2 class=\"heading\">{}</h2>", html_escape(&title))
@@ -64,9 +64,13 @@ fn matter_section(
     settings: &ExportSettings,
     classes: &mut ParagraphClasses,
 ) -> String {
+    let heading = if doc.title.trim().is_empty() {
+        String::new()
+    } else {
+        format!("<h2 class=\"heading\">{}</h2>", html_escape(&doc.title))
+    };
     format!(
-        "<section class=\"{class}\"><h2 class=\"heading\">{}</h2>\n{}</section>\n",
-        html_escape(&doc.title),
+        "<section class=\"{class}\">{heading}\n{}</section>\n",
         html_document_body(project, doc, settings, classes)
     )
 }

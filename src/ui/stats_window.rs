@@ -395,7 +395,7 @@ fn documents(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         .documents
         .iter()
         .filter(|d| !d.kind.is_folder() && d.research.is_none())
-        .map(|d| (d.id.clone(), d.title.clone(), d.words(), by_doc.get(&d.id).copied().unwrap_or_default()))
+        .map(|d| (d.id.clone(), crate::ui::display_title(d), d.words(), by_doc.get(&d.id).copied().unwrap_or_default()))
         .collect();
     rows.sort_by(|a, b| (b.3.typing_secs + b.3.reading_secs).cmp(&(a.3.typing_secs + a.3.reading_secs)).then(a.1.cmp(&b.1)));
     let mut open: Option<String> = None;
@@ -430,7 +430,7 @@ fn documents(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
 fn style(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     ui.horizontal(|ui| {
         ui.selectable_value(&mut app.stats.this_document, false, tr("Whole manuscript"));
-        let title = app.selected.as_deref().and_then(|id| app.ws.project.document(id)).map(|d| d.title.clone());
+        let title = app.selected.as_deref().and_then(|id| app.ws.project.document(id)).map(crate::ui::display_title);
         if let Some(title) = title {
             ui.selectable_value(&mut app.stats.this_document, true, crate::i18n::trf("This document: {title}", &[("title", title.to_string())]));
         } else {

@@ -68,7 +68,7 @@ pub(crate) fn manuscript_sections<'a>(project: &'a Project, settings: &ExportSet
         .into_iter()
         .filter(|d| !matches!(d.kind, DocKind::FrontMatter | DocKind::BackMatter))
         .map(|doc| Section {
-            heading: doc.title.clone(),
+            heading: doc.display_title(),
             doc,
         })
         .collect()
@@ -276,13 +276,25 @@ pub(crate) fn chapter_ordinal(sections: &[Section], index: usize) -> usize {
 }
 
 /// The heading a section prints: "Chapter N" for a chapter when numbering is
-/// on, otherwise the document's own title.
+/// on, otherwise the document's own title. Empty for an untitled document with
+/// no numbering: the writers then print no heading at all rather than a blank one.
 pub(crate) fn section_title(sections: &[Section], index: usize, settings: &ExportSettings) -> String {
     let doc = sections[index].doc;
     if settings.include_chapter_numbers && doc.kind == DocKind::Chapter {
         format!("Chapter {}", chapter_ordinal(sections, index))
     } else {
-        doc.title.clone()
+        doc.title.trim().to_owned()
+    }
+}
+
+/// Where a title is needed (a Contents entry, a reader's menu, a PDF outline):
+/// the heading, or "Untitled chapter" and the like when there is none.
+pub(crate) fn section_label(sections: &[Section], index: usize, settings: &ExportSettings) -> String {
+    let title = section_title(sections, index, settings);
+    if title.is_empty() {
+        sections[index].doc.display_title()
+    } else {
+        title
     }
 }
 
@@ -292,7 +304,7 @@ pub(crate) fn section_title(sections: &[Section], index: usize, settings: &Expor
 pub(crate) fn contents_entries(project: &Project, settings: &ExportSettings) -> Vec<String> {
     let sections = manuscript_sections(project, settings);
     (0..sections.len())
-        .map(|index| section_title(&sections, index, settings))
+        .map(|index| section_label(&sections, index, settings))
         .collect()
 }
 

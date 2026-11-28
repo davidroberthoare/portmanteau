@@ -356,6 +356,35 @@ fn fdx_does_not_fail_on_unknown_types_images_or_notes() {
 }
 
 #[test]
+fn fdx_newline_inside_text_is_a_line_break() {
+    let fdx = "<FinalDraft><Content><Paragraph Type=\"Dialogue\"><Text>First line\nSecond line</Text></Paragraph><Paragraph Type=\"Action\"><Text>Out</Text><Text>\n</Text><Text Style=\"Italic\">in</Text></Paragraph></Content></FinalDraft>";
+    let imported = import(ImportFormat::Fdx, fdx.as_bytes(), &opts()).unwrap();
+    let paragraphs = &imported.documents[0].content.paragraphs;
+    assert_eq!(paragraphs.len(), 2);
+    assert_eq!(text_of(&paragraphs[0]), "First line\nSecond line");
+    assert_eq!(paragraphs[0].content.iter().filter(|i| matches!(i, InlineContent::HardBreak)).count(), 1);
+    assert_eq!(text_of(&paragraphs[1]), "Out\nin");
+}
+
+#[test]
+fn fountain_lines_inside_one_paragraph_are_line_breaks() {
+    let imported = import(
+        ImportFormat::Fountain,
+        b"INT. ROOM - DAY\n\nShe waits.\nThe kettle sings.\n",
+        &opts(),
+    )
+    .unwrap();
+    let action = imported.documents[0]
+        .content
+        .paragraphs
+        .iter()
+        .find(|p| p.style_id == "action")
+        .unwrap();
+    assert!(action.content.iter().any(|i| matches!(i, InlineContent::HardBreak)));
+    assert_eq!(text_of(action), "She waits.\nThe kettle sings.");
+}
+
+#[test]
 fn fdx_rejects_files_that_are_not_final_draft() {
     assert!(import(ImportFormat::Fdx, b"<html><body/></html>", &opts()).is_err());
     assert!(import(ImportFormat::Fdx, b"not xml at all", &opts()).is_err());
@@ -485,6 +514,21 @@ fn word_marks_breaks_and_core_properties_are_read() {
     };
     assert_eq!(marks("bold"), Some(vec![InlineMark::Bold]), "w:i w:val=0 is off");
     assert_eq!(marks(" em"), Some(vec![InlineMark::Italic]));
+}
+
+#[test]
+fn word_line_breaks_are_kept_and_page_breaks_are_not() {
+    let runs = format!(
+        "{}{}{}{}",
+        r#"<w:r><w:t>one</w:t><w:br/><w:t>two</w:t></w:r>"#,
+        r#"<w:r><w:br w:type="textWrapping"/><w:t>three</w:t></w:r>"#,
+        r#"<w:r><w:cr/><w:t>four</w:t></w:r>"#,
+        r#"<w:r><w:br w:type="page"/><w:t>five</w:t></w:r>"#,
+    );
+    let imported = import(ImportFormat::Docx, &docx(None, None, &p(None, &runs)), &opts()).unwrap();
+    let paragraph = &imported.documents[0].content.paragraphs[0];
+    assert_eq!(text_of(paragraph), "one\ntwo\nthree\nfourfive");
+    assert_eq!(paragraph.content.iter().filter(|i| matches!(i, InlineContent::HardBreak)).count(), 3);
 }
 
 #[test]

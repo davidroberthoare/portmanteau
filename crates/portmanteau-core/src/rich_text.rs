@@ -424,7 +424,7 @@ impl RichParagraph {
         for item in &self.content {
             match item {
                 InlineContent::Text(run) => text.push_str(&run.text),
-                InlineContent::HardBreak => text.push('\n'),
+                InlineContent::HardBreak => text.push(LINE_BREAK),
                 InlineContent::Image(_) => text.push('\u{FFFC}'),
             }
         }
@@ -452,6 +452,12 @@ impl RichParagraph {
             .any(|item| matches!(item, InlineContent::Image(_)))
     }
 }
+
+/// How a line break inside a paragraph (`InlineContent::HardBreak`) appears in
+/// the editor's text: U+2028 LINE SEPARATOR, so it can be told from the "\n"
+/// that separates paragraphs. Typing it (Shift+Return) inserts a HardBreak, and
+/// the editor draws it as a line break.
+pub const LINE_BREAK: char = '\u{2028}';
 
 /// Inline content is shared by prose, scripts, notes, synopsis and research
 /// text. A standalone image is represented by a paragraph containing an image
@@ -1349,6 +1355,16 @@ fn append_text(content: &mut Vec<InlineContent>, text: &str, marks: &[InlineMark
     if text.is_empty() {
         return;
     }
+    if text.contains(LINE_BREAK) {
+        // A line break inside a paragraph (Shift+Return) is a HardBreak.
+        for (index, piece) in text.split(LINE_BREAK).enumerate() {
+            if index > 0 {
+                content.push(InlineContent::HardBreak);
+            }
+            append_text(content, piece, marks, link);
+        }
+        return;
+    }
     if let Some(InlineContent::Text(previous)) = content.last_mut() {
         if previous.marks == marks && previous.link.as_deref() == link {
             previous.text.push_str(text);
@@ -1675,6 +1691,36 @@ mod tests {
             }
             _ => panic!("the unselected marked text should remain first"),
         }
+    }
+
+    #[test]
+    fn typing_the_line_break_character_inserts_a_hard_break_not_a_paragraph() {
+        let sheet = StyleSheet::film_screenplay(&ElementStyles::default());
+        let mut document = RichDocument::from_plain_text("ab", "body");
+        document.replace_range(1..1, &LINE_BREAK.to_string(), &sheet);
+        assert_eq!(document.paragraphs.len(), 1);
+        assert_eq!(
+            document.paragraphs[0].content,
+            vec![
+                InlineContent::Text(TextRun::plain("a")),
+                InlineContent::HardBreak,
+                InlineContent::Text(TextRun::plain("b")),
+            ]
+        );
+        // The editor shows it as one character, distinct from a paragraph's newline,
+        // and the text it reads back is the same document.
+        assert_eq!(document.editor_text(), format!("a{LINE_BREAK}b"));
+        assert_eq!(document.plain_text(), "a\nb");
+        let edited = document.editor_text();
+        document.sync_editor_text(&edited, &sheet);
+        assert_eq!(document.paragraphs.len(), 1);
+        // A real newline still starts a paragraph, after the break.
+        document.replace_range(3..3, "\nc", &sheet);
+        assert_eq!(document.paragraphs.len(), 2);
+        assert_eq!(document.char_count(), 5);
+        // Deleting the break joins the lines again.
+        document.replace_range(1..2, "", &sheet);
+        assert_eq!(document.paragraphs[0].content, vec![InlineContent::Text(TextRun::plain("ab"))]);
     }
 
     #[test]

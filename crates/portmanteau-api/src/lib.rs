@@ -452,7 +452,7 @@ impl Workspace {
                 if let Err(e) = self.check_parent(parent.as_deref()) {
                     return ApiResponse::err(command, e);
                 }
-                let title = str_arg(&payload, "title").unwrap_or_else(|| "Untitled".into());
+                let title = str_arg(&payload, "title").unwrap_or_default();
                 let kind = match parse_arg(&payload, "kind", "document kind", parse_doc_kind) {
                     Ok(kind) => kind.unwrap_or(DocKind::Text),
                     Err(e) => return ApiResponse::err(command, e),
@@ -3094,6 +3094,17 @@ mod tests {
             serde_json::to_string(&reopened.project).unwrap()
         );
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_document_created_without_a_title_has_an_empty_title_and_a_placeholder_name() {
+        let mut ws = Workspace::demo();
+        let r = ws.execute("document.create", json!({"kind":"Chapter","medium":"Prose"}));
+        assert!(r.ok, "{}", r.message);
+        let id = r.data["id"].as_str().unwrap().to_string();
+        let doc = ws.project.document(&id).unwrap();
+        assert_eq!(doc.title, "");
+        assert_eq!(doc.display_title(), "Untitled chapter");
     }
 
     #[test]

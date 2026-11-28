@@ -254,7 +254,7 @@ fn collect(app: &PortmanteauApp) -> Vec<Row> {
         .filter(|d| !matches!(d.kind, DocKind::FrontMatter | DocKind::BackMatter))
         .map(|d| Row {
             id: d.id.clone(),
-            title: d.title.clone(),
+            title: crate::ui::display_title(d),
             kind: d.kind,
             medium: d.medium,
             label: d.label.clone(),

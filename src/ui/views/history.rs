@@ -300,7 +300,7 @@ fn snapshots_list(app: &mut PortmanteauApp, ui: &mut egui::Ui, height: f32) {
                         .documents
                         .iter()
                         .filter(|d| !d.snapshots.is_empty())
-                        .map(|d| (d.id.clone(), d.title.clone(), d.snapshots.clone()))
+                        .map(|d| (d.id.clone(), crate::ui::display_title(d), d.snapshots.clone()))
                         .collect();
                     if docs.is_empty() {
                         ui.label(

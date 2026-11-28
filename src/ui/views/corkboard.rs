@@ -17,6 +17,8 @@ use crate::ui::views::{content_frame, meta_line, page_head, primary_button};
 struct Card {
     id: String,
     title: String,
+    /// What an empty title field says ("Untitled chapter").
+    untitled: &'static str,
     synopsis: String,
     words: u32,
     status: String,
@@ -261,11 +263,12 @@ fn collect(app: &PortmanteauApp) -> Vec<Card> {
                 .parent
                 .as_ref()
                 .and_then(|p| app.ws.project.document(p))
-                .map(|p| p.title.clone())
+                .map(crate::ui::display_title)
                 .unwrap_or_else(|| "Draft".into());
             Card {
                 id: d.id.clone(),
                 title: d.title.clone(),
+                untitled: crate::ui::title_hint(d),
                 synopsis: d.synopsis.editor_text(),
                 words: d.words(),
                 status: d.status.clone(),
@@ -450,7 +453,7 @@ fn card_ui(
                     .font(serif(15.0))
                     .text_color(TEXT())
                     .frame(Frame::NONE)
-                    .hint_text(tr("Untitled"))
+                    .hint_text(card.untitled)
                     .desired_width(f32::INFINITY),
             );
             if title_resp.changed() {

@@ -104,10 +104,12 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         let Some(doc) = app.ws.project.document_mut(doc_id) else { return };
         section_label(ui, tr("Document"));
         ui.add_space(3.0);
+        let title_hint = crate::ui::title_hint(doc);
         if ui
             .add(
                 TextEdit::singleline(&mut doc.title)
                     .desired_width(f32::INFINITY)
+                    .hint_text(title_hint)
                     .font(serif(16.0))
                     .frame(Frame::NONE),
             )

@@ -622,6 +622,9 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                         &sheet,
                     );
                     if fixed.replaced {
+                        // The menu fixed `rich_body`; the buffer must follow, or the
+                        // write-back below would put the old word back.
+                        body = rich_body.editor_text();
                         changed = true;
                     }
                     crate::ui::editor::apply_field_spell(app, vec![fixed]);
@@ -1176,6 +1179,43 @@ mod tests {
         let marks = app.borrow().ws.project.document(&id).unwrap().content.marks_in(0..4);
         assert_eq!(marks, [portmanteau_core::InlineMark::Italic]);
         assert!(app.borrow().ws.dirty);
+    }
+
+    /// Choosing a correction in the right-click spelling menu of a research note
+    /// changes the note (the write-back used to put the old word back).
+    #[test]
+    fn a_spelling_correction_in_a_research_note_is_applied() {
+        use egui_kittest::kittest::{NodeT, Queryable};
+        let mut app = PortmanteauApp::new(None);
+        app.settings.spellcheck = true;
+        let id = app.ws.project.research_docs()[0].id.clone();
+        app.ws.project.document_mut(&id).unwrap().content = portmanteau_core::RichDocument::from_plain_text("wrekk", "style:body");
+        app.selected_research = Some(id.clone());
+        let (mut harness, app) = research_harness(app);
+        harness.run_steps(4);
+        let field = harness.get_all_by_value("wrekk").into_iter().find(|n| n.accesskit_node().role() != egui::accesskit::Role::TextRun).expect("the note field");
+        let rect = field.rect();
+        harness.ctx.input_mut(|_| {});
+        let pos = rect.min + Vec2::new(12.0, 8.0);
+        harness.event(egui::Event::PointerMoved(pos));
+        harness.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Secondary,
+            pressed: true,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.event(egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Secondary,
+            pressed: false,
+            modifiers: egui::Modifiers::NONE,
+        });
+        harness.run_steps(4);
+        let suggestion = harness.get_by_label_contains("wreck");
+        suggestion.click();
+        harness.run_steps(4);
+        let text = app.borrow().ws.project.document(&id).unwrap().content.plain_text();
+        assert_eq!(text, "wreck");
     }
 
     /// Type @, pick a name from the list that appears, and the text becomes a

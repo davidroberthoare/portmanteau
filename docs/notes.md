@@ -1327,3 +1327,19 @@ what is next. Things worth knowing:
   runs never write the config (`settings::set_read_only`). This fixed a bug where screenshots with
   `PORTMANTEAU_THEME` / `PORTMANTEAU_PAGED` rewrote the writer's saved preferences.
 - Help > "Help and guides…" opens the GitHub wiki.
+
+## Line breaks, paragraph style in prose, untitled documents, spelling fix (2026-11-28)
+
+- Shift+Return types `LINE_BREAK` (U+2028, `portmanteau_core::LINE_BREAK`) into the editor text; `RichDocument::replace_range` turns it into
+  `InlineContent::HardBreak` and `RichParagraph::editor_text` writes a HardBreak back as U+2028, so a break no longer looks like a
+  paragraph's "\n" (before, paragraph numbers drifted after a break). Layout draws it as a newline (`visible_line_breaks`).
+  `editor::shift_return_breaks_line` (called in `App::draw`) rewrites the key press for any field registered through `mark_rich`.
+  FDX export now writes a break as a newline in `<Text>` (it wrote a space); FDX import reads it back. DOCX `w:br`/`w:cr`
+  (not page breaks) and Fountain line runs were already read.
+- The paragraph-style dropdown (`paragraph_style_dropdown`) is shown for prose too and restyles every paragraph the selection touches.
+- A new chapter or scene has an empty title (`document.create` without a title also gives ""). `Document::display_title()` (English) is
+  used by exports and find; the UI uses `ui::display_title` / `ui::title_hint` (translated). Exports print no heading for an untitled
+  chapter and name it "Untitled chapter" in contents, EPUB menu and PDF outline.
+- Bug: a spelling correction in a research note was undone by the write-back of the stale text buffer; fixed with a kittest.
+- Editor headings: a style's italic was lost whenever the paragraph was laid out (the mark logic overwrote it), and Justify was
+  ignored; both fixed. Bold and the ink of headings stay the editor's own (the model has neither property; every export bolds headings).

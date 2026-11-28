@@ -304,6 +304,26 @@ impl Document {
         self.content.plain_text()
     }
 
+    /// The title to show where one is needed: the document's own, or a
+    /// placeholder ("Untitled chapter") when the writer has not named it yet.
+    /// English; the app translates it (`ui::display_title`).
+    pub fn display_title(&self) -> String {
+        if self.title.trim().is_empty() {
+            self.untitled_label().to_owned()
+        } else {
+            self.title.clone()
+        }
+    }
+
+    /// "Untitled scene", "Untitled chapter" or plain "Untitled", by kind.
+    pub fn untitled_label(&self) -> &'static str {
+        match self.kind {
+            DocKind::Scene => "Untitled scene",
+            DocKind::Chapter => "Untitled chapter",
+            _ => "Untitled",
+        }
+    }
+
     pub fn words(&self) -> u32 {
         count_words(&self.content.text_only())
     }

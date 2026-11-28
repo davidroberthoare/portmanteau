@@ -425,7 +425,7 @@ When you add a command, update **all** of these:
 | `project.snapshots` | List document snapshots | `{}` |
 | `document.list` | List every binder document | `{}` |
 | `document.get` | Read one document | `{"id":"doc-..."}` |
-| `document.create` | Add a document | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
+| `document.create` | Add a document (a missing title stays empty and is shown as "Untitled chapter" etc.) | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
 | `document.import` | Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across | `{"path":"manuscript.docx","split":true}` |
 | `document.update` | Change title, text, synopsis or metadata | `{"id":"doc-...","text":"..."}` |
 | `document.delete` | Delete a document and its children | `{"id":"doc-..."}` |

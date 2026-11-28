@@ -25,7 +25,7 @@ use skrifa::{FontRef, MetadataProvider};
 
 use crate::{
     back_matter, front_matter, manuscript_sections, page_margins, paper_pt, prose_paragraphs,
-    script_scale, script_sheet, section_title, ProseParagraph, SceneNumbers, script_cover_lines, ascent_pt, ScriptTitleLine, opens_script, TitleRole, starts_new_page, TITLE_PAGE_DROP,
+    script_scale, script_sheet, section_label, section_title, ProseParagraph, SceneNumbers, script_cover_lines, ascent_pt, ScriptTitleLine, opens_script, TitleRole, starts_new_page, TITLE_PAGE_DROP,
 };
 
 // ---------------------------------------------------------------------------
@@ -1015,7 +1015,7 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         flow.doc = None;
 
         sections.push(PdfLayoutSection {
-            label: doc.title.clone(),
+            label: doc.display_title(),
             doc_id: Some(doc.id.clone()),
             start_page: start,
             page_count: flow.page_index() - start,
@@ -1179,20 +1179,22 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in front_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        flow_chapter_heading(
-            &mut flow,
-            &doc.title,
-            &settings.styles.chapter_heading,
-            &body,
-            &settings.font,
-        );
+        if !doc.title.trim().is_empty() {
+            flow_chapter_heading(
+                &mut flow,
+                &doc.title,
+                &settings.styles.chapter_heading,
+                &body,
+                &settings.font,
+            );
+        }
         flow.doc = Some(doc.id.as_str().into());
         for paragraph in prose_paragraphs(project, doc, settings) {
             flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
         }
         flow.doc = None;
         sections.push(PdfLayoutSection {
-            label: doc.title.clone(),
+            label: doc.display_title(),
             doc_id: Some(doc.id.clone()),
             start_page: start,
             page_count: flow.page_index() - start,
@@ -1208,14 +1210,16 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         }
         let start = flow.here();
         let title = section_title(&compiled, index, settings);
-        headings.push((title.clone(), start));
-        flow_chapter_heading(
-            &mut flow,
-            &title,
-            &settings.styles.chapter_heading,
-            &body,
-            &settings.font,
-        );
+        headings.push((section_label(&compiled, index, settings), start));
+        if !title.is_empty() {
+            flow_chapter_heading(
+                &mut flow,
+                &title,
+                &settings.styles.chapter_heading,
+                &body,
+                &settings.font,
+            );
+        }
         if settings.include_synopsis && !section.doc.synopsis.is_empty() {
             let mut format = body.clone();
             format.size = (body_size - 1.0).max(7.0);
@@ -1257,20 +1261,22 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in back_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        flow_chapter_heading(
-            &mut flow,
-            &doc.title,
-            &settings.styles.chapter_heading,
-            &body,
-            &settings.font,
-        );
+        if !doc.title.trim().is_empty() {
+            flow_chapter_heading(
+                &mut flow,
+                &doc.title,
+                &settings.styles.chapter_heading,
+                &body,
+                &settings.font,
+            );
+        }
         flow.doc = Some(doc.id.as_str().into());
         for paragraph in prose_paragraphs(project, doc, settings) {
             flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
         }
         flow.doc = None;
         sections.push(PdfLayoutSection {
-            label: doc.title.clone(),
+            label: doc.display_title(),
             doc_id: Some(doc.id.clone()),
             start_page: start,
             page_count: flow.page_index() - start,

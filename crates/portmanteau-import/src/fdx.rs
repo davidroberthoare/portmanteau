@@ -52,16 +52,23 @@ pub(crate) fn import(
             notes.dropped("embedded image", count(&node, "Image") + count(&node, "Movie"));
             notes.dropped("script note", count(&node, "ScriptNote"));
 
-            let runs: Vec<InlineContent> = node
-                .children()
-                .filter(|child| child.has_tag_name("Text"))
-                .filter_map(|text| {
-                    let value = text.text().unwrap_or_default();
-                    (!value.is_empty()).then(|| {
-                        InlineContent::Text(TextRun::with_marks(value, marks(text.attribute("Style"))))
-                    })
-                })
-                .collect();
+            let mut runs: Vec<InlineContent> = Vec::new();
+            for text in node.children().filter(|child| child.has_tag_name("Text")) {
+                let value = text.text().unwrap_or_default();
+                // A newline inside the text is Final Draft's line break within a paragraph.
+                for (index, line) in value.replace("\r\n", "\n").split('\n').enumerate() {
+                    if index > 0 {
+                        runs.push(InlineContent::HardBreak);
+                    }
+                    if !line.is_empty() {
+                        runs.push(InlineContent::Text(TextRun::with_marks(line, marks(text.attribute("Style")))));
+                    }
+                }
+            }
+            // Spacing-only paragraphs carry no writing (a lone break is not writing either).
+            if runs.iter().all(|item| matches!(item, InlineContent::HardBreak)) {
+                runs.clear();
+            }
             if runs.is_empty() {
                 continue; // blank spacing paragraphs carry no writing
             }

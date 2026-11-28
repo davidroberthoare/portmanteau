@@ -165,7 +165,7 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         .map(|child| {
             (
                 child.id.clone(),
-                child.title.clone(),
+                crate::ui::display_title(child),
                 child.kind,
                 child.medium,
                 child.words(),
@@ -336,26 +336,15 @@ fn toolbar(
                 Vec2::new(row_width, TOOLBAR_ROW_H),
                 Layout::left_to_right(Align::Center),
                 |ui| {
-                let (id, medium) = match &app.selected {
-                    Some(id) => {
-                        let medium = app
-                            .ws
-                            .project
-                            .document(id)
-                            .map(|d| d.medium)
-                            .unwrap_or(Medium::Prose);
-                        (id.clone(), medium)
-                    }
-                    None => (String::new(), Medium::Prose),
-                };
+                let id = app.selected.clone().unwrap_or_default();
                 // Breadcrumb.
                 let mut chain: Vec<String> = Vec::new();
                 if let Some(doc) = app.ws.project.document(&id) {
-                    chain.push(doc.title.clone());
+                    chain.push(crate::ui::display_title(doc));
                     let mut parent = doc.parent.clone();
                     while let Some(pid) = parent {
                         if let Some(p) = app.ws.project.document(&pid) {
-                            chain.push(p.title.clone());
+                            chain.push(crate::ui::display_title(p));
                             parent = p.parent.clone();
                         } else {
                             break;
@@ -367,7 +356,7 @@ fn toolbar(
                 // fixed lane, so a long chapter title can never overlap the
                 // word count or mode controls.
                 let crumb = chain.join("  /  ");
-                let style_slot = if medium.is_script() && app.write_mode == WriteMode::Continuous {
+                let style_slot = if app.ws.project.document(&id).is_some() && app.write_mode == WriteMode::Continuous {
                     190.0
                 } else {
                     0.0
@@ -386,7 +375,7 @@ fn toolbar(
                 });
 
                 if style_slot > 0.0 {
-                    script_style_dropdown(app, ui, &id);
+                    paragraph_style_dropdown(app, ui, &id);
                 }
 
                 let mut new_mode = app.write_mode;
@@ -499,14 +488,32 @@ fn toolbar(
         });
 }
 
-/// Paragraph-style dropdown for script documents. It sets the style of the
-/// paragraph that holds the caret and returns focus to the writing surface.
-fn script_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
-    let selected = app.selected_block;
+/// Paragraph-style dropdown for the writing surface, prose and script alike. It
+/// shows the style of the paragraph that holds the caret and sets the style of
+/// every paragraph the selection touches (the caret's paragraph when nothing is
+/// selected), then returns focus to the writing surface.
+fn paragraph_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
     let Some(doc) = app.ws.project.document(doc_id) else {
         return;
     };
+    let is_script = doc.medium.is_script();
+    let body_id = if is_script {
+        Id::unique(("script_flow", doc_id))
+    } else {
+        Id::unique(("prose_body", doc_id))
+    };
     let sheet = app.ws.project.style_sheet_for(doc);
+    // The caret and the selection, as paragraph numbers.
+    let range = egui::text_edit::TextEditState::load(ui.ctx(), body_id).and_then(|state| state.cursor.char_range());
+    let (first, last, selected) = match range {
+        Some(range) => {
+            let a = doc.content.position_at(range.primary.index.0).paragraph;
+            let b = doc.content.position_at(range.secondary.index.0).paragraph;
+            (a.min(b), a.max(b), a)
+        }
+        None if is_script => (app.selected_block, app.selected_block, app.selected_block),
+        None => (0, 0, 0),
+    };
     let current = doc
         .content
         .paragraphs
@@ -518,7 +525,7 @@ fn script_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
         .map(|style| style.name.clone())
         .unwrap_or_else(|| "Style".to_owned());
     let mut chosen: Option<String> = None;
-    ComboBox::from_id_salt("script_paragraph_style")
+    ComboBox::from_id_salt("paragraph_style")
         .selected_text(RichText::new(current_name).font(ui_body()).color(TEXT()))
         .width(150.0)
         .show_ui(ui, |ui| {
@@ -536,11 +543,19 @@ fn script_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
         });
     if let Some(style_id) = chosen {
         if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            if let Some(paragraph) = doc.content.paragraphs.get_mut(selected) {
-                paragraph.style_id = style_id;
+            let mut changed = false;
+            for paragraph in doc.content.paragraphs.iter_mut().skip(first).take(last + 1 - first) {
+                paragraph.style_id = style_id.clone();
+                changed = true;
+            }
+            if changed {
                 doc.touch();
                 app.ws.dirty = true;
-                app.block_focus = Some(selected);
+                if is_script {
+                    app.block_focus = Some(selected);
+                } else {
+                    ui.memory_mut(|memory| memory.request_focus(body_id));
+                }
             }
         }
     }
@@ -793,13 +808,13 @@ fn spell_layout_job(
             continue;
         }
         if cursor < start {
-            job.append(&text[cursor..start], 0.0, base.clone());
+            job.append(&visible_line_breaks(&text[cursor..start]), 0.0, base.clone());
         }
-        job.append(&text[start..end], 0.0, underline.clone());
+        job.append(&visible_line_breaks(&text[start..end]), 0.0, underline.clone());
         cursor = end;
     }
     if cursor < text.len() {
-        job.append(&text[cursor..], 0.0, base.clone());
+        job.append(&visible_line_breaks(&text[cursor..]), 0.0, base.clone());
     }
     job
 }
@@ -1152,11 +1167,20 @@ fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         paper_header(ui, &project_title, doc.medium, &doc.status, doc.words(), &pages);
 
         ui.add_space(16.0);
+        // A new chapter starts with an empty title: type its name straight away.
+        let title_id = Id::unique(("prose_title", doc_id));
+        let title_hint = crate::ui::title_hint(doc);
+        if app.title_focus.as_deref() == Some(doc_id) {
+            app.title_focus = None;
+            ui.memory_mut(|memory| memory.request_focus(title_id));
+        }
         if ui
             .add(
                 TextEdit::singleline(&mut doc.title)
+                    .id(title_id)
                     .font(serif(29.0))
                     .text_color(HEADING())
+                    .hint_text(RichText::new(title_hint).font(serif(29.0)).color(MUTED()))
                     .frame(Frame::NONE)
                     .desired_width(f32::INFINITY),
             )
@@ -1356,7 +1380,7 @@ fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         ui.add_space(12.0);
         ui.horizontal(|ui| {
             ui.label(
-                RichText::new(doc.title.to_uppercase())
+                RichText::new(crate::ui::display_title(doc).to_uppercase())
                     .font(mono(10.0))
                     .color(MUTED()),
             );
@@ -1888,19 +1912,20 @@ pub(crate) fn script_flow_galley(
         // Rows that start above the bottom of a float run beside it.
         let beside = float.as_ref().filter(|f| f.bottom > y + 0.5 && wrapped.is_none()).cloned();
         let narrow = beside.as_ref().map_or(0.0, |f| f.width);
+        let align = if flush_left {
+            portmanteau_core::Alignment::Left
+        } else {
+            style.align
+        };
         let mut job = LayoutJob::default();
         job.wrap.max_width = (column - narrow).max(24.0 * zoom);
+        job.justify = align == portmanteau_core::Alignment::Justify;
         append_script_paragraph(
             &mut job, line, index, byte_start, content, sheet, styles, zoom, misspelled, 0.0,
         );
         byte_start += line.len() + 1;
         let galley = ui.ctx().fonts_mut(|fonts| fonts.layout_job(job.clone()));
         let first_indent = style.first_line_indent.max(0.0) * zoom;
-        let align = if flush_left {
-            portmanteau_core::Alignment::Left
-        } else {
-            style.align
-        };
         // How many rows sit beside the float; the rest are laid out again at
         // the full width.
         let beside_rows = match &beside {
@@ -2264,7 +2289,8 @@ fn apply_inline_marks(
         };
         format.font_id.family = egui::FontFamily::Name(family.into());
     }
-    format.italics = marks.contains(&InlineMark::Italic);
+    // The style's own italic (stage directions) stays; an Italic mark adds to it.
+    format.italics = format.italics || marks.contains(&InlineMark::Italic);
     format.underline = if marks.contains(&InlineMark::Underline) {
         Stroke::new(1.0, format.color)
     } else {
@@ -2501,6 +2527,28 @@ pub(crate) fn mark_rich(ctx: &egui::Context, id: Id) {
     ctx.data_mut(|data| {
         let known = data.get_temp_mut_or_default::<std::collections::HashSet<Id>>(Id::unique("rich-fields"));
         known.insert(id);
+    });
+}
+
+/// Shift+Return in a rich-text field types a line break (a `HardBreak` inside
+/// the paragraph) instead of starting a new paragraph. Called once a frame,
+/// before the fields run: the key press becomes the `LINE_BREAK` character, which
+/// the field inserts like any typed text and `RichDocument` turns into a break.
+pub(crate) fn shift_return_breaks_line(ctx: &egui::Context) {
+    let Some(focused) = ctx.memory(|m| m.focused()) else {
+        return;
+    };
+    if !is_rich_field(ctx, focused) {
+        return;
+    }
+    ctx.input_mut(|input| {
+        for event in input.events.iter_mut() {
+            if let egui::Event::Key { key: Key::Enter, pressed: true, modifiers, .. } = event {
+                if modifiers.shift && !modifiers.command && !modifiers.alt {
+                    *event = egui::Event::Text(portmanteau_core::LINE_BREAK.to_string());
+                }
+            }
+        }
     });
 }
 
@@ -3021,12 +3069,22 @@ fn link_editor_window(
 /// Apply an all-caps paragraph style for display without changing the
 /// canonical text. Avoid Unicode expansions that would desynchronise egui's
 /// character-index caret positions from the stored buffer.
+/// A line break inside a paragraph is stored in the editor's text as
+/// `LINE_BREAK` (so it differs from a paragraph's "\n"); the layout draws it as a
+/// newline. One character each, so caret positions stay the same.
+pub(crate) fn visible_line_breaks(text: &str) -> String {
+    text.replace(portmanteau_core::LINE_BREAK, "\n")
+}
+
 fn transform_for_display(text: &str, uppercase: bool) -> String {
     if !uppercase {
-        return text.to_owned();
+        return visible_line_breaks(text);
     }
     text.chars()
         .map(|ch| {
+            if ch == portmanteau_core::LINE_BREAK {
+                return '\n';
+            }
             let mut upper = ch.to_uppercase();
             match (upper.next(), upper.next()) {
                 (Some(first), None) => first,
@@ -3333,6 +3391,27 @@ mod link_tests {
         let mut format = egui::TextFormat { font_id: FontId::new(14.0, egui::FontFamily::Name("portmanteau-serif".into())), ..Default::default() };
         apply_inline_marks(&mut format, &[portmanteau_core::InlineMark::Bold]);
         assert_eq!(format.font_id.family, egui::FontFamily::Name("page-serif-bold".into()));
+    }
+
+    /// A heading follows its style in the sheet: font, size, italic, alignment and
+    /// spacing all reach the editor's layout; only bold and the ink are the editor's own.
+    #[test]
+    fn a_heading_follows_its_display_style_in_the_editor() {
+        let mut styles = portmanteau_core::ElementStyles::default();
+        styles.chapter_heading.font = "Liberation Sans".into();
+        styles.chapter_heading.size = 30.0;
+        styles.chapter_heading.italic = true;
+        styles.chapter_heading.uppercase = true;
+        styles.chapter_heading.align = portmanteau_core::Alignment::Center;
+        let sheet = portmanteau_core::StyleSheet::novel_prose(&styles);
+        let mut content = portmanteau_core::RichDocument::from_plain_text("A heading\nBody text here", "body");
+        content.set_paragraph_style(0..0, "chapter-heading");
+        let text = content.editor_text();
+        let job = script_flow_layout_job(&text, &content, &sheet, &styles, 1.0, 400.0, &[]);
+        let section = job.sections.iter().find(|s| job.text[s.byte_range.start.0..s.byte_range.end.0].contains("A HEADING")).expect("shown in capitals");
+        assert_eq!(section.format.font_id.family, egui::FontFamily::Name("page-sans-bold".into()));
+        assert_eq!(section.format.font_id.size, 30.0);
+        assert!(section.format.italics, "the style's italic must survive the bold mark logic");
     }
 
     #[test]

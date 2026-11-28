@@ -38,7 +38,9 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         out.push('\n');
     }
     for doc in front_matter(project, settings) {
-        out.push_str(&format!("{}\n\n", doc.title.to_uppercase()));
+        if !doc.title.trim().is_empty() {
+            out.push_str(&format!("{}\n\n", doc.title.to_uppercase()));
+        }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&para.plain_text());
             out.push_str("\n\n");
@@ -57,7 +59,11 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
             }
         } else {
             let heading = title.to_uppercase();
-            out.push_str(&format!("\n{heading}\n{}\n\n", "-".repeat(heading.chars().count())));
+            if heading.is_empty() {
+                out.push('\n');
+            } else {
+                out.push_str(&format!("\n{heading}\n{}\n\n", "-".repeat(heading.chars().count())));
+            }
             for para in prose_paragraphs(project, section.doc, settings) {
                 out.push_str(&para.plain_text());
                 out.push_str("\n\n");
@@ -65,7 +71,11 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         }
     }
     for doc in back_matter(project, settings) {
-        out.push_str(&format!("\n{}\n\n", doc.title.to_uppercase()));
+        if doc.title.trim().is_empty() {
+            out.push('\n');
+        } else {
+            out.push_str(&format!("\n{}\n\n", doc.title.to_uppercase()));
+        }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&para.plain_text());
             out.push_str("\n\n");

@@ -48,7 +48,7 @@ fn collect_rows(
         let children = !app.ws.project.children(Some(&doc.id)).is_empty();
         out.push(Row {
             id: doc.id.clone(),
-            title: doc.title.clone(),
+            title: crate::ui::display_title(doc),
             kind: doc.kind,
             medium: doc.medium,
             depth,

@@ -285,10 +285,10 @@ fn book_pages(
     for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         pages.push(Page {
             file: format!("front-{:03}.xhtml", n + 1),
-            title: doc.title.clone(),
+            title: doc.display_title(),
             body: format!(
-                "<h2 class=\"heading\">{}</h2>\n{}",
-                xml_escape(&doc.title),
+                "{}{}",
+                matter_heading(doc),
                 html_document_body(project, doc, settings, classes)
             ),
             in_nav: true,
@@ -296,10 +296,11 @@ fn book_pages(
     }
     let mut run_on_target: Option<usize> = None;
     for (index, section) in sections.iter().enumerate() {
-        let title = section_title(&sections, index, settings);
+        let title = section_label(&sections, index, settings);
         // A script prints only what the writer typed, as in the PDF; its title
-        // still names the page in the reader's menu.
-        let heading = if section.doc.medium.is_script() {
+        // still names the page in the reader's menu. An untitled chapter prints
+        // no heading, but still has a name there.
+        let heading = if section.doc.medium.is_script() || section_title(&sections, index, settings).is_empty() {
             String::new()
         } else {
             format!("<h1 class=\"heading chapter\">{}</h1>\n", xml_escape(&title))
@@ -327,10 +328,10 @@ fn book_pages(
     for (n, doc) in back_matter(project, settings).into_iter().enumerate() {
         pages.push(Page {
             file: format!("back-{:03}.xhtml", n + 1),
-            title: doc.title.clone(),
+            title: doc.display_title(),
             body: format!(
-                "<h2 class=\"heading\">{}</h2>\n{}",
-                xml_escape(&doc.title),
+                "{}{}",
+                matter_heading(doc),
                 html_document_body(project, doc, settings, classes)
             ),
             in_nav: true,
@@ -433,4 +434,13 @@ pub(crate) fn try_epub_manuscript(project: &Project, settings: &ExportSettings) 
         zip.finish().map_err(|e| format!("Could not finish the EPUB: {e}"))?;
     }
     Ok(buf)
+}
+
+/// The heading of a front or back matter page; nothing when the document has no title.
+fn matter_heading(doc: &Document) -> String {
+    if doc.title.trim().is_empty() {
+        String::new()
+    } else {
+        format!("<h2 class=\"heading\">{}</h2>\n", xml_escape(&doc.title))
+    }
 }

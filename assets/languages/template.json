@@ -3153,7 +3153,15 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "corkboard.rs"
+      "used_in": "mod.rs"
+    },
+    "Untitled chapter": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Untitled scene": {
+      "translation": "",
+      "used_in": "mod.rs"
     },
     "Update available": {
       "translation": "",

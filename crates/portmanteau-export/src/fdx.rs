@@ -61,7 +61,8 @@ pub(crate) fn fdx_runs(paragraph: &RichParagraph, uppercase: bool) -> String {
                     ));
                 }
             }
-            InlineContent::HardBreak => out.push_str("<Text> </Text>"),
+            // Final Draft keeps a line break inside a paragraph as a newline in the text.
+            InlineContent::HardBreak => out.push_str("<Text>\n</Text>"),
             InlineContent::Image(image) => {
                 let label = if image.alt_text.is_empty() {
                     "[Image]".to_owned()

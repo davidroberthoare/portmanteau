@@ -1151,7 +1151,7 @@ fn contents_panel(
     toggles: &mut Vec<(String, bool)>,
 ) {
     let project = &app.ws.project;
-    let title_of = |id: &str| project.document(id).map(|d| d.title.clone());
+    let title_of = |id: &str| project.document(id).map(crate::ui::display_title);
     let auto_kind = project.compile_plan_for(settings, selected_id).kind;
     Frame::new()
         .fill(PANEL())
@@ -1276,7 +1276,7 @@ fn document_list(
                     ui.add_space(depth.saturating_sub(1) as f32 * 14.0);
                     let can_toggle = in_plan || reason == Some(tr("Excluded from compile"));
                     let mut value = doc.include_in_export;
-                    let text = RichText::new(&doc.title)
+                    let text = RichText::new(crate::ui::display_title(doc))
                         .font(ui_small())
                         .color(if in_plan { TEXT() } else { MUTED() });
                     if ui
