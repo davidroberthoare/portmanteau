@@ -24,7 +24,7 @@
     "(no suggestions)": {
       "context": "Shown in the spelling menu when a misspelled word has no suggested corrections.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "(program default)": {
       "translation": "",
@@ -37,7 +37,7 @@
     },
     "+ New character…": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "script.rs"
     },
     "+ New item": {
       "context": "Database button that adds a new character, place or other item.",
@@ -74,7 +74,7 @@
     },
     "1 document in this folder.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "1 file": {
       "translation": "",
@@ -90,7 +90,7 @@
     },
     "1 paragraph": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "1 result in 1 place": {
       "translation": "",
@@ -204,7 +204,7 @@
     "Action": {
       "context": "Script element: a line of description of what happens on screen (as in a screenplay), not a button.",
       "translation": "",
-      "used_in": "editor.rs, mod.rs, script.rs"
+      "used_in": "mod.rs, script.rs"
     },
     "Add 10,000 words.": {
       "translation": "",
@@ -269,7 +269,7 @@
     "Add to dictionary": {
       "context": "Spelling menu item: remember this word so it is not flagged again.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "Add to the binder": {
       "translation": "",
@@ -283,7 +283,7 @@
     "Address": {
       "context": "Link dialog field: the web address (URL) a link points to.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Address, coordinates or a description of the spot": {
       "translation": "",
@@ -351,7 +351,7 @@
     "Apply link": {
       "context": "Button in the link dialog that applies the link to the selected text.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Apply to current project": {
       "translation": "",
@@ -445,7 +445,7 @@
     },
     "Begin at the beginning…": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "prose.rs"
     },
     "Behind everything: the window, the side rail and the area around the page.": {
       "translation": "",
@@ -540,7 +540,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, editor.rs, import_review.rs, update.rs"
+      "used_in": "app.rs, import_review.rs, links.rs, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -669,7 +669,7 @@
     },
     "Choose a document in the binder, or start a new chapter.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Choose an existing image file.": {
       "translation": "",
@@ -727,7 +727,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, editor.rs"
+      "used_in": "app.rs, spelling.rs"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -852,7 +852,7 @@
     "Contents": {
       "context": "Compile section and a table-of-contents option: which documents go in, and the printed contents list.",
       "translation": "",
-      "used_in": "compile.rs, editor.rs, export"
+      "used_in": "compile.rs, export, mod.rs"
     },
     "Continue": {
       "context": "Button that accepts and moves on.",
@@ -875,7 +875,7 @@
     },
     "Correct “{word}”": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "Could not add the document": {
       "translation": "",
@@ -1323,11 +1323,11 @@
     "Edit link…": {
       "context": "Menu item that opens the link dialog for an existing link.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Edit the single paper page": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Editable manuscript for editors": {
       "translation": "",
@@ -1346,7 +1346,7 @@
     "Editor zoom": {
       "context": "Setting for how large the writing text is on the page.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "English is built in and cannot be replaced": {
       "translation": "",
@@ -1400,7 +1400,7 @@
     "Exit focus": {
       "context": "Button that leaves distraction-free mode.",
       "translation": "",
-      "used_in": "app.rs, editor.rs"
+      "used_in": "app.rs, mod.rs"
     },
     "Export folder": {
       "translation": "",
@@ -1530,7 +1530,7 @@
     "Focus": {
       "context": "Button that starts distraction-free writing mode.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Focus mode": {
       "translation": "",
@@ -1539,7 +1539,7 @@
     "Folder": {
       "context": "A binder folder that holds other documents.",
       "translation": "",
-      "used_in": "compile.rs, editor.rs, model.rs"
+      "used_in": "compile.rs, mod.rs, model.rs"
     },
     "Folder for the export (blank = ./exports)": {
       "translation": "",
@@ -1552,7 +1552,7 @@
     "Folder name": {
       "context": "Label of the box where a folder's name is typed.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Folders": {
       "context": "Colour name in Settings > Appearance: the folder icons.",
@@ -1561,7 +1561,7 @@
     },
     "Folders group documents. Add content with the + button in the binder.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Font": {
       "context": "Typeface.",
@@ -1691,7 +1691,7 @@
     },
     "Hide the binder and inspector (F11)": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Hide the inspector": {
       "context": "Tooltip: close the right panel.",
@@ -1740,12 +1740,12 @@
     },
     "Ignore for this session": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "Image": {
       "context": "A picture: the placeholder name of a picture without a description, a research note kind and a kind of attachment.",
       "translation": "",
-      "used_in": "editor.rs, research.rs"
+      "used_in": "images.rs, research.rs"
     },
     "Image file": {
       "context": "Label of the file picker in Insert image.",
@@ -2051,7 +2051,7 @@
     "Link": {
       "context": "A web link or link to another note, and the toolbar button for it.",
       "translation": "",
-      "used_in": "editor.rs, rich_toolbar.rs"
+      "used_in": "links.rs, rich_toolbar.rs"
     },
     "Linked from": {
       "context": "Database item section: other items that link to this one.",
@@ -2060,7 +2060,7 @@
     },
     "Links to {what}": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Live preview": {
       "context": "Heading of the preview that updates as settings change.",
@@ -2104,7 +2104,7 @@
     },
     "Make the selection a link (Ctrl/Cmd+K)": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Make the selection a link, or edit the link at the caret (Ctrl/Cmd+K)": {
       "translation": "",
@@ -2226,7 +2226,7 @@
     "New chapter": {
       "context": "Button or menu item creating a chapter.",
       "translation": "",
-      "used_in": "app.rs, editor.rs"
+      "used_in": "app.rs, mod.rs"
     },
     "New chapter or scene": {
       "translation": "",
@@ -2319,7 +2319,7 @@
     },
     "No misspellings found in this document.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "No other item links here. Type @ in another item's notes to link to this one.": {
       "translation": "",
@@ -2359,7 +2359,7 @@
     "No word here": {
       "context": "Spelling menu message: the caret is not on a word.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "None": {
       "context": "Choice meaning nothing selected (no label, no cover).",
@@ -2427,7 +2427,7 @@
     "Nothing open": {
       "context": "Message when no document is open.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Nothing replaced": {
       "context": "Notice when Replace changed nothing.",
@@ -2513,7 +2513,7 @@
     "Open link": {
       "context": "Menu item that follows a link.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Open project": {
       "translation": "",
@@ -2622,7 +2622,7 @@
     },
     "Page {current} of {total}": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Page {page} of {total}": {
       "translation": "",
@@ -2899,7 +2899,7 @@
     },
     "Read-only page preview": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Read-only page preview — click a paragraph to edit it": {
       "translation": "",
@@ -2957,7 +2957,7 @@
     "Remove link": {
       "context": "Menu item that turns a link back into plain text.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Remove picture": {
       "context": "Menu item that deletes a picture from the text.",
@@ -3084,7 +3084,7 @@
     },
     "Review misspellings and apply suggestions": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Revised": {
       "context": "A document status: rewritten after a first draft.",
@@ -3515,7 +3515,7 @@
     "Spelling": {
       "context": "Menu section for spelling.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "Spelling language": {
       "context": "Setting: which dictionary to check spelling with.",
@@ -3525,7 +3525,7 @@
     "Spelling · {count}": {
       "context": "Toolbar button showing the number of misspellings. Keep {count}.",
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs, spelling.rs"
     },
     "Spend fifty hours writing.": {
       "translation": "",
@@ -3597,7 +3597,7 @@
     "Style": {
       "context": "A paragraph style (Heading, Dialogue…).",
       "translation": "",
-      "used_in": "editor.rs, mod.rs"
+      "used_in": "mod.rs"
     },
     "Styles": {
       "context": "Compile tab: the type styles used by the output.",
@@ -3636,7 +3636,7 @@
     "Synopsis": {
       "context": "A one or two sentence summary of a document (shown on corkboard cards).",
       "translation": "",
-      "used_in": "editor.rs, find.rs, inspector.rs"
+      "used_in": "find.rs, inspector.rs, mod.rs"
     },
     "TV script": {
       "translation": "",
@@ -3894,7 +3894,7 @@
     },
     "This folder is empty.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "This format uses {file}": {
       "translation": "",
@@ -3902,7 +3902,7 @@
     },
     "This picture is anchored to the text here. Right-click the picture for its settings.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "images.rs"
     },
     "This project has more than one kind of document; each export is one kind.": {
       "translation": "",
@@ -4011,7 +4011,7 @@
     },
     "Type @ in the text to link to anything in the project.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Type defaults for every manuscript element. The preview uses them; apply them to a project, then each output tab refines per format.": {
       "translation": "",
@@ -4099,11 +4099,11 @@
     },
     "Use a web address (https://…).": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Use a web address instead": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "Use the project cover": {
       "translation": "",
@@ -4202,7 +4202,7 @@
     },
     "What belongs in this folder?": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "What did you find, and why does it matter to the story?": {
       "translation": "",
@@ -4467,12 +4467,12 @@
     "Zoom in": {
       "context": "Tooltip.",
       "translation": "",
-      "used_in": "corkboard.rs, editor.rs"
+      "used_in": "corkboard.rs, mod.rs"
     },
     "Zoom out": {
       "context": "Tooltip.",
       "translation": "",
-      "used_in": "corkboard.rs, editor.rs"
+      "used_in": "corkboard.rs, mod.rs"
     },
     "adds to the box you last clicked": {
       "translation": "",
@@ -4564,7 +4564,7 @@
     },
     "https://…  (type @ in the text to link to something in the project)": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "in": {
       "context": "Search page: small word between the search box and where to look ('Look for X in Manuscript').",
@@ -4646,7 +4646,7 @@
     },
     "something that no longer exists": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "links.rs"
     },
     "support": {
       "context": "A link word inside the About window sentence ('please support its development'): sponsoring the project. It is a verb in the imperative, linked to the sponsors page.",
@@ -4818,7 +4818,7 @@
     },
     "{n} documents in this folder.": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "{n} files": {
       "translation": "",
@@ -4830,7 +4830,7 @@
     },
     "{n} paragraphs": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "{n} snapshots": {
       "translation": "",
@@ -4859,7 +4859,7 @@
     },
     "{paragraphs} · {words} words": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "script.rs"
     },
     "{reason}, so it has no pages in a compile.": {
       "translation": "",
@@ -4875,7 +4875,7 @@
     },
     "{status} · {words} words · {pages} pp": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "mod.rs"
     },
     "{title} added to the binder": {
       "translation": "",
@@ -4903,7 +4903,7 @@
     },
     "{words} w": {
       "translation": "",
-      "used_in": "editor.rs, research.rs"
+      "used_in": "mod.rs, research.rs"
     },
     "{words} w · {pages} pp": {
       "translation": "",
@@ -4915,7 +4915,7 @@
     },
     "{words} words  ·  {minutes} min read": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "prose.rs"
     },
     "{words} words · {pages} pages estimated": {
       "translation": "",
@@ -4931,7 +4931,7 @@
     },
     "“{word}” is spelled correctly": {
       "translation": "",
-      "used_in": "editor.rs"
+      "used_in": "spelling.rs"
     },
     "‹ Prev": {
       "context": "Pager button: previous page of results.",
