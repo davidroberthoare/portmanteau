@@ -56,16 +56,13 @@ by value:
 3. Character extraction: offer to create database characters from script cues.
 4. Markdown reader.
 
-## Drag-and-drop binder
+## ~~Drag-and-drop binder~~ (done 2026-11-28)
 
-Reordering exists as buttons and `document.move` / `Project::reparent_document`
-(cycle-protected, tested). Add dragging in `src/ui/binder.rs` with egui's
-drag-and-drop helpers: drop above/below a row to reorder, onto a folder to
-reparent. Keep the arrow buttons and context menu as the keyboard path and call
-the project methods; no domain logic in the drop handler.
-
-**Done when** dragging a chapter across parts and a scene into a folder updates
-the tree, marks the project dirty and survives save and reopen.
+Dragging binder rows reorders them and moves them between folders (a line
+between rows, or a highlighted folder; a closed folder opens after ~0.6 s).
+It goes through `document.move` with `parent` + `index` (or `before`), backed
+by `Project::place_document`. Not done: auto-scroll while dragging near the
+edge of a long binder, undo for the move (item 5 of the next-work list).
 
 ## Word-level diff, tracked changes and review export
 

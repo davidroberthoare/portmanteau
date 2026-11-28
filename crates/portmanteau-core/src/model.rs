@@ -2067,6 +2067,43 @@ impl Project {
         true
     }
 
+    /// Put `id` into folder `parent` (None = the top level) at position
+    /// `index` among that folder's other children (0 = first; an index past
+    /// the end means last). Moving within the same folder is a plain reorder.
+    /// Refuses a missing document or folder, a folder dropped into itself or
+    /// into its own subtree.
+    pub fn place_document(&mut self, id: &str, parent: Option<String>, index: usize) -> bool {
+        if self.document(id).is_none() {
+            return false;
+        }
+        if let Some(target) = parent.as_deref() {
+            if target == id
+                || self.document(target).is_none()
+                || self.descendant_ids(id).iter().any(|d| d == target)
+            {
+                return false;
+            }
+        }
+        let mut siblings: Vec<String> = self
+            .children(parent.as_deref())
+            .iter()
+            .map(|d| d.id.clone())
+            .filter(|s| s != id)
+            .collect();
+        siblings.insert(index.min(siblings.len()), id.to_string());
+        if let Some(doc) = self.document_mut(id) {
+            doc.parent = parent;
+            doc.touch();
+        }
+        for (order, sibling) in siblings.iter().enumerate() {
+            if let Some(doc) = self.document_mut(sibling) {
+                doc.order = order as i32;
+            }
+        }
+        self.touch();
+        true
+    }
+
     /// Place `id` immediately AFTER `target` among the target's siblings,
     /// adopting the target's parent. Used by the corkboard's drag-and-drop.
     ///

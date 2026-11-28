@@ -819,7 +819,37 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A document id is required");
                 };
-                let moved = if payload.get("parent").is_some() {
+                let moved = if payload.get("before").is_some() || payload.get("index").is_some() {
+                    // An exact spot: `before` a sibling (its folder is used
+                    // unless `parent` says otherwise), or `index` in `parent`.
+                    let before = str_arg(&payload, "before");
+                    let parent = if payload.get("parent").is_some() {
+                        payload.get("parent").and_then(|v| v.as_str()).map(str::to_string)
+                    } else if let Some(b) = &before {
+                        match self.project.document(b) {
+                            Some(d) => d.parent.clone(),
+                            None => return ApiResponse::err(command, "The “before” document was not found"),
+                        }
+                    } else {
+                        self.project.document(&id).and_then(|d| d.parent.clone())
+                    };
+                    let index = match &before {
+                        Some(b) => {
+                            let Some(pos) = self
+                                .project
+                                .children(parent.as_deref())
+                                .iter()
+                                .filter(|d| d.id != id)
+                                .position(|d| &d.id == b)
+                            else {
+                                return ApiResponse::err(command, "The “before” document is not in that folder");
+                            };
+                            pos
+                        }
+                        None => payload.get("index").and_then(|v| v.as_u64()).unwrap_or(0) as usize,
+                    };
+                    self.project.place_document(&id, parent, index)
+                } else if payload.get("parent").is_some() {
                     let parent = payload
                         .get("parent")
                         .and_then(|v| v.as_str())
@@ -2365,7 +2395,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
         ("document.update", "Change title, text, synopsis or metadata", r#"{"id":"doc-...","text":"..."}"#),
         ("document.delete", "Delete a document and its children", r#"{"id":"doc-..."}"#),
-        ("document.move", "Move a document up, down or into a folder", r#"{"id":"doc-...","direction":"up"}"#),
+        ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
         ("document.snapshot", "Snapshot a document", r#"{"id":"doc-...","name":"..."}"#),
         ("snapshot.restore", "Restore a document snapshot", r#"{"document_id":"...","id":"snap-..."}"#),
         ("snapshot.diff", "Compare a snapshot with the current document", r#"{"document_id":"...","id":"snap-..."}"#),
@@ -2895,6 +2925,35 @@ mod tests {
             .map(|d| d.id.clone())
             .collect();
         assert_eq!(after[0], ids[1]);
+    }
+
+    #[test]
+    fn move_command_places_a_document_at_an_exact_spot() {
+        let mut ws = Workspace::demo();
+        let draft = ws.project.folder_id("Draft");
+        let ids = |ws: &Workspace, p: Option<&str>| -> Vec<String> {
+            ws.project.children(p).iter().map(|d| d.id.clone()).collect()
+        };
+        let before = ids(&ws, draft.as_deref());
+        assert!(before.len() >= 3);
+        let res = ws.execute("document.move", json!({"id": before[2], "parent": draft, "index": 0}));
+        assert!(res.ok, "{}", res.message);
+        let now = ids(&ws, draft.as_deref());
+        assert_eq!(now[0], before[2]);
+        assert_eq!(now[1], before[0]);
+        let res = ws.execute("document.move", json!({"id": before[2], "before": before[1]}));
+        assert!(res.ok, "{}", res.message);
+        let now = ids(&ws, draft.as_deref());
+        assert_eq!(now[..3], [before[0].clone(), before[2].clone(), before[1].clone()]);
+        let folder = ws.execute("document.create", json!({"parent": draft, "title": "F", "kind": "Folder"}));
+        assert!(folder.ok);
+        let fid = folder.data["id"].as_str().unwrap().to_string();
+        let res = ws.execute("document.move", json!({"id": before[0], "parent": fid, "index": 5}));
+        assert!(res.ok, "{}", res.message);
+        assert_eq!(ids(&ws, Some(&fid)), vec![before[0].clone()]);
+        assert!(!ws.execute("document.move", json!({"id": fid, "parent": before[0], "index": 0})).ok);
+        assert!(!ws.execute("document.move", json!({"id": fid, "parent": fid, "index": 0})).ok);
+        assert!(!ws.execute("document.move", json!({"id": before[1], "before": "doc-missing"})).ok);
     }
 
     #[test]

@@ -525,6 +525,10 @@
       "translation": "",
       "used_in": "find_bar.rs"
     },
+    "Close the writing page beside this one": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Collections": {
       "context": "Binder heading above shortcuts to Corkboard and Research notes.",
       "translation": "",
@@ -1449,6 +1453,10 @@
       "translation": "",
       "used_in": "research.rs"
     },
+    "Keep the writing page open beside this one": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Kind": {
       "context": "Label for the type of an item (character, place, event…); also a sort order.",
       "translation": "",
@@ -2036,6 +2044,10 @@
     "Pictures in this document": {
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Pin writing": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Place": {
       "context": "Story database item kind: a location.",
@@ -3133,6 +3145,10 @@
       "used_in": "app.rs"
     },
     "Unpack into a new project folder": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Unpin writing": {
       "translation": "",
       "used_in": "app.rs"
     },

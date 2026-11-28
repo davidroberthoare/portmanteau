@@ -429,7 +429,7 @@ When you add a command, update **all** of these:
 | `document.import` | Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across | `{"path":"manuscript.docx","split":true}` |
 | `document.update` | Change title, text, synopsis or metadata | `{"id":"doc-...","text":"..."}` |
 | `document.delete` | Delete a document and its children | `{"id":"doc-..."}` |
-| `document.move` | Move a document up, down or into a folder | `{"id":"doc-...","direction":"up"}` |
+| `document.move` | Move a document up or down, to the end of a folder (`parent`), or to an exact spot: `parent` + `index` (0 = first), or `before` a sibling id. Folders cannot go into themselves | `{"id":"doc-...","direction":"up"}` or `{"id":"doc-...","parent":"doc-...","index":0}` or `{"id":"doc-...","before":"doc-..."}` |
 | `document.snapshot` | Snapshot a document | `{"id":"doc-...","name":"..."}` |
 | `snapshot.restore` | Restore a document snapshot | `{"document_id":"...","id":"snap-..."}` |
 | `snapshot.diff` | Compare a snapshot with the current document | `{"document_id":"...","id":"snap-..."}` |
@@ -464,8 +464,9 @@ Notes:
   filename, or a full file path. If the parent folder does not exist it is
   created. Export always writes an `export` checkpoint first.
 - `document.update` with `text` re-parses blocks for script media.
-- `document.move` without `parent` requires `direction` (`up` or `down`); with a
-  `parent` it reparents to the end of that folder. `parent: null` moves to root.
+- `document.move` without `parent`/`index`/`before` requires `direction` (`up` or `down`); with a
+  `parent` alone it reparents to the end of that folder (`parent: null` = root); with `index`
+  or `before` it lands at that exact spot (the binder's drag and drop uses this).
 - `snapshot.diff` returns `added`, `removed`, word counts and `lines`, where each
   line has `kind` (`same` / `add` / `remove`), `text`, `old_line`, `new_line`.
 
@@ -612,8 +613,7 @@ These are documented rather than hidden:
 - PDF/EPUB layout is produced by the built-in engine, not a full typesetter.
   Running heads, widows/orphans, embedded images and professional book interiors
   are future work.
-- Binder reordering is button/menu based; drag-and-drop is not implemented.
-  Reparenting exists in the API but the binder does not offer a drag gesture.
+- Binder reordering: drag and drop (a line between rows, or a highlighted folder) plus the Move up/down menu items.
 - Native file pickers exist on desktop (`rfd`); some fields are still typed paths.
 - The diff is line-level, not word-level, and does not yet offer accept/reject
   hunks or tracked changes.

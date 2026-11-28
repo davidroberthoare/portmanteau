@@ -459,6 +459,9 @@ pub struct PortmanteauApp {
     pub search_page: ui::views::search::SearchPage,
     pub find_bar: ui::find_bar::FindBar,
     pub focus_mode: bool,
+    /// The writing page stays open in a side panel while another page is
+    /// shown (the top-bar "Pin writing" button).
+    pub pin_writing: bool,
     pub snapshot_name: String,
     pub checkpoint_label: String,
     pub selected_research: Option<String>,
@@ -733,6 +736,7 @@ impl PortmanteauApp {
                 page
             },
             focus_mode: std::env::var("PORTMANTEAU_FOCUS").is_ok(),
+            pin_writing: std::env::var("PORTMANTEAU_PIN").is_ok(),
             snapshot_name: String::new(),
             checkpoint_label: String::new(),
             selected_research,
@@ -1085,6 +1089,16 @@ impl PortmanteauApp {
                         ui.add_space(8.0);
                         crate::ui::stats_window::top_bar_meter(self, ui);
                         ui.add_space(10.0);
+                        if self.view != View::Write {
+                            let (label, hint) = if self.pin_writing {
+                                (tr("Unpin writing"), tr("Close the writing page beside this one"))
+                            } else {
+                                (tr("Pin writing"), tr("Keep the writing page open beside this one"))
+                            };
+                            if ui::views::quiet_button(ui, label).on_hover_text(hint).clicked() {
+                                self.pin_writing = !self.pin_writing;
+                            }
+                        }
                     });
                 });
             });
@@ -2683,6 +2697,9 @@ impl PortmanteauApp {
                     ui::editor::show(self, ui);
                 });
         } else {
+            if self.writing_is_pinned() {
+                self.pinned_writing(ui);
+            }
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(BG()))
                 .show(ui, |ui| {
@@ -3247,7 +3264,7 @@ impl PortmanteauApp {
     /// project's activity log.
     fn track_activity(&mut self, ctx: &egui::Context) {
         use crate::activity::FrameInput;
-        let counts = matches!(self.view, View::Write | View::Research);
+        let counts = matches!(self.view, View::Write | View::Research) || self.writing_is_pinned();
         let (focused, typed, navigated) = ctx.input(|i| {
             let typing_keys = i.events.iter().any(|e| match e {
                 egui::Event::Text(_) | egui::Event::Paste(_) | egui::Event::Cut => true,
@@ -3361,6 +3378,31 @@ impl PortmanteauApp {
             )
             .show(ui, |ui| {
                 ui::binder::show(self, ui);
+            });
+    }
+
+    /// Is the writing page showing in a side panel beside another page? Not in
+    /// focus mode, and not when the other page is editing the very same
+    /// document (two editors for one text would share their widget ids).
+    pub(crate) fn writing_is_pinned(&self) -> bool {
+        self.pin_writing
+            && self.view != View::Write
+            && !self.focus_mode
+            && !(self.view == View::Research && self.selected == self.selected_research)
+    }
+
+    /// The writing page in a resizable panel on the right: the same editor as
+    /// the Write page, on the open document. Other pages keep their own
+    /// selection (Research has its own note), so the two do not fight.
+    fn pinned_writing(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::right("pinned_writing")
+            .default_size(580.0)
+            .min_size(480.0)
+            .max_size(980.0)
+            .resizable(true)
+            .frame(Frame::new().fill(BG()).stroke(Stroke::new(1.0, BORDER())))
+            .show(ui, |ui| {
+                ui::editor::show(self, ui);
             });
     }
 
@@ -4063,6 +4105,43 @@ mod shell_probe {
             .unwrap()
             .content
             .editor_text()
+    }
+
+    /// "Pin writing" keeps the editor beside another page: the open document's
+    /// text is on screen next to the Corkboard, and the button takes it away again.
+    #[test]
+    fn pinned_writing_shows_the_editor_beside_another_page() {
+        use egui_kittest::kittest::Queryable;
+        let mut app = PortmanteauApp::new(None);
+        app.view = View::Corkboard;
+        let doc_id = app.selected.clone().expect("the demo opens on a chapter");
+        let (mut harness, app) = app_harness(app);
+        let editor_inputs = |harness: &Harness<'static>| {
+            harness
+                .get_all_by_role(egui::accesskit::Role::MultilineTextInput)
+                .filter(|node| node.value().is_some_and(|v| !v.is_empty()))
+                .count()
+        };
+        let before = editor_inputs(&harness);
+        assert!(!app.borrow().writing_is_pinned());
+        harness.get_by_label("Pin writing").click();
+        harness.run_steps(4);
+        assert!(app.borrow().writing_is_pinned());
+        assert!(harness.query_by_label("Unpin writing").is_some());
+        assert!(editor_inputs(&harness) > before, "the document's text is shown beside the corkboard");
+        // The page beside it keeps working: the open document did not change.
+        assert_eq!(app.borrow().selected.as_deref(), Some(doc_id.as_str()));
+        harness.get_by_label("Unpin writing").click();
+        harness.run_steps(4);
+        assert!(!app.borrow().writing_is_pinned());
+        assert_eq!(editor_inputs(&harness), before);
+
+        // Never two editors for one text: Research on the very note being written in.
+        let mut a = app.borrow_mut();
+        a.pin_writing = true;
+        a.view = View::Research;
+        a.selected_research = a.selected.clone();
+        assert!(!a.writing_is_pinned());
     }
 
     /// Ctrl+F opens the find bar over the open document; typing finds matches,

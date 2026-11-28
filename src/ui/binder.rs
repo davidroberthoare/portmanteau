@@ -20,6 +20,73 @@ struct Row {
     include: bool,
 }
 
+/// Where a dragged row lands, relative to the row it is dropped on.
+#[derive(Clone, Debug, PartialEq)]
+enum Place {
+    /// Just above this row, in its folder.
+    Before(String),
+    /// Just below this row, in its folder.
+    After(String),
+    /// Inside this folder: at its start (`true`) or its end (`false`).
+    Into(String, bool),
+}
+
+/// Which part of a row the pointer is over: the top and bottom quarters (half
+/// for a plain document, which cannot hold others) mean "between rows", the
+/// middle of a folder means "inside it". An open folder that has children has
+/// no "after" of its own: below it is the first child, so that edge means
+/// "inside, at the start".
+fn place_for(row: &Row, open: bool, fraction: f32) -> Place {
+    let folder = row.kind.is_folder();
+    let (top, bottom) = if folder { (0.25, 0.75) } else { (0.5, 0.5) };
+    if fraction < top {
+        Place::Before(row.id.clone())
+    } else if fraction >= bottom {
+        if folder && row.has_children && open {
+            Place::Into(row.id.clone(), true)
+        } else {
+            Place::After(row.id.clone())
+        }
+    } else {
+        Place::Into(row.id.clone(), false)
+    }
+}
+
+/// Turn a drop place into the folder and index `document.move` needs. `None`
+/// when the drop is not allowed (onto itself or into its own subtree, or the
+/// target is gone).
+fn drop_position(
+    project: &portmanteau_core::Project,
+    dragged: &str,
+    place: &Place,
+) -> Option<(Option<String>, usize)> {
+    let barred = |target: &str| {
+        target == dragged || project.descendant_ids(dragged).iter().any(|d| d == target)
+    };
+    match place {
+        Place::Into(folder, first) => {
+            if barred(folder) {
+                return None;
+            }
+            let index = if *first { 0 } else { usize::MAX };
+            Some((Some(folder.clone()), index))
+        }
+        Place::Before(anchor) | Place::After(anchor) => {
+            if barred(anchor) {
+                return None;
+            }
+            let parent = project.document(anchor)?.parent.clone();
+            let pos = project
+                .children(parent.as_deref())
+                .iter()
+                .filter(|d| d.id != dragged)
+                .position(|d| &d.id == anchor)?;
+            let index = if matches!(place, Place::After(_)) { pos + 1 } else { pos };
+            Some((parent, index))
+        }
+    }
+}
+
 enum Action {
     Select(String),
     Toggle(String),
@@ -28,6 +95,10 @@ enum Action {
     Snapshot(String),
     ToggleInclude(String),
     Move(String, i32),
+    /// A dragged row was dropped.
+    Drop(String, Place),
+    /// A dragged row waited over a closed folder: open it.
+    Expand(String),
     Delete(String),
     View(View),
     HideBinder,
@@ -177,21 +248,63 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             ui.set_width(ui.available_width());
             let mut rows = Vec::new();
             collect_rows(app, None, 0, &mut rows);
+            // The row being dragged (if any) and where it would land now.
+            let dragging = egui::DragAndDrop::payload::<String>(ui.ctx()).map(|p| p.as_str().to_string());
             for row in rows {
                 let selected = app.selected.as_deref() == Some(row.id.as_str());
                 let indent = 4.0 + row.depth as f32 * 13.0;
                 let (rect, resp) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), 25.0),
-                    Sense::click(),
+                    Sense::click_and_drag(),
                 );
-                if selected {
+                resp.dnd_set_drag_payload(row.id.clone());
+                #[cfg(test)]
+                ui.data_mut(|d| d.insert_temp(egui::Id::unique(("binder_row_rect", &row.id)), rect));
+                let is_dragged = dragging.as_deref() == Some(row.id.as_str());
+                if dragging.is_some() && resp.contains_pointer() {
+                    let open = !app.collapsed.contains(&row.id);
+                    let fraction = ui
+                        .input(|i| i.pointer.interact_pos())
+                        .map_or(0.5, |p| ((p.y - rect.top()) / rect.height()).clamp(0.0, 1.0));
+                    let place = place_for(&row, open, fraction);
+                    let allowed = dragging
+                        .as_deref()
+                        .is_some_and(|d| drop_position(&app.ws.project, d, &place).is_some());
+                    if allowed {
+                        paint_drop_cue(ui, rect, &row, open, &place);
+                        // Wait ~0.6 s over a closed folder and it opens.
+                        let wait_id = egui::Id::unique("binder_expand_wait");
+                        if matches!(place, Place::Into(..)) && row.has_children && !open {
+                            let now = ui.input(|i| i.time);
+                            let (who, since) = ui
+                                .data(|d| d.get_temp::<(String, f64)>(wait_id))
+                                .unwrap_or((String::new(), now));
+                            if who != row.id {
+                                ui.data_mut(|d| d.insert_temp(wait_id, (row.id.clone(), now)));
+                            } else if now - since > 0.6 {
+                                action = Some(Action::Expand(row.id.clone()));
+                            }
+                            ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+                        } else {
+                            ui.data_mut(|d| d.remove::<(String, f64)>(wait_id));
+                        }
+                        if resp.dnd_release_payload::<String>().is_some() {
+                            if let Some(d) = dragging.clone() {
+                                action = Some(Action::Drop(d, place));
+                            }
+                        }
+                    }
+                }
+                if is_dragged {
+                    ui.painter().rect_filled(rect, CornerRadius::same(5), RAISED().gamma_multiply(0.6));
+                } else if selected {
                     ui.painter().rect_filled(rect, CornerRadius::same(5), ACCENT_SOFT());
                     let bar = egui::Rect::from_min_size(
                         egui::pos2(rect.left(), rect.top() + 4.0),
                         Vec2::new(2.0, 17.0),
                     );
                     ui.painter().rect_filled(bar, CornerRadius::same(1), ACCENT());
-                } else if resp.hovered() {
+                } else if resp.hovered() && dragging.is_none() {
                     ui.painter().rect_filled(rect, CornerRadius::same(5), RAISED());
                 }
 
@@ -329,6 +442,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 });
             }
 
+            if let Some(id) = &dragging {
+                paint_drag_label(ui, app, id);
+            }
+
             // A project with nothing written yet: say what to do, kindly.
             if app.ws.project.documents.iter().all(|d| d.kind.is_folder()) {
                 ui.add_space(14.0);
@@ -435,11 +552,67 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     app.ws.dirty = true;
                 }
             }
+            Action::Drop(id, place) => {
+                if let Some((parent, index)) = drop_position(&app.ws.project, &id, &place) {
+                    let payload = serde_json::json!({
+                        "id": id,
+                        "parent": parent,
+                        "index": index.min(u32::MAX as usize),
+                    });
+                    app.ws.execute("document.move", payload);
+                    // Show where it went: open the folder it was dropped into.
+                    if let Place::Into(folder, _) = &place {
+                        app.collapsed.remove(folder);
+                    }
+                }
+            }
+            Action::Expand(id) => {
+                app.collapsed.remove(&id);
+            }
             Action::Delete(id) => delete_document(app, &id),
             Action::View(v) => app.view = v,
             Action::HideBinder => app.set_binder_visible(false),
         }
     }
+}
+
+/// The cue while dragging: a line between rows (indented to the level the row
+/// would have), or a highlighted outline around the folder it would go into.
+fn paint_drop_cue(ui: &egui::Ui, rect: egui::Rect, row: &Row, open: bool, place: &Place) {
+    let painter = ui.painter();
+    match place {
+        Place::Into(_, true) if open && row.has_children => {
+            // Below an open folder: a line at the child level.
+            let x = rect.left() + 4.0 + (row.depth + 1) as f32 * 13.0;
+            let y = rect.bottom();
+            painter.line_segment([egui::pos2(x, y), egui::pos2(rect.right() - 4.0, y)], Stroke::new(2.0, ACCENT()));
+            painter.circle_filled(egui::pos2(x, y), 3.0, ACCENT());
+        }
+        Place::Into(..) => {
+            painter.rect_filled(rect, CornerRadius::same(5), ACCENT_SOFT());
+            painter.rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.5, ACCENT()), egui::StrokeKind::Inside);
+        }
+        Place::Before(_) | Place::After(_) => {
+            let x = rect.left() + 4.0 + row.depth as f32 * 13.0;
+            let y = if matches!(place, Place::Before(_)) { rect.top() } else { rect.bottom() };
+            painter.line_segment([egui::pos2(x, y), egui::pos2(rect.right() - 4.0, y)], Stroke::new(2.0, ACCENT()));
+            painter.circle_filled(egui::pos2(x, y), 3.0, ACCENT());
+        }
+    }
+}
+
+/// A small label that follows the pointer while a row is dragged.
+fn paint_drag_label(ui: &egui::Ui, app: &PortmanteauApp, id: &str) {
+    let (Some(pos), Some(doc)) = (ui.input(|i| i.pointer.interact_pos()), app.ws.project.document(id)) else {
+        return;
+    };
+    let title = crate::ui::display_title(doc);
+    let painter = ui.ctx().layer_painter(egui::LayerId::new(egui::Order::Tooltip, egui::Id::unique("binder_drag_label")));
+    let galley = painter.layout_no_wrap(title, ui_body(), TEXT());
+    let rect = egui::Rect::from_min_size(pos + Vec2::new(12.0, 6.0), galley.size() + Vec2::new(14.0, 8.0));
+    painter.rect_filled(rect, CornerRadius::same(5), RAISED());
+    painter.rect_stroke(rect, CornerRadius::same(5), Stroke::new(1.0, ACCENT()), egui::StrokeKind::Inside);
+    painter.galley(rect.min + Vec2::new(7.0, 4.0), galley, TEXT());
 }
 
 /// Delete a document and everything under it, through the `document.delete`
@@ -547,6 +720,131 @@ fn paint_doc_icon(painter: &egui::Painter, center: egui::Pos2, kind: DocKind, sc
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn tree() -> (portmanteau_core::Project, String, String, String, String) {
+        let mut app = PortmanteauApp::new(None);
+        let p = &mut app.ws.project;
+        let f = p.add_document(None, "F", DocKind::Folder, Medium::Prose);
+        let a = p.add_document(Some(f.clone()), "A", DocKind::Chapter, Medium::Prose);
+        let b = p.add_document(Some(f.clone()), "B", DocKind::Chapter, Medium::Prose);
+        let c = p.add_document(Some(f.clone()), "C", DocKind::Chapter, Medium::Prose);
+        (p.clone(), f, a, b, c)
+    }
+
+    #[test]
+    fn drop_places_resolve_to_a_folder_and_index() {
+        let (p, f, a, b, c) = tree();
+        // Dragging C above A, below A, below B (its neighbour, so no move).
+        assert_eq!(drop_position(&p, &c, &Place::Before(a.clone())), Some((Some(f.clone()), 0)));
+        assert_eq!(drop_position(&p, &c, &Place::After(a.clone())), Some((Some(f.clone()), 1)));
+        // Dragging A below B: A is not counted, so B is at 0 and the slot is 1.
+        assert_eq!(drop_position(&p, &a, &Place::After(b.clone())), Some((Some(f.clone()), 1)));
+        assert_eq!(drop_position(&p, &a, &Place::Into(f.clone(), false)), Some((Some(f.clone()), usize::MAX)));
+        assert_eq!(drop_position(&p, &a, &Place::Into(f.clone(), true)), Some((Some(f), 0)));
+    }
+
+    #[test]
+    fn a_row_cannot_be_dropped_on_itself_or_inside_itself() {
+        let (mut p, f, a, _b, _c) = tree();
+        let sub = p.add_document(Some(f.clone()), "Sub", DocKind::Folder, Medium::Prose);
+        let deep = p.add_document(Some(sub.clone()), "Deep", DocKind::Chapter, Medium::Prose);
+        assert!(drop_position(&p, &f, &Place::Into(f.clone(), false)).is_none());
+        assert!(drop_position(&p, &f, &Place::Before(a.clone())).is_none(), "A is inside F");
+        assert!(drop_position(&p, &f, &Place::Into(sub.clone(), false)).is_none());
+        assert!(drop_position(&p, &f, &Place::After(deep)).is_none());
+        assert!(drop_position(&p, &sub, &Place::Before(a.clone())).is_some(), "a sibling of its own folder is fine");
+        assert!(drop_position(&p, &a, &Place::After("doc-gone".into())).is_none());
+    }
+
+    #[test]
+    fn rows_split_into_between_and_inside_zones() {
+        let row = |kind, has_children| Row {
+            id: "r".into(), title: String::new(), kind, medium: Medium::Prose,
+            depth: 0, words: 0, has_children, include: true,
+        };
+        let doc = row(DocKind::Chapter, false);
+        assert_eq!(place_for(&doc, true, 0.2), Place::Before("r".into()));
+        assert_eq!(place_for(&doc, true, 0.8), Place::After("r".into()));
+        let folder = row(DocKind::Folder, true);
+        assert_eq!(place_for(&folder, true, 0.1), Place::Before("r".into()));
+        assert_eq!(place_for(&folder, true, 0.5), Place::Into("r".into(), false));
+        assert_eq!(place_for(&folder, true, 0.9), Place::Into("r".into(), true), "below an open folder is its first slot");
+        assert_eq!(place_for(&folder, false, 0.9), Place::After("r".into()));
+    }
+
+    #[test]
+    fn dragging_a_row_with_the_pointer_reorders_and_reparents() {
+        use egui_kittest::Harness;
+        let mut app = PortmanteauApp::new(None);
+        let (f, a, b, c);
+        {
+            let p = &mut app.ws.project;
+            f = p.add_document(None, "Dragtest folder", DocKind::Folder, Medium::Prose);
+            a = p.add_document(Some(f.clone()), "A", DocKind::Chapter, Medium::Prose);
+            b = p.add_document(Some(f.clone()), "B", DocKind::Chapter, Medium::Prose);
+            c = p.add_document(Some(f.clone()), "C", DocKind::Chapter, Medium::Prose);
+        }
+        let app = std::rc::Rc::new(std::cell::RefCell::new(app));
+        let ui_app = std::rc::Rc::clone(&app);
+        let mut themed = false;
+        let mut harness = Harness::builder()
+            .with_size(Vec2::new(300.0, 900.0))
+            .with_accessibility_check(false)
+            .allow_missing_glyphs()
+            .build_ui(move |ui| {
+                if !themed {
+                    crate::theme::install(ui.ctx());
+                    themed = true;
+                    return;
+                }
+                show(&mut ui_app.borrow_mut(), ui);
+            });
+        harness.run();
+        let rect_of = |harness: &Harness<'_>, id: &str| -> egui::Rect {
+            harness
+                .ctx
+                .data(|d| d.get_temp::<egui::Rect>(egui::Id::unique(("binder_row_rect", id))))
+                .expect("row was drawn")
+        };
+        let drag = |harness: &mut Harness<'_>, from: egui::Pos2, to: egui::Pos2| {
+            harness.input_mut().events.push(egui::Event::PointerMoved(from));
+            harness.run();
+            harness.input_mut().events.push(egui::Event::PointerButton {
+                pos: from,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                modifiers: Default::default(),
+            });
+            harness.run();
+            for step in 1..=4 {
+                let t = step as f32 / 4.0;
+                harness.input_mut().events.push(egui::Event::PointerMoved(from.lerp(to, t)));
+                harness.run();
+            }
+            harness.input_mut().events.push(egui::Event::PointerButton {
+                pos: to,
+                button: egui::PointerButton::Primary,
+                pressed: false,
+                modifiers: Default::default(),
+            });
+            harness.run();
+        };
+        let order = |app: &std::rc::Rc<std::cell::RefCell<PortmanteauApp>>, folder: &str| -> Vec<String> {
+            app.borrow().ws.project.children(Some(folder)).iter().map(|d| d.id.clone()).collect()
+        };
+        assert_eq!(order(&app, &f), [a.clone(), b.clone(), c.clone()]);
+
+        // C onto the upper half of A: C moves to the top of the folder.
+        let (ra, rc) = (rect_of(&harness, &a), rect_of(&harness, &c));
+        drag(&mut harness, rc.center(), egui::pos2(ra.center().x, ra.top() + 3.0));
+        assert_eq!(order(&app, &f), [c.clone(), a.clone(), b.clone()]);
+
+        // B onto the middle of the folder row: B joins the folder's end (no change in order
+        // of the others), and a folder cannot be dropped on its own child.
+        let (rf, rb) = (rect_of(&harness, &f), rect_of(&harness, &b));
+        drag(&mut harness, rf.center(), rb.center());
+        assert!(app.borrow().ws.project.document(&f).unwrap().parent.is_none(), "folder stays at the top");
+    }
 
     #[test]
     fn deleting_the_folder_that_holds_the_open_document_opens_another() {
