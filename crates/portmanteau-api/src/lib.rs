@@ -3711,6 +3711,23 @@ fn a_manuscript_can_be_imported_from_its_bytes_and_name_without_a_path() {
 }
 
 #[test]
+fn an_import_can_go_into_a_sub_folder() {
+    let mut ws = Workspace::demo();
+    let draft = ws.project.folder_id("Draft").unwrap();
+    let part = ws.execute("document.create", json!({"parent": draft, "title": "Act One", "kind": "Folder"}));
+    assert!(part.ok, "{}", part.message);
+    let part_id = part.data["id"].as_str().unwrap().to_string();
+    let done = ws.execute(
+        "document.import",
+        json!({"text": "INT. ROOM - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nTwo.\n", "format": "fountain", "parent": part_id}),
+    );
+    assert!(done.ok, "{}", done.message);
+    let inside = ws.project.children(Some(&part_id));
+    assert_eq!(inside.len(), 2, "both scenes landed in the sub-folder");
+    assert_eq!(inside[0].title, "INT. ROOM - DAY");
+}
+
+#[test]
     fn set_cover_keeps_a_copy_in_a_saved_project_and_clears_with_an_empty_path() {
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("set-cover"));
         std::fs::create_dir_all(&dir).unwrap();

@@ -490,25 +490,36 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("Add to")).font(ui_small()).color(MUTED()));
-            let folders: Vec<(String, String)> = app
-                .ws
-                .project
+            // Every folder, in binder order and indented by how deep it sits, so a
+            // sub-folder (a Part, an Act) can be chosen. Draft is the default.
+            let project = &app.ws.project;
+            let folders: Vec<(String, String, usize)> = project
                 .ordered_documents()
                 .into_iter()
-                .filter(|d| d.kind.is_folder() && d.parent.is_none())
-                .map(|d| (d.id.clone(), d.title.clone()))
+                .filter(|d| d.kind.is_folder())
+                .map(|d| {
+                    let mut depth = 0;
+                    let mut at = d.parent.as_deref();
+                    while let Some(parent) = at {
+                        depth += 1;
+                        at = project.document(parent).and_then(|p| p.parent.as_deref());
+                    }
+                    (d.id.clone(), d.title.clone(), depth)
+                })
                 .collect();
             let current = review
                 .parent
                 .as_ref()
-                .and_then(|id| folders.iter().find(|(f, _)| f == id))
-                .map_or(crate::i18n::folder_name("Draft"), |(_, title)| crate::i18n::folder_name(title));
+                .and_then(|id| folders.iter().find(|(f, ..)| f == id))
+                .map_or(crate::i18n::folder_name("Draft"), |(_, title, _)| crate::i18n::folder_name(title));
             egui::ComboBox::from_id_salt("import_parent")
                 .selected_text(current)
+                .width(260.0)
                 .show_ui(ui, |ui| {
                     ui.selectable_value(&mut review.parent, None, crate::i18n::folder_name("Draft"));
-                    for (id, title) in folders.iter().filter(|(_, t)| t != "Draft") {
-                        ui.selectable_value(&mut review.parent, Some(id.clone()), crate::i18n::folder_name(title));
+                    for (id, title, depth) in folders.iter().filter(|(_, t, d)| !(*d == 0 && t == "Draft")) {
+                        let label = format!("{}{}", "\u{2003}".repeat(*depth), crate::i18n::folder_name(title));
+                        ui.selectable_value(&mut review.parent, Some(id.clone()), label);
                     }
                 });
         });
