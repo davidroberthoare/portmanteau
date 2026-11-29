@@ -108,6 +108,9 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
                 .iter()
                 .find(|sheet| sheet.id == section.doc.style_sheet_id)
                 .unwrap_or(&fallback);
+            // Paragraphs first, so dual-dialogue pairs can be wrapped in
+            // <DualDialogue> as Final Draft writes them.
+            let mut lines: Vec<(Block, String)> = Vec::new();
             for paragraph in &section.doc.content.paragraphs {
                 let style = sheet.style(&paragraph.style_id);
                 let kind = style
@@ -131,10 +134,25 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
                 } else {
                     String::new()
                 };
-                out.push_str(&format!(
-                    "    <Paragraph Type=\"{}\"{number}>{runs}</Paragraph>\n",
-                    fdx_type(kind)
+                let mut block = Block::new(kind, paragraph.plain_text());
+                block.dual = kind == ElementKind::Character
+                    && paragraph.style_id == portmanteau_core::rich_text::DUAL_CHARACTER_STYLE;
+                lines.push((
+                    block,
+                    format!("<Paragraph Type=\"{}\"{number}>{runs}</Paragraph>\n", fdx_type(kind)),
                 ));
+            }
+            let blocks: Vec<Block> = lines.iter().map(|(b, _)| b.clone()).collect();
+            let pairs = portmanteau_core::script::dual_groups(&blocks);
+            for (index, (_, xml)) in lines.iter().enumerate() {
+                if pairs.iter().any(|p| p.left.start == index) {
+                    out.push_str("    <Paragraph><DualDialogue>\n");
+                }
+                out.push_str("    ");
+                out.push_str(xml);
+                if pairs.iter().any(|p| p.right.end == index + 1) {
+                    out.push_str("    </DualDialogue></Paragraph>\n");
+                }
             }
         } else {
             out.push_str(&format!(

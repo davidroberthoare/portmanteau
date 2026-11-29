@@ -66,23 +66,23 @@ const ALL_KINDS: [ElementKind; 15] = [
 #[test]
 fn script_document_blocks_survive_a_folder_roundtrip_unchanged() {
     let blocks = vec![
-        Block { kind: ElementKind::Transition, text: "FADE IN:".into() },
-        Block { kind: ElementKind::SceneHeading, text: "EXT. COLD HARBOR - DAWN".into() },
-        Block { kind: ElementKind::Action, text: "The sea has gone out.".into() },
-        Block { kind: ElementKind::Character, text: "MARA".into() },
-        Block { kind: ElementKind::Parenthetical, text: "(to herself)".into() },
-        Block { kind: ElementKind::Dialogue, text: "The chart says there's a channel here.".into() },
-        Block { kind: ElementKind::Act, text: "Act One".into() },
-        Block { kind: ElementKind::Scene, text: "Later".into() },
-        Block { kind: ElementKind::Lyric, text: "a song about the sea".into() },
-        Block { kind: ElementKind::Shot, text: "WIDE ON THE HARBOUR".into() },
-        Block { kind: ElementKind::StageDirection, text: "Lights up.".into() },
-        Block { kind: ElementKind::General, text: "A general note.".into() },
+        Block { kind: ElementKind::Transition, text: "FADE IN:".into(), dual: false },
+        Block { kind: ElementKind::SceneHeading, text: "EXT. COLD HARBOR - DAWN".into(), dual: false },
+        Block { kind: ElementKind::Action, text: "The sea has gone out.".into(), dual: false },
+        Block { kind: ElementKind::Character, text: "MARA".into(), dual: false },
+        Block { kind: ElementKind::Parenthetical, text: "(to herself)".into(), dual: false },
+        Block { kind: ElementKind::Dialogue, text: "The chart says there's a channel here.".into(), dual: false },
+        Block { kind: ElementKind::Act, text: "Act One".into(), dual: false },
+        Block { kind: ElementKind::Scene, text: "Later".into(), dual: false },
+        Block { kind: ElementKind::Lyric, text: "a song about the sea".into(), dual: false },
+        Block { kind: ElementKind::Shot, text: "WIDE ON THE HARBOUR".into(), dual: false },
+        Block { kind: ElementKind::StageDirection, text: "Lights up.".into(), dual: false },
+        Block { kind: ElementKind::General, text: "A general note.".into(), dual: false },
         // A lone Dialogue with no Character cue before it.
-        Block { kind: ElementKind::Dialogue, text: "Stray line.".into() },
+        Block { kind: ElementKind::Dialogue, text: "Stray line.".into(), dual: false },
         // Dialogue directly after a Character (no parenthetical).
-        Block { kind: ElementKind::Character, text: "BOY".into() },
-        Block { kind: ElementKind::Dialogue, text: "The chart's wrong.".into() },
+        Block { kind: ElementKind::Character, text: "BOY".into(), dual: false },
+        Block { kind: ElementKind::Dialogue, text: "The chart's wrong.".into(), dual: false },
     ];
     let mut doc = make_doc("doc-script-probe", "Probe Script", Medium::Screenplay);
     doc.set_script_blocks(blocks.clone());
@@ -128,7 +128,7 @@ fn every_element_kind_roundtrips_in_isolation() {
     for kind in ALL_KINDS {
         let mut doc = make_doc("doc-kind-probe", "Kind Probe", Medium::Screenplay);
         let body = representative_text(kind);
-        doc.set_script_blocks(vec![Block { kind, text: body.clone() }]);
+        doc.set_script_blocks(vec![Block { kind, text: body.clone(), dual: false }]);
         let back = roundtrip_doc(&doc);
         let blocks = script_blocks(&back);
         assert_eq!(blocks.len(), 1, "{kind:?} lost: {blocks:?}");
@@ -142,7 +142,7 @@ fn every_element_kind_roundtrips_in_isolation() {
 fn scene_heading_without_int_ext_shorthand_keeps_its_kind() {
     for body in ["COLD HARBOR - DAY", "THE HARBOUR - NIGHT", "EXT/INT. THE WRECK - CONTINUOUS"] {
         let mut doc = make_doc("doc-scene-probe", "Scene Probe", Medium::Screenplay);
-        doc.set_script_blocks(vec![Block { kind: ElementKind::SceneHeading, text: body.into() }]);
+        doc.set_script_blocks(vec![Block { kind: ElementKind::SceneHeading, text: body.into(), dual: false }]);
         let back = roundtrip_doc(&doc);
         let blocks = script_blocks(&back);
         assert_eq!(blocks.len(), 1, "{body}: lost the block");
@@ -159,7 +159,7 @@ fn scene_heading_without_int_ext_shorthand_keeps_its_kind() {
 #[test]
 fn action_written_in_capitals_keeps_its_kind() {
     let mut doc = make_doc("doc-action-probe", "Action Probe", Medium::Screenplay);
-    doc.set_script_blocks(vec![Block { kind: ElementKind::Action, text: "THE SEA HAS GONE OUT".into() }]);
+    doc.set_script_blocks(vec![Block { kind: ElementKind::Action, text: "THE SEA HAS GONE OUT".into(), dual: false }]);
     let back = roundtrip_doc(&doc);
     let blocks = script_blocks(&back);
     assert_eq!(blocks.len(), 1, "the action block was lost");
@@ -357,7 +357,7 @@ fn storage_fountain_roundtrips_every_kind() {
     // Direct check of the two new core entry points.
     for kind in ALL_KINDS {
         let body = representative_text(kind);
-        let blocks = vec![Block { kind, text: body.clone() }];
+        let blocks = vec![Block { kind, text: body.clone(), dual: false }];
         let text = script::to_storage_fountain(&blocks, Medium::Screenplay);
         let back = script::parse_fountain(&text, Medium::Screenplay);
         assert_eq!(back.len(), 1, "{kind:?} did not parse back to one block: {text:?}");

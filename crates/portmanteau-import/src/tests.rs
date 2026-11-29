@@ -193,12 +193,13 @@ fn fountain_sections_split_only_when_asked() {
 }
 
 #[test]
-fn fountain_dual_dialogue_and_centred_text_are_reported() {
+fn fountain_dual_dialogue_is_carried_and_centred_text_is_reported() {
     let imported = fountain("BRICK\nScrew retirement.\n\nSTEEL ^\nAgreed.\n\n> THE END <\n");
-    assert!(has_warning(&imported, "Dual dialogue"));
+    assert!(!has_warning(&imported, "Dual dialogue"), "it is carried now");
     assert!(has_warning(&imported, "Centred text"));
     let kinds = styles_of(&imported);
-    assert_eq!(kinds.iter().filter(|k| *k == "character").count(), 2);
+    assert_eq!(kinds.iter().filter(|k| *k == "character").count(), 1);
+    assert_eq!(kinds.iter().filter(|k| *k == "dual-character").count(), 1);
 }
 
 #[test]
@@ -969,5 +970,37 @@ mod word_links_and_pictures {
         let imported = import(ImportFormat::Docx, &bytes, &opts()).expect("docx");
         assert!(imported.images.is_empty());
         assert!(imported.warnings.iter().any(|w| w.contains("2 images not imported")), "{:?}", imported.warnings);
+    }
+}
+
+mod dual_dialogue_import {
+    use super::*;
+    use portmanteau_core::rich_text::DUAL_CHARACTER_STYLE;
+
+    #[test]
+    fn fountain_caret_cues_become_dual_cues_and_the_warning_is_gone() {
+        let imported = import(
+            ImportFormat::Fountain,
+            b"INT. ROOM - DAY\n\nMARA\nNow.\n\nJOSEPH ^\nNever.\n",
+            &opts(),
+        )
+        .expect("fountain");
+        let styles: Vec<&str> = imported.documents[0].content.paragraphs.iter().map(|p| p.style_id.as_str()).collect();
+        assert_eq!(styles, ["scene-heading", "character", "dialogue", DUAL_CHARACTER_STYLE, "dialogue"]);
+        assert_eq!(text_of(&imported.documents[0].content.paragraphs[3]), "JOSEPH");
+        assert!(imported.warnings.iter().all(|w| !w.contains("Dual")), "{:?}", imported.warnings);
+    }
+
+    #[test]
+    fn final_draft_dual_dialogue_marks_the_second_speaker() {
+        let fdx = r#"<?xml version="1.0"?><FinalDraft DocumentType="Script"><Content>
+<Paragraph Type="Scene Heading"><Text>INT. ROOM - DAY</Text></Paragraph>
+<Paragraph><DualDialogue>
+<Paragraph Type="Character"><Text>MARA</Text></Paragraph><Paragraph Type="Dialogue"><Text>Now.</Text></Paragraph>
+<Paragraph Type="Character"><Text>JOSEPH</Text></Paragraph><Paragraph Type="Dialogue"><Text>Never.</Text></Paragraph>
+</DualDialogue></Paragraph></Content></FinalDraft>"#;
+        let imported = import(ImportFormat::Fdx, fdx.as_bytes(), &opts()).expect("fdx");
+        let styles: Vec<&str> = imported.documents[0].content.paragraphs.iter().map(|p| p.style_id.as_str()).collect();
+        assert_eq!(styles, ["scene-heading", "character", "dialogue", DUAL_CHARACTER_STYLE, "dialogue"]);
     }
 }

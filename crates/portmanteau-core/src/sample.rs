@@ -532,10 +532,7 @@ pub fn welcome_with(lookup: &dyn Fn(&str) -> Option<String>) -> Project {
 }
 
 fn block(kind: ElementKind, text: &str) -> Block {
-    Block {
-        kind,
-        text: text.into(),
-    }
+    Block { kind: kind, text: text.into(), dual: false }
 }
 
 #[cfg(test)]

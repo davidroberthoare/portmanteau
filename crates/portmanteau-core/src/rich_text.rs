@@ -317,11 +317,15 @@ pub fn script_style_id(kind: ElementKind) -> &'static str {
     }
 }
 
+/// The paragraph style of a character cue that speaks at the same time as the
+/// speaker above (dual dialogue). It is a Character in every other respect.
+pub const DUAL_CHARACTER_STYLE: &str = "dual-character";
+
 pub fn script_kind_for_style_id(style_id: &str) -> Option<ElementKind> {
     Some(match style_id {
         "scene-heading" => ElementKind::SceneHeading,
         "action" => ElementKind::Action,
-        "character" => ElementKind::Character,
+        "character" | DUAL_CHARACTER_STYLE => ElementKind::Character,
         "parenthetical" => ElementKind::Parenthetical,
         "dialogue" => ElementKind::Dialogue,
         "transition" => ElementKind::Transition,
@@ -595,7 +599,12 @@ impl RichDocument {
         let paragraphs = blocks
             .iter()
             .map(|block| {
-                let mut paragraph = RichParagraph::empty(script_style_id(block.kind));
+                let style = if block.dual && block.kind == ElementKind::Character {
+                    DUAL_CHARACTER_STYLE
+                } else {
+                    script_style_id(block.kind)
+                };
+                let mut paragraph = RichParagraph::empty(style);
                 if !block.text.is_empty() {
                     paragraph
                         .content
@@ -624,7 +633,9 @@ impl RichDocument {
                     .and_then(|style| style.semantic_kind)
                     .or_else(|| script_kind_for_style_id(&paragraph.style_id))
                     .unwrap_or(ElementKind::General);
-                crate::Block::new(kind, paragraph_plain_export_text(paragraph))
+                let mut block = crate::Block::new(kind, paragraph_plain_export_text(paragraph));
+                block.dual = kind == ElementKind::Character && paragraph.style_id == DUAL_CHARACTER_STYLE;
+                block
             })
             .collect()
     }

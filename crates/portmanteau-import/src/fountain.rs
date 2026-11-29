@@ -159,6 +159,8 @@ fn title_page(text: &str) -> (TitlePage, String) {
 
 enum Item {
     Element(ElementKind, String),
+    /// A character cue marked `^`: dual dialogue with the speaker above.
+    DualCue(String),
     /// A `#` section: depth and its title.
     Section(usize, String),
     Synopsis(String),
@@ -224,7 +226,6 @@ fn parse_items(body: &str, notes: &mut Notes) -> Vec<Item> {
     let mut items = Vec::new();
     let mut i = 0;
     let mut previous_blank = true;
-    let mut dual = false;
     let mut centred = false;
 
     while i < lines.len() {
@@ -272,12 +273,12 @@ fn parse_items(body: &str, notes: &mut Notes) -> Vec<Item> {
         } else if (line.starts_with('@') || (is_character(line) && previous_blank && !next_blank))
             && !line.starts_with('!')
         {
-            let mut name = line.trim_start_matches('@').trim().to_string();
+            let name = line.trim_start_matches('@').trim().to_string();
             if let Some(stripped) = name.strip_suffix('^') {
-                dual = true;
-                name = stripped.trim_end().to_string();
+                items.push(Item::DualCue(stripped.trim_end().to_string()));
+            } else {
+                items.push(Item::Element(ElementKind::Character, name));
             }
-            items.push(Item::Element(ElementKind::Character, name));
             i += 1;
             i = dialogue(&lines, i, &mut items);
             previous_blank = false;
@@ -296,9 +297,6 @@ fn parse_items(body: &str, notes: &mut Notes) -> Vec<Item> {
         }
         previous_blank = false;
         i += 1;
-    }
-    if dual {
-        notes.say("Dual dialogue was imported as ordinary sequential dialogue");
     }
     if centred {
         notes.say("Centred text was imported as action");
@@ -414,6 +412,11 @@ fn build_documents(
             }
             Item::Element(element, text) => {
                 current.content.paragraphs.push(paragraph(element, &text));
+            }
+            Item::DualCue(name) => {
+                let mut cue = paragraph(ElementKind::Character, &name);
+                cue.style_id = portmanteau_core::rich_text::DUAL_CHARACTER_STYLE.into();
+                current.content.paragraphs.push(cue);
             }
         }
     }

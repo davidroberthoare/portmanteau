@@ -175,6 +175,10 @@ impl DocKind {
 pub struct Block {
     pub kind: ElementKind,
     pub text: String,
+    /// A character cue that speaks at the same time as the speaker just above
+    /// (dual dialogue: Fountain's `^`). Its dialogue and parentheticals follow it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub dual: bool,
 }
 
 impl Block {
@@ -182,6 +186,7 @@ impl Block {
         Self {
             kind,
             text: text.into(),
+            dual: false,
         }
     }
 }

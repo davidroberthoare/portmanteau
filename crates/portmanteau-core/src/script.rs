@@ -244,17 +244,11 @@ pub fn parse_loose(text: &str) -> Vec<Block> {
                 classify(line)
             };
             expect_dialogue = kind == ElementKind::Character;
-            blocks.push(Block {
-                kind,
-                text: line.to_string(),
-            });
+            blocks.push(Block { kind: kind, text: line.to_string(), dual: false });
         }
     }
     if blocks.is_empty() {
-        blocks.push(Block {
-            kind: ElementKind::Action,
-            text: String::new(),
-        });
+        blocks.push(Block { kind: ElementKind::Action, text: String::new(), dual: false });
     }
     blocks
 }
@@ -300,6 +294,43 @@ pub fn block_to_fountain(block: &Block, _medium: crate::Medium) -> String {
 /// * text a reader would misread is *forced*: `!` for action that is all caps
 ///   or opens with a Fountain symbol, `.` for a scene heading that does not
 ///   start with INT/EXT, `@` for a character name with no letters.
+/// One dual-dialogue pair: the speaker above and the one speaking with them,
+/// each as a range of block indexes (a cue and its parentheticals and dialogue).
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DualPair {
+    pub left: std::ops::Range<usize>,
+    pub right: std::ops::Range<usize>,
+}
+
+/// The dual-dialogue pairs in `blocks`. A dual cue pairs with the cue group just
+/// before it; one with no cue before it (or a chain of dual cues) is read as an
+/// ordinary speaker.
+pub fn dual_groups(blocks: &[Block]) -> Vec<DualPair> {
+    let speech = |kind: ElementKind| matches!(kind, ElementKind::Parenthetical | ElementKind::Dialogue);
+    let mut pairs: Vec<DualPair> = Vec::new();
+    for (i, block) in blocks.iter().enumerate() {
+        if !(block.dual && block.kind == ElementKind::Character) {
+            continue;
+        }
+        let mut end = i + 1;
+        while end < blocks.len() && speech(blocks[end].kind) {
+            end += 1;
+        }
+        let mut start = i;
+        while start > 0 && speech(blocks[start - 1].kind) {
+            start -= 1;
+        }
+        // The cue that opens the left group, and it must not itself be a dual one
+        // already paired with something else.
+        let Some(cue) = start.checked_sub(1) else { continue };
+        if blocks[cue].kind != ElementKind::Character || pairs.last().is_some_and(|p| p.right.start == cue) {
+            continue;
+        }
+        pairs.push(DualPair { left: cue..start.max(i), right: i..end });
+    }
+    pairs
+}
+
 pub fn to_fountain(blocks: &[Block], _medium: crate::Medium) -> String {
     let mut out = String::new();
     let mut previous: Option<ElementKind> = None;
@@ -353,7 +384,9 @@ fn interchange_text(block: &Block) -> Option<String> {
         }
         ElementKind::Character => {
             let name = text.to_uppercase();
-            if name.chars().any(char::is_alphabetic) { name } else { format!("@{name}") }
+            let name = if name.chars().any(char::is_alphabetic) { name } else { format!("@{name}") };
+            // Dual dialogue: the second speaker's cue ends with a caret.
+            if block.dual { format!("{name} ^") } else { name }
         }
         ElementKind::Parenthetical => format!("({})", text.trim_matches(|c| c == '(' || c == ')')),
         ElementKind::Dialogue => text.to_string(),
@@ -486,10 +519,7 @@ pub fn parse_fountain(text: &str, medium: crate::Medium) -> Vec<Block> {
         }
         if let Some(kind) = marker_kind(line) {
             if let Some(empty_kind) = pending.take() {
-                blocks.push(Block {
-                    kind: empty_kind,
-                    text: String::new(),
-                });
+                blocks.push(Block { kind: empty_kind, text: String::new(), dual: false });
             }
             pending = Some(kind);
             continue;
@@ -528,16 +558,10 @@ pub fn parse_fountain(text: &str, medium: crate::Medium) -> Vec<Block> {
             ElementKind::Parenthetical => expect_dialogue,
             _ => false,
         };
-        blocks.push(Block {
-            kind,
-            text: body.to_string(),
-        });
+        blocks.push(Block { kind: kind, text: body.to_string(), dual: false });
     }
     if let Some(kind) = pending.take() {
-        blocks.push(Block {
-            kind,
-            text: String::new(),
-        });
+        blocks.push(Block { kind: kind, text: String::new(), dual: false });
     }
     blocks
 }
@@ -652,10 +676,7 @@ mod tests {
 
     #[test]
     fn fountain_roundtrip_keeps_scene() {
-        let blocks = vec![Block {
-            kind: ElementKind::SceneHeading,
-            text: "INT. BOAT - NIGHT".into(),
-        }];
+        let blocks = vec![Block { kind: ElementKind::SceneHeading, text: "INT. BOAT - NIGHT".into(), dual: false }];
         let fountain = to_fountain(&blocks, crate::Medium::Screenplay);
         assert!(fountain.contains("INT. BOAT - NIGHT"));
     }
@@ -678,10 +699,7 @@ mod tests {
             (ElementKind::General, "A note to the director."),
         ];
         for (kind, text) in cases {
-            let original = Block {
-                kind,
-                text: text.into(),
-            };
+            let original = Block { kind: kind, text: text.into(), dual: false };
             let storage = to_storage_fountain(std::slice::from_ref(&original), medium);
             let parsed = parse_fountain(&storage, medium);
             assert_eq!(parsed.len(), 1, "{kind:?}: {storage:?}");
@@ -732,5 +750,54 @@ mod tests {
         let parsed = parse_fountain(&storage, crate::Medium::Screenplay);
         assert_eq!(parsed.len(), 1, "{storage:?}");
         assert_eq!(parsed[0].kind, ElementKind::Character, "{storage:?}");
+    }
+}
+
+#[cfg(test)]
+mod dual_tests {
+    use super::*;
+
+    fn b(kind: ElementKind, text: &str, dual: bool) -> Block {
+        let mut block = Block::new(kind, text);
+        block.dual = dual;
+        block
+    }
+
+    #[test]
+    fn a_dual_cue_pairs_with_the_speaker_above_and_includes_its_lines() {
+        use ElementKind::*;
+        let blocks = vec![
+            b(Action, "Both talk.", false),
+            b(Character, "MARA", false),
+            b(Parenthetical, "(low)", false),
+            b(Dialogue, "Now.", false),
+            b(Character, "JOSEPH", true),
+            b(Dialogue, "Never.", false),
+            b(Dialogue, "Again.", false),
+            b(Action, "Silence.", false),
+        ];
+        let pairs = dual_groups(&blocks);
+        assert_eq!(pairs, vec![DualPair { left: 1..4, right: 4..7 }]);
+    }
+
+    #[test]
+    fn a_dual_cue_with_no_speaker_above_is_an_ordinary_cue() {
+        use ElementKind::*;
+        let blocks = vec![b(Action, "Start.", false), b(Character, "MARA", true), b(Dialogue, "Hi.", false)];
+        assert!(dual_groups(&blocks).is_empty());
+        assert!(dual_groups(&[]).is_empty());
+    }
+
+    #[test]
+    fn fountain_marks_the_second_speaker_with_a_caret() {
+        use ElementKind::*;
+        let blocks = vec![
+            b(Character, "MARA", false),
+            b(Dialogue, "Now.", false),
+            b(Character, "Joseph", true),
+            b(Dialogue, "Never.", false),
+        ];
+        let text = to_fountain(&blocks, crate::Medium::Screenplay);
+        assert_eq!(text, "MARA\nNow.\n\nJOSEPH ^\nNever.\n");
     }
 }

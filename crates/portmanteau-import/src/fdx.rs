@@ -30,6 +30,8 @@ pub(crate) fn import(
     let mut paragraphs = Vec::new();
     let mut unknown: Vec<String> = Vec::new();
     let mut log = StyleLog::new(&options.style_map);
+    let mut dual_group: Option<roxmltree::NodeId> = None;
+    let mut dual_cues = 0;
 
     let content = document
         .root_element()
@@ -76,11 +78,27 @@ pub(crate) fn import(
             // titles make no sense inside a screenplay, so they fall back on
             // the type's own style.
             let own = script_style_id(kind);
+            // Inside a <DualDialogue> the second speaker's cue speaks with the first.
+            let dual_cue = kind == ElementKind::Character
+                && node.ancestors().skip(1).find(|a| a.has_tag_name("DualDialogue")).is_some_and(|group| {
+                    let id = group.id();
+                    if dual_group != Some(id) {
+                        dual_group = Some(id);
+                        dual_cues = 0;
+                    }
+                    dual_cues += 1;
+                    dual_cues == 2
+                });
             let style_id = match log.resolve(fdx_type, Target::Style(own.into())) {
                 Target::Skip => continue,
                 Target::Style(id) => id,
                 target @ Target::New(_) => target.token(),
                 _ => own.to_string(),
+            };
+            let style_id = if dual_cue && style_id == own {
+                portmanteau_core::rich_text::DUAL_CHARACTER_STYLE.to_string()
+            } else {
+                style_id
             };
             paragraphs.push(RichParagraph { style_id, content: runs });
         }
