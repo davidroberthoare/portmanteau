@@ -224,13 +224,20 @@ fn contents_list(pages: &[Page]) -> String {
 }
 
 fn nav_document(pages: &[Page], heading: &str) -> String {
+    // A navigation list may not be empty (stores reject the book). When no
+    // chapter made it in (nothing to compile), point at the first page.
+    let mut list = contents_list(pages);
+    if list.is_empty() {
+        if let Some(first) = pages.first() {
+            list = format!("<li><a href=\"{}\">{}</a></li>\n", first.file, xml_escape(&first.title));
+        }
+    }
     let heading = xml_escape(heading);
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n\
          <html xmlns=\"{XHTML_NS}\" xmlns:epub=\"http://www.idpf.org/2007/ops\">\n\
          <head><title>{heading}</title></head><body>\n\
-         <nav epub:type=\"toc\" id=\"toc\"><h1>{heading}</h1><ol>\n{}</ol></nav>\n</body></html>",
-        contents_list(pages)
+         <nav epub:type=\"toc\" id=\"toc\"><h1>{heading}</h1><ol>\n{list}</ol></nav>\n</body></html>"
     )
 }
 
@@ -360,7 +367,16 @@ pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> V
 pub(crate) fn try_epub_manuscript(project: &Project, settings: &ExportSettings) -> Result<Vec<u8>, String> {
     let mut classes = ParagraphClasses::default();
     classes.pictures = PictureMode::Packaged { root: settings.asset_root.clone(), files: Vec::new() };
-    let pages = book_pages(project, settings, &mut classes);
+    let mut pages = book_pages(project, settings, &mut classes);
+    if pages.is_empty() {
+        // Nothing was chosen for the book: it still needs one page to be valid.
+        pages.push(Page {
+            file: "chapter-001.xhtml".into(),
+            title: project.title.clone(),
+            body: String::new(),
+            in_nav: true,
+        });
+    }
     let css = stylesheet(project, settings, WebTarget::Epub, &classes);
     let fonts = used_fonts(&css);
     let css = format!("{}{css}", font_face_css(&fonts));

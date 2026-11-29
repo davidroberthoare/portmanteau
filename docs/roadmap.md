@@ -29,8 +29,10 @@ What exists: EPUB, and PDF with embedded fonts at US Letter, A4, A5 and trade
 paperback, with per-format margins, title page, contents and scene numbers.
 Still to do, roughly in order:
 
-1. Check the EPUB against stores' rules (run `epubcheck`; add a nav document and
-   one XHTML file per chapter if the output is too coarse).
+1. EPUB against stores' rules: `epubcheck` 5.4 passes on the demo book (prose,
+   TV, stage, with a cover) and on an empty compile (that one was rejected: an
+   empty navigation list; fixed 2026-11-29). It already has a nav document and
+   one XHTML file per chapter. Not yet checked: a book with pictures and links.
 2. PDF hyperlinks (link annotations), then a copyright-page template and the
    contact line on prose title pages.
 3. Print extras: bleed and crop marks, mirrored margins and a gutter for

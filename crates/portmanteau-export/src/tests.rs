@@ -136,6 +136,25 @@ fn epub_has_mimetype_first() {
     assert!(bytes.windows(8).any(|w| w == b"mimetype"));
 }
 
+/// A book with nothing in it still has a navigation list with an entry, and
+/// a page to open: stores reject an empty one.
+#[test]
+fn an_empty_epub_still_has_a_navigation_entry() {
+    let p = demo();
+    let mut s = p.export.clone();
+    s.include_title_page = false;
+    s.include_toc = false;
+    s.include_cover = false;
+    let mut empty = p.clone();
+    for doc in &mut empty.documents {
+        doc.include_in_export = false;
+    }
+    let bytes = epub_manuscript(&empty, &s);
+    let nav = epub_file(&bytes, "OEBPS/nav.xhtml");
+    assert!(nav.contains("<li><a href="), "{nav}");
+    assert!(epub_names(&bytes).iter().any(|n| n.ends_with(".xhtml") && !n.ends_with("nav.xhtml")));
+}
+
 #[test]
 fn docx_is_a_zip() {
     let p = demo();
