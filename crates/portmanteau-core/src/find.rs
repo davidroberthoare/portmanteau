@@ -154,7 +154,7 @@ impl Finder {
         if text.is_empty() {
             return Err("Nothing to look for".into());
         }
-        let mut pattern = if options.regex { text.to_string() } else { regex::escape(text) };
+        let mut pattern = if options.regex { text.to_string() } else { literal_pattern(text) };
         if options.whole_word {
             pattern = format!(r"\b(?:{pattern})\b");
         }
@@ -222,6 +222,21 @@ impl Finder {
     pub fn replacement_for(&self, doc: &RichDocument, range: &Range<usize>, template: &str) -> Option<String> {
         self.scan(doc, template).into_iter().find(|raw| raw.start == range.start).map(|raw| raw.replacement)
     }
+}
+
+/// A plain search text as a pattern: straight and curly single quotes match
+/// each other, and so do straight and curly double quotes (Word-imported text
+/// uses curly ones throughout, and nobody types them in a search box).
+fn literal_pattern(text: &str) -> String {
+    let mut out = String::new();
+    for c in text.chars() {
+        match c {
+            '\'' | '\u{2018}' | '\u{2019}' | '\u{201B}' => out.push_str("['\u{2018}\u{2019}\u{201B}]"),
+            '"' | '\u{201C}' | '\u{201D}' | '\u{201F}' => out.push_str("[\"\u{201C}\u{201D}\u{201F}]"),
+            _ => out.push_str(&regex::escape(c.encode_utf8(&mut [0; 4]))),
+        }
+    }
+    out
 }
 
 /// A window of the line around the match, with an ellipsis where it was cut.
@@ -436,6 +451,19 @@ mod tests {
         let first = in_chapter[0];
         assert_eq!(first.excerpt.chars().skip(first.mark.start).take(first.mark.len()).collect::<String>(), "harbour");
         assert_eq!(hits.len(), 4, "the research note counts too");
+    }
+
+    #[test]
+    fn straight_and_curly_quotes_match_each_other() {
+        let text = "She said \u{201C}don\u{2019}t\u{201D} and \"won't\".";
+        for options in [FindOptions::default(), FindOptions { whole_word: true, ..Default::default() }] {
+            let finder = Finder::new("don't", &options).unwrap();
+            assert_eq!(finder.ranges(text).len(), 1, "straight finds curly");
+            let finder = Finder::new("won\u{2019}t", &options).unwrap();
+            assert_eq!(finder.ranges(text).len(), 1, "curly finds straight");
+        }
+        let finder = Finder::new("\"don't\"", &FindOptions::default()).unwrap();
+        assert_eq!(finder.ranges(text).len(), 1, "double quotes too");
     }
 
     #[test]
