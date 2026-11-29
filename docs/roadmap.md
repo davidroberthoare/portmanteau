@@ -120,7 +120,6 @@ instead), and tidying the large nested checkpoints older projects contain.
 - A character relationship map derived from appearances; project statistics
   (scenes per part, dialogue versus action, reading time).
 - An optional dark theme on the same colour tokens (`src/theme.rs`).
-- Remember editor zoom, write mode and inspector tab per project.
 
 ## Decision: one editor, pages come to it
 

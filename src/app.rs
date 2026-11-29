@@ -296,7 +296,7 @@ pub(crate) fn open_path(path: &Path) {
     let _ = command.arg(&target).spawn();
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum InspectorTab {
     Document,
     Notes,
@@ -436,6 +436,9 @@ pub struct PortmanteauApp {
     /// Set by the Paged view when a paragraph is clicked: the editor opens that
     /// document in Continuous with the caret there, then clears it.
     pub caret_request: Option<CaretRequest>,
+    /// Where the caret last was in a text editor: document id, paragraph,
+    /// characters into it. Remembered per project so a restart returns there.
+    pub editing_spot: Option<(String, usize, usize)>,
     pub inspector_tab: InspectorTab,
     /// Undo and redo for the selected document's text (see `history.rs`).
     pub history: crate::history::History,
@@ -709,6 +712,7 @@ impl PortmanteauApp {
             block_focus: None,
             title_focus: None,
             caret_request: None,
+            editing_spot: None,
             inspector_tab: InspectorTab::Document,
             history: crate::history::History::default(),
             history_pending: false,
@@ -821,6 +825,10 @@ impl PortmanteauApp {
         }
         if let Some(error) = startup_error {
             app.toast(tr("Could not reopen your last project"), error, ToastKind::Error);
+        } else if !cfg!(test) && app.screenshot.is_none() && dev_project.is_none() && std::env::var("PORTMANTEAU_VIEW").is_err() {
+            if let Some(path) = app.ws.path.clone() {
+                app.restore_view(&path.display().to_string());
+            }
         }
         app
     }
@@ -2775,6 +2783,10 @@ impl PortmanteauApp {
             if self.settings.last_project.as_deref() != Some(path.as_str()) {
                 self.settings.remember_project(&path);
             }
+            if self.screenshot.is_none() {
+                let view = self.view_snapshot(&path);
+                self.settings.remember_view(view);
+            }
         }
         if self.settings == self.settings_saved {
             self.settings_changed_at = None;
@@ -2788,6 +2800,50 @@ impl PortmanteauApp {
             self.settings_changed_at = None;
         } else {
             ctx.request_repaint_after(SETTINGS_SETTLE);
+        }
+    }
+
+    /// How this project is being viewed right now, to come back to.
+    fn view_snapshot(&self, path: &str) -> portmanteau_core::ProjectView {
+        portmanteau_core::ProjectView {
+            path: path.to_string(),
+            view: format!("{:?}", self.view),
+            selected: self.selected.clone(),
+            editor_zoom: self.editor_zoom,
+            paged: self.write_mode == WriteMode::Paged,
+            inspector_tab: format!("{:?}", self.inspector_tab),
+            // Only a caret in the document still open counts.
+            caret: self.editing_spot.clone().filter(|(doc, ..)| self.selected.as_ref() == Some(doc)),
+        }
+    }
+
+    /// Go back to where the writer left this project, if it is remembered:
+    /// the screen, the document, zoom, Paged or Continuous, the inspector tab
+    /// and the caret.
+    fn restore_view(&mut self, path: &str) {
+        let Some(saved) = self.settings.view_for(path).cloned() else { return };
+        if let Some(view) = View::from_key(&saved.view).filter(|v| *v != View::Settings) {
+            self.view = view;
+        }
+        if let Some(id) = saved.selected.as_ref().filter(|id| self.ws.project.document(id).is_some_and(|d| !d.kind.is_folder())) {
+            self.selected = Some(id.clone());
+        }
+        if saved.editor_zoom > 0.0 {
+            self.editor_zoom = saved.editor_zoom.clamp(0.7, 1.6);
+        }
+        self.write_mode = if saved.paged { WriteMode::Paged } else { WriteMode::Continuous };
+        self.inspector_tab = match saved.inspector_tab.as_str() {
+            "Notes" => InspectorTab::Notes,
+            "History" => InspectorTab::History,
+            _ => InspectorTab::Document,
+        };
+        if let Some((doc_id, paragraph, offset)) = saved.caret {
+            if self.selected.as_ref() == Some(&doc_id) && self.ws.project.document(&doc_id).is_some() {
+                self.editing_spot = Some((doc_id.clone(), paragraph, offset));
+                if self.view == View::Write && self.write_mode == WriteMode::Continuous {
+                    self.caret_request = Some(CaretRequest { doc_id, paragraph, offset, select: 0, focus: true });
+                }
+            }
         }
     }
 
@@ -3171,6 +3227,7 @@ impl PortmanteauApp {
         match opened {
             Ok(ws) => {
                 self.install_workspace(ws);
+                self.restore_view(&path.display().to_string());
                 self.toast(tr("Project opened"), path.display().to_string(), ToastKind::Ok);
                 true
             }

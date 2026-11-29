@@ -265,6 +265,12 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
             }
         }
         cue.last_caret = caret;
+        if output.response.has_focus() {
+            if let Some(caret) = caret {
+                let at = doc.content.position_at(caret);
+                app.editing_spot = Some((doc_id.to_owned(), at.paragraph, at.offset));
+            }
+        }
         let caret_paragraph = caret
             .map(|index| doc.content.position_at(index).paragraph)
             .unwrap_or(app.selected_block);

@@ -1193,6 +1193,53 @@ pub struct AppSettings {
     /// What the writer chose last time in the import review.
     #[serde(default)]
     pub import: ImportPrefs,
+    /// Where the writer left each saved project (its screen, document, zoom
+    /// and caret), newest first, so reopening it goes back there.
+    #[serde(default)]
+    pub project_views: Vec<ProjectView>,
+}
+
+/// How one saved project was left: restored when it is opened again.
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+pub struct ProjectView {
+    /// The project's folder.
+    pub path: String,
+    /// The screen (a view's name, e.g. "Write").
+    #[serde(default)]
+    pub view: String,
+    /// The document that was open.
+    #[serde(default)]
+    pub selected: Option<String>,
+    #[serde(default)]
+    pub editor_zoom: f32,
+    /// Write was in the Paged view.
+    #[serde(default)]
+    pub paged: bool,
+    /// The inspector's tab ("Document", "Notes", "History").
+    #[serde(default)]
+    pub inspector_tab: String,
+    /// The caret: document id, paragraph, characters into the paragraph.
+    #[serde(default)]
+    pub caret: Option<(String, usize, usize)>,
+}
+
+impl AppSettings {
+    /// How many projects' screens are remembered.
+    const PROJECT_VIEWS_KEPT: usize = 30;
+
+    pub fn view_for(&self, path: &str) -> Option<&ProjectView> {
+        self.project_views.iter().find(|v| v.path == path)
+    }
+
+    /// Note how a project was left (it moves to the front of the list).
+    pub fn remember_view(&mut self, view: ProjectView) {
+        if self.project_views.first() == Some(&view) {
+            return;
+        }
+        self.project_views.retain(|existing| existing.path != view.path);
+        self.project_views.insert(0, view);
+        self.project_views.truncate(Self::PROJECT_VIEWS_KEPT);
+    }
 }
 
 /// Import choices remembered for next time.
@@ -1244,6 +1291,7 @@ impl Default for AppSettings {
             compile_format: String::new(),
             window_size: None,
             import: ImportPrefs::default(),
+            project_views: Vec::new(),
         }
     }
 }

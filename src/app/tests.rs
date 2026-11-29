@@ -1167,3 +1167,52 @@ fn a_new_chapter_starts_with_an_empty_focused_title_and_a_fallback_name() {
     assert!(harness.ctx.memory(|m| m.has_focus(title_id)), "the title field has the keyboard");
     assert!(app.borrow().title_focus.is_none());
 }
+
+/// Reopening a saved project puts the writer back: screen, document, zoom,
+/// Paged or Continuous, inspector tab and the caret.
+#[test]
+fn a_saved_project_remembers_where_the_writer_left_it() {
+    let mut app = PortmanteauApp::new(None);
+    let dir = std::env::temp_dir().join(portmanteau_core::new_id("leftoff"));
+    app.ws.save(Some(dir.clone())).expect("save");
+    let path = dir.display().to_string();
+    let chapters: Vec<String> = app.ws.project.documents.iter().filter(|d| d.kind == DocKind::Chapter).map(|d| d.id.clone()).collect();
+    let chosen = chapters.last().unwrap().clone();
+    app.selected = Some(chosen.clone());
+    app.editor_zoom = 1.25;
+    app.write_mode = WriteMode::Paged;
+    app.inspector_tab = InspectorTab::Notes;
+    app.view = View::Outline;
+    app.editing_spot = Some((chosen.clone(), 1, 4));
+    let ctx = egui::Context::default();
+    ctx.run_ui(egui::RawInput::default(), |_ui| {}).drop_without_applying_deltas();
+    // A caret in another document than the open one is not kept.
+    app.persist_session(&ctx);
+    let saved = app.settings.view_for(&path).cloned().expect("remembered");
+    assert_eq!(saved.caret, Some((chosen.clone(), 1, 4)));
+
+    let mut other = PortmanteauApp::new(None);
+    other.settings = app.settings.clone();
+    other.ws = portmanteau_api::Workspace::open(&dir).expect("open");
+    other.restore_view(&path);
+    assert_eq!(other.selected.as_deref(), Some(chosen.as_str()));
+    assert_eq!(other.view, View::Outline);
+    assert_eq!(other.editor_zoom, 1.25);
+    assert_eq!(other.write_mode, WriteMode::Paged);
+    assert!(other.inspector_tab == InspectorTab::Notes);
+    // Paged is read-only: no caret is placed there, but the spot is kept.
+    assert!(other.caret_request.is_none());
+    assert_eq!(other.editing_spot, Some((chosen.clone(), 1, 4)));
+
+    other.view = View::Write;
+    other.write_mode = WriteMode::Continuous;
+    other.settings.view_for(&path).unwrap();
+    let mut saved = other.settings.view_for(&path).cloned().unwrap();
+    saved.view = "Write".into();
+    saved.paged = false;
+    other.settings.remember_view(saved);
+    other.restore_view(&path);
+    let request = other.caret_request.as_ref().expect("a caret request");
+    assert_eq!((request.paragraph, request.offset), (1, 4));
+    let _ = std::fs::remove_dir_all(dir);
+}

@@ -139,6 +139,12 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
                 keep_caret_clear_of_bottom(ui, &output, caret);
             }
         }
+        if output.response.has_focus() {
+            if let Some(range) = output.cursor_range {
+                let at = doc.content.position_at(range.primary.index.0);
+                app.editing_spot = Some((doc_id.to_owned(), at.paragraph, at.offset));
+            }
+        }
         crate::ui::editor::remember_selection_anchor(ui.ctx(), output.response.id, &output.galley, output.galley_pos);
         let picture_rects = paint_rich_images(
             ui,
