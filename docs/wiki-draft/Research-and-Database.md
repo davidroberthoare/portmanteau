@@ -11,7 +11,7 @@ A **sourcebook** of notes: interviews, archive material, datasets, images, field
 - **+ New note** adds one. **Paste clipping** makes a note from whatever text you have copied.
 - Each note has a **Kind** (Note, Interview, Data, Archive, Image, Place) and a **source** line. The line asks for what suits the kind: an interview wants who and when, an archive wants where it is held.
 - The note body is a normal rich-text editor with a formatting bar above it.
-- **Files**: **Add files…** copies pictures, PDFs or anything else into the project and lists them under the note. (Save the project first: attachments live inside its folder.) You can also drop files from your file manager onto the Research page, copy files there and press Ctrl/Cmd+V, or paste a picture from the clipboard (a screenshot, say): each is attached to the open note. Pasting needs the project saved first, as **Add files…** does.
+- **Files**: **Add files…** copies pictures, PDFs or anything else into the project and lists them under the note. (Save the project first: attachments live inside its folder.) You can also drop files from your file manager onto the Research page, copy files there and press Ctrl/Cmd+V, or paste a picture from the clipboard (a screenshot or an image copied from a web page): each is attached to the open note. Pasting needs the project saved first, as **Add files…** does.
 - Search, kind chips and a sort menu sit above the list on the left.
 
 Research notes are also listed in the binder's Research area, and they are left *unticked* in Compile by default.

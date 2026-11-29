@@ -9,7 +9,7 @@ A project is not one big file. It is a **binder** (the tree on the left of the W
 ![The binder](images/view-write.png)
 
 - **Draft** is the folder that holds your manuscript. Documents can be nested in folders (for example parts, containing chapters).
-- **Front Matter** and **Back Matter** hold things like the copyright page and the author's note. They print before and after the Draft.
+- **Front Matter** and **Back Matter** hold things like the copyright page and the author's note. They print before and after the Draft, and anything you put inside them is placed that way automatically. **Draft, Research, Front Matter and Back Matter are fixed folders**: they cannot be renamed, moved or deleted. Pages in the matter folders do not print their title by default; use **Show title in compile** in the inspector to change that for any document.
 - **Research** notes live in their own area (the Research view), not in the binder tree, and are not part of the manuscript unless you choose.
 - Use **Edit > Move document up / down** to reorder in the binder; on the Corkboard you can drag cards. The Corkboard and Outline views give you other ways to see the structure.
 

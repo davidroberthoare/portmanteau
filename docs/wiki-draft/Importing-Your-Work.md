@@ -15,7 +15,7 @@ Nothing is added until you have looked. A review window shows:
 
 - the **documents** that would be created (you can choose how a long file is split into chapters),
 - the **title-page details** found in the file (title, author, contact…) and whether to use them for the project,
-- for Word and Final Draft files, a **style mapping**: which of the file's styles become which of Portmanteau's styles. You can change any of them. When none of your styles fits, choose **Create new style “…”** in the list: a style with the same name is added to your project (it starts out looking like Body, so you can restyle it afterwards) and those paragraphs use it.
+- for Word and Final Draft files, a **style mapping**: which of the file's styles become which of Portmanteau's styles. You can change any of them. Bold, italic, underline and strikethrough in a Word file are kept as formatting in the text, including when they come from the file's styles (a Quote style that is italic, say). When none of your styles fits, choose **Create new style “…”** in the list: a style with the same name is added to your project (it starts out looking like Body, so you can restyle it afterwards) and those paragraphs use it.
 
 Your choices are remembered for next time. Warnings (for example "a picture could not be read") are listed rather than hidden.
 

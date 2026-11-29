@@ -21,14 +21,16 @@ The **Collections** at the bottom open the Corkboard and your Research notes.
 | **Focus** | Hide the binder and inspector (also **F11**) |
 | **Paged / Continuous** | *Continuous* is the normal editing view. *Paged* shows the document as real printed pages, exactly as they will compile (read-only: click a paragraph to jump back to Continuous and edit it) |
 | **Paragraph style** (dropdown next to the path) | Shows the style of the paragraph where the cursor is and sets the style of the selected paragraphs. Works for prose and for scripts |
-| **Spelling** | Opens the spelling panel with suggestions. Misspelled words get a red underline; turn checking off in Settings |
+| **Spelling** | Opens the spelling strip. Misspelled words get a red underline; turn checking off in Settings. In the strip, the **‹ ›** arrows step through the misspelled words (each step goes to the word's first place in the text), the drop-down lists them all with how often each occurs, the suggestion buttons replace every occurrence, and **Ignore** and **Add to dictionary** deal with the word (Ignore lasts for this session; Add saves it). Names from your Database are never flagged |
 
 ## Writing prose
 
 Type as you would in any word processor. Select text for a small floating bar with bold, italic, underline and link; the usual **Ctrl+B / I / U** work too. The first dropdown on the bar sets the **paragraph style** (Body, Chapter heading and any styles you've added). Remember that styles decide how the paragraph prints: see [Styles and formats](Styles-and-Formats).
 
+- **The title** at the top of a chapter is set in your Chapter heading style (font, size, alignment, capitals). Untick **Show title in compile** in the inspector for a document that should not print its title, such as a chapter that starts without one.
 - **New chapters** start with an empty title: the title field shows "Untitled chapter" in grey and has the cursor, so you can type the name at once. Until you name it, the binder, corkboard and contents show "Untitled chapter"; the compiled book prints no heading for it.
-- **Line breaks**: **Shift+Return** breaks the line without starting a new paragraph (for verse, addresses, a dialogue line split in two). All export formats keep it, and importing Word, Final Draft and Fountain files keeps their line breaks.
+- **Tab** puts a tab at the cursor; **Shift+Tab** takes one off the start of the paragraph. (In a script, Tab changes the element type instead.)
+- **Line breaks**: **Shift+Return** breaks the line without starting a new paragraph (for verse, addresses, a dialogue line split in two). A faint ↵ marks the end of such a line. All export formats keep it, and importing Word, Final Draft and Fountain files keeps their line breaks.
 - **Links**: **Ctrl+K** (or the Link button) turns the selected text into a link to a web address or to another note. **Ctrl+click** follows it. Pasting an address links it automatically.
 - **Pictures**: **Insert > Image…**, or paste a picture, or drop a picture file onto the page. Right-click a picture for size, position, text wrapping and caption. (Pictures need a saved project, because the file is copied into it.)
 - **Undo / redo**: **Ctrl+Z** and **Ctrl+Shift+Z**. Typing is grouped into steps, so one undo takes back a burst of typing, not one letter.
