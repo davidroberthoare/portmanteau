@@ -898,6 +898,26 @@ fn the_opening_fade_in_is_flush_left_in_every_flowing_format() {
 }
 
 #[test]
+fn a_prose_title_page_prints_the_contact_lines_and_leaves_them_out_when_blank() {
+    let mut p = demo();
+    p.contact = "Ada Marlowe\n12 Harbour Lane\nada@example.com".into();
+    for kind in [ExportKind::Pdf, ExportKind::Epub, ExportKind::Docx, ExportKind::Html, ExportKind::Txt, ExportKind::Markdown] {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = true;
+        s.include_toc = false;
+        let text = output_text(kind, &p, &s);
+        for want in ["12 Harbour Lane", "ada@example.com"] {
+            assert!(text.contains(want), "{kind:?} should print {want:?}");
+        }
+    }
+    p.contact.clear();
+    let mut s = p.settings_for(ExportKind::Txt);
+    s.compile_type = Some(CompileType::Prose);
+    assert!(!output_text(ExportKind::Txt, &p, &s).contains("Harbour Lane"));
+}
+
+#[test]
 fn the_cover_prints_the_projects_contact_and_the_writers_draft_date() {
     let mut p = demo();
     p.contact = "Ada Marlowe\n12 Harbour Lane\nada@example.com".into();

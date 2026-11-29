@@ -26,6 +26,13 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         if !project.author.trim().is_empty() {
             out.push_str(&format!("\nby {}\n", project.author.trim()));
         }
+        let contact = contact_lines(project);
+        if !contact.is_empty() {
+            out.push('\n');
+            for line in contact {
+                out.push_str(&format!("{line}\n"));
+            }
+        }
         out.push('\n');
         out.push_str(&"-".repeat(40));
         out.push_str("\n\n");

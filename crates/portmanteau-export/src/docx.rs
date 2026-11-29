@@ -229,6 +229,14 @@ pub(crate) fn docx_styles(project: &Project, settings: &ExportSettings) -> Strin
     out.push_str(&docx_style("Title", "Title", &title, serif, true, false, None));
     out.push_str(&docx_style("Subtitle", "Subtitle", &st.title_page_subtitle, serif, false, false, None));
     out.push_str(&docx_style("Byline", "Byline", &st.title_page_author, serif, false, false, None));
+    let contact_style = ElementStyle {
+        size: (st.title_page_author.size * 0.75).max(8.0),
+        align: Alignment::Center,
+        before: 0.0,
+        after: 0.0,
+        ..st.title_page_author.clone()
+    };
+    out.push_str(&docx_style("ContactLine", "Contact Line", &contact_style, serif, false, false, None));
     out.push_str(&docx_style("Heading1", "heading 1", &st.chapter_heading, serif, false, true, Some(0)));
     out.push_str(&docx_style("Heading2", "heading 2", &st.chapter_heading, serif, false, false, Some(1)));
     // The Contents list: a heading that starts a page but stays out of the
@@ -450,6 +458,9 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         }
         if !project.author.trim().is_empty() {
             docx_styled_paragraph(&mut body, &format!("by {}", project.author), "Byline");
+        }
+        for line in contact_lines(project) {
+            docx_styled_paragraph(&mut body, line, "ContactLine");
         }
     }
     let slot = toc_slot(project, settings);

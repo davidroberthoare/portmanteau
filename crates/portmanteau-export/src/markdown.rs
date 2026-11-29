@@ -55,6 +55,12 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         if !project.author.trim().is_empty() {
             out.push_str(&format!("by {}\n\n", md_escape(project.author.trim())));
         }
+        let contact = contact_lines(project);
+        if !contact.is_empty() {
+            // Two trailing spaces make each line its own line in Markdown.
+            let lines: Vec<String> = contact.iter().map(|line| md_escape(line)).collect();
+            out.push_str(&format!("{}\n\n", lines.join("  \n")));
+        }
         out.push_str("---\n\n");
     }
     let toc = |out: &mut String| {

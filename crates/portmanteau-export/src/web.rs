@@ -314,6 +314,7 @@ pub(crate) fn stylesheet(
     css.push_str(&format!(".title-page .subtitle {{ {} }}\n", declarations(&st.title_page_subtitle, serif)));
     css.push_str(&format!(".title-page .byline {{ {} }}\n", declarations(&st.title_page_author, serif)));
     css.push_str(".title-page .imprint { margin-top: 4em; font-size: .85em; color: #555; text-align: center; }\n");
+    css.push_str(".title-page .contact { margin: 0; font-size: .8em; color: #555; text-align: center; text-indent: 0; }\n");
     }
     css.push_str(".toc a { color: inherit; }\n.cover { text-align: center; margin: 0; padding: 0; }\n.cover img { max-width: 100%; }\n");
 
@@ -505,6 +506,9 @@ pub(crate) fn html_title_page(project: &Project, settings: &ExportSettings) -> S
     }
     if !project.genre.trim().is_empty() {
         out.push_str(&format!("<p class=\"imprint\">{}</p>\n", html_escape(&project.genre)));
+    }
+    for line in contact_lines(project) {
+        out.push_str(&format!("<p class=\"contact\">{}</p>\n", html_escape(line)));
     }
     out.push_str("</div>\n");
     out

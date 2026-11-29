@@ -12,6 +12,12 @@ pub(crate) struct Section<'a> {
 /// scenes run straight on from each other, and a new page starts only at a
 /// chapter-level document (an episode or an act). Every writer asks this one
 /// question, so the formats cannot disagree.
+/// The writer's contact details, one non-empty line each (the Project page's
+/// Contact box). A prose title page prints them small at the foot.
+pub(crate) fn contact_lines(project: &Project) -> Vec<&str> {
+    project.contact.lines().map(str::trim).filter(|line| !line.is_empty()).collect()
+}
+
 pub(crate) fn starts_new_page(doc: &Document) -> bool {
     !doc.medium.is_script() || doc.kind == DocKind::Chapter
 }

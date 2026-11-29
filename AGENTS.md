@@ -249,8 +249,9 @@ How to check output visually (all on this machine):
   Compile): title, subtitle, author, genre, logline, contact, draft label and
   date, daily goal. Edits go through `project.update`. A script cover prints
   contact bottom-left and the draft line bottom-right (`script_title.rs`); a
-  blank draft date means the day of export. Prose title pages do not print
-  contact yet (a copyright page would).
+  blank draft date means the day of export. A prose title page prints the
+  contact lines small, centred above its foot (`content::contact_lines`); a new
+  novel also starts with copyright, dedication, acknowledgements and about-the-author pages.
 
 ### Next work (priority order)
 

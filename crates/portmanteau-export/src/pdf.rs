@@ -1410,6 +1410,20 @@ fn prose_title_page(
         Face::new(Family::Serif, false, false),
         Alignment::Center,
     );
+    // The writer's contact lines sit above the footer, last line lowest.
+    let contact = crate::contact_lines(project);
+    for (n, line) in contact.iter().enumerate() {
+        let from_bottom = (contact.len() - n) as f32 * 12.0;
+        push_aligned(
+            &mut items,
+            frame,
+            line,
+            9.0,
+            frame.height - 42.0 - 6.0 - from_bottom,
+            Face::new(Family::Serif, false, false),
+            Alignment::Center,
+        );
+    }
 
     PdfPageLayout { items, images: Vec::new() }
 }
