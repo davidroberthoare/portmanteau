@@ -454,7 +454,7 @@ When you add a command, update **all** of these:
 | `export.settings.get` | Read the settings for one output format | `{"format":"PDF"}` |
 | `export.settings.update` | Change the settings for one output format (paper, margins in points or "auto", header/footer, element styles, include flags, `toc_after` = id of the front-matter document the Contents follows) | `{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}` |
 | `style.get` | Read the project's per-element styles | `{}` |
-| `style.update` | Change one or more per-element styles | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
+| `style.update` | Change one or more per-element styles (font, size, leading, indents, before, after, align, uppercase, italic, bold, underline, strikethrough) | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
 | `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}` |
 | `commands` | This catalogue | `{}` |
 

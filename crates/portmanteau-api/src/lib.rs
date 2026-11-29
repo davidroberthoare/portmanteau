@@ -1932,6 +1932,16 @@ fn apply_style_overrides(styles: &mut ElementStyles, payload: &Value) -> Result<
         if let Some(v) = fields.get("uppercase").and_then(|v| v.as_bool()) {
             element.uppercase = v;
         }
+        for (name, slot) in [
+            ("italic", &mut element.italic),
+            ("bold", &mut element.bold),
+            ("underline", &mut element.underline),
+            ("strikethrough", &mut element.strikethrough),
+        ] {
+            if let Some(v) = fields.get(name).and_then(|v| v.as_bool()) {
+                *slot = v;
+            }
+        }
         if let Some(v) = fields.get("align").and_then(|v| v.as_str()) {
             element.align = Alignment::all()
                 .into_iter()
