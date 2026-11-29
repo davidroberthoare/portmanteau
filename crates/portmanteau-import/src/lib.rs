@@ -121,6 +121,15 @@ pub struct ImportedDocument {
     pub synopsis: String,
 }
 
+/// A picture carried in from a file. The documents refer to it as
+/// `images/<name>`; the caller stores `bytes` under the project's
+/// `assets/images/<name>`.
+#[derive(Clone, Debug)]
+pub struct ImportedImage {
+    pub name: String,
+    pub bytes: Vec<u8>,
+}
+
 #[derive(Clone, Debug)]
 pub struct Imported {
     pub format: ImportFormat,
@@ -133,6 +142,8 @@ pub struct Imported {
     /// The draft date as the file writes it.
     pub draft_date: Option<String>,
     pub documents: Vec<ImportedDocument>,
+    /// Pictures the documents use, to be stored in the project's `assets/images`.
+    pub images: Vec<ImportedImage>,
     /// The paragraph styles the file uses and what each became (Word and Final
     /// Draft only; the other formats have no named styles).
     pub styles: Vec<SourceStyle>,
@@ -194,6 +205,7 @@ pub fn import(
         contact: parsed.contact,
         draft_date: parsed.draft_date,
         documents: parsed.documents,
+        images: parsed.images,
         styles: parsed.styles,
         warnings: notes.finish(),
     })
@@ -207,6 +219,7 @@ pub(crate) struct Parsed {
     pub contact: Option<String>,
     pub draft_date: Option<String>,
     pub documents: Vec<ImportedDocument>,
+    pub images: Vec<ImportedImage>,
     pub styles: Vec<SourceStyle>,
 }
 

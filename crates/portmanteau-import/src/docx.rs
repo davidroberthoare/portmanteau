@@ -3,8 +3,9 @@
 //! Read: `word/document.xml` (the text), `word/styles.xml` (what each paragraph
 //! style *is*, so a renamed or localised "Heading 1" is still a heading) and
 //! `docProps/core.xml` (title and author). Heading paragraphs cut the file
-//! into documents; footnotes, images and list formatting are not carried
-//! across, and the warnings say how many.
+//! into documents. Web hyperlinks and PNG/JPEG pictures are carried (each
+//! picture goes on a paragraph of its own, in reading order); footnotes, list
+//! formatting and other picture types are not, and the warnings say how many.
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -17,7 +18,12 @@ use roxmltree::Node;
 
 use crate::fdx::element_kind;
 use crate::mapping::{StyleLog, Target};
-use crate::{ImportOptions, ImportedDocument, Notes, Parsed, Split};
+use crate::{ImportOptions, ImportedDocument, ImportedImage, Notes, Parsed, Split};
+
+/// No single picture, nor all of a file's pictures together, may exceed these
+/// many bytes once unpacked.
+const MAX_IMAGE_BYTES: u64 = 25 * 1024 * 1024;
+const MAX_ALL_IMAGES_BYTES: u64 = 250 * 1024 * 1024;
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
@@ -65,6 +71,7 @@ pub(crate) fn import(
     let document = parse_xml(&body_xml)
         .map_err(|error| format!("Could not read the DOCX body: {error}"))?;
     notes.dropped("table", count(&document, "tbl"));
+    let relations = read_relations(&mut archive, medium.is_script());
 
     let mut reader = Reader {
         log: StyleLog::new(&options.style_map),
@@ -74,14 +81,31 @@ pub(crate) fn import(
         footnotes: 0,
         images: 0,
         list_items: 0,
+        relations: &relations,
+        pending_images: Vec::new(),
+        used_images: Vec::new(),
     };
     let mut parts: Vec<Part> = Vec::new();
     for paragraph in document.descendants().filter(|n| is(n, "p")) {
-        if let Some(part) = reader.paragraph(&paragraph) {
+        let part = reader.paragraph(&paragraph);
+        // A picture sits on a paragraph of its own, before the text it came with.
+        for image in reader.pending_images.drain(..) {
+            parts.push(Part::Paragraph(RichParagraph {
+                style_id: "body".into(),
+                content: vec![InlineContent::Image(image)],
+            }));
+        }
+        if let Some(part) = part {
             parts.push(part);
         }
     }
-    let Reader { title_paragraph, footnotes, images, list_items, log, .. } = reader;
+    let Reader { title_paragraph, footnotes, images, list_items, log, used_images, .. } = reader;
+    let mut carried: Vec<ImportedImage> = Vec::new();
+    for picture in relations.pictures.values() {
+        if used_images.contains(&picture.name) && !carried.iter().any(|known| known.name == picture.name) {
+            carried.push(ImportedImage { name: picture.name.clone(), bytes: picture.bytes.clone() });
+        }
+    }
     notes.dropped("footnote or endnote", footnotes);
     notes.dropped("image", images);
     if list_items > 0 {
@@ -95,8 +119,69 @@ pub(crate) fn import(
         contact: None,
         draft_date: None,
         documents,
+        images: carried,
         styles: log.finish(),
     })
+}
+
+/// What `word/_rels/document.xml.rels` points at: web links, and the pictures
+/// (read now, within the size caps) that the text refers to by id.
+struct Relations {
+    links: HashMap<String, String>,
+    pictures: HashMap<String, Picture>,
+}
+
+struct Picture {
+    /// The name it will have in the project (`imp-<hash>.png`).
+    name: String,
+    bytes: Vec<u8>,
+}
+
+fn read_relations(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, script: bool) -> Relations {
+    let mut relations = Relations { links: HashMap::new(), pictures: HashMap::new() };
+    let Some(xml) = read_part(archive, "word/_rels/document.xml.rels").text() else { return relations };
+    let Ok(doc) = parse_xml(&xml) else { return relations };
+    let mut total: u64 = 0;
+    for rel in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "Relationship") {
+        let (Some(id), Some(target), Some(kind)) = (attr(&rel, "Id"), attr(&rel, "Target"), attr(&rel, "Type")) else { continue };
+        if kind.ends_with("/hyperlink") && attr(&rel, "TargetMode") == Some("External") {
+            let lower = target.to_ascii_lowercase();
+            if lower.starts_with("http://") || lower.starts_with("https://") {
+                relations.links.insert(id.to_string(), target.to_string());
+            }
+        } else if kind.ends_with("/image") && !script {
+            // A target is relative to `word/`; one that climbs out of it is refused.
+            if attr(&rel, "TargetMode") == Some("External") || target.contains("..") || target.starts_with('/') {
+                continue;
+            }
+            let Some(bytes) = read_binary(archive, &format!("word/{target}"), MAX_IMAGE_BYTES) else { continue };
+            total += bytes.len() as u64;
+            if total > MAX_ALL_IMAGES_BYTES {
+                break;
+            }
+            let extension = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+                "png"
+            } else if bytes.starts_with(&[0xFF, 0xD8, 0xFF]) {
+                "jpg"
+            } else {
+                continue; // GIF, EMF, WMF… are not carried
+            };
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            bytes.hash(&mut hasher);
+            let name = format!("imp-{:016x}.{extension}", hasher.finish());
+            relations.pictures.insert(id.to_string(), Picture { name, bytes });
+        }
+    }
+    relations
+}
+
+/// One entry's bytes, never more than `limit` of *decompressed* output.
+fn read_binary(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str, limit: u64) -> Option<Vec<u8>> {
+    let file = archive.by_name(name).ok()?;
+    let mut bytes = Vec::new();
+    file.take(limit + 1).read_to_end(&mut bytes).ok()?;
+    (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
 fn is(node: &Node, name: &str) -> bool {
@@ -334,6 +419,11 @@ struct Reader<'a> {
     footnotes: usize,
     images: usize,
     list_items: usize,
+    relations: &'a Relations,
+    /// Pictures found in the paragraph being read, taken by the caller.
+    pending_images: Vec<portmanteau_core::ImageObject>,
+    /// Names of the pictures actually used.
+    used_images: Vec<String>,
 }
 
 impl Reader<'_> {
@@ -404,16 +494,29 @@ impl Reader<'_> {
                 continue;
             }
             let marks = run_marks(&run, self.styles, style_id);
+            // A web link around the run (`<w:hyperlink r:id>`).
+            let link = run
+                .ancestors()
+                .take_while(|a| !is(a, "p"))
+                .find(|a| is(a, "hyperlink"))
+                .and_then(|a| attr(&a, "id"))
+                .and_then(|id| self.relations.links.get(id))
+                .cloned();
+            let text_run = |text: &str, marks: &Vec<InlineMark>| {
+                let mut run = TextRun::with_marks(text, marks.clone());
+                run.link = link.clone();
+                InlineContent::Text(run)
+            };
             for piece in run.children().filter(Node::is_element) {
                 match piece.tag_name().name() {
                     "t" => {
                         let text = piece.text().unwrap_or_default();
                         if !text.is_empty() {
-                            out.push(InlineContent::Text(TextRun::with_marks(text, marks.clone())));
+                            out.push(text_run(text, &marks));
                         }
                     }
-                    "tab" => out.push(InlineContent::Text(TextRun::with_marks("\t", marks.clone()))),
-                    "noBreakHyphen" => out.push(InlineContent::Text(TextRun::with_marks("-", marks.clone()))),
+                    "tab" => out.push(text_run("\t", &marks)),
+                    "noBreakHyphen" => out.push(text_run("-", &marks)),
                     // A page break is layout; a line break is the writer's.
                     "br" if attr(&piece, "type") != Some("page") => out.push(InlineContent::HardBreak),
                     "cr" => out.push(InlineContent::HardBreak),
@@ -423,13 +526,57 @@ impl Reader<'_> {
                     "drawing" | "pict" | "object"
                         if !piece.descendants().any(|n| is(&n, "txbxContent")) =>
                     {
-                        self.images += 1
+                        match self.picture(&piece) {
+                            Some(image) => self.pending_images.push(image),
+                            None => self.images += 1,
+                        }
                     }
                     _ => {}
                 }
             }
         }
         out
+    }
+
+    /// A `<w:drawing>`'s picture, when it is an embedded PNG or JPEG: its
+    /// stored name and the size Word shows it at.
+    fn picture(&mut self, drawing: &Node) -> Option<portmanteau_core::ImageObject> {
+        let blip = drawing.descendants().find(|n| n.is_element() && n.tag_name().name() == "blip")?;
+        let picture = self.relations.pictures.get(attr(&blip, "embed")?)?;
+        let extent = drawing.descendants().find(|n| n.is_element() && n.tag_name().name() == "extent");
+        // Sizes are in EMU: 12,700 to the point. Nothing wider than a page's measure.
+        let points = |name: &str| {
+            extent
+                .as_ref()
+                .and_then(|e| attr(e, name))
+                .and_then(|v| v.parse::<f32>().ok())
+                .map(|emu| emu / 12700.0)
+                .filter(|pt| *pt > 1.0)
+        };
+        let (mut width, mut height) = (points("cx"), points("cy"));
+        if let (Some(w), Some(h)) = (width, height) {
+            let limit = 468.0;
+            if w > limit {
+                height = Some(h * limit / w);
+                width = Some(limit);
+            }
+        }
+        let alt = drawing
+            .descendants()
+            .find(|n| n.is_element() && n.tag_name().name() == "docPr")
+            .and_then(|n| attr(&n, "descr"))
+            .unwrap_or_default()
+            .to_string();
+        if !self.used_images.contains(&picture.name) {
+            self.used_images.push(picture.name.clone());
+        }
+        Some(portmanteau_core::ImageObject {
+            asset_id: format!("images/{}", picture.name),
+            alt_text: alt,
+            width,
+            height,
+            ..Default::default()
+        })
     }
 }
 

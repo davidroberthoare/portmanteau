@@ -236,6 +236,10 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Add a character for each name in the scripts' cues that is not in the Database yet": {
+      "translation": "",
+      "used_in": "database.rs"
+    },
     "Add a language file someone shared with you": {
       "translation": "",
       "used_in": "settings.rs"
@@ -261,6 +265,10 @@
       "context": "Button on the Research page that opens a file dialog to attach files to a note.",
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Add the characters in the cues to the Database": {
+      "translation": "",
+      "used_in": "import_review.rs"
     },
     "Add the first note": {
       "translation": "",
@@ -656,6 +664,14 @@
     "Character names": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "Characters added": {
+      "translation": "",
+      "used_in": "database.rs"
+    },
+    "Characters from scripts": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "Characters, places, events and props, with notes, tags and links.": {
       "translation": "",
@@ -1456,6 +1472,10 @@
     "Every match while searching. Usually see-through.": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "Every name in the scripts' cues is already in the Database.": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "Everything": {
       "context": "Outline filter: show prose and script documents together.",
@@ -2428,6 +2448,10 @@
     "No misspellings found in this document.": {
       "translation": "",
       "used_in": "spelling.rs"
+    },
+    "No new characters": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "No other item links here. Type @ in another item's notes to link to this one.": {
       "translation": "",
@@ -4863,6 +4887,10 @@
       "context": "Corkboard count. Keep {count}.",
       "translation": "",
       "used_in": "corkboard.rs"
+    },
+    "{count} characters were added from the scripts' cues.": {
+      "translation": "",
+      "used_in": "database.rs"
     },
     "{count} documents in this compile · {words} words": {
       "translation": "",

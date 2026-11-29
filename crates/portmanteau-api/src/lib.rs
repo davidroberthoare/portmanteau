@@ -601,6 +601,15 @@ impl Workspace {
                 if created.is_empty() {
                     return ApiResponse::err(command, "Every document was left out, so nothing was imported");
                 }
+                if let Err(e) = self.store_imported_images(&prepared.imported, &created) {
+                    return ApiResponse::err(command, e);
+                }
+                let new_characters = if payload.get("add_characters").and_then(|v| v.as_bool()).unwrap_or(false) {
+                    let ids: Vec<String> = created.iter().filter_map(|c| c["id"].as_str().map(str::to_string)).collect();
+                    self.project.add_cue_characters(Some(&ids))
+                } else {
+                    Vec::new()
+                };
                 let applied = match payload.get("details").and_then(|v| v.as_object()) {
                     // The review's choices: exactly these details, as edited.
                     Some(details) => self.set_import_details(details),
@@ -621,6 +630,9 @@ impl Workspace {
                 if !applied.is_empty() {
                     message.push_str(&format!(" · project {} set from the file", applied.join(", ")));
                 }
+                if !new_characters.is_empty() {
+                    message.push_str(&format!(" · {} character(s) added to the Database", new_characters.len()));
+                }
                 if !imported.warnings.is_empty() {
                     message.push_str(" — ");
                     message.push_str(&imported.warnings.join("; "));
@@ -638,6 +650,7 @@ impl Workspace {
                         "contact": imported.contact,
                         "draft_date": imported.draft_date,
                         "applied_details": applied,
+                        "characters_added": new_characters,
                         "warnings": imported.warnings,
                     }),
                 )
@@ -1040,6 +1053,28 @@ impl Workspace {
                 self.project.items.push(item);
                 self.dirty = true;
                 ApiResponse::ok(command, "Item added", json!({"id": id}))
+            }
+            "item.from_cues" => {
+                // Optional: only the script documents with these ids.
+                let scope: Option<Vec<String>> = payload
+                    .get("documents")
+                    .and_then(|v| v.as_array())
+                    .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_string)).collect());
+                let preview = payload.get("preview").and_then(|v| v.as_bool()).unwrap_or(false);
+                let found = self.project.character_cues(scope.as_deref());
+                if preview {
+                    let list: Vec<Value> = found.iter().map(|(name, speeches)| json!({"name": name, "speeches": speeches})).collect();
+                    return ApiResponse::ok(command, format!("{} character cue name(s)", list.len()), json!({"characters": list}));
+                }
+                let added = self.project.add_cue_characters(scope.as_deref());
+                if !added.is_empty() {
+                    self.dirty = true;
+                }
+                ApiResponse::ok(
+                    command,
+                    if added.is_empty() { "No new characters".to_string() } else { format!("{} character(s) added", added.len()) },
+                    json!({"added": added, "found": found.len()}),
+                )
             }
             "item.update" => {
                 let Some(id) = str_arg(&payload, "id") else {
@@ -1661,6 +1696,47 @@ impl Workspace {
     }
 
     /// `id` and every document below it.
+    /// Keep the pictures an import carried (Word files) that the new documents
+    /// use: in `assets/images` of a saved project, or in memory until the first save.
+    fn store_imported_images(&mut self, imported: &portmanteau_import::Imported, created: &[Value]) -> Result<(), String> {
+        if imported.images.is_empty() {
+            return Ok(());
+        }
+        let used: std::collections::HashSet<String> = created
+            .iter()
+            .filter_map(|c| c.get("id").and_then(|v| v.as_str()))
+            .filter_map(|id| self.project.document(id))
+            .flat_map(|doc| doc.content.paragraphs.iter())
+            .flat_map(|p| p.content.iter())
+            .filter_map(|item| match item {
+                InlineContent::Image(image) => Some(image.asset_id.clone()),
+                _ => None,
+            })
+            .collect();
+        for image in imported.images.iter().filter(|i| used.contains(&format!("images/{}", i.name))) {
+            // Names come from the importer (`imp-<hex>.png`), never from the file.
+            if !image.name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.') {
+                continue;
+            }
+            let relative = format!("assets/images/{}", image.name);
+            match &self.path {
+                Some(root) => {
+                    let file = root.join(&relative);
+                    if let Some(dir) = file.parent() {
+                        std::fs::create_dir_all(dir).map_err(|e| format!("Could not create the image folder: {e}"))?;
+                    }
+                    std::fs::write(&file, &image.bytes).map_err(|e| format!("Could not store a picture: {e}"))?;
+                }
+                None => {
+                    if !self.memory_assets.iter().any(|(path, _)| *path == relative) {
+                        self.memory_assets.push((relative, image.bytes.clone()));
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+
     fn subtree_ids(&self, id: &str) -> Vec<String> {
         let mut ids = vec![id.to_string()];
         let mut i = 0;
@@ -2498,6 +2574,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("snapshot.diff", "Compare a snapshot with the current document, paragraph by paragraph; each changed run carries a change number (hunk)", r#"{"document_id":"...","id":"snap-..."}"#),
         ("snapshot.revert", "Undo chosen changes (by number, from snapshot.diff) so those paragraphs read as in the snapshot, leaving the other changes; the current text is snapshotted first", r#"{"document_id":"...","id":"snap-...","changes":[0,2]}"#),
         ("item.add", "Add a story-database item", r#"{"kind":"Character","title":"...","notes":"...","tags":["..."]}"#),
+        ("item.from_cues", "Add a Character to the story database for every name that speaks in the scripts' character cues and is not there yet (documents optionally limits it to some script documents; preview just lists the names and how often each speaks)", r#"{"preview":true}"#),
         ("item.update", "Change a story-database item", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
         ("document.picture", "Change a picture's size, alignment (left/center/right), text wrapping, padding, caption or description, or remove it (\"remove\":true)", r#"{"id":"doc-...","paragraph":3,"width":200,"align":"right","wrap":true,"padding":12,"caption":"..."}"#),
         ("research.add", "Add a research note", r#"{"title":"...","body":"...","kind":"Interview","source":"..."}"#),
@@ -3455,6 +3532,64 @@ fn single_changes_can_be_undone_from_a_snapshot_comparison() {
     assert_eq!(ws.project.document(&id).unwrap().body_text(), "One.\nTwo.\nThree.\nFour.");
     assert_eq!(ws.project.document(&id).unwrap().snapshots.len(), snapshots_before + 1, "the text before is kept");
     assert!(!ws.execute("snapshot.revert", json!({"document_id": id, "id": snap_id, "changes": [9]})).ok);
+}
+
+#[test]
+fn a_word_picture_is_stored_with_the_project_or_kept_until_the_first_save() {
+    use std::io::Write;
+    let mut buffer = Vec::new();
+    {
+        let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
+        let options = zip::write::SimpleFileOptions::default();
+        zip.start_file("word/document.xml", options).unwrap();
+        zip.write_all(br#"<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><w:body><w:p><w:r><w:t>Text</w:t></w:r></w:p><w:p><w:r><w:drawing><wp:inline><wp:extent cx="1270000" cy="1270000"/><a:blip r:embed="rId1"/></wp:inline></w:drawing></w:r></w:p></w:body></w:document>"#).unwrap();
+        zip.start_file("word/_rels/document.xml.rels", options).unwrap();
+        zip.write_all(br#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/a.png"/></Relationships>"#).unwrap();
+        zip.start_file("word/media/a.png", options).unwrap();
+        zip.write_all(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 9, 9]).unwrap();
+        zip.finish().unwrap();
+    }
+    let dir = std::env::temp_dir().join(new_id("wordpic"));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("book.docx");
+    std::fs::write(&file, &buffer).unwrap();
+
+    // Unsaved project: kept in memory, written by the first save.
+    let mut ws = Workspace::demo();
+    let done = ws.execute("document.import", json!({"path": file.display().to_string(), "split": false}));
+    assert!(done.ok, "{}", done.message);
+    assert_eq!(ws.memory_assets.len(), 1);
+    assert!(ws.memory_assets[0].0.starts_with("assets/images/imp-"));
+    let target = dir.join("saved.portmanteau");
+    ws.save(Some(target.clone())).unwrap();
+    assert!(std::fs::read_dir(target.join("assets/images")).unwrap().count() == 1);
+
+    // Saved project: written straight into assets/images.
+    let mut saved = Workspace::demo();
+    saved.save(Some(dir.join("other.portmanteau"))).unwrap();
+    assert!(saved.execute("document.import", json!({"path": file.display().to_string(), "split": false})).ok);
+    assert_eq!(std::fs::read_dir(dir.join("other.portmanteau/assets/images")).unwrap().count(), 1);
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn characters_are_added_from_script_cues_once() {
+    let mut ws = Workspace::demo();
+    let preview = ws.execute("item.from_cues", json!({"preview": true}));
+    assert!(preview.ok);
+    let names: Vec<String> = preview.data["characters"].as_array().unwrap().iter().map(|c| c["name"].as_str().unwrap().to_string()).collect();
+    assert!(!names.is_empty(), "the demo's scripts have speakers");
+    let before = ws.project.items.len();
+    let first = ws.execute("item.from_cues", json!({}));
+    assert!(first.ok);
+    let added = first.data["added"].as_array().unwrap().len();
+    assert!(ws.project.items.len() >= before);
+    assert!(ws.project.items.len() - before == added);
+    // Again: nothing new, and names that already exist (any case) are not repeated.
+    let again = ws.execute("item.from_cues", json!({}));
+    assert_eq!(again.data["added"].as_array().unwrap().len(), 0);
+    let nothing = ws.execute("item.from_cues", json!({"documents": []}));
+    assert_eq!(nothing.data["found"], json!(0));
 }
 
 #[test]

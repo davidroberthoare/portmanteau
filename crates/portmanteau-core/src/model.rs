@@ -1203,6 +1203,34 @@ pub struct AppSettings {
     pub project_views: Vec<ProjectView>,
 }
 
+/// The speaker named by a character cue: "MARA (V.O.)" is "Mara".
+fn cue_name(cue: &str) -> Option<String> {
+    let mut name = cue.trim().trim_end_matches('^').trim();
+    if let Some(open) = name.find('(') {
+        name = name[..open].trim();
+    }
+    let name = name.trim_matches(|c: char| !c.is_alphanumeric() && c != '\'' && c != '’').trim();
+    if name.is_empty() || name.chars().count() > 40 {
+        return None;
+    }
+    let has_lower = name.chars().any(char::is_lowercase);
+    if has_lower {
+        return Some(name.to_string());
+    }
+    // ALL CAPITALS: "MARA VENN" becomes "Mara Venn".
+    let shown: Vec<String> = name
+        .split_whitespace()
+        .map(|word| {
+            let mut chars = word.chars();
+            match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+                None => String::new(),
+            }
+        })
+        .collect();
+    Some(shown.join(" "))
+}
+
 /// How a Contents entry is worded.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum TocEntries {
@@ -2237,6 +2265,60 @@ impl Project {
         id
     }
 
+    /// The characters named by the cues of the script documents in `scope`
+    /// (every script document when `None`), with how many times each speaks, most
+    /// often first. A cue's extension ("(V.O.)", "(CONT'D)") and a dual-dialogue
+    /// mark ("^") are dropped; an all-capitals name is shown in capitals-first
+    /// form ("MARA VENN" becomes "Mara Venn"). Names that differ only in case are one.
+    pub fn character_cues(&self, scope: Option<&[String]>) -> Vec<(String, usize)> {
+        let mut counts: Vec<(String, String, usize)> = Vec::new(); // (key, shown, count)
+        for doc in &self.documents {
+            if doc.kind.is_folder() || !doc.medium.is_script() {
+                continue;
+            }
+            if scope.is_some_and(|ids| !ids.contains(&doc.id)) {
+                continue;
+            }
+            let sheet = self.style_sheet_for(doc);
+            for block in doc.content.to_script_blocks(&sheet) {
+                if block.kind != crate::ElementKind::Character {
+                    continue;
+                }
+                let Some(shown) = cue_name(&block.text) else { continue };
+                let key = shown.to_lowercase();
+                match counts.iter_mut().find(|(k, ..)| *k == key) {
+                    Some((_, _, n)) => *n += 1,
+                    None => counts.push((key, shown, 1)),
+                }
+            }
+        }
+        counts.sort_by(|a, b| b.2.cmp(&a.2).then_with(|| a.1.cmp(&b.1)));
+        counts.into_iter().map(|(_, shown, n)| (shown, n)).collect()
+    }
+
+    /// Add a Character to the story database for each cue name that has none yet
+    /// (compared without regard to case). Returns the names added.
+    pub fn add_cue_characters(&mut self, scope: Option<&[String]>) -> Vec<String> {
+        let mut added = Vec::new();
+        for (name, speeches) in self.character_cues(scope) {
+            let known = self.items.iter().any(|item| item.kind == ItemKind::Character && item.title.trim().eq_ignore_ascii_case(&name));
+            if known {
+                continue;
+            }
+            let mut item = DatabaseItem::new(ItemKind::Character, name.clone());
+            item.notes.set_plain_text(
+                format!("Added from the script's cues: speaks {speeches} time{}.", if speeches == 1 { "" } else { "s" }),
+                "body",
+            );
+            self.items.push(item);
+            added.push(name);
+        }
+        if !added.is_empty() {
+            self.touch();
+        }
+        added
+    }
+
     /// Put back documents that `delete_document` removed (a document and what
     /// was inside it, as the delete command returned them). Ones whose id is
     /// already here are skipped; one whose folder is gone goes to the top of the
@@ -3100,5 +3182,20 @@ mod restore_tests {
         }
         // The tree can be walked: no document is its own ancestor.
         assert!(p.descendant_ids("doc-a").is_empty());
+    }
+}
+
+#[cfg(test)]
+mod cue_tests {
+    use super::*;
+
+    #[test]
+    fn a_cue_names_its_speaker_without_extensions() {
+        assert_eq!(cue_name("MARA (V.O.)").as_deref(), Some("Mara"));
+        assert_eq!(cue_name("MARA VENN (CONT'D)").as_deref(), Some("Mara Venn"));
+        assert_eq!(cue_name("  JOSEPH ^ ").as_deref(), Some("Joseph"));
+        assert_eq!(cue_name("Mr. Hale").as_deref(), Some("Mr. Hale"));
+        assert_eq!(cue_name("(V.O.)"), None);
+        assert_eq!(cue_name(&"X".repeat(60)), None);
     }
 }

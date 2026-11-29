@@ -1156,5 +1156,12 @@
     "Undo this change": "Deshacer este cambio",
     "Change undone": "Cambio deshecho",
     "The text as it was just before is kept in Versions.": "El texto tal como estaba justo antes se conserva en Versiones.",
-    "Could not undo the change": "No se pudo deshacer el cambio"
+    "Could not undo the change": "No se pudo deshacer el cambio",
+    "Characters from scripts": "Personajes de los guiones",
+    "Add a character for each name in the scripts' cues that is not in the Database yet": "Añadir un personaje por cada nombre de las acotaciones de los guiones que aún no esté en la base",
+    "No new characters": "Ningún personaje nuevo",
+    "Every name in the scripts' cues is already in the Database.": "Todos los nombres de los guiones ya están en la base.",
+    "Characters added": "Personajes añadidos",
+    "{count} characters were added from the scripts' cues.": "Se añadieron {count} personajes a partir de los guiones.",
+    "Add the characters in the cues to the Database": "Añadir a la base los personajes de las acotaciones"
 }

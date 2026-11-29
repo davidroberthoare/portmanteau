@@ -876,8 +876,98 @@ mod markdown_tests {
     }
 
     #[test]
+    fn hostile_markdown_is_read_quickly_and_without_deep_recursion() {
+        let started = std::time::Instant::now();
+        // Brackets nested far deeper than any link, and a long line of unmatched ones.
+        let nested = format!("{}x{}", "[".repeat(50_000), "](u)".repeat(50_000));
+        let unmatched = "[a".repeat(100_000);
+        let imported = read(&format!("{nested}\n\n{unmatched}\n\n[[[[[[[[x](http://a.b)](http://c.d)](http://e.f)](http://g.h)](http://i.j)"));
+        assert_eq!(imported.documents.len(), 1);
+        assert!(started.elapsed() < std::time::Duration::from_secs(5), "took {:?}", started.elapsed());
+    }
+
+    #[test]
     fn the_extension_picks_the_markdown_reader() {
         assert_eq!(crate::detect(Some(std::path::Path::new("book.md")), b"# x"), Some(ImportFormat::Markdown));
         assert_eq!(crate::detect(Some(std::path::Path::new("book.txt")), b"x"), Some(ImportFormat::PlainText));
+    }
+}
+
+mod word_links_and_pictures {
+    use super::*;
+    use std::io::Write;
+
+    fn docx_with(body: &str, rels: &str, media: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut buffer = Vec::new();
+        {
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
+            let options = zip::write::SimpleFileOptions::default();
+            zip.start_file("word/document.xml", options).unwrap();
+            zip.write_all(format!(
+                r#"<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><w:body>{body}</w:body></w:document>"#
+            ).as_bytes()).unwrap();
+            zip.start_file("word/_rels/document.xml.rels", options).unwrap();
+            zip.write_all(format!(r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rels}</Relationships>"#).as_bytes()).unwrap();
+            for (name, bytes) in media {
+                zip.start_file(*name, options).unwrap();
+                zip.write_all(bytes).unwrap();
+            }
+            zip.finish().unwrap();
+        }
+        buffer
+    }
+
+    const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
+
+    fn drawing(rid: &str) -> String {
+        format!(r#"<w:r><w:drawing><wp:inline><wp:extent cx="2540000" cy="1270000"/><wp:docPr id="1" name="p" descr="A chart"/><a:graphic><a:graphicData><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:blipFill><a:blip r:embed="{rid}"/></pic:blipFill></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"#)
+    }
+
+    #[test]
+    fn web_hyperlinks_become_links_and_other_targets_are_plain_text() {
+        let bytes = docx_with(
+            r#"<w:p><w:r><w:t xml:space="preserve">See </w:t></w:r><w:hyperlink r:id="rId1"><w:r><w:t>the chart</w:t></w:r></w:hyperlink><w:r><w:t xml:space="preserve"> and </w:t></w:r><w:hyperlink r:id="rId2"><w:r><w:t>a file</w:t></w:r></w:hyperlink></w:p>"#,
+            r#"<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="https://example.org/chart?a=1" TargetMode="External"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink" Target="file:///etc/passwd" TargetMode="External"/>"#,
+            &[],
+        );
+        let imported = import(ImportFormat::Docx, &bytes, &opts()).expect("docx");
+        let runs: Vec<_> = imported.documents[0].content.paragraphs[0].content.iter().filter_map(|c| match c { InlineContent::Text(r) => Some(r), _ => None }).collect();
+        assert_eq!(runs.iter().find(|r| r.text == "the chart").unwrap().link.as_deref(), Some("https://example.org/chart?a=1"));
+        assert!(runs.iter().find(|r| r.text == "a file").unwrap().link.is_none(), "a file: link is never carried");
+        assert!(runs.iter().find(|r| r.text == "See ").unwrap().link.is_none());
+    }
+
+    #[test]
+    fn embedded_pictures_are_carried_on_paragraphs_of_their_own() {
+        let body = format!(r#"<w:p>{}<w:r><w:t>Caption text</w:t></w:r></w:p><w:p>{}</w:p>"#, drawing("rId7"), drawing("rId7"));
+        let bytes = docx_with(
+            &body,
+            r#"<Relationship Id="rId7" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/>"#,
+            &[("word/media/image1.png", PNG)],
+        );
+        let imported = import(ImportFormat::Docx, &bytes, &opts()).expect("docx");
+        assert_eq!(imported.images.len(), 1, "the same picture twice is stored once");
+        assert!(imported.images[0].name.ends_with(".png") && imported.images[0].bytes == PNG);
+        let paragraphs = &imported.documents[0].content.paragraphs;
+        assert_eq!(paragraphs.len(), 3, "picture, text, picture");
+        let first = match &paragraphs[0].content[0] { InlineContent::Image(i) => i, other => panic!("{other:?}") };
+        assert_eq!(first.asset_id, format!("images/{}", imported.images[0].name));
+        assert_eq!(first.alt_text, "A chart");
+        assert_eq!((first.width, first.height), (Some(200.0), Some(100.0)), "2 in by 1 in, from EMU");
+        assert_eq!(text_of(&paragraphs[1]), "Caption text");
+        assert!(imported.warnings.iter().all(|w| !w.contains("image")), "{:?}", imported.warnings);
+    }
+
+    #[test]
+    fn pictures_of_other_types_or_paths_that_climb_out_are_not_carried() {
+        let body = format!(r#"<w:p><w:r><w:t>Text</w:t></w:r>{}</w:p><w:p>{}</w:p>"#, drawing("rId1"), drawing("rId2"));
+        let bytes = docx_with(
+            &body,
+            r#"<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.emf"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../../etc/passwd"/>"#,
+            &[("word/media/image1.emf", b"not a png")],
+        );
+        let imported = import(ImportFormat::Docx, &bytes, &opts()).expect("docx");
+        assert!(imported.images.is_empty());
+        assert!(imported.warnings.iter().any(|w| w.contains("2 images not imported")), "{:?}", imported.warnings);
     }
 }

@@ -47,6 +47,8 @@ pub struct ImportReview {
     /// "auto", or a medium name from `Medium::label`.
     pub medium: String,
     pub split: bool,
+    /// For a script: also add a database Character for each name in the cues.
+    pub add_characters: bool,
     /// Where the documents go; `None` is the Draft folder.
     pub parent: Option<String>,
     /// Source style name to target token, as the writer has set them.
@@ -67,6 +69,7 @@ impl ImportReview {
             path: String::new(),
             medium: "auto".into(),
             split: prefs.split,
+            add_characters: true,
             parent: None,
             overrides: BTreeMap::new(),
             preview: None,
@@ -133,6 +136,7 @@ impl ImportReview {
                 .map(|d| (d.key.to_string(), json!(d.value)))
                 .collect();
             payload["details"] = Value::Object(details);
+            payload["add_characters"] = json!(self.add_characters);
         }
         payload
     }
@@ -436,6 +440,18 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
             );
             if review.split != before {
                 review.mark_stale();
+            }
+            // A script's character cues can fill the story database.
+            let is_script = review
+                .preview
+                .as_ref()
+                .and_then(|p| p["medium"].as_str())
+                .is_some_and(|medium| medium != "Prose" && medium != "Note");
+            if is_script {
+                ui.checkbox(
+                    &mut review.add_characters,
+                    RichText::new(tr("Add the characters in the cues to the Database")).font(ui_small()).color(MUTED()),
+                );
             }
         });
         ui.add_space(4.0);

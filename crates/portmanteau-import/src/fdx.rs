@@ -104,6 +104,7 @@ pub(crate) fn import(
             content: RichDocument { paragraphs },
             synopsis: String::new(),
         }],
+        images: Vec::new(),
         styles: log.finish(),
     })
 }

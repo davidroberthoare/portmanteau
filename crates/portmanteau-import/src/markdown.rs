@@ -78,7 +78,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
         documents.push(current);
     }
     // A single `# Title` over the whole text names the work, not a one-chapter book.
-    Parsed { title, author, contact: None, draft_date: None, documents, styles: Vec::new() }
+    Parsed { title, author, contact: None, draft_date: None, documents, images: Vec::new(), styles: Vec::new() }
 }
 
 enum Block {
@@ -213,9 +213,23 @@ fn strip_marks(text: &str) -> String {
         .collect()
 }
 
+/// Links nested inside link labels are read this many levels deep; deeper
+/// brackets are plain text (a hostile file could otherwise nest without end).
+const MAX_LINK_DEPTH: u8 = 4;
+/// A link's label and address are looked for this far ahead, so a line full of
+/// unmatched `[` cannot make reading quadratic, and a line longer than
+/// `MAX_LINK_LINE` carries no links at all.
+const LINK_LOOKAHEAD: usize = 2000;
+const MAX_LINK_LINE: usize = 20_000;
+
 /// One line of inline Markdown as text runs with marks and links.
 fn inline(text: &str, notes: &mut Notes) -> Vec<InlineContent> {
+    inline_at(text, notes, 0)
+}
+
+fn inline_at(text: &str, notes: &mut Notes, depth: u8) -> Vec<InlineContent> {
     let chars: Vec<char> = text.chars().collect();
+    let links_allowed = depth < MAX_LINK_DEPTH && chars.len() <= MAX_LINK_LINE;
     let mut out: Vec<InlineContent> = Vec::new();
     let mut buffer = String::new();
     let (mut bold, mut italic, mut strike) = (false, false, false);
@@ -270,7 +284,7 @@ fn inline(text: &str, notes: &mut Notes) -> Vec<InlineContent> {
             '`' => {
                 i += 1;
             }
-            '!' if next == Some('[') => {
+            '!' if next == Some('[') && links_allowed => {
                 // A picture: skip to the end of its (target).
                 if let Some(end) = find_link_end(&chars, i + 1) {
                     notes.dropped("picture", 1);
@@ -280,13 +294,13 @@ fn inline(text: &str, notes: &mut Notes) -> Vec<InlineContent> {
                     i += 1;
                 }
             }
-            '[' => match find_link(&chars, i) {
+            '[' if links_allowed => match find_link(&chars, i) {
                 Some((label_end, url, end)) => {
                     flush(&mut buffer, &mut out, bold, italic, strike, &link);
                     let lower = url.to_ascii_lowercase();
                     let carried = (lower.starts_with("http://") || lower.starts_with("https://")).then(|| url.clone());
                     let label: String = chars[i + 1..label_end].iter().collect();
-                    let mut inner = inline(&label, notes);
+                    let mut inner = inline_at(&label, notes, depth + 1);
                     for item in &mut inner {
                         if let InlineContent::Text(run) = item {
                             run.link = carried.clone();
@@ -321,7 +335,8 @@ fn inline(text: &str, notes: &mut Notes) -> Vec<InlineContent> {
 fn find_link(chars: &[char], start: usize) -> Option<(usize, String, usize)> {
     let mut depth = 0;
     let mut label_end = None;
-    for (offset, c) in chars[start..].iter().enumerate() {
+    let window = &chars[start..chars.len().min(start + LINK_LOOKAHEAD)];
+    for (offset, c) in window.iter().enumerate() {
         match c {
             '[' => depth += 1,
             ']' => {
@@ -338,7 +353,8 @@ fn find_link(chars: &[char], start: usize) -> Option<(usize, String, usize)> {
     if chars.get(label_end + 1) != Some(&'(') {
         return None;
     }
-    let close = chars[label_end + 2..].iter().position(|c| *c == ')')?;
+    let after = &chars[label_end + 2..];
+    let close = after[..after.len().min(LINK_LOOKAHEAD)].iter().position(|c| *c == ')')?;
     let target: String = chars[label_end + 2..label_end + 2 + close].iter().collect();
     // "url "title"" keeps only the url.
     let url = target.split_whitespace().next().unwrap_or("").to_string();

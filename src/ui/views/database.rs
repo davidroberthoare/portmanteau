@@ -25,6 +25,7 @@ const FACE_COLORS: [Color32; 6] = [
 
 pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     let mut add_kind: Option<ItemKind> = None;
+    let mut add_from_cues = false;
     let counts = counts_line(&app.ws.project.items);
 
     page_head(
@@ -35,6 +36,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         |ui| {
             if primary_button(ui, tr("+ New item")).clicked() {
                 add_kind = Some(selected_kind(app).unwrap_or(ItemKind::Character));
+            }
+            ui.add_space(6.0);
+            if ui.button(tr("Characters from scripts")).on_hover_text(tr("Add a character for each name in the scripts' cues that is not in the Database yet")).clicked() {
+                add_from_cues = true;
             }
             ui.add_space(6.0);
             meta_line(ui, &[&counts]);
@@ -171,6 +176,22 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
 
     if let Some(kind) = add_kind {
         add_item(app, kind);
+    }
+    if add_from_cues {
+        let response = app.ws.execute("item.from_cues", serde_json::json!({}));
+        if response.ok {
+            let added = response.data["added"].as_array().map_or(0, Vec::len);
+            if added == 0 {
+                app.toast(tr("No new characters"), tr("Every name in the scripts' cues is already in the Database."), crate::app::ToastKind::Info);
+            } else {
+                app.selected_item = app.ws.project.items.last().map(|item| item.id.clone());
+                app.toast(
+                    tr("Characters added"),
+                    crate::i18n::trf("{count} characters were added from the scripts' cues.", &[("count", added.to_string())]),
+                    crate::app::ToastKind::Ok,
+                );
+            }
+        }
     }
 }
 
