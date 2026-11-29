@@ -3,7 +3,9 @@
 The newest section is used as the body of the GitHub release. Start each release
 with a line `## vX.Y.Z` (matching `version` in the top-level `Cargo.toml`).
 
-## v0.3.3
+## v0.3.4
+
+(Version 0.3.3 was tagged but its Windows build failed, so it was never published; everything in it is in this release.)
 
 - **Styles, checked end to end.** Every style now has All caps, Bold, Italic, Underline and Strikethrough alongside font, size, spacing, indents and alignment, and each one shows up in the editor, the preview and PDF, Word, EPUB and HTML. (The old duplicate "Display uppercase" switch is gone.) Compile shows only All caps for the plain-text formats, which have no fonts or pages. Settings › Display has a new **Editing** switch: new-project defaults, or **This project**, where styles imported with a Word file now appear and can be edited, renamed or removed.
 - **Chapter titles follow your style.** The title at the top of a chapter in the editor now uses your Chapter heading style, and chapter headings honour capitals in every format.
@@ -13,6 +15,7 @@ with a line `## vX.Y.Z` (matching `version` in the top-level `Cargo.toml`).
 - **Spelling is much faster**, and the panel is one compact line: step through the misspelled words, pick a fix, Ignore or Add to dictionary. Names from your Database are never flagged, and curly apostrophes (Weren’t) are no longer reported.
 - **Writing fixes.** Tab and Shift+Tab work in the writing fields. Manual line breaks (Shift+Return) no longer shift the cursor and the letters after them, and a faint ↵ shows where they are. Word imports keep bold, italic and underline that come from the file's styles.
 - **Smaller things.** Pasting a picture from the clipboard into a research note attaches it. The header and footer boxes are equal in size and the left-hand / right-hand page buttons sit on the right sides. "Pin writing" is now **Show Editor / Hide Editor**.
+- **Translators:** the sample welcome project's text now has its own files, separate from the interface texts (Settings › Preferences has **Export welcome template…** and **Export this welcome text…**). Texts are keyed by id, so rewording the English no longer loses a translation. The French and Spanish welcome projects moved over unchanged.
 - Known: Search treats straight and curly quotes as different characters, so searching `don't` will not find `don’t`.
 
 ## v0.3.2
