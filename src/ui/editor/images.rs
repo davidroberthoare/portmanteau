@@ -106,7 +106,19 @@ pub(crate) fn paint_rich_images(
                 portmanteau_core::InlineContent::Text(run) => {
                     char_offset += run.text.chars().count();
                 }
-                portmanteau_core::InlineContent::HardBreak => char_offset += 1,
+                portmanteau_core::InlineContent::HardBreak => {
+                    // A faint return arrow at the end of the line a manual break ends,
+                    // so a break can be seen (and told from a soft wrap).
+                    let at = galley.pos_from_cursor(egui::text::CCursor::new(char_offset));
+                    ui.painter().text(
+                        galley_pos + egui::vec2(at.max.x + 3.0, at.min.y),
+                        egui::Align2::LEFT_TOP,
+                        "\u{21B5}",
+                        egui::FontId::proportional((at.height() * 0.8).max(8.0)),
+                        MUTED().gamma_multiply(0.7),
+                    );
+                    char_offset += 1;
+                }
                 portmanteau_core::InlineContent::Image(image) => {
                     let cursor = galley.pos_from_cursor(egui::text::CCursor::new(char_offset));
                     let mut center = galley_pos + cursor.center().to_vec2();

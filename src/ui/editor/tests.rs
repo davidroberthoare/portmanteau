@@ -2423,3 +2423,40 @@ fn the_spelling_list_is_cached_counted_and_points_at_the_first_instance() {
     let after = spelling_words(&mut app, &doc_id);
     assert!(!after.iter().any(|(w, _)| w == "zqxfoo"), "an ignored word leaves the list");
 }
+
+/// A manual line break (Shift+Enter) is one character in the editor's text, and
+/// the layout must count it: the caret after it sits at the start of the next
+/// line, and every character after it keeps its place.
+#[test]
+fn a_manual_line_break_keeps_the_caret_and_later_characters_in_place() {
+    use portmanteau_core::{InlineContent, RichDocument, RichParagraph, TextRun};
+    let ctx = headless_ctx();
+    let project = portmanteau_core::sample::demo();
+    let sheet = project.style_sheets.iter().find(|s| s.id == "prose").unwrap().clone();
+    let text_run = |t: &str| InlineContent::Text(TextRun::plain(t));
+    let doc = RichDocument {
+        paragraphs: vec![
+            RichParagraph { style_id: "body".into(), content: vec![text_run("ab"), InlineContent::HardBreak, text_run("cd")] },
+            RichParagraph { style_id: "body".into(), content: vec![text_run("ef"), InlineContent::HardBreak] },
+            RichParagraph { style_id: "body".into(), content: vec![text_run("gh")] },
+        ],
+    };
+    let text = doc.editor_text();
+    let out = ctx.run_ui(RawInput { screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)), ..Default::default() }, |ui| {
+        egui::CentralPanel::default().show(ui, |ui| {
+            let galley = script_flow_galley(ui, &text, &doc, &sheet, &project.styles, 1.0, 600.0, &[]);
+            let y = |c: usize| galley.pos_from_cursor(egui::text::CCursor::new(c)).min.y;
+            let x = |c: usize| galley.pos_from_cursor(egui::text::CCursor::new(c)).min.x;
+            // "ab⏎cd¶ef⏎¶gh": indexes 0..=12.
+            assert_eq!(text.chars().count(), 12);
+            assert!(y(3) > y(2), "after the break the caret is on the next line");
+            assert!(x(3) < x(2), "at the start of that line");
+            assert!(x(4) > x(3), "and 'c' is where it should be, not one place early");
+            assert!(y(6) > y(5), "the next paragraph is below");
+            // "ef⏎" ends the paragraph with a break: the caret after it is on a line of its own.
+            assert!(y(9) > y(8), "a break at the end of a paragraph opens an empty line");
+            assert!(y(10) > y(9), "and the next paragraph is below that");
+        });
+    });
+    out.drop_without_applying_deltas();
+}

@@ -169,7 +169,15 @@ pub(crate) fn script_flow_galley(
                 _ => indent + shift + if row_index == 0 { first_indent } else { 0.0 },
             };
             placed.pos = egui::pos2(snap(x), snap(top + placed.pos.y));
-            placed.ends_with_newline = index + 1 < count && last_in_paragraph;
+            // The last row of a paragraph ends in the paragraph break (unless it is
+            // the final paragraph); a row that ends in a line break inside the
+            // paragraph keeps the newline it was laid out with, or the characters
+            // after it would all be counted one place early.
+            placed.ends_with_newline = if last_in_paragraph {
+                index + 1 < count
+            } else {
+                placed.ends_with_newline
+            };
             right_edge = right_edge.max(placed.pos.x + width);
             rows.push(placed);
         };
