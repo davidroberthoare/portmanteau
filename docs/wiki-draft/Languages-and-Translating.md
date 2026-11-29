@@ -29,12 +29,12 @@ Anything not yet translated stays in English, so a half-finished language is per
    ```
    `context` explains what the English text is for (read it for short ones: "Label" or "Action" mean something specific here). `used_in` names the part of the program that shows it. Leave both as they are; they are ignored when the file loads. Entries you leave empty stay in English.
 4. Keep `{placeholders}` such as `{count}` or `{title}` exactly as they are; the program fills them in. You can move them wherever your grammar needs.
-5. The `"welcome"` section at the bottom holds the text of the sample welcome project. Translate it the same way if you like.
-6. Press **Import…** in Settings, choose your file, then pick the language in the list. You can edit the file and import it again to see changes.
+5. The sample welcome project has its own, smaller file. Press **Export welcome template…**, translate it the same way (each entry has the English, a note saying where it appears, and an empty `"translation"`), and give it the same `"code"` as your language. It is a few dozen paragraphs of ordinary writing, so you can translate it freely rather than word for word.
+6. Press **Import…** in Settings for each file (the language, and the welcome text if you made one), then pick the language in the list. You can edit the files and import them again to see changes.
 
 ## Correcting an existing language
 
-Choose the language in Settings, then press **Export this language…**. You get the same kind of file with every current translation filled in, next to the English and its notes. Fix what is wrong and **Import…** it. A file with the same code as a built-in language replaces it, so you see your corrections at once.
+Choose the language in Settings, then press **Export this language…**. You get the same kind of file with every current translation filled in, next to the English and its notes. Fix what is wrong and **Import…** it. The welcome project's text is separate: **Export this welcome text…** gives you that language's welcome file the same way. A file with the same code as a built-in language replaces it, so you see your corrections at once.
 
 ## Where language files live
 

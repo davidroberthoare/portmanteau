@@ -481,6 +481,17 @@ fn interface_language(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             export_language_template(app, Some(active.clone()));
         }
     });
+    // The sample project a new writer sees is translated separately from the interface.
+    ui.horizontal_wrapped(|ui| {
+        if ui.button(tr("Export welcome template…")).on_hover_text(tr("Save an empty file to translate the sample welcome project")).clicked() {
+            export_welcome_template(app, None);
+        }
+        if active != "en"
+            && ui.button(tr("Export this welcome text…")).on_hover_text(tr("Save the welcome project's text in this language, to correct or finish it")).clicked()
+        {
+            export_welcome_template(app, Some(active.clone()));
+        }
+    });
     if let Some(code) = pick {
         app.choose_language(&code);
     }
@@ -514,7 +525,8 @@ fn import_language(app: &mut PortmanteauApp) {
         Ok(language) => {
             let (name, code) = (language.name.clone(), language.code.clone());
             match app.languages.iter().position(|l| l.code == code) {
-                Some(index) => app.languages[index] = language,
+                // A file with only the welcome texts (or only the interface) keeps the rest.
+                Some(index) => app.languages[index] = language.merged_with(&app.languages[index].clone()),
                 None => app.languages.push(language),
             }
             app.choose_language(&code);
@@ -539,6 +551,25 @@ fn export_language_template(app: &mut PortmanteauApp, code: Option<String>) {
         return;
     };
     let contents = language.map_or_else(|| crate::i18n::TEMPLATE.to_string(), |l| l.to_filled_template());
+    match std::fs::write(&path, contents) {
+        Ok(()) => app.toast(tr("Template saved"), path.display().to_string(), ToastKind::Info),
+        Err(e) => app.toast(tr("Template not saved"), e.to_string(), ToastKind::Error),
+    }
+}
+
+/// Save the welcome project's template, or (given a language code) that
+/// language's welcome text filled in.
+fn export_welcome_template(app: &mut PortmanteauApp, code: Option<String>) {
+    let language = code.and_then(|c| app.languages.iter().find(|l| l.code == c).cloned());
+    let file_name = language.as_ref().map_or("my-welcome.json".to_string(), |l| format!("{}-welcome.json", l.code));
+    let Some(path) = crate::platform::FileDialog::new()
+        .set_title(tr("Save the welcome project template"))
+        .set_file_name(&file_name)
+        .save_file()
+    else {
+        return;
+    };
+    let contents = language.map_or_else(|| crate::i18n::WELCOME_TEMPLATE.to_string(), |l| l.to_filled_welcome_template());
     match std::fs::write(&path, contents) {
         Ok(()) => app.toast(tr("Template saved"), path.display().to_string(), ToastKind::Info),
         Err(e) => app.toast(tr("Template not saved"), e.to_string(), ToastKind::Error),

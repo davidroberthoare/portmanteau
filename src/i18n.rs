@@ -27,8 +27,16 @@ pub use labels::{compile_reason, folder_name, scale_name};
 /// The built-in language files, compiled into the app.
 const BUILTIN: &[&str] = &[include_str!("../assets/languages/fr.json"), include_str!("../assets/languages/es.json")];
 
+/// The welcome project's translations, one file per built-in language
+/// (`assets/welcome/<code>.json`). They are kept apart from the interface
+/// texts: the welcome project is a small piece of writing, not a list of labels.
+const BUILTIN_WELCOME: &[&str] = &[include_str!("../assets/welcome/fr.json"), include_str!("../assets/welcome/es.json")];
+
 /// Every English text the app knows, as an empty translation file to start from.
 pub const TEMPLATE: &str = include_str!("../assets/languages/template.json");
+
+/// Every text of the welcome project, as an empty translation file to start from.
+pub const WELCOME_TEMPLATE: &str = include_str!("../assets/welcome/template.json");
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Language {
@@ -38,8 +46,9 @@ pub struct Language {
     pub name: String,
     /// English text -> translation.
     pub strings: BTreeMap<String, String>,
-    /// English text of the welcome project -> translation, so the sample
-    /// project a new writer sees is in their language too.
+    /// Text id of the welcome project -> translation, so the sample project a
+    /// new writer sees is in their language too. (The ids and the English are
+    /// in `assets/welcome/en.json`.)
     pub welcome: BTreeMap<String, String>,
     pub builtin: bool,
 }
@@ -97,29 +106,56 @@ impl Language {
         serde_json::to_string_pretty(&File { code: &self.code, name: &self.name, strings: &self.strings, welcome: &self.welcome }).unwrap_or_default()
     }
 
-    /// The template with this language's translations filled in (and its code
-    /// and name), so someone correcting it sees the English, the current
-    /// translation and the notes together. It loads back as this language.
+    /// The interface template with this language's translations filled in (and
+    /// its code and name), so someone correcting it sees the English, the
+    /// current translation and the notes together. It loads back as this language.
     pub fn to_filled_template(&self) -> String {
         let Ok(mut template) = serde_json::from_str::<serde_json::Value>(TEMPLATE) else { return self.to_json() };
         template["code"] = self.code.clone().into();
         template["name"] = self.name.clone().into();
-        for (section, translations) in [("strings", &self.strings), ("welcome", &self.welcome)] {
-            if let Some(entries) = template.get_mut(section).and_then(|v| v.as_object_mut()) {
-                for (english, entry) in entries.iter_mut() {
-                    if let Some(text) = translations.get(english) {
-                        entry["translation"] = text.clone().into();
-                    }
+        if let Some(entries) = template.get_mut("strings").and_then(|v| v.as_object_mut()) {
+            for (english, entry) in entries.iter_mut() {
+                if let Some(text) = self.strings.get(english) {
+                    entry["translation"] = text.clone().into();
                 }
             }
         }
         format!("{}\n", serde_json::to_string_pretty(&template).unwrap_or_default())
     }
 
-    /// The text of the welcome project in this language: the translation, or
-    /// the English when there is none.
-    pub fn welcome_text(&self, english: &str) -> String {
-        self.welcome.get(english).cloned().unwrap_or_else(|| english.to_string())
+    /// The welcome-project template with this language's translations filled in.
+    /// It is a language file with only a `welcome` section, so it can be
+    /// imported on its own or pasted into the language's main file.
+    pub fn to_filled_welcome_template(&self) -> String {
+        let Ok(mut template) = serde_json::from_str::<serde_json::Value>(WELCOME_TEMPLATE) else { return self.to_json() };
+        template["code"] = self.code.clone().into();
+        template["name"] = self.name.clone().into();
+        if let Some(entries) = template.get_mut("welcome").and_then(|v| v.as_object_mut()) {
+            for (id, entry) in entries.iter_mut() {
+                if let Some(text) = self.welcome.get(id) {
+                    entry["translation"] = text.clone().into();
+                }
+            }
+        }
+        format!("{}\n", serde_json::to_string_pretty(&template).unwrap_or_default())
+    }
+
+    /// The translation of one text of the welcome project, if there is one.
+    pub fn welcome_text(&self, id: &str) -> Option<String> {
+        self.welcome.get(id).cloned()
+    }
+
+    /// Fill in what `other` carries that this does not: a language file may
+    /// hold only the interface texts or only the welcome texts, and the two
+    /// belong together.
+    pub fn merged_with(mut self, older: &Language) -> Language {
+        if self.strings.is_empty() {
+            self.strings = older.strings.clone();
+        }
+        if self.welcome.is_empty() {
+            self.welcome = older.welcome.clone();
+        }
+        self
     }
 }
 
@@ -127,7 +163,13 @@ impl Language {
 pub fn builtin_languages() -> Vec<Language> {
     let mut all = vec![Language::english()];
     for json in BUILTIN {
-        if let Ok(language) = Language::from_json(json) {
+        if let Ok(mut language) = Language::from_json(json) {
+            // Its welcome-project translations come from their own file.
+            for welcome in BUILTIN_WELCOME.iter().filter_map(|json| Language::from_json(json).ok()) {
+                if welcome.code == language.code {
+                    language.welcome = welcome.welcome;
+                }
+            }
             all.push(Language { builtin: true, ..language });
         }
     }
@@ -467,10 +509,6 @@ mod tests {
                 (k.clone(), serde_json::Value::Object(entry))
             })
             .collect();
-        let welcome: BTreeMap<String, serde_json::Value> = portmanteau_core::sample::welcome_texts()
-            .into_iter()
-            .map(|k| (k, serde_json::json!({ "translation": "" })))
-            .collect();
         let fresh = format!(
             "{}\n",
             serde_json::to_string_pretty(&serde_json::json!({
@@ -478,7 +516,6 @@ mod tests {
                 "name": "Template: change code and name, then fill in the translations",
                 "about": "GENERATED FILE: do not edit the notes here (they come from assets/languages/context.json). To translate: change \"code\" and \"name\" above, then type each translation into the \"translation\" field and leave everything else as it is. \"context\" says what a text is for and \"used_in\" which source file shows it; both are ignored when the file loads, so there is nothing to remove. Texts left empty stay in English. Keep {placeholders} like {count} unchanged. See docs/localization.md.",
                 "strings": strings,
-                "welcome": welcome,
             }))
             .unwrap()
         );
@@ -528,13 +565,51 @@ mod tests {
         }
     }
 
+    /// The welcome project's texts are their own template, apart from the interface.
     #[test]
-    fn built_in_welcome_translations_match_the_welcome_project() {
-        let texts: HashSet<String> = portmanteau_core::sample::welcome_texts().into_iter().collect();
+    fn the_welcome_template_lists_every_welcome_text() {
+        let welcome: BTreeMap<String, serde_json::Value> = portmanteau_core::sample::welcome_entries()
+            .into_iter()
+            .map(|(id, english, context)| (id, serde_json::json!({ "english": english, "context": context, "translation": "" })))
+            .collect();
+        let fresh = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&serde_json::json!({
+                "code": "template",
+                "name": "Welcome project template: change code and name, then fill in the translations",
+                "about": "GENERATED FILE (from assets/welcome/en.json). This is the sample project a new writer sees first. Change \"code\" and \"name\" above (use the same code as your interface language), then type each translation into \"translation\" and leave everything else as it is. \"english\" is the original text and \"context\" says where it appears; both are ignored when the file loads. Texts left empty stay in English. Keep names of menu items and pages the same as in your interface language. See docs/localization.md.",
+                "welcome": welcome,
+            }))
+            .unwrap()
+        );
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/welcome/template.json");
+        if std::env::var("UPDATE_LANGUAGE_TEMPLATE").is_ok() {
+            std::fs::write(&path, &fresh).unwrap();
+        }
+        assert_eq!(
+            WELCOME_TEMPLATE.replace("\r\n", "\n"), fresh,
+            "assets/welcome/template.json is out of date: run `UPDATE_LANGUAGE_TEMPLATE=1 cargo test the_welcome_template` and rebuild"
+        );
+    }
+
+    #[test]
+    fn built_in_welcome_translations_cover_the_welcome_project_exactly() {
+        let ids: HashSet<String> = portmanteau_core::sample::welcome_entries().into_iter().map(|(id, _, _)| id).collect();
         for language in builtin_languages().iter().filter(|l| l.code != "en") {
-            for key in language.welcome.keys() {
-                assert!(texts.contains(key), "{}: welcome text \"{key}\" is no longer in the welcome project", language.code);
+            for id in language.welcome.keys() {
+                assert!(ids.contains(id), "{}: welcome text \"{id}\" is not in assets/welcome/en.json", language.code);
             }
+            for id in &ids {
+                assert!(language.welcome.contains_key(id), "{} is missing the welcome text {id}", language.code);
+            }
+        }
+    }
+
+    #[test]
+    fn the_interface_files_carry_no_welcome_text() {
+        for json in BUILTIN.iter().chain(std::iter::once(&TEMPLATE)) {
+            let value: serde_json::Value = serde_json::from_str(json).unwrap();
+            assert!(value.get("welcome").is_none(), "the welcome project has its own files in assets/welcome");
         }
     }
 
@@ -543,8 +618,10 @@ mod tests {
         for language in builtin_languages().into_iter().filter(|l| l.code != "en") {
             let again = Language::from_json(&language.to_filled_template()).unwrap();
             assert_eq!(again.strings, language.strings, "{}", language.code);
-            assert_eq!(again.welcome, language.welcome, "{}", language.code);
             assert_eq!(again.code, language.code);
+            let welcome = Language::from_json(&language.to_filled_welcome_template()).unwrap();
+            assert_eq!(welcome.welcome, language.welcome, "{}", language.code);
+            assert!(welcome.strings.is_empty(), "the welcome file carries no interface texts");
         }
     }
 
@@ -616,13 +693,10 @@ mod welcome_tests {
     fn the_welcome_project_follows_the_language() {
         let all = builtin_languages();
         let fr = all.iter().find(|l| l.code == "fr").unwrap();
-        let p = portmanteau_core::sample::welcome_with(&|e| fr.welcome_text(e));
+        let p = portmanteau_core::sample::welcome_with(&|id| fr.welcome_text(id));
         assert_eq!(p.title, "Bienvenue dans Portmanteau");
-        // Everything in the welcome project has a text in every built-in language.
-        for language in all.iter().filter(|l| l.code != "en") {
-            for text in portmanteau_core::sample::welcome_texts() {
-                assert!(language.welcome.contains_key(&text), "{} is missing a welcome text: {text}", language.code);
-            }
-        }
+        // With no translation the English shows.
+        let english = portmanteau_core::sample::welcome_with(&|_| None);
+        assert_eq!(english.title, "Welcome to Portmanteau");
     }
 }

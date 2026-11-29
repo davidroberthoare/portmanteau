@@ -10,7 +10,7 @@ Language files live in a `languages` folder beside the app's settings (`~/.confi
 
 ## For translators: making or fixing a language
 
-1. In Settings, press **Export template…**. (Or copy `assets/languages/template.json` from the source.)
+1. In Settings, press **Export template…**. (Or copy `assets/languages/template.json` from the source.) The sample welcome project has its own template: **Export welcome template…**, below.
 2. Edit it in any text editor:
    ```json
    {
@@ -76,11 +76,25 @@ First pass: menus, rail, page headings, Settings, Compile, the inspector, the bi
 
 ## The welcome project and the first launch
 
-A language file may also carry a `"welcome"` object: the English text of every
-line of the sample welcome project (see `portmanteau_core::sample::welcome_texts`)
-mapped to its translation. The exported template already lists them. Anything
-left out stays English. When the language is changed while the welcome project
-is still untouched, it is rebuilt in the new language.
+The sample welcome project is not part of the interface template. Its text lives
+in `assets/welcome/`: `en.json` is the source (every text has a stable **id**, the
+English and a note for the translator; the project is built in
+`portmanteau_core::sample::welcome_with`, which asks for each text by id), and
+`fr.json` / `es.json` carry the built-in translations. `template.json` there is
+generated from `en.json` (`UPDATE_LANGUAGE_TEMPLATE=1 cargo test the_welcome_template`).
+Because texts are keyed by id and not by their English, rewording the English
+never loses a translation.
+
+A translated welcome file is a language file with a `"welcome"` object instead
+of `"strings"`: `{ "code": "fr", "name": "Français", "welcome": { "project.title": "…" } }`.
+**Export welcome template…** (and **Export this welcome text…** for a language
+that is already translated) in Settings saves one; **Import…** adds it. A language
+file may also carry both `"strings"` and `"welcome"`, and two files with the same
+code (one of each kind) are merged. Anything left out stays English. When the
+language is changed while the welcome project is still untouched, it is rebuilt
+in the new language. To change the welcome project's text, edit `en.json` (keep
+the ids) and update the translations; tests check that every built-in language
+has every id and no stale ones.
 
 On the very first launch the app reads the system language (`sys-locale`; the
 browser's language on the web) and uses the closest language it has (`fr-CA`

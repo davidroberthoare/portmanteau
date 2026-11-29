@@ -1,0 +1,257 @@
+{
+  "about": "GENERATED FILE (from assets/welcome/en.json). This is the sample project a new writer sees first. Change \"code\" and \"name\" above (use the same code as your interface language), then type each translation into \"translation\" and leave everything else as it is. \"english\" is the original text and \"context\" says where it appears; both are ignored when the file loads. Texts left empty stay in English. Keep names of menu items and pages the same as in your interface language. See docs/localization.md.",
+  "code": "template",
+  "name": "Welcome project template: change code and name, then fill in the translations",
+  "welcome": {
+    "about.text": {
+      "context": "Text of the sample back-matter page.",
+      "english": "Back matter comes after the story: acknowledgements, an author biography, an afterword. Write yours here, or delete this sample.",
+      "translation": ""
+    },
+    "about.title": {
+      "context": "Title of the sample back-matter page.",
+      "english": "About the author (sample)",
+      "translation": ""
+    },
+    "chapter.heading": {
+      "context": "First paragraph of the sample chapter.",
+      "english": "This is a sample chapter. Replace these words with your own, or delete the document from the Binder.",
+      "translation": ""
+    },
+    "chapter.label": {
+      "context": "Label on the sample documents.",
+      "english": "Sample",
+      "translation": ""
+    },
+    "chapter.notes": {
+      "context": "Notes of the sample chapter.",
+      "english": "Notes stay with the document and never print. Use them for reminders to yourself.",
+      "translation": ""
+    },
+    "chapter.revised": {
+      "context": "First paragraph of the revised sample chapter (it has more words than the snapshot).",
+      "english": "This is a sample chapter, now with a few more words than the snapshot above. Open Versions to compare the two.",
+      "translation": ""
+    },
+    "chapter.snapshot_name": {
+      "context": "Name of the sample snapshot.",
+      "english": "Sample snapshot",
+      "translation": ""
+    },
+    "chapter.snapshot_note": {
+      "context": "Note on the sample snapshot.",
+      "english": "A saved copy you can compare with or restore on the Versions tab.",
+      "translation": ""
+    },
+    "chapter.styles": {
+      "context": "Second paragraph of the sample chapter (longer version).",
+      "english": "Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book. Change the look of any style under Settings, and every document follows.",
+      "translation": ""
+    },
+    "chapter.styles_short": {
+      "context": "Shorter version of the second paragraph, used in the revised chapter.",
+      "english": "Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book.",
+      "translation": ""
+    },
+    "chapter.synopsis": {
+      "context": "Synopsis of the sample chapter.",
+      "english": "A sample prose chapter. Its synopsis is what shows on the Corkboard card.",
+      "translation": ""
+    },
+    "chapter.title": {
+      "context": "Title of the sample prose chapter.",
+      "english": "Sample chapter · Prose",
+      "translation": ""
+    },
+    "chapter.toolbar": {
+      "context": "Third paragraph of the sample chapter.",
+      "english": "Select this sentence to see the formatting toolbar, and try making a few words bold.",
+      "translation": ""
+    },
+    "character.name": {
+      "context": "Name of the sample database character.",
+      "english": "Sample character",
+      "translation": ""
+    },
+    "character.notes": {
+      "context": "Notes of the sample database character. Mentions typing @ to link.",
+      "english": "The Database page keeps characters, places, events and props. Write what you know here. In any document, type @ and pick this name to link to it; this page then shows every document that mentions it.",
+      "translation": ""
+    },
+    "dedication.text": {
+      "context": "Text of the sample dedication.",
+      "english": "For anyone who has ever started a book. This is front matter: pages like the title page, copyright and dedication that come before the story.",
+      "translation": ""
+    },
+    "dedication.title": {
+      "context": "Title of the sample front-matter page.",
+      "english": "Dedication (sample)",
+      "translation": ""
+    },
+    "place.name": {
+      "context": "Name of the sample database place.",
+      "english": "Sample place",
+      "translation": ""
+    },
+    "place.notes": {
+      "context": "Notes of the sample database place.",
+      "english": "A place in your story. Tags group items and can be searched.",
+      "translation": ""
+    },
+    "project.author": {
+      "context": "The author name on the sample project: a stand-in for the writer.",
+      "english": "You",
+      "translation": ""
+    },
+    "project.logline": {
+      "context": "One-line description of the sample project.",
+      "english": "A tour of Portmanteau in one small project.",
+      "translation": ""
+    },
+    "project.subtitle": {
+      "context": "Subtitle of the sample project.",
+      "english": "A sample project. Explore it, change it, delete it.",
+      "translation": ""
+    },
+    "project.title": {
+      "context": "Title of the sample project a new writer sees first.",
+      "english": "Welcome to Portmanteau",
+      "translation": ""
+    },
+    "research.source": {
+      "context": "Where the sample research note says it came from.",
+      "english": "Written for the welcome project",
+      "translation": ""
+    },
+    "research.synopsis": {
+      "context": "Synopsis of the sample research note.",
+      "english": "A sample research note.",
+      "translation": ""
+    },
+    "research.text": {
+      "context": "Text of the sample research note.",
+      "english": "Research notes are for anything you gather but do not publish: interviews, articles, pictures and PDFs. Open the Research page to attach files and record where each came from. Notes are never included when you compile.",
+      "translation": ""
+    },
+    "research.title": {
+      "context": "Title of the sample research note.",
+      "english": "Sample research note",
+      "translation": ""
+    },
+    "scene.action": {
+      "context": "Action line of the screenplay sample.",
+      "english": "A WRITER (30s) sits with a cold cup of tea and a blank page. Press Enter to start the next line; the style changes to the one that normally follows.",
+      "translation": ""
+    },
+    "scene.character": {
+      "context": "Character cue in the screenplay sample (capitals).",
+      "english": "WRITER",
+      "translation": ""
+    },
+    "scene.dialogue": {
+      "context": "Dialogue line in the screenplay sample.",
+      "english": "Characters and dialogue are set out the way a screenplay needs, and compile to PDF or Final Draft.",
+      "translation": ""
+    },
+    "scene.heading": {
+      "context": "Scene heading line of the screenplay sample (screenplay convention: capitals).",
+      "english": "INT. SMALL KITCHEN — MORNING",
+      "translation": ""
+    },
+    "scene.label": {
+      "context": "Label on the sample scene.",
+      "english": "Sample",
+      "translation": ""
+    },
+    "scene.synopsis": {
+      "context": "Synopsis of the sample scene.",
+      "english": "A sample screenplay scene: heading, action, character, dialogue.",
+      "translation": ""
+    },
+    "scene.title": {
+      "context": "Title of the sample screenplay scene.",
+      "english": "Sample scene · Screenplay",
+      "translation": ""
+    },
+    "scene.transition": {
+      "context": "Transition line (capitals).",
+      "english": "CUT TO:",
+      "translation": ""
+    },
+    "start.begin_desktop": {
+      "context": "Desktop version: how to start your own work. Names menu items; use their names in your language.",
+      "english": "To begin your own work, choose File › New project…, or File › Open project… to continue one you already have. The next time you start Portmanteau it opens the last project you used; if that project has moved or been deleted, it comes back to this welcome project.",
+      "translation": ""
+    },
+    "start.begin_web": {
+      "context": "Browser version only: how to start your own work. Names menu items; use their names in your language.",
+      "english": "To begin your own work, choose File › New project…, or File › Open project zip… to continue one you already have. The next time you open this page it shows the project you were working on.",
+      "translation": ""
+    },
+    "start.getting_out": {
+      "context": "Instructions paragraph: compiling.",
+      "english": "Getting your work out. File › Compile & export… makes the finished file. Documents marked as not included in the compile, like this one, are left out, so this welcome page will never end up in your manuscript.",
+      "translation": ""
+    },
+    "start.intro": {
+      "context": "First paragraph of the instructions. The text after it (saved) is joined on after a space.",
+      "english": "Welcome to Portmanteau. This is a sample project: every part of the app has a small example in it, so you can see how things fit together.",
+      "translation": ""
+    },
+    "start.label": {
+      "context": "Label on the instructions page.",
+      "english": "Instructions",
+      "translation": ""
+    },
+    "start.looking_around": {
+      "context": "Instructions paragraph: a tour of the icons on the left and the main pages. Page names (Write, Corkboard, Outline, Research, Database, Versions, Search, Project, Compile) are the names in your language.",
+      "english": "Looking around. The icons down the left side switch between the main pages. Write is where you are now: the Binder on the left lists everything in the project, the page is in the middle, and the Inspector on the right shows the status, synopsis, notes and version history of the document you have open. Corkboard and Outline show the same documents as cards and as a list. Research keeps notes and files. Database holds characters, places and other things you want to track. Versions compares and restores earlier drafts. Search finds and replaces across the whole project. Project holds the title and author details. Compile turns your writing into a PDF, EPUB, Word file, Final Draft file and more.",
+      "translation": ""
+    },
+    "start.safety": {
+      "context": "Instructions paragraph: checkpoints and snapshots.",
+      "english": "Safety. Save checkpoints from File › Save checkpoint, or take a snapshot of one document on the Versions tab, before trying something bold. You can always go back.",
+      "translation": ""
+    },
+    "start.samples": {
+      "context": "Instructions paragraph: pointing at the other samples in the Binder.",
+      "english": "Have a look at the other samples in the Binder: a prose chapter, a screenplay scene, front and back matter, a research note, and two database entries. Then start something of your own.",
+      "translation": ""
+    },
+    "start.saved_desktop": {
+      "context": "Desktop version: says nothing is saved until the writer saves.",
+      "english": "Nothing here is saved anywhere until you choose to save it, and you can change or delete all of it.",
+      "translation": ""
+    },
+    "start.saved_web": {
+      "context": "Browser version only: what is saved and how to keep a copy. Mentions menu items File › Export project as zip… and File › Open project zip…; use the names of those menu items in your language.",
+      "english": "This copy of Portmanteau keeps your project in this browser, saving a moment after each change, and you can change or delete all of this sample. To keep a copy safe, use File › Export project as zip…; File › Open project zip… brings one back.",
+      "translation": ""
+    },
+    "start.structure": {
+      "context": "Instructions paragraph: adding documents in the Binder.",
+      "english": "Structure. Use the + button in the Binder to add a chapter, scene or folder. Give each document a one-line synopsis in the Inspector and it appears as a card on the Corkboard.",
+      "translation": ""
+    },
+    "start.synopsis": {
+      "context": "One-line synopsis of the instructions page (shown on the Corkboard card).",
+      "english": "How to get started: read this page, look through the samples, then make your own project.",
+      "translation": ""
+    },
+    "start.title": {
+      "context": "Title of the first page of the welcome project, the instructions. Keep the · between the two parts.",
+      "english": "Start here · Welcome",
+      "translation": ""
+    },
+    "start.writing": {
+      "context": "Instructions paragraph: typing, formatting and the keyboard shortcuts (keep Ctrl+B etc.).",
+      "english": "Writing. Click into any document and type. Select some words to bold, italicise or underline them, or use Ctrl+B, Ctrl+I and Ctrl+U (Cmd on a Mac). Ctrl+K adds a link. Type @ to link to a character, place or note. Ctrl+F finds in the document; Ctrl+Shift+F searches the whole project. The Paged / Continuous switch above the page shows the page as it will print.",
+      "translation": ""
+    },
+    "tag.sample": {
+      "context": "A tag on the two database samples. Lower case.",
+      "english": "sample",
+      "translation": ""
+    }
+  }
+}

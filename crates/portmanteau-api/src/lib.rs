@@ -74,13 +74,14 @@ impl Workspace {
 
     /// The first-launch project: instructions plus a small sample of everything.
     pub fn welcome() -> Self {
-        Self::welcome_with(&|english| english.to_string())
+        Self::welcome_with(&|_| None)
     }
 
-    /// The welcome project with its text passed through `t` (a translation).
-    pub fn welcome_with(t: &dyn Fn(&str) -> String) -> Self {
+    /// The welcome project in another language: `lookup` gives the translation
+    /// of a text by its id (`None` keeps the English).
+    pub fn welcome_with(lookup: &dyn Fn(&str) -> Option<String>) -> Self {
         Self {
-            project: sample::welcome_with(t),
+            project: sample::welcome_with(lookup),
             path: None,
             dirty: false,
             log: vec!["Opened the welcome project".into()],

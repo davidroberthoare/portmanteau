@@ -1,0 +1,204 @@
+{
+  "welcome": {
+    "project.title": {
+      "text": "Welcome to Portmanteau",
+      "context": "Title of the sample project a new writer sees first."
+    },
+    "project.subtitle": {
+      "text": "A sample project. Explore it, change it, delete it.",
+      "context": "Subtitle of the sample project."
+    },
+    "project.author": {
+      "text": "You",
+      "context": "The author name on the sample project: a stand-in for the writer."
+    },
+    "project.logline": {
+      "text": "A tour of Portmanteau in one small project.",
+      "context": "One-line description of the sample project."
+    },
+    "start.title": {
+      "text": "Start here · Welcome",
+      "context": "Title of the first page of the welcome project, the instructions. Keep the · between the two parts."
+    },
+    "start.saved_web": {
+      "text": "This copy of Portmanteau keeps your project in this browser, saving a moment after each change, and you can change or delete all of this sample. To keep a copy safe, use File › Export project as zip…; File › Open project zip… brings one back.",
+      "context": "Browser version only: what is saved and how to keep a copy. Mentions menu items File › Export project as zip… and File › Open project zip…; use the names of those menu items in your language."
+    },
+    "start.begin_web": {
+      "text": "To begin your own work, choose File › New project…, or File › Open project zip… to continue one you already have. The next time you open this page it shows the project you were working on.",
+      "context": "Browser version only: how to start your own work. Names menu items; use their names in your language."
+    },
+    "start.saved_desktop": {
+      "text": "Nothing here is saved anywhere until you choose to save it, and you can change or delete all of it.",
+      "context": "Desktop version: says nothing is saved until the writer saves."
+    },
+    "start.begin_desktop": {
+      "text": "To begin your own work, choose File › New project…, or File › Open project… to continue one you already have. The next time you start Portmanteau it opens the last project you used; if that project has moved or been deleted, it comes back to this welcome project.",
+      "context": "Desktop version: how to start your own work. Names menu items; use their names in your language."
+    },
+    "start.intro": {
+      "text": "Welcome to Portmanteau. This is a sample project: every part of the app has a small example in it, so you can see how things fit together.",
+      "context": "First paragraph of the instructions. The text after it (saved) is joined on after a space."
+    },
+    "start.looking_around": {
+      "text": "Looking around. The icons down the left side switch between the main pages. Write is where you are now: the Binder on the left lists everything in the project, the page is in the middle, and the Inspector on the right shows the status, synopsis, notes and version history of the document you have open. Corkboard and Outline show the same documents as cards and as a list. Research keeps notes and files. Database holds characters, places and other things you want to track. Versions compares and restores earlier drafts. Search finds and replaces across the whole project. Project holds the title and author details. Compile turns your writing into a PDF, EPUB, Word file, Final Draft file and more.",
+      "context": "Instructions paragraph: a tour of the icons on the left and the main pages. Page names (Write, Corkboard, Outline, Research, Database, Versions, Search, Project, Compile) are the names in your language."
+    },
+    "start.writing": {
+      "text": "Writing. Click into any document and type. Select some words to bold, italicise or underline them, or use Ctrl+B, Ctrl+I and Ctrl+U (Cmd on a Mac). Ctrl+K adds a link. Type @ to link to a character, place or note. Ctrl+F finds in the document; Ctrl+Shift+F searches the whole project. The Paged / Continuous switch above the page shows the page as it will print.",
+      "context": "Instructions paragraph: typing, formatting and the keyboard shortcuts (keep Ctrl+B etc.)."
+    },
+    "start.structure": {
+      "text": "Structure. Use the + button in the Binder to add a chapter, scene or folder. Give each document a one-line synopsis in the Inspector and it appears as a card on the Corkboard.",
+      "context": "Instructions paragraph: adding documents in the Binder."
+    },
+    "start.safety": {
+      "text": "Safety. Save checkpoints from File › Save checkpoint, or take a snapshot of one document on the Versions tab, before trying something bold. You can always go back.",
+      "context": "Instructions paragraph: checkpoints and snapshots."
+    },
+    "start.getting_out": {
+      "text": "Getting your work out. File › Compile & export… makes the finished file. Documents marked as not included in the compile, like this one, are left out, so this welcome page will never end up in your manuscript.",
+      "context": "Instructions paragraph: compiling."
+    },
+    "start.samples": {
+      "text": "Have a look at the other samples in the Binder: a prose chapter, a screenplay scene, front and back matter, a research note, and two database entries. Then start something of your own.",
+      "context": "Instructions paragraph: pointing at the other samples in the Binder."
+    },
+    "start.synopsis": {
+      "text": "How to get started: read this page, look through the samples, then make your own project.",
+      "context": "One-line synopsis of the instructions page (shown on the Corkboard card)."
+    },
+    "start.label": {
+      "text": "Instructions",
+      "context": "Label on the instructions page."
+    },
+    "chapter.title": {
+      "text": "Sample chapter · Prose",
+      "context": "Title of the sample prose chapter."
+    },
+    "chapter.heading": {
+      "text": "This is a sample chapter. Replace these words with your own, or delete the document from the Binder.",
+      "context": "First paragraph of the sample chapter."
+    },
+    "chapter.styles": {
+      "text": "Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book. Change the look of any style under Settings, and every document follows.",
+      "context": "Second paragraph of the sample chapter (longer version)."
+    },
+    "chapter.toolbar": {
+      "text": "Select this sentence to see the formatting toolbar, and try making a few words bold.",
+      "context": "Third paragraph of the sample chapter."
+    },
+    "chapter.synopsis": {
+      "text": "A sample prose chapter. Its synopsis is what shows on the Corkboard card.",
+      "context": "Synopsis of the sample chapter."
+    },
+    "chapter.notes": {
+      "text": "Notes stay with the document and never print. Use them for reminders to yourself.",
+      "context": "Notes of the sample chapter."
+    },
+    "chapter.label": {
+      "text": "Sample",
+      "context": "Label on the sample documents."
+    },
+    "chapter.snapshot_name": {
+      "text": "Sample snapshot",
+      "context": "Name of the sample snapshot."
+    },
+    "chapter.snapshot_note": {
+      "text": "A saved copy you can compare with or restore on the Versions tab.",
+      "context": "Note on the sample snapshot."
+    },
+    "chapter.styles_short": {
+      "text": "Prose is stored as paragraphs with styles, so the chapter heading, the body text and block quotes all look the way they will in the compiled book.",
+      "context": "Shorter version of the second paragraph, used in the revised chapter."
+    },
+    "chapter.revised": {
+      "text": "This is a sample chapter, now with a few more words than the snapshot above. Open Versions to compare the two.",
+      "context": "First paragraph of the revised sample chapter (it has more words than the snapshot)."
+    },
+    "scene.title": {
+      "text": "Sample scene · Screenplay",
+      "context": "Title of the sample screenplay scene."
+    },
+    "scene.synopsis": {
+      "text": "A sample screenplay scene: heading, action, character, dialogue.",
+      "context": "Synopsis of the sample scene."
+    },
+    "scene.label": {
+      "text": "Sample",
+      "context": "Label on the sample scene."
+    },
+    "scene.heading": {
+      "text": "INT. SMALL KITCHEN — MORNING",
+      "context": "Scene heading line of the screenplay sample (screenplay convention: capitals)."
+    },
+    "scene.action": {
+      "text": "A WRITER (30s) sits with a cold cup of tea and a blank page. Press Enter to start the next line; the style changes to the one that normally follows.",
+      "context": "Action line of the screenplay sample."
+    },
+    "scene.character": {
+      "text": "WRITER",
+      "context": "Character cue in the screenplay sample (capitals)."
+    },
+    "scene.dialogue": {
+      "text": "Characters and dialogue are set out the way a screenplay needs, and compile to PDF or Final Draft.",
+      "context": "Dialogue line in the screenplay sample."
+    },
+    "scene.transition": {
+      "text": "CUT TO:",
+      "context": "Transition line (capitals)."
+    },
+    "dedication.title": {
+      "text": "Dedication (sample)",
+      "context": "Title of the sample front-matter page."
+    },
+    "dedication.text": {
+      "text": "For anyone who has ever started a book. This is front matter: pages like the title page, copyright and dedication that come before the story.",
+      "context": "Text of the sample dedication."
+    },
+    "about.title": {
+      "text": "About the author (sample)",
+      "context": "Title of the sample back-matter page."
+    },
+    "about.text": {
+      "text": "Back matter comes after the story: acknowledgements, an author biography, an afterword. Write yours here, or delete this sample.",
+      "context": "Text of the sample back-matter page."
+    },
+    "research.title": {
+      "text": "Sample research note",
+      "context": "Title of the sample research note."
+    },
+    "research.text": {
+      "text": "Research notes are for anything you gather but do not publish: interviews, articles, pictures and PDFs. Open the Research page to attach files and record where each came from. Notes are never included when you compile.",
+      "context": "Text of the sample research note."
+    },
+    "research.synopsis": {
+      "text": "A sample research note.",
+      "context": "Synopsis of the sample research note."
+    },
+    "research.source": {
+      "text": "Written for the welcome project",
+      "context": "Where the sample research note says it came from."
+    },
+    "tag.sample": {
+      "text": "sample",
+      "context": "A tag on the two database samples. Lower case."
+    },
+    "character.name": {
+      "text": "Sample character",
+      "context": "Name of the sample database character."
+    },
+    "character.notes": {
+      "text": "The Database page keeps characters, places, events and props. Write what you know here. In any document, type @ and pick this name to link to it; this page then shows every document that mentions it.",
+      "context": "Notes of the sample database character. Mentions typing @ to link."
+    },
+    "place.name": {
+      "text": "Sample place",
+      "context": "Name of the sample database place."
+    },
+    "place.notes": {
+      "text": "A place in your story. Tags group items and can be searched.",
+      "context": "Notes of the sample database place."
+    }
+  }
+}

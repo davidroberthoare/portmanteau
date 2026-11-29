@@ -37,7 +37,8 @@ pub fn load_all(dir: &Path) -> (Vec<Language>, Vec<String>) {
                 Some(_) if language.code == "en" => {
                     problems.push(super::trf("{file}: English is built in and cannot be replaced", &[("file", file.clone())]));
                 }
-                Some(index) => languages[index] = language,
+                // A file with only the welcome texts, or only the interface, keeps the other part.
+                Some(index) => languages[index] = language.merged_with(&languages[index].clone()),
                 None => languages.push(language),
             },
             Err(why) => problems.push(super::trf("{file}: {why}", &[("file", file.clone()), ("why", why)])),
@@ -53,9 +54,14 @@ pub fn import(dir: &Path, source: &Path) -> Result<Language, String> {
     if text.len() > 2 * 1024 * 1024 {
         return Err(super::tr("That file is too large to be a language file").into());
     }
-    let language = Language::from_json(&text)?;
+    let mut language = Language::from_json(&text)?;
     if language.code == "en" {
         return Err(super::tr("English is built in and cannot be replaced").into());
+    }
+    // A file with only the welcome texts (or only the interface) joins the one already there.
+    let existing = dir.join(format!("{}.json", language.code));
+    if let Some(older) = std::fs::read_to_string(&existing).ok().and_then(|t| Language::from_json(&t).ok()) {
+        language = language.merged_with(&older);
     }
     std::fs::create_dir_all(dir).map_err(|e| super::trf("Could not create the languages folder: {error}", &[("error", e.to_string())]))?;
     std::fs::write(dir.join(format!("{}.json", language.code)), language.to_json())
@@ -88,6 +94,34 @@ mod tests {
         assert_eq!(languages.iter().filter(|l| l.code == "en").count(), 1);
         assert!(languages.iter().find(|l| l.code == "en").unwrap().strings.is_empty());
         assert_eq!(problems.len(), 2, "{problems:?}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_welcome_only_file_keeps_the_interface_texts_and_the_other_way_round() {
+        let dir = temp("merge");
+        // Over a built-in language: the interface stays the built-in one.
+        std::fs::write(dir.join("fr.json"), r#"{"code":"fr","name":"Français","welcome":{"project.title":"Mon accueil"}}"#).unwrap();
+        // A new language in two files.
+        std::fs::write(dir.join("de.json"), r#"{"code":"de","name":"Deutsch","strings":{"File":"Datei"}}"#).unwrap();
+        std::fs::write(dir.join("de-welcome.json"), r#"{"code":"de","name":"Deutsch","welcome":{"project.title":"Willkommen"}}"#).unwrap();
+        let (languages, problems) = load_all(&dir);
+        assert!(problems.is_empty(), "{problems:?}");
+        let fr = languages.iter().find(|l| l.code == "fr").unwrap();
+        assert_eq!(fr.welcome_text("project.title").as_deref(), Some("Mon accueil"));
+        assert!(fr.strings.len() > 100, "the built-in interface texts stay");
+        let de = languages.iter().find(|l| l.code == "de").unwrap();
+        assert_eq!(de.strings.get("File").map(String::as_str), Some("Datei"));
+        assert_eq!(de.welcome_text("project.title").as_deref(), Some("Willkommen"));
+        // Importing a welcome-only file joins the language's own file.
+        let dest = dir.join("languages");
+        std::fs::create_dir_all(&dest).unwrap();
+        std::fs::write(dest.join("it.json"), r#"{"code":"it","name":"Italiano","strings":{"File":"File"}}"#).unwrap();
+        let src = dir.join("it-welcome.json");
+        std::fs::write(&src, r#"{"code":"it","name":"Italiano","welcome":{"project.title":"Benvenuto"}}"#).unwrap();
+        let it = import(&dest, &src).unwrap();
+        assert_eq!(it.strings.get("File").map(String::as_str), Some("File"));
+        assert_eq!(it.welcome_text("project.title").as_deref(), Some("Benvenuto"));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

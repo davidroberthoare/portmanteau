@@ -537,7 +537,7 @@ fn startup_workspace(
     repeatable: bool,
     language: &crate::i18n::Language,
 ) -> (Workspace, Option<String>) {
-    let welcome = || Workspace::welcome_with(&|english| language.welcome_text(english));
+    let welcome = || Workspace::welcome_with(&|id| language.welcome_text(id));
     match wanted {
         Some(path) => match Workspace::open(Path::new(path)) {
             Ok(ws) => (ws, None),
@@ -846,7 +846,7 @@ impl PortmanteauApp {
         // An untouched welcome project is rebuilt in the new language.
         if self.showing_welcome && !self.ws.dirty && self.ws.path.is_none() {
             let view = self.view;
-            self.install_workspace(Workspace::welcome_with(&|english| language.welcome_text(english)));
+            self.install_workspace(Workspace::welcome_with(&|id| language.welcome_text(id)));
             self.view = view;
             self.showing_welcome = true;
         }
