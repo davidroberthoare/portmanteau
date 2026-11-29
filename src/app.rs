@@ -311,6 +311,16 @@ pub enum Replace {
     OpenZip { zip: PathBuf, folder: PathBuf },
 }
 
+/// The footnote being edited in its small window.
+pub struct NoteEdit {
+    pub doc_id: String,
+    /// Which note (from 1, in reading order).
+    pub number: usize,
+    pub text: String,
+    /// Put the keyboard focus in the text the first time it is drawn.
+    pub focus: bool,
+}
+
 /// A deleted document (with what was inside it) that Undo can bring back.
 pub struct DeletedDocs {
     pub title: String,
@@ -468,6 +478,8 @@ pub struct PortmanteauApp {
     allow_close: bool,
     /// Close once the Save As the quit prompt started has succeeded.
     quit_after_save: bool,
+    /// The footnote open in its window, if any.
+    pub note_edit: Option<NoteEdit>,
     /// Documents the writer deleted, newest last, for Undo (as `document.delete` returned them).
     pub deleted_docs: Vec<DeletedDocs>,
     /// A New or Open waiting on the "Save your changes?" question.
@@ -743,6 +755,7 @@ impl PortmanteauApp {
             quit_prompt: std::env::var("PORTMANTEAU_QUIT_PROMPT").is_ok(),
             allow_close: false,
             quit_after_save: false,
+            note_edit: None,
             deleted_docs: Vec::new(),
             pending_replace: None,
             replace_after_save: None,
@@ -1438,6 +1451,14 @@ impl PortmanteauApp {
             }
         });
         ui.menu_button(menu_text(tr("Insert")), |ui| {
+            let ctx = ui.ctx().clone();
+            if ui
+                .add(egui::Button::new(tr("Footnote")).shortcut_text(ctx.format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND | egui::Modifiers::ALT, Key::F))))
+                .clicked()
+            {
+                self.insert_footnote(&ctx);
+                ui.close();
+            }
             if ui.button(tr("Image…")).clicked() {
                 // Pictures are kept as files in the project folder, which the browser has not got.
                 #[cfg(target_arch = "wasm32")]
@@ -1851,6 +1872,7 @@ impl PortmanteauApp {
 
         self.path_modal(ctx);
         self.diff_modal(ctx);
+        self.note_window(ctx);
         self.new_character_modal(ctx);
         self.image_insert_modal(ctx);
         self.picture_menu_window(ctx);
@@ -1943,6 +1965,83 @@ impl PortmanteauApp {
 
     /// The window that opens on a right-click over a picture: the same
     /// controls as the inspector's list, next to the picture itself.
+    /// Put a footnote at the caret of the open prose document and open it for typing.
+    pub fn insert_footnote(&mut self, ctx: &egui::Context) {
+        let Some(id) = self.selected.clone() else { return };
+        let Some(doc) = self.ws.project.document(&id) else { return };
+        if doc.medium.is_script() || doc.kind.is_folder() || self.view != View::Write || self.write_mode != WriteMode::Continuous {
+            self.toast(tr("No footnote here"), tr("Open a prose document in the Write view to add a footnote."), ToastKind::Info);
+            return;
+        }
+        let end = doc.content.char_count();
+        let at = egui::text_edit::TextEditState::load(ctx, Id::unique(("prose_body", id.as_str())))
+            .and_then(|state| state.cursor.char_range())
+            .map_or(end, |range| range.primary.index.0.min(end));
+        let response = self.ws.execute("note.add", serde_json::json!({"id": id, "at": at, "text": ""}));
+        if response.ok {
+            let number = response.data["number"].as_u64().unwrap_or(1) as usize;
+            self.note_edit = Some(NoteEdit { doc_id: id, number, text: String::new(), focus: true });
+        }
+    }
+
+    /// The small window for typing a footnote's text.
+    fn note_window(&mut self, ctx: &egui::Context) {
+        let Some(mut edit) = self.note_edit.take() else { return };
+        // The note may have gone (deleted, or the text before it changed).
+        let exists = self.ws.project.document(&edit.doc_id).is_some_and(|d| d.content.note(edit.number).is_some());
+        if !exists {
+            return;
+        }
+        let mut open = true;
+        let mut remove = false;
+        let mut changed = false;
+        egui::Window::new(crate::i18n::trf("Footnote {number}", &[("number", edit.number.to_string())]))
+            .open(&mut open)
+            .collapsible(false)
+            .resizable(true)
+            .default_width(380.0)
+            .anchor(egui::Align2::CENTER_BOTTOM, Vec2::new(0.0, -60.0))
+            .show(ctx, |ui| {
+                let response = ui.add(
+                    TextEdit::multiline(&mut edit.text)
+                        .desired_rows(4)
+                        .desired_width(f32::INFINITY)
+                        .font(serif(14.0))
+                        .hint_text(RichText::new(tr("The note's text…")).color(MUTED())),
+                );
+                if edit.focus {
+                    response.request_focus();
+                    edit.focus = false;
+                }
+                changed = response.changed();
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    if ui::views::quiet_button(ui, tr("Remove note")).clicked() {
+                        remove = true;
+                    }
+                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                        ui.label(RichText::new(tr("Printed at the end of the chapter")).font(ui_small()).color(MUTED()));
+                    });
+                });
+            });
+        if changed {
+            self.ws.execute(
+                "note.update",
+                serde_json::json!({"id": edit.doc_id, "number": edit.number, "text": edit.text}),
+            );
+        }
+        if remove {
+            self.ws.execute("note.remove", serde_json::json!({"id": edit.doc_id, "number": edit.number}));
+            return;
+        }
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            open = false;
+        }
+        if open {
+            self.note_edit = Some(edit);
+        }
+    }
+
     fn picture_menu_window(&mut self, ctx: &egui::Context) {
         let Some(menu) = self.picture_menu.clone() else {
             return;
@@ -2549,6 +2648,10 @@ impl PortmanteauApp {
         }
         if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::F)) {
             self.open_search(None);
+        }
+        // Ctrl/Cmd+Alt+F: a footnote at the caret.
+        if ctx.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::ALT, Key::F)) {
+            self.insert_footnote(ctx);
         }
         // Ctrl/Cmd+F: the find bar over the open document (Ctrl/Cmd+H opens it with Replace).
         let can_find = self.view == View::Write

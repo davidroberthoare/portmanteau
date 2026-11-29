@@ -1174,5 +1174,12 @@
     "INT. ROOM - DAY": "INT. PIÈCE - JOUR",
     "WE OPEN ON...": "ON OUVRE SUR...",
     "Dual": "Double",
-    "Dual dialogue: this speaker talks at the same time as the one above, side by side on the page": "Dialogue simultané : ce personnage parle en même temps que celui du dessus, côte à côte sur la page"
+    "Dual dialogue: this speaker talks at the same time as the one above, side by side on the page": "Dialogue simultané : ce personnage parle en même temps que celui du dessus, côte à côte sur la page",
+    "Footnote": "Note de bas de page",
+    "No footnote here": "Pas de note ici",
+    "Open a prose document in the Write view to add a footnote.": "Ouvrez un document de prose dans la vue Écriture pour ajouter une note.",
+    "Footnote {number}": "Note {number}",
+    "The note's text…": "Le texte de la note…",
+    "Remove note": "Supprimer la note",
+    "Printed at the end of the chapter": "Imprimée à la fin du chapitre"
 }

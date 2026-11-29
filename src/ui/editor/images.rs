@@ -86,6 +86,34 @@ pub(super) fn paint_anchor(painter: &egui::Painter, center: egui::Pos2, size: f3
 /// Height kept under a picture for its caption line, in points before zoom.
 pub(super) const CAPTION_ROOM: f32 = 26.0;
 
+/// Draws a small numbered badge over each note's marker (the editor's text
+/// holds a space there) and returns each note's number and screen rectangle,
+/// for clicking.
+pub(crate) fn paint_note_markers(
+    ui: &egui::Ui,
+    galley: &egui::Galley,
+    galley_pos: egui::Pos2,
+    content: &portmanteau_core::RichDocument,
+    zoom: f32,
+) -> Vec<(usize, egui::Rect)> {
+    let mut hits = Vec::new();
+    for note in content.notes() {
+        let at = super::links::rich_paragraph_start(content, note.paragraph) + note.offset;
+        let cursor = galley.pos_from_cursor(egui::text::CCursor::new(at));
+        let size = (cursor.height() * 0.7).max(10.0 * zoom);
+        let label = note.number.to_string();
+        let font = FontId::proportional(size * 0.62);
+        let text_width = ui.painter().layout_no_wrap(label.clone(), font.clone(), ACCENT()).size().x;
+        let width = (text_width + size * 0.5).max(size);
+        let min = galley_pos + egui::vec2(cursor.min.x, cursor.min.y + (cursor.height() - size) * 0.5);
+        let rect = egui::Rect::from_min_size(min, egui::vec2(width, size));
+        ui.painter().rect_filled(rect, CornerRadius::same((size * 0.3) as u8), ACCENT_SOFT());
+        ui.painter().text(rect.center(), egui::Align2::CENTER_CENTER, label, font, ACCENT());
+        hits.push((note.number, rect));
+    }
+    hits
+}
+
 /// Draws every picture over the text. Returns the paragraph number and screen
 /// rectangle of each picture that sits alone on its line, for hit-testing
 /// (the right-click menu).

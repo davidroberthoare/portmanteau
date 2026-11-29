@@ -47,6 +47,13 @@ pub fn demo() -> Project {
         doc.snapshot("Second pass · the boy", "Cut the ferry office; brought the boy in earlier.");
         doc.set_plain_text(chapter_one_text);
     }
+    // A footnote, to show the feature: it prints as an endnote at the chapter's end.
+    {
+        let sheet = StyleSheet::novel_prose(&p.styles);
+        let doc = p.document_mut(&chapter_one).unwrap();
+        let end = doc.content.paragraphs[0].editor_text().chars().count();
+        doc.content.insert_note(end..end, "The harbour's tide tables list low water at 6:42 that morning.", &sheet);
+    }
 
     let chapter_two = p.add_document(
         Some(part_one.clone()),

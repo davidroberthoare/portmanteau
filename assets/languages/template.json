@@ -1692,6 +1692,14 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Footnote": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Footnote {number}": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "For [name]": {
       "translation": "",
       "used_in": "app.rs"
@@ -2458,6 +2466,10 @@
       "translation": "",
       "used_in": "history.rs"
     },
+    "No footnote here": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "No header on the page where a chapter opens": {
       "translation": "",
       "used_in": "compile.rs"
@@ -2663,6 +2675,10 @@
       "used_in": "database.rs"
     },
     "Open a project zip": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Open a prose document in the Write view to add a footnote.": {
       "translation": "",
       "used_in": "app.rs"
     },
@@ -2961,6 +2977,10 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Printed at the end of the chapter": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Printed bottom-left on a script's title page. One line each: name, address, email, phone.": {
       "translation": "",
       "used_in": "project.rs"
@@ -3127,6 +3147,10 @@
       "context": "Menu item that turns a link back into plain text.",
       "translation": "",
       "used_in": "links.rs"
+    },
+    "Remove note": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Remove picture": {
       "context": "Menu item that deletes a picture from the text.",
@@ -3996,6 +4020,10 @@
     "The match you are on. Usually see-through.": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "The note's text…": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "The page you write on.": {
       "translation": "",

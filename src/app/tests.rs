@@ -1303,3 +1303,33 @@ fn fixed_folders_keep_their_names_everywhere() {
     let part = app.ws.project.documents.iter().find(|d| d.title.starts_with("Part One")).unwrap().id.clone();
     assert!(app.ws.project.document_mut(&part).unwrap().rename("Part 1"));
 }
+
+/// Insert > Footnote puts a marker at the caret and opens its window; typing
+/// there changes the note and "Remove note" takes it away.
+#[test]
+fn a_footnote_is_inserted_at_the_caret_edited_and_removed() {
+    let mut app = PortmanteauApp::new(None);
+    let ctx = egui::Context::default();
+    let id = app.ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).unwrap().id.clone();
+    app.select_doc(Some(id.clone()));
+    app.view = View::Write;
+    app.write_mode = WriteMode::Continuous;
+    let before = app.ws.project.document(&id).unwrap().content.notes().len();
+    app.insert_footnote(&ctx);
+    let notes = app.ws.project.document(&id).unwrap().content.notes();
+    assert_eq!(notes.len(), before + 1);
+    let edit = app.note_edit.as_ref().expect("the note window opens");
+    assert_eq!(edit.doc_id, id);
+    let number = edit.number;
+    assert!(app.ws.execute("note.update", serde_json::json!({"id": id, "number": number, "text": "Source: the harbour log."})).ok);
+    assert_eq!(app.ws.project.document(&id).unwrap().content.note(number).unwrap().text(), "Source: the harbour log.");
+    assert!(app.ws.execute("note.remove", serde_json::json!({"id": id, "number": number})).ok);
+    assert_eq!(app.ws.project.document(&id).unwrap().content.notes().len(), before);
+    // Not in a script.
+    let script = app.ws.project.documents.iter().find(|d| d.medium.is_script() && !d.kind.is_folder()).unwrap().id.clone();
+    app.select_doc(Some(script.clone()));
+    app.note_edit = None;
+    app.insert_footnote(&ctx);
+    assert!(app.note_edit.is_none());
+    assert!(!app.ws.execute("note.add", serde_json::json!({"id": script, "text": "x"})).ok);
+}

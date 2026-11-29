@@ -155,6 +155,16 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
             &image_textures,
             zoom,
         );
+        // A numbered badge marks each footnote; clicking one opens it for editing.
+        let note_rects = crate::ui::editor::images::paint_note_markers(ui, &output.galley, output.galley_pos, &doc.content, zoom);
+        if ui.input(|i| i.pointer.primary_clicked()) {
+            if let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
+                if let Some((number, _)) = note_rects.iter().find(|(_, rect)| rect.expand(2.0).contains(pos)) {
+                    let text = doc.content.note(*number).map(|n| n.text()).unwrap_or_default();
+                    app.note_edit = Some(crate::app::NoteEdit { doc_id: doc_id.to_owned(), number: *number, text, focus: true });
+                }
+            }
+        }
         if ui.input(|i| i.pointer.secondary_clicked()) {
             if let Some(pos) = ui.input(|i| i.pointer.interact_pos()) {
                 if let Some((paragraph, _)) = picture_rects.iter().find(|(_, rect)| rect.contains(pos)) {

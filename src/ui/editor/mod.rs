@@ -17,7 +17,7 @@ use crate::theme::*;
 use crate::i18n::tr;
 use crate::ui::views::{content_frame, page_head};
 
-mod images;
+pub(crate) mod images;
 mod layout;
 mod links;
 mod prose;
