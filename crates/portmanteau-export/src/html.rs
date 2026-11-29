@@ -14,19 +14,28 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
         body.push_str(&html_title_page(project, settings));
         body.push_str("</header>\n");
     }
-    if settings.include_toc {
-        body.push_str(&format!("<nav class=\"toc\"><h2 class=\"heading\">{}</h2><ol>\n", html_escape(settings.toc_heading())));
-        for index in 0..sections.len() {
-            let title = section_label(&sections, index, settings);
-            body.push_str(&format!(
-                "<li><a href=\"#s{index}\">{}</a></li>\n",
-                html_escape(&title)
-            ));
+    let toc = |body: &mut String| {
+        if settings.include_toc {
+            body.push_str(&format!("<nav class=\"toc\"><h2 class=\"heading\">{}</h2><ol>\n", html_escape(settings.toc_heading())));
+            for index in 0..sections.len() {
+                let title = section_label(&sections, index, settings);
+                body.push_str(&format!(
+                    "<li><a href=\"#s{index}\">{}</a></li>\n",
+                    html_escape(&title)
+                ));
+            }
+            body.push_str("</ol></nav>\n");
         }
-        body.push_str("</ol></nav>\n");
+    };
+    let slot = toc_slot(project, settings);
+    if slot == 0 {
+        toc(&mut body);
     }
-    for doc in front_matter(project, settings) {
+    for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         body.push_str(&matter_section("frontmatter", doc, project, settings, &mut classes));
+        if slot == n + 1 {
+            toc(&mut body);
+        }
     }
     for (index, section) in sections.iter().enumerate() {
         let title = section_title(&sections, index, settings);

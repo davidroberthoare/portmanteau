@@ -20,6 +20,14 @@ fn epub_names(bytes: &[u8]) -> Vec<String> {
 /// The CSS declarations that apply to the paragraph or heading containing
 /// `text`: find its element, read its classes, and collect each class's rule
 /// from `css`. This tests what a reader would see, not how it is spelled.
+pub(crate) fn declarations_for_pub(markup: &str, css: &str, text: &str) -> String {
+    declarations_for(markup, css, text)
+}
+
+pub(crate) fn docx_part_pub(bytes: &[u8], name: &str) -> String {
+    docx_part(bytes, name)
+}
+
 fn declarations_for(markup: &str, css: &str, text: &str) -> String {
     let body_start = markup.find("<body").unwrap_or(0);
     let at = markup[body_start..]
@@ -1711,4 +1719,69 @@ fn an_untitled_chapter_prints_no_blank_heading_but_is_named_in_the_contents() {
         assert!(!text.contains("<h1 class=\"heading chapter\"></h1>") && !text.contains("<h2 class=\"heading\"></h2>"), "{kind:?}: {text}");
         assert!(!text.contains("## \n"), "{kind:?}");
     }
+}
+
+
+#[test]
+fn the_contents_follows_the_front_matter_document_the_writer_chose() {
+    let mut p = Project::new("Order", ProjectKind::Novel);
+    let draft = p.folder_id("Draft");
+    let front = p.folder_id("Front Matter");
+    let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
+    p.document_mut(&c).unwrap().set_plain_text("Chapter words.");
+    let first = p.add_document(front.clone(), "Zfirst", DocKind::FrontMatter, Medium::Prose);
+    let second = p.add_document(front, "Zsecond", DocKind::FrontMatter, Medium::Prose);
+    for id in [&first, &second] {
+        let doc = p.document_mut(id).unwrap();
+        doc.show_title = true;
+        doc.set_plain_text("Matter words.");
+    }
+    let order = |toc_after: Option<String>, kind: ExportKind| {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = true;
+        s.toc_after = toc_after;
+        let text = output_text(kind, &p, &s).to_lowercase();
+        let at = |needle: &str| text.find(&needle.to_lowercase()).unwrap_or_else(|| panic!("{needle} missing in {text}"));
+        (at("Zfirst"), at("Zsecond"), at(s.toc_heading()))
+    };
+    for kind in [ExportKind::Txt, ExportKind::Markdown, ExportKind::Html] {
+        let (first_at, second_at, contents) = order(None, kind);
+        assert!(contents < first_at && first_at < second_at, "{kind:?}: contents before the matter by default");
+        let (first_at, second_at, contents) = order(Some(first.clone()), kind);
+        assert!(first_at < contents && contents < second_at, "{kind:?}: contents between the two pages");
+        let (_, second_at, contents) = order(Some(second.clone()), kind);
+        assert!(second_at < contents, "{kind:?}: contents after the last front-matter page");
+        let (first_at, _, contents) = order(Some("gone".into()), kind);
+        assert!(contents < first_at, "{kind:?}: an unknown document falls back to after the title page");
+    }
+}
+
+#[test]
+fn the_pdf_contents_page_follows_the_chosen_front_matter_document() {
+    let mut p = Project::new("Order", ProjectKind::Novel);
+    let draft = p.folder_id("Draft");
+    let front = p.folder_id("Front Matter");
+    let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
+    p.document_mut(&c).unwrap().set_plain_text("Chapter words.");
+    let first = p.add_document(front.clone(), "Zfirst", DocKind::FrontMatter, Medium::Prose);
+    p.add_document(front, "Zsecond", DocKind::FrontMatter, Medium::Prose);
+    for doc in p.documents.iter_mut().filter(|d| d.kind == DocKind::FrontMatter) {
+        doc.set_plain_text("Matter words.");
+    }
+    let labels = |after: Option<String>| {
+        let mut s = p.settings_for(ExportKind::Pdf);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = true;
+        s.toc_after = after;
+        let layout = crate::pdf::pdf_layout(&p, &s);
+        layout.sections.iter().map(|s| s.label.clone()).collect::<Vec<_>>()
+    };
+    let pos = |labels: &[String], name: &str| labels.iter().position(|l| l == name).unwrap_or_else(|| panic!("{name} in {labels:?}"));
+    let l = labels(None);
+    assert!(pos(&l, "Contents") < pos(&l, "Zfirst"));
+    let l = labels(Some(first));
+    assert!(pos(&l, "Zfirst") < pos(&l, "Contents") && pos(&l, "Contents") < pos(&l, "Zsecond"), "{l:?}");
 }

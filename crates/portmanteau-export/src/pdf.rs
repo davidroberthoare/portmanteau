@@ -1308,8 +1308,16 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     // numbers are known.
     let mut contents_at = None;
     if settings.include_toc && !headings.is_empty() {
-        let insert_at = usize::from(settings.include_title_page && !pages.is_empty())
-            .min(pages.len());
+        let after_title = usize::from(settings.include_title_page && !pages.is_empty());
+        // After the front-matter document the writer chose, when it is compiled.
+        let after_doc = settings.toc_after.as_deref().and_then(|id| {
+            sections
+                .iter()
+                .find(|section| section.doc_id.as_deref() == Some(id))
+                .filter(|_| front_matter(project, settings).iter().any(|doc| doc.id == id))
+                .map(|section| section.start_page + section.page_count)
+        });
+        let insert_at = after_doc.unwrap_or(after_title).max(after_title).min(pages.len());
         for _ in 0..contents_pages {
             pages.insert(insert_at, PdfPageLayout::default());
         }
@@ -1454,7 +1462,8 @@ fn flow_chapter_heading(
     body: &ElementStyle,
     fallback_font: &str,
 ) {
-    let size = style.size.max(body.size).max(8.0);
+    let _ = body;
+    let size = style.size.max(8.0);
     let face = Face::from_style(style, fallback_font)
         .with_marks(style.bold, style.italic)
         .with_decoration(style.underline, style.strikethrough);
@@ -1470,20 +1479,25 @@ fn flow_chapter_heading(
     let after = style.after.max(0.0);
     let needed = before + lines.len() as f32 * leading;
     flow.ensure(needed);
+    // A chapter opener keeps its space above even at the top of a page: that
+    // drop is how a book sinks its chapter heads.
+    let sink = if flow.current.is_blank() { before } else { 0.0 };
+    flow.cursor += sink;
     for (index, line) in lines.iter().enumerate() {
         let line_width = chars_width(line, size);
         let left = flow.frame.left + indent;
+        let first_line = if index == 0 { style.first_line_indent.max(0.0) } else { 0.0 };
         let x = match style.align {
             Alignment::Right => left + (width - line_width).max(0.0),
             Alignment::Center => left + (width - line_width).max(0.0) * 0.5,
-            Alignment::Left | Alignment::Justify => left,
+            Alignment::Left | Alignment::Justify => left + first_line,
         };
         flow.text_line(
             line,
             x,
             size,
             leading,
-            if index == 0 { before } else { 0.0 },
+            if index == 0 && sink == 0.0 { before } else { 0.0 },
         );
     }
     flow.space(after);

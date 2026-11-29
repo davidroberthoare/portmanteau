@@ -30,20 +30,29 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         out.push_str(&"-".repeat(40));
         out.push_str("\n\n");
     }
-    if settings.include_toc {
-        out.push_str(&format!("{}\n\n", settings.toc_heading().to_uppercase()));
-        for (index, title) in contents_entries(project, settings).iter().enumerate() {
-            out.push_str(&format!("{}. {}\n", index + 1, title));
+    let toc = |out: &mut String| {
+        if settings.include_toc {
+            out.push_str(&format!("{}\n\n", settings.toc_heading().to_uppercase()));
+            for (index, title) in contents_entries(project, settings).iter().enumerate() {
+                out.push_str(&format!("{}. {}\n", index + 1, title));
+            }
+            out.push('\n');
         }
-        out.push('\n');
+    };
+    let slot = toc_slot(project, settings);
+    if slot == 0 {
+        toc(&mut out);
     }
-    for doc in front_matter(project, settings) {
+    for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         if !doc.heading_title().is_empty() {
             out.push_str(&format!("{}\n\n", doc.heading_title().to_uppercase()));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&para.plain_text());
             out.push_str("\n\n");
+        }
+        if slot == n + 1 {
+            toc(&mut out);
         }
     }
     let sections = manuscript_sections(project, settings);

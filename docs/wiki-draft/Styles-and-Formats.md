@@ -27,3 +27,7 @@ Scripts use **element types** instead: Scene heading, Action, Character, Parenth
 - Redesign the book in one place, not 40 chapters.
 - The same project compiles to different outputs, each looking right for its purpose.
 - What you see while writing is for comfort; the real pages are always visible in **Paged** view and the Compile preview.
+
+## Which settings each format uses
+
+PDF, EPUB, HTML and DOCX set the text in a style's own look: font, size, leading, indents, spacing, alignment, bold, italic, underline, strikethrough and all caps. Markdown, plain text, Fountain and Final Draft have no fonts or pages, so in Compile only **All caps** applies to them.

@@ -57,20 +57,29 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         }
         out.push_str("---\n\n");
     }
-    if settings.include_toc {
-        out.push_str(&format!("## {}\n\n", md_escape(settings.toc_heading())));
-        for (i, title) in contents_entries(project, settings).iter().enumerate() {
-            out.push_str(&format!("{}. {}\n", i + 1, md_escape(title)));
+    let toc = |out: &mut String| {
+        if settings.include_toc {
+            out.push_str(&format!("## {}\n\n", md_escape(settings.toc_heading())));
+            for (i, title) in contents_entries(project, settings).iter().enumerate() {
+                out.push_str(&format!("{}. {}\n", i + 1, md_escape(title)));
+            }
+            out.push('\n');
         }
-        out.push('\n');
+    };
+    let slot = toc_slot(project, settings);
+    if slot == 0 {
+        toc(&mut out);
     }
-    for doc in front_matter(project, settings) {
+    for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         if !doc.heading_title().is_empty() {
             out.push_str(&format!("## {}\n\n", md_escape(doc.heading_title())));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&markdown_prose_paragraph(&para));
             out.push_str("\n\n");
+        }
+        if slot == n + 1 {
+            toc(&mut out);
         }
     }
     let sections = manuscript_sections(project, settings);

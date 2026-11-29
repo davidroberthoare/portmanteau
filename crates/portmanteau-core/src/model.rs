@@ -621,6 +621,13 @@ pub enum ExportKind {
 }
 
 impl ExportKind {
+    /// Whether this format sets the text in the style's own look (font, size,
+    /// spacing, bold…). The plain-text formats (Markdown, TXT, Fountain, Final
+    /// Draft, bundle) only follow All caps: they have no fonts or page.
+    pub fn applies_text_look(self) -> bool {
+        matches!(self, ExportKind::Pdf | ExportKind::Epub | ExportKind::Docx | ExportKind::Html)
+    }
+
     /// Whether this format can carry a link in the text. (PDF would need link
     /// annotations; plain text, Fountain and Final Draft have no links.)
     pub fn writes_hyperlinks(self) -> bool {
@@ -1550,6 +1557,10 @@ pub struct ExportSettings {
     pub cover_image: String,
     pub include_title_page: bool,
     pub include_toc: bool,
+    /// Put the Contents after this front-matter document (its id); `None`, or a
+    /// document that is not compiled, means straight after the title page.
+    #[serde(default)]
+    pub toc_after: Option<String>,
     /// The heading above the table of contents; blank means "Contents".
     #[serde(default)]
     pub toc_title: String,
@@ -1649,6 +1660,7 @@ impl Default for ExportSettings {
             cover_image: String::new(),
             include_title_page: true,
             include_toc: true,
+            toc_after: None,
             toc_title: String::new(),
             toc_page_numbers: true,
             toc_leaders: false,

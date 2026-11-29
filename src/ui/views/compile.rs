@@ -303,7 +303,16 @@ fn output_tab(
                     if compile_type.is_script() {
                         script_panel(ui, settings, kind, compile_type);
                     } else {
-                        include_panel(ui, settings, kind);
+                        let front: Vec<(String, String)> = app
+                            .ws
+                            .project
+                            .compile_plan(settings)
+                            .included
+                            .iter()
+                            .filter(|d| d.kind == portmanteau_core::DocKind::FrontMatter)
+                            .map(|d| (d.id.clone(), d.display_title()))
+                            .collect();
+                        include_panel(ui, settings, kind, &front);
                     }
                 }
                 CompileSection::Layout => {
@@ -323,7 +332,7 @@ fn output_tab(
                             settings.styles.custom.push(custom.clone());
                         }
                     }
-                    style_panel(ui, &mut settings.styles, &mut settings.font, compile_type);
+                    style_panel(ui, &mut settings.styles, &mut settings.font, compile_type, kind.applies_text_look());
                     ui.add_space(8.0);
                     reset_row(app, ui, settings);
                 }
@@ -611,7 +620,7 @@ fn action_panel(
         });
 }
 
-fn style_panel(ui: &mut egui::Ui, styles: &mut ElementStyles, global_font: &mut String, compile_type: CompileType) {
+fn style_panel(ui: &mut egui::Ui, styles: &mut ElementStyles, global_font: &mut String, compile_type: CompileType, full_look: bool) {
     Frame::new()
         .fill(PANEL())
         .stroke(Stroke::new(1.0, BORDER()))
@@ -645,7 +654,7 @@ fn style_panel(ui: &mut egui::Ui, styles: &mut ElementStyles, global_font: &mut 
                 .color(MUTED()),
             );
             ui.add_space(8.0);
-            style_editor(ui, styles, "compile", compile_type, None);
+            style_editor(ui, styles, "compile", compile_type, None, full_look);
         });
 }
 
@@ -1325,7 +1334,7 @@ fn document_list(
 }
 
 /// The switches for a prose compile.
-fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportKind) {
+fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportKind, front: &[(String, String)]) {
     Frame::new()
         .fill(PANEL())
         .stroke(Stroke::new(1.0, BORDER()))
@@ -1357,6 +1366,25 @@ fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportK
                         {
                             settings.toc_title = title;
                         }
+                    });
+                    // Where the Contents sits among the front matter.
+                    ui.horizontal(|ui| {
+                        ui.add_space(22.0);
+                        ui.label(RichText::new(tr("Place after")).font(ui_small()).color(MUTED()));
+                        let chosen = settings
+                            .toc_after
+                            .as_ref()
+                            .and_then(|id| front.iter().find(|(other, _)| other == id))
+                            .map(|(_, title)| title.clone());
+                        egui::ComboBox::from_id_salt("toc_after")
+                            .selected_text(chosen.unwrap_or_else(|| tr("Title page").to_string()))
+                            .width(170.0)
+                            .show_ui(ui, |ui| {
+                                ui.selectable_value(&mut settings.toc_after, None, tr("Title page"));
+                                for (id, title) in front {
+                                    ui.selectable_value(&mut settings.toc_after, Some(id.clone()), title);
+                                }
+                            });
                     });
                     if kind == ExportKind::Pdf {
                         ui.horizontal(|ui| {
@@ -1456,6 +1484,7 @@ fn run_export(app: &mut PortmanteauApp, settings: &ExportSettings) -> Option<Pat
         "include_title_page": settings.include_title_page,
         "include_toc": settings.include_toc,
         "toc_title": settings.toc_title,
+        "toc_after": settings.toc_after,
         "toc_page_numbers": settings.toc_page_numbers,
         "toc_leaders": settings.toc_leaders,
         "include_chapter_numbers": settings.include_chapter_numbers,

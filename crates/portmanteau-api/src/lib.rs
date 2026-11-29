@@ -2030,6 +2030,10 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
     if let Some(v) = payload.get("cover_image").and_then(|v| v.as_str()) {
         settings.cover_image = v.into();
     }
+    if let Some(v) = payload.get("toc_after") {
+        // A front-matter document's id, or null / "" for straight after the title page.
+        settings.toc_after = v.as_str().map(str::trim).filter(|s| !s.is_empty()).map(str::to_string);
+    }
     if let Some(v) = payload.get("toc_title").and_then(|v| v.as_str()) {
         settings.toc_title = v.trim().chars().take(80).collect();
     }

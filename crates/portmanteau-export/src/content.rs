@@ -268,6 +268,16 @@ pub(crate) fn front_matter<'a>(project: &'a Project, settings: &ExportSettings) 
         .collect()
 }
 
+/// How many front-matter documents come before the Contents: 0 puts it right
+/// after the title page, otherwise it follows the document `toc_after` names.
+pub(crate) fn toc_slot(project: &Project, settings: &ExportSettings) -> usize {
+    let Some(after) = settings.toc_after.as_deref() else { return 0 };
+    front_matter(project, settings)
+        .iter()
+        .position(|doc| doc.id == after)
+        .map_or(0, |index| index + 1)
+}
+
 pub(crate) fn back_matter<'a>(project: &'a Project, settings: &ExportSettings) -> Vec<&'a Document> {
     project
         .compile_plan(settings)

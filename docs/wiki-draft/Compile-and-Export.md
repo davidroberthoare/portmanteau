@@ -33,7 +33,7 @@ Pick a **folder** (Browse… opens a chooser) and a **filename**. Leave the fold
 - **Compile as**: *Prose manuscript*, *Screenplay*, *TV script* or *Stage play*. One kind per export. Documents of the other kinds appear greyed out ("Different format") and are left out. Research notes are listed but unticked.
 - **Whole book**, or **only the selected document and what is inside it** (for example one chapter, or one part).
 - A **list of documents** with a tick for each, showing its word and page counts. Untick a document to leave it out. (The same tick is "Include in compile" in the inspector and the Compile column in the Outline.)
-- **Also include**: the **Title page** and a **Table of contents** (with options for its heading, whether page numbers show, and dots between title and number).
+- **Also include**: the **Title page** and a **Table of contents** (with options for its heading, **Place after** — straight after the title page, or after any front-matter page such as the copyright or dedication — whether page numbers show, and dots between title and number).
 - For scripts: **Script title page**, **Scene numbers**, **Include synopses**, **Include author notes**, and **Write each script as its own file** (useful when one project holds several scripts).
 - For formats that can have links (HTML, EPUB, Markdown, DOCX): **Write links as links**.
 

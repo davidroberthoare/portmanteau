@@ -361,6 +361,7 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                         "settings_project",
                                         CompileType::Prose,
                                         Some(&mut project.style_sheets),
+                                        true,
                                     );
                                     if changed {
                                         project.sync_sheet_formats_from_element_styles();
@@ -375,6 +376,7 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                         "settings",
                                         CompileType::Prose,
                                         Some(&mut app.settings.style_sheets),
+                                        true,
                                     );
                                     if base_styles_changed {
                                         app.settings.sync_sheet_formats_from_element_styles();

@@ -175,7 +175,7 @@ pub(crate) fn docx_style(
         "<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/>{based}<w:qFormat/><w:pPr>{page_break}\
          <w:spacing w:before=\"{before}\" w:after=\"{after}\" w:line=\"{line}\" w:lineRule=\"auto\"/>\
          <w:ind w:left=\"{left}\" w:right=\"{right}\" {first_line}/>{jc}{outline}</w:pPr>\
-         <w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{b}{i}{u}{strike}<w:sz w:val=\"{size}\"/></w:rPr></w:style>\n",
+         <w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{b}{i}{u}{strike}{caps}<w:sz w:val=\"{size}\"/></w:rPr></w:style>\n",
         based = if id == "Normal" { "" } else { "<w:basedOn w:val=\"Normal\"/>" },
         page_break = if page_break_before { "<w:pageBreakBefore/>" } else { "" },
         before = pt_to_twips(style.before.max(0.0)),
@@ -193,6 +193,7 @@ pub(crate) fn docx_style(
         i = if style.italic { "<w:i/>" } else { "" },
         u = if style.underline { "<w:u w:val=\"single\"/>" } else { "" },
         strike = if style.strikethrough { "<w:strike/>" } else { "" },
+        caps = if style.uppercase { "<w:caps/>" } else { "" },
         size = (style.size.max(8.0) * 2.0).round() as i64,
     )
 }
@@ -444,18 +445,27 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             docx_styled_paragraph(&mut body, &format!("by {}", project.author), "Byline");
         }
     }
-    if settings.include_toc {
-        docx_styled_paragraph(&mut body, settings.toc_heading(), "ContentsHeading");
-        for title in contents_entries(project, settings) {
-            docx_styled_paragraph(&mut body, &title, "ContentsEntry");
+    let slot = toc_slot(project, settings);
+    let write_toc = |body: &mut String| {
+        if settings.include_toc {
+            docx_styled_paragraph(body, settings.toc_heading(), "ContentsHeading");
+            for title in contents_entries(project, settings) {
+                docx_styled_paragraph(body, &title, "ContentsEntry");
+            }
         }
+    };
+    if slot == 0 {
+        write_toc(&mut body);
     }
-    for doc in front_matter(project, settings) {
+    for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         if !doc.heading_title().is_empty() {
             docx_styled_paragraph(&mut body, doc.heading_title(), "Heading1");
         }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
+        }
+        if slot == n + 1 {
+            write_toc(&mut body);
         }
     }
     let sections = manuscript_sections(project, settings);

@@ -257,6 +257,7 @@ pub fn style_editor(
     scope: &str,
     default_type: CompileType,
     mut sheets: Option<&mut [StyleSheet]>,
+    full_look: bool,
 ) -> bool {
     // Custom styles belong to a kind of manuscript through the style sheets
     // (an imported style lives in its document's sheet); one no sheet knows
@@ -378,7 +379,7 @@ pub fn style_editor(
                 }
             });
             ui.add_space(4.0);
-            row |= element_row(ui, &format!("{scope}_custom_{index}"), tr("Paragraph"), &mut draft.style);
+            row |= element_row(ui, &format!("{scope}_custom_{index}"), tr("Paragraph"), &mut draft.style, full_look);
             if remove {
                 let name = styles.custom[index].name.clone();
                 styles.custom.remove(index);
@@ -424,12 +425,12 @@ pub fn style_editor(
             });
             if let Some(style) = own_sheet_style {
                 let mut draft = style.format.clone();
-                if element_row(ui, &format!("{scope}_{key}_{}", kind.label()), &label, &mut draft) {
+                if element_row(ui, &format!("{scope}_{key}_{}", kind.label()), &label, &mut draft, full_look) {
                     style.format = draft;
                     changed = true;
                 }
             } else if let Some(mut draft) = styles.element_mut(&key).cloned() {
-                if element_row(ui, &format!("{scope}_{key}"), &label, &mut draft) {
+                if element_row(ui, &format!("{scope}_{key}"), &label, &mut draft, full_look) {
                     if let Some(target) = styles.element_mut(&key) {
                         *target = draft;
                         changed = true;
@@ -537,8 +538,28 @@ fn element_row(
     key: &str,
     label: &str,
     element: &mut ElementStyle,
+    full_look: bool,
 ) -> bool {
     let mut changed = false;
+    if !full_look {
+        // A plain-text format has no fonts or page: only capitals carry over.
+        Frame::new()
+            .fill(RAISED())
+            .stroke(Stroke::new(1.0, BORDER()))
+            .corner_radius(CornerRadius::same(5))
+            .inner_margin(Margin::symmetric(10, 7))
+            .show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                ui.label(RichText::new(label).font(ui_small()).color(TEXT()));
+                ui.label(
+                    RichText::new(tr("This format is plain text: only All caps applies. Fonts, sizes and spacing are for PDF, EPUB, HTML and DOCX."))
+                        .font(ui_small())
+                        .color(MUTED()),
+                );
+                changed |= ui.checkbox(&mut element.uppercase, tr("All caps")).changed();
+            });
+        return changed;
+    }
     Frame::new()
         .fill(RAISED())
         .stroke(Stroke::new(1.0, BORDER()))

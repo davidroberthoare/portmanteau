@@ -2329,3 +2329,58 @@ fn the_word_being_typed_is_not_underlined_until_the_caret_moves_on() {
     assert_eq!(result[1], vec![(10, 13)], "caret elsewhere in the word is still flagged");
     assert_eq!(result[2], vec![(10, 13)], "once the caret moves on, the word is flagged");
 }
+
+/// Every character setting of every style in the project's sheets reaches the
+/// editor's text layout: bold, italic, underline, strike-through, capitals, size.
+#[test]
+fn the_editor_shows_every_character_setting_of_every_style() {
+    use portmanteau_core::{ElementStyle, InlineContent, RichDocument, RichParagraph, TextRun};
+    let ctx = headless_ctx();
+    let project = portmanteau_core::sample::demo();
+    let mut failures = Vec::new();
+    for sheet in &project.style_sheets {
+        for (index, style) in sheet.styles.iter().enumerate() {
+            if matches!(style.id.as_str(), "image" | "image-caption") {
+                continue;
+            }
+            let content = RichDocument {
+                paragraphs: vec![RichParagraph {
+                    style_id: style.id.clone(),
+                    content: vec![InlineContent::Text(TextRun::plain("sample words"))],
+                }],
+            };
+            let text = content.editor_text();
+            let probes: [(&str, fn(&mut ElementStyle)); 6] = [
+                ("bold", |f| f.bold = true),
+                ("italic", |f| f.italic = true),
+                ("underline", |f| f.underline = true),
+                ("strikethrough", |f| f.strikethrough = true),
+                ("all caps", |f| f.uppercase = true),
+                ("size", |f| f.size = 40.0),
+            ];
+            for (name, set) in probes {
+                let mut sheet = sheet.clone();
+                let mut format = ElementStyle { uppercase: false, bold: false, italic: false, underline: false, strikethrough: false, size: 12.0, ..sheet.styles[index].format.clone() };
+                set(&mut format);
+                sheet.styles[index].format = format;
+                let job = script_flow_layout_job(&text, &content, &sheet, &project.styles, 1.0, 600.0, &[]);
+                let section = job.sections.first().expect("a section");
+                let shown_text = &job.text;
+                let ok = match name {
+                    "bold" => matches!(&section.format.font_id.family, egui::FontFamily::Name(n) if n.contains("bold")) || section.format.font_id.family == egui::FontFamily::Monospace && false,
+                    "italic" => section.format.italics,
+                    "underline" => section.format.underline != egui::Stroke::NONE,
+                    "strikethrough" => section.format.strikethrough != egui::Stroke::NONE,
+                    "all caps" => shown_text.contains("SAMPLE WORDS"),
+                    _ => section.format.font_id.size >= 39.0,
+                };
+                if !ok {
+                    failures.push(format!("{} / {} / {name}", sheet.id, style.name));
+                }
+            }
+        }
+    }
+    let _ = ctx;
+    assert!(failures.is_empty(), "the editor ignores:\n{}", failures.join("\n"));
+}
+

@@ -273,14 +273,16 @@ fn book_pages(
         });
     }
     let sections = manuscript_sections(project, settings);
-    if settings.include_toc {
-        // Filled in after the pages exist, because it lists them.
-        pages.push(Page {
-            file: "contents.xhtml".into(),
-            title: settings.toc_heading().to_owned(),
-            body: String::new(),
-            in_nav: false,
-        });
+    // Filled in after the pages exist, because it lists them.
+    let contents_page = || Page {
+        file: "contents.xhtml".into(),
+        title: settings.toc_heading().to_owned(),
+        body: String::new(),
+        in_nav: false,
+    };
+    let slot = toc_slot(project, settings);
+    if settings.include_toc && slot == 0 {
+        pages.push(contents_page());
     }
     for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
         pages.push(Page {
@@ -293,6 +295,9 @@ fn book_pages(
             ),
             in_nav: true,
         });
+        if settings.include_toc && slot == n + 1 {
+            pages.push(contents_page());
+        }
     }
     let mut run_on_target: Option<usize> = None;
     for (index, section) in sections.iter().enumerate() {

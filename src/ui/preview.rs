@@ -212,7 +212,18 @@ pub fn paint_page(ui: &mut egui::Ui, layout: &PdfLayout, index: usize, scale: f3
                     .unwrap_or(item.size * scale * 0.8);
                 painter.galley(Pos2::new(x, baseline - ascent), galley, PRINT_INK);
             }
-            x += text_width(&segment.text, segment.face, item.size) * scale;
+            let width = text_width(&segment.text, segment.face, item.size) * scale;
+            // Lines under and through the text, where the exporter draws them.
+            for (on, offset) in [(segment.face.underline, 0.12), (segment.face.strike, -0.3)] {
+                if on && width > 0.0 {
+                    let y = baseline + offset * item.size * scale;
+                    painter.line_segment(
+                        [Pos2::new(x, y), Pos2::new(x + width, y)],
+                        egui::Stroke::new((item.size * scale / 18.0).max(0.6), PRINT_INK),
+                    );
+                }
+            }
+            x += width;
         }
     }
     response

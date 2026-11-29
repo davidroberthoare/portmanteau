@@ -83,6 +83,9 @@ pub(crate) fn text_declarations(style: &ElementStyle, fallback_font: &str) -> St
         style.leading.max(1.0),
     );
     out.push_str(if style.bold { " font-weight: bold;" } else { " font-weight: normal;" });
+    if style.uppercase {
+        out.push_str(" text-transform: uppercase;");
+    }
     if style.italic {
         out.push_str(" font-style: italic;");
     }

@@ -2735,6 +2735,10 @@
       "translation": "",
       "used_in": "model.rs, research.rs"
     },
+    "Place after": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Place on its own paragraph": {
       "translation": "",
       "used_in": "app.rs"
@@ -3918,6 +3922,10 @@
       "used_in": "stats_window.rs"
     },
     "This folder is empty.": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "This format is plain text: only All caps applies. Fonts, sizes and spacing are for PDF, EPUB, HTML and DOCX.": {
       "translation": "",
       "used_in": "mod.rs"
     },
