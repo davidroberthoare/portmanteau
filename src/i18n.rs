@@ -368,6 +368,12 @@ fn palette_texts(source: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
+    /// A source file with Unix line endings: a Windows checkout may have CRLF, and
+    /// the scans below look for "\n}\n" and "#[cfg(test)]" markers.
+    fn read_source(path: &std::path::Path) -> std::io::Result<String> {
+        std::fs::read_to_string(path).map(|text| text.replace("\r\n", "\n"))
+    }
+
     /// Every English text in the program's source, sorted, with the source
     /// files that use it.
     fn source_keys() -> Vec<(String, Vec<String>)> {
@@ -378,7 +384,7 @@ mod tests {
                 if path.is_dir() {
                     walk(&path, out);
                 } else if path.extension().is_some_and(|e| e == "rs") && !path.ends_with("src/i18n.rs") {
-                    if let Ok(text) = std::fs::read_to_string(&path) {
+                    if let Ok(text) = read_source(&path) {
                         let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
                         out.extend(extract_keys(&text).into_iter().map(|k| (k, name.clone())));
                         out.extend(extract_labels(&text).into_iter().map(|k| (k, name.clone())));
@@ -394,7 +400,7 @@ mod tests {
         // The model crate's `label()` texts, shown through `tr_dyn`.
         // Sentences in progress.rs (badges and encouragement) are shown through `tr_dyn`.
         let progress = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/portmanteau-core/src/progress.rs");
-        if let Ok(text) = std::fs::read_to_string(&progress) {
+        if let Ok(text) = read_source(&progress) {
             let code = text.split("#[cfg(test)]").next().unwrap_or("");
             for line in code.lines().filter(|l| !l.trim_start().starts_with("//")) {
                 for (i, part) in line.split('"').enumerate() {
@@ -407,7 +413,7 @@ mod tests {
         // Section names the exporters give the Compile preview (`label: "Cover".into()`).
         if let Ok(entries) = std::fs::read_dir(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/portmanteau-export/src")) {
             for entry in entries.flatten() {
-                if let Ok(text) = std::fs::read_to_string(entry.path()) {
+                if let Ok(text) = read_source(&entry.path()) {
                     let code = text.split("#[cfg(test)]").next().unwrap_or("");
                     for part in code.split("label: \"").skip(1) {
                         if let Some(label) = part.split('"').next() {
@@ -419,7 +425,7 @@ mod tests {
         }
         for file in ["model.rs", "script.rs", "find.rs", "compile.rs"] {
             let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/portmanteau-core/src").join(file);
-            if let Ok(text) = std::fs::read_to_string(&path) {
+            if let Ok(text) = read_source(&path) {
                 keys.extend(extract_labels(&text).into_iter().map(|k| (k, file.to_string())));
             }
         }
