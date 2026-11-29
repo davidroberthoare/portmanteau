@@ -501,5 +501,7 @@
   "About the author": "Title of the author-biography page that a new book starts with, in its Back Matter folder.",
   "Entries": "Label in Compile > Contents, before a drop-down choosing how each table-of-contents entry reads (as the headings print, chapter titles, numbered titles).",
   "List in Contents": "Inspector checkbox: whether this document gets a line in the compiled table of contents (it can print without being listed).",
-  "Dual": "Toggle button next to the paragraph-style box in a script: makes the selected character cue speak at the same time as the speaker above (dual dialogue)."
+  "Dual": "Toggle button next to the paragraph-style box in a script: makes the selected character cue speak at the same time as the speaker above (dual dialogue).",
+  "Footnote": "Insert menu item that adds a footnote at the cursor in a prose document.",
+  "Remove note": "Button in a footnote's small window that deletes the note."
 }

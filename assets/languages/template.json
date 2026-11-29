@@ -1693,6 +1693,7 @@
       "used_in": "compile.rs"
     },
     "Footnote": {
+      "context": "Insert menu item that adds a footnote at the cursor in a prose document.",
       "translation": "",
       "used_in": "app.rs"
     },
@@ -3149,6 +3150,7 @@
       "used_in": "links.rs"
     },
     "Remove note": {
+      "context": "Button in a footnote's small window that deletes the note.",
       "translation": "",
       "used_in": "app.rs"
     },
