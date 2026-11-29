@@ -663,7 +663,7 @@ fn confirm_delete_dialog(app: &mut PortmanteauApp, ctx: &egui::Context) {
             ui.label(RichText::new(trf("Delete “{title}”?", &[("title", title)])).font(serif(16.0)));
             ui.add_space(4.0);
             ui.label(
-                RichText::new(tr("It and everything inside it will be removed from the project. This cannot be undone."))
+                RichText::new(tr("It and everything inside it will be removed from the project. Edit > Undo brings it back."))
                     .font(ui_small())
                     .color(MUTED()),
             );
@@ -691,9 +691,22 @@ fn confirm_delete_dialog(app: &mut PortmanteauApp, ctx: &egui::Context) {
     }
 }
 
+#[cfg(test)]
+pub(crate) fn delete_document_for_test(app: &mut PortmanteauApp, id: &str) {
+    delete_document(app, id);
+}
+
 fn delete_document(app: &mut PortmanteauApp, id: &str) {
-    if !app.ws.execute("document.delete", serde_json::json!({"id": id})).ok {
+    let title = app.ws.project.document(id).map(crate::ui::display_title).unwrap_or_default();
+    let response = app.ws.execute("document.delete", serde_json::json!({"id": id}));
+    if !response.ok {
         return;
+    }
+    if let Some(removed) = response.data.get("removed").cloned() {
+        app.deleted_docs.push(crate::app::DeletedDocs { title: title.clone(), documents: removed });
+        let excess = app.deleted_docs.len().saturating_sub(10);
+        app.deleted_docs.drain(..excess);
+        app.toast(trf("Deleted “{title}”", &[("title", title)]), tr("Edit > Undo, or Ctrl+Z, brings it back."), crate::app::ToastKind::Info);
     }
     let still_there = app.selected.as_deref().is_some_and(|s| app.ws.project.document(s).is_some());
     if !still_there {

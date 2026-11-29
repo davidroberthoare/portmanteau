@@ -76,9 +76,13 @@ server.
 
 ## Undo beyond document text
 
-Undo covers a document's body, synopsis and notes (`src/history.rs`). Not yet:
-binder changes (move, delete, rename), research and database text, replace in
-the editor's own history (use Versions), and a visible history list.
+Undo covers a document's body, synopsis and notes, research notes and database
+item notes (`src/history.rs`). Deleting a document (and what is inside it) can be
+undone with Edit > Undo, or Ctrl+Z when nothing is being typed in
+(`document.delete` returns what it removed; `document.restore` puts it back; a
+research note comes back without its attached files). By decision (owner,
+2026-11-29) binder moves and renames are not undoable. Not done: replace in the
+editor's own history (use Versions) and a visible history list.
 
 ## Collaboration, later and deliberately
 

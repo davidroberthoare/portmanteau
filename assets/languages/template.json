@@ -997,6 +997,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Could not restore": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Could not restore your last project": {
       "translation": "",
       "used_in": "app.rs"
@@ -1202,6 +1206,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Deleted “{title}”": {
+      "translation": "",
+      "used_in": "binder.rs"
+    },
     "Demonstration project · in memory": {
       "translation": "",
       "used_in": "app.rs"
@@ -1272,6 +1280,10 @@
       "context": "A single binder entry (chapter, scene, note). Inspector tab name too.",
       "translation": "",
       "used_in": "inspector.rs, research.rs, stats_window.rs"
+    },
+    "Document restored": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Document snapshots": {
       "context": "Heading for saved copies of one document.",
@@ -1355,6 +1367,10 @@
       "context": "Menu name (Edit menu) and a button to change something.",
       "translation": "",
       "used_in": "app.rs, appearance_preview.rs, compile.rs"
+    },
+    "Edit > Undo, or Ctrl+Z, brings it back.": {
+      "translation": "",
+      "used_in": "binder.rs"
     },
     "Edit link…": {
       "context": "Menu item that opens the link dialog for an existing link.",
@@ -1972,7 +1988,7 @@
       "translation": "",
       "used_in": "research.rs"
     },
-    "It and everything inside it will be removed from the project. This cannot be undone.": {
+    "It and everything inside it will be removed from the project. Edit > Undo brings it back.": {
       "translation": "",
       "used_in": "binder.rs"
     },
@@ -4177,6 +4193,10 @@
     },
     "Undo": {
       "context": "Edit menu item. The keyboard shortcut is added by the program.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Undo delete “{title}”": {
       "translation": "",
       "used_in": "app.rs"
     },

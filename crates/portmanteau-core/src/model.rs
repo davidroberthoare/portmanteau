@@ -2237,6 +2237,43 @@ impl Project {
         id
     }
 
+    /// Put back documents that `delete_document` removed (a document and what
+    /// was inside it, as the delete command returned them). Ones whose id is
+    /// already here are skipped; one whose folder is gone goes to the top of the
+    /// Draft. A research note comes back without its attached files (deleting
+    /// the note removed them). Returns the ids put back, the first being the
+    /// document that was deleted.
+    pub fn restore_documents(&mut self, docs: Vec<Document>) -> Vec<String> {
+        let mut restored = Vec::new();
+        let draft = self.folder_id("Draft");
+        let known: std::collections::HashSet<String> =
+            self.documents.iter().map(|d| d.id.clone()).collect();
+        let incoming: std::collections::HashSet<String> = docs.iter().map(|d| d.id.clone()).collect();
+        for mut doc in docs {
+            if known.contains(&doc.id) {
+                continue;
+            }
+            let parent_ok = doc
+                .parent
+                .as_ref()
+                .is_some_and(|p| known.contains(p) || incoming.contains(p));
+            if !parent_ok {
+                doc.parent = draft.clone();
+                doc.order = self.children(doc.parent.as_deref()).len() as i32;
+            }
+            if let Some(research) = doc.research.as_mut() {
+                research.attachments.clear();
+            }
+            restored.push(doc.id.clone());
+            self.documents.push(doc);
+        }
+        self.normalize_matter();
+        if !restored.is_empty() {
+            self.touch();
+        }
+        restored
+    }
+
     pub fn delete_document(&mut self, id: &str) {
         if self.is_special_folder(id) {
             return;

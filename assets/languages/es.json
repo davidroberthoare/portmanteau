@@ -432,7 +432,7 @@
     "Interface language": "Idioma de la interfaz",
     "Interface text size": "Tamaño del texto de la interfaz",
     "Interview": "Entrevista",
-    "It and everything inside it will be removed from the project. This cannot be undone.": "Se quitará del proyecto, junto con todo lo que contiene. No se puede deshacer.",
+    "It and everything inside it will be removed from the project. Edit > Undo brings it back.": "Se eliminará del proyecto junto con todo lo que contiene. Edición > Deshacer lo recupera.",
     "It is also in the binder, under Research": "También está en el archivador, en Investigación",
     "Italic": "Cursiva",
     "Italic (Ctrl/Cmd+I)": "Cursiva (Ctrl/Cmd+I)",
@@ -1146,5 +1146,10 @@
     "Chapter titles": "Títulos de capítulo",
     "Numbered titles": "Títulos numerados",
     "Entries": "Entradas",
-    "List in Contents": "Incluir en el índice"
+    "List in Contents": "Incluir en el índice",
+    "Undo delete “{title}”": "Deshacer la eliminación de «{title}»",
+    "Document restored": "Documento recuperado",
+    "Could not restore": "No se pudo recuperar",
+    "Deleted “{title}”": "«{title}» eliminado",
+    "Edit > Undo, or Ctrl+Z, brings it back.": "Edición > Deshacer, o Ctrl+Z, lo recupera."
 }

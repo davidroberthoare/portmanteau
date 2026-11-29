@@ -1256,3 +1256,18 @@ fn a_new_novel_starts_with_matter_pages_to_fill_in() {
     app.perform_replace(Replace::New { title: "Script".into(), kind: ProjectKind::Film });
     assert!(titles(&app, "Front Matter").is_empty());
 }
+
+/// Deleting a document from the binder can be undone with Edit > Undo / Ctrl+Z.
+#[test]
+fn undo_brings_back_the_document_that_was_deleted() {
+    let mut app = PortmanteauApp::new(None);
+    let chapter = app.ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).unwrap().id.clone();
+    let before = app.ws.project.documents.len();
+    crate::ui::binder::delete_document_for_test(&mut app, &chapter);
+    assert_eq!(app.ws.project.documents.len(), before - 1);
+    assert_eq!(app.deleted_docs.len(), 1);
+    app.undo_delete();
+    assert_eq!(app.ws.project.documents.len(), before);
+    assert!(app.deleted_docs.is_empty());
+    assert_eq!(app.selected.as_deref(), Some(chapter.as_str()));
+}

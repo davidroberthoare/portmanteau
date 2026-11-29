@@ -428,7 +428,8 @@ When you add a command, update **all** of these:
 | `document.create` | Add a document (a missing title stays empty and is shown as "Untitled chapter" etc.) | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
 | `document.import` | Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across | `{"path":"manuscript.docx","split":true}` |
 | `document.update` | Change title, text, synopsis, `show_title`, `list_in_contents` or metadata | `{"id":"doc-...","text":"..."}` |
-| `document.delete` | Delete a document and its children | `{"id":"doc-..."}` |
+| `document.delete` | Delete a document and its children; returns them as `removed` | `{"id":"doc-..."}` |
+| `document.restore` | Put back documents a delete removed (research attachments are not restored) | `{"documents":[...]}` |
 | `document.move` | Move a document up or down, to the end of a folder (`parent`), or to an exact spot: `parent` + `index` (0 = first), or `before` a sibling id. Folders cannot go into themselves | `{"id":"doc-...","direction":"up"}` or `{"id":"doc-...","parent":"doc-...","index":0}` or `{"id":"doc-...","before":"doc-..."}` |
 | `document.snapshot` | Snapshot a document | `{"id":"doc-...","name":"..."}` |
 | `snapshot.restore` | Restore a document snapshot | `{"document_id":"...","id":"snap-..."}` |
@@ -490,7 +491,7 @@ commands write their own output regardless.
 ### MCP
 
 `portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools (from
-`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `delete_document`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `get_export_settings`, `update_export_settings`, `get_project_style`, `update_project_style`, `add_item`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `update_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
+`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `delete_document`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `get_export_settings`, `update_export_settings`, `get_project_style`, `update_project_style`, `add_item`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `update_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
 
 Run it with `cargo run -p portmanteau-mcp` and speak JSON-RPC on stdin/stdout. It starts
 with the demonstration project in memory; persistence happens through the

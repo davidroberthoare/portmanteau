@@ -829,12 +829,31 @@ impl Workspace {
                             .is_some_and(|d| d.research.is_some() || self.project.in_research(d))
                     })
                     .collect();
+                // What is removed is returned, so `document.restore` can put it back.
+                let removed: Vec<Document> = self
+                    .subtree_ids(&id)
+                    .iter()
+                    .filter_map(|doc_id| self.project.document(doc_id).cloned())
+                    .collect();
                 self.project.delete_document(&id);
                 for note in &notes {
                     self.remove_research_files(note);
                 }
                 self.dirty = true;
-                ApiResponse::ok(command, "Document deleted", json!({"id": id}))
+                ApiResponse::ok(command, "Document deleted", json!({"id": id, "removed": removed}))
+            }
+            "document.restore" => {
+                let docs: Vec<Document> = match payload.get("documents").cloned().map(serde_json::from_value) {
+                    Some(Ok(docs)) => docs,
+                    Some(Err(e)) => return ApiResponse::err(command, format!("Those are not documents: {e}")),
+                    None => return ApiResponse::err(command, "documents (as returned by document.delete) are required"),
+                };
+                let restored = self.project.restore_documents(docs);
+                if restored.is_empty() {
+                    return ApiResponse::err(command, "Nothing to restore (those documents are already there)");
+                }
+                self.dirty = true;
+                ApiResponse::ok(command, "Documents restored", json!({"ids": restored}))
             }
             "document.move" => {
                 let Some(id) = str_arg(&payload, "id") else {
@@ -2442,7 +2461,8 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
         ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
-        ("document.delete", "Delete a document and its children (not the four fixed top-level folders)", r#"{"id":"doc-..."}"#),
+        ("document.delete", "Delete a document and its children (not the four fixed top-level folders). Returns what was removed, for document.restore", r#"{"id":"doc-..."}"#),
+        ("document.restore", "Put back documents that document.delete removed (pass its `removed` list). Attached research files are not restored", r#"{"documents":[]}"#),
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
         ("document.snapshot", "Snapshot a document", r#"{"id":"doc-...","name":"..."}"#),
         ("snapshot.restore", "Restore a document snapshot", r#"{"document_id":"...","id":"snap-..."}"#),
@@ -3357,6 +3377,35 @@ mod tests {
     }
 
     #[test]
+fn a_deleted_document_and_what_was_inside_it_can_be_restored() {
+    let mut ws = Workspace::demo();
+    let part = ws.project.documents.iter().find(|d| d.title.starts_with("Part One")).unwrap().id.clone();
+    let before = ws.project.documents.len();
+    let inside = ws.project.descendant_ids(&part).len();
+    assert!(inside >= 1);
+    let deleted = ws.execute("document.delete", json!({"id": part}));
+    assert!(deleted.ok);
+    assert_eq!(ws.project.documents.len(), before - inside - 1);
+    let removed = deleted.data["removed"].clone();
+    assert_eq!(removed.as_array().unwrap().len(), inside + 1);
+    let restored = ws.execute("document.restore", json!({"documents": removed.clone()}));
+    assert!(restored.ok, "{}", restored.message);
+    assert_eq!(ws.project.documents.len(), before);
+    assert_eq!(restored.data["ids"][0], json!(part));
+    assert_eq!(ws.project.descendant_ids(&part).len(), inside);
+    // Restoring twice finds everything already there.
+    assert!(!ws.execute("document.restore", json!({"documents": removed})).ok);
+    // A folder that is gone: the document goes to the Draft instead.
+    let chapter = ws.project.descendant_ids(&part)[0].clone();
+    let removed_chapter = ws.execute("document.delete", json!({"id": chapter}));
+    let removed_part = ws.execute("document.delete", json!({"id": part}));
+    assert!(removed_part.ok);
+    assert!(ws.execute("document.restore", json!({"documents": removed_chapter.data["removed"]})).ok);
+    let draft = ws.project.folder_id("Draft");
+    assert_eq!(ws.project.document(&chapter).unwrap().parent, draft);
+}
+
+#[test]
     fn set_cover_keeps_a_copy_in_a_saved_project_and_clears_with_an_empty_path() {
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("set-cover"));
         std::fs::create_dir_all(&dir).unwrap();

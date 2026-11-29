@@ -432,7 +432,7 @@
     "Interface language": "Langue de l’interface",
     "Interface text size": "Taille du texte de l’interface",
     "Interview": "Entrevue",
-    "It and everything inside it will be removed from the project. This cannot be undone.": "Il sera retiré du projet, avec tout ce qu’il contient. Cette action est irréversible.",
+    "It and everything inside it will be removed from the project. Edit > Undo brings it back.": "Il et tout ce qu’il contient seront retirés du projet. Édition > Annuler le rétablit.",
     "It is also in the binder, under Research": "Elle figure aussi dans le classeur, sous Recherche",
     "Italic": "Italique",
     "Italic (Ctrl/Cmd+I)": "Italique (Ctrl/Cmd+I)",
@@ -1146,5 +1146,10 @@
     "Chapter titles": "Titres des chapitres",
     "Numbered titles": "Titres numérotés",
     "Entries": "Entrées",
-    "List in Contents": "Lister dans la table des matières"
+    "List in Contents": "Lister dans la table des matières",
+    "Undo delete “{title}”": "Annuler la suppression de « {title} »",
+    "Document restored": "Document rétabli",
+    "Could not restore": "Impossible de rétablir",
+    "Deleted “{title}”": "« {title} » supprimé",
+    "Edit > Undo, or Ctrl+Z, brings it back.": "Édition > Annuler, ou Ctrl+Z, le rétablit."
 }

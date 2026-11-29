@@ -311,6 +311,12 @@ pub enum Replace {
     OpenZip { zip: PathBuf, folder: PathBuf },
 }
 
+/// A deleted document (with what was inside it) that Undo can bring back.
+pub struct DeletedDocs {
+    pub title: String,
+    pub documents: serde_json::Value,
+}
+
 /// A place in a document's text to put the caret.
 pub struct CaretRequest {
     pub doc_id: String,
@@ -462,6 +468,8 @@ pub struct PortmanteauApp {
     allow_close: bool,
     /// Close once the Save As the quit prompt started has succeeded.
     quit_after_save: bool,
+    /// Documents the writer deleted, newest last, for Undo (as `document.delete` returned them).
+    pub deleted_docs: Vec<DeletedDocs>,
     /// A New or Open waiting on the "Save your changes?" question.
     pending_replace: Option<Replace>,
     /// The same, once the writer chose Save for a project with no folder yet:
@@ -735,6 +743,7 @@ impl PortmanteauApp {
             quit_prompt: std::env::var("PORTMANTEAU_QUIT_PROMPT").is_ok(),
             allow_close: false,
             quit_after_save: false,
+            deleted_docs: Vec::new(),
             pending_replace: None,
             replace_after_save: None,
             recovery_written: false,
@@ -1345,6 +1354,13 @@ impl PortmanteauApp {
         });
         ui.menu_button(menu_text(tr("Edit")), |ui| {
             let ctx = ui.ctx().clone();
+            if let Some(deleted) = self.deleted_docs.last() {
+                let label = crate::i18n::trf("Undo delete “{title}”", &[("title", deleted.title.clone())]);
+                if ui.button(label).clicked() {
+                    self.undo_delete();
+                    ui.close();
+                }
+            }
             if ui
                 .add_enabled(self.can_undo(), egui::Button::new(tr("Undo")).shortcut_text(ctx.format_shortcut(&egui::KeyboardShortcut::new(egui::Modifiers::COMMAND, Key::Z))))
                 .clicked()
@@ -3387,6 +3403,14 @@ impl PortmanteauApp {
     /// here, before the editor draws, so egui's own per-widget undo (which
     /// would rewind a rebuilt text buffer and lose marks) never sees them.
     fn undo_redo_shortcuts(&mut self, ctx: &egui::Context) {
+        // With nothing being typed in, Cmd+Z brings back the last deleted document.
+        if !self.deleted_docs.is_empty()
+            && ctx.memory(|memory| memory.focused()).is_none()
+            && ctx.input_mut(|input| input.consume_key(egui::Modifiers::COMMAND, Key::Z))
+        {
+            self.undo_delete();
+            return;
+        }
         if self.history_target().is_none() {
             return;
         }
@@ -3410,6 +3434,21 @@ impl PortmanteauApp {
             self.step_history(ctx, true);
         } else if redo {
             self.step_history(ctx, false);
+        }
+    }
+
+    /// Bring back the document deleted last, with what was inside it.
+    pub fn undo_delete(&mut self) {
+        let Some(deleted) = self.deleted_docs.pop() else { return };
+        let response = self.ws.execute("document.restore", serde_json::json!({"documents": deleted.documents}));
+        if response.ok {
+            let first = response.data.get("ids").and_then(|ids| ids.get(0)).and_then(|id| id.as_str()).map(str::to_string);
+            if let Some(id) = first.filter(|id| self.ws.project.document(id).is_some_and(|d| !d.kind.is_folder())) {
+                self.select_doc(Some(id));
+            }
+            self.toast(tr("Document restored"), deleted.title, ToastKind::Ok);
+        } else {
+            self.toast(tr("Could not restore"), response.message, ToastKind::Error);
         }
     }
 
