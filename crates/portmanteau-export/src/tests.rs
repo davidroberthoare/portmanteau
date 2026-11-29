@@ -1039,6 +1039,27 @@ fn links_become_anchors_in_web_formats_and_never_unsafe_ones() {
 }
 
 #[test]
+fn a_pdf_carries_a_web_link_as_a_clickable_annotation() {
+    let mut p = Project::new("Links", ProjectKind::Novel);
+    let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
+    {
+        let doc = p.document_mut(&id).unwrap();
+        doc.content = RichDocument::from_plain_text("See the chart for more.", "body");
+        doc.content.set_link(4..13, Some("https://example.org/chart"));
+    }
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = false;
+    s.include_toc = false;
+    let has = |bytes: &[u8]| bytes.windows(b"https://example.org/chart".len()).any(|w| w == b"https://example.org/chart");
+    let with = pdf_manuscript(&p, &s);
+    assert!(has(&with), "a link annotation names the address");
+    assert!(with.windows(5).any(|w| w == b"/Link"));
+    s.include_hyperlinks = false;
+    assert!(!has(&pdf_manuscript(&p, &s)), "switched off: plain text");
+}
+
+#[test]
 fn the_hyperlinks_option_controls_links_in_every_format_that_can_carry_them() {
     let mut p = Project::new("Links", ProjectKind::Novel);
     let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
@@ -1078,8 +1099,8 @@ fn the_hyperlinks_option_controls_links_in_every_format_that_can_carry_them() {
         assert!(!carries(kind, &without) && !without.contains("example.org"), "{kind:?} should print plain text: {without}");
         assert!(without.contains("the chart"));
     }
-    for kind in [ExportKind::Pdf, ExportKind::Txt, ExportKind::Fountain, ExportKind::Fdx] {
-        assert!(!kind.writes_hyperlinks(), "{kind:?} has no links to write yet");
+    for kind in [ExportKind::Txt, ExportKind::Fountain, ExportKind::Fdx] {
+        assert!(!kind.writes_hyperlinks(), "{kind:?} has no links to write");
     }
 }
 

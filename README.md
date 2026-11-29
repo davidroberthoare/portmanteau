@@ -42,7 +42,7 @@ Everything below works today unless it says otherwise.
 - Export to PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown, plain text, or a project bundle. **File › Export project as zip…** saves the whole project (with its pictures and attachments) as one file for backup or sending, and **Open project zip…** brings one back.
 - Each compile is one kind of manuscript (prose, film, TV or stage), drawn from the whole draft or one part of it. TV and stage scripts can compile as one file per script.
 - **Ebook and print:** EPUB for e-readers and a PDF with embedded fonts, laid out for the paper size you choose (US Letter by default, plus A4, A5 and trade paperback), with margins, title page, contents and scene numbering you can set per format.
-- Not there yet for publishing: print-ready extras such as bleed and cover wraps, ISBN and copyright-page templates, and PDF hyperlinks.
+- Not there yet for publishing: print-ready extras such as bleed and cover wraps.
 
 ### Everything else
 
@@ -89,7 +89,7 @@ cargo run -p portmanteau-cli -- check-updates # ask GitHub for a newer release
 
 - No drag-and-drop in the binder, no tracked changes, no word-level comparison of versions.
 - Undo doesn't cover binder changes, research or database text yet; use Versions to go back.
-- PDF output has no clickable links; PDF layout is solid but not a full typesetter.
+- PDF layout is solid but not a full typesetter. PDF carries web links (clickable) but not links between documents.
 - No lists (bullets or numbering) in the text model.
 - The browser version can't show pictures or attachments, or import files, yet (see above).
 - Planned next: pictures and importing in the browser, per-document compile overrides, and more publishing options.

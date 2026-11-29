@@ -72,6 +72,27 @@ pub struct Face {
     /// Drawn with a line under or through the text.
     pub underline: bool,
     pub strike: bool,
+    /// A web address the text opens when clicked, as a number from
+    /// `link_id` (0 = none). Kept in the face so that text with a different
+    /// link is a different segment.
+    pub link: u32,
+}
+
+static LINKS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// A number standing for `url` (the same number for the same address).
+fn link_id(url: &str) -> u32 {
+    let mut links = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    let index = links.iter().position(|known| known == url).unwrap_or_else(|| {
+        links.push(url.to_string());
+        links.len() - 1
+    });
+    index as u32 + 1
+}
+
+fn link_url(id: u32) -> Option<String> {
+    let links = LINKS.lock().unwrap_or_else(|e| e.into_inner());
+    links.get(id.checked_sub(1)? as usize).cloned()
 }
 
 impl Face {
@@ -83,7 +104,13 @@ impl Face {
             fallback: false,
             underline: false,
             strike: false,
+            link: 0,
         }
+    }
+
+    /// The same face, opening `link` (a number from `link_id`) when clicked.
+    fn with_link(self, link: u32) -> Self {
+        Self { link, ..self }
     }
 
     /// The same face with a line under or through it, or raised/lowered.
@@ -103,6 +130,7 @@ impl Face {
             fallback: true,
             underline: false,
             strike: false,
+            link: 0,
         }
     }
 
@@ -1570,6 +1598,11 @@ fn flow_prose_paragraph(
                     format.underline || run.marks.contains(&InlineMark::Underline),
                     format.strikethrough || run.marks.contains(&InlineMark::Strikethrough)
                 );
+                // A web link is underlined and clickable in the PDF.
+                let face = match run.link.as_deref().and_then(crate::export_href) {
+                    Some(url) => face.with_decoration(true, false).with_link(link_id(&url)),
+                    None => face,
+                };
                 push_text(&mut chars, &paragraph.transform(&run.text), face);
             }
             InlineContent::HardBreak => push_text(&mut chars, "\n", base),
@@ -2095,6 +2128,7 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
             continue;
         };
         let mut page = document.start_page_with(settings);
+        let mut links: Vec<(krilla::geom::Rect, String)> = Vec::new();
         let mut surface = page.surface();
         surface.set_fill(Some(Fill::default()));
         for image in &page_layout.images {
@@ -2127,6 +2161,11 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
                     TextDirection::LeftToRight,
                 );
                 let width = text_width(&segment.text, segment.face, size);
+                if let Some(url) = link_url(segment.face.link) {
+                    if let Some(rect) = krilla::geom::Rect::from_xywh(x, baseline - size * 0.85, width, size * 1.1) {
+                        links.push((rect, url));
+                    }
+                }
                 for (on, offset) in [(segment.face.underline, 0.12), (segment.face.strike, -0.3)] {
                     if !on {
                         continue;
@@ -2145,6 +2184,12 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
             }
         }
         surface.finish();
+        for (rect, url) in links {
+            use krilla::annotation::{LinkAnnotation, Target};
+            use krilla::action::{Action, LinkAction};
+            let annotation = LinkAnnotation::new(rect, Target::Action(Action::Link(LinkAction::new(url))));
+            page.add_annotation(annotation.into());
+        }
         page.finish();
     }
 

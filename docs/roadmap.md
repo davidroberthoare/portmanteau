@@ -33,8 +33,8 @@ Still to do, roughly in order:
    TV, stage, with a cover) and on an empty compile (that one was rejected: an
    empty navigation list; fixed 2026-11-29). It already has a nav document and
    one XHTML file per chapter. Not yet checked: a book with pictures and links.
-2. PDF hyperlinks (link annotations). (The copyright-page skeleton and the
-   contact line on prose title pages are done, 2026-11-29.)
+2. ~~PDF hyperlinks, copyright-page skeleton, contact line on prose title pages~~
+   done 2026-11-29 (PDF links: web addresses only; `note:` links print as text).
 3. Print extras: bleed and crop marks, mirrored margins and a gutter for
    two-sided print, a cover wrap sized from the page count.
 4. Per-document compile overrides (font, spacing) for mixed manuscripts. (The

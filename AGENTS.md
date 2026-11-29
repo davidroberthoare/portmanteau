@@ -202,7 +202,7 @@ How to check output visually (all on this machine):
   or the popup's Link button edits one; Ctrl/Cmd+click follows it (`App::open_link`;
   only http/https ever reach the system opener; email links are deliberately unsupported); pasting text links the
   addresses in it; HTML and Markdown exports write anchors (hrefs percent-encoded,
-  `export_href`); DOCX/PDF print the text only.
+  `export_href`); the PDF draws them underlined with a clickable link annotation (the link is part of `Face`, in `pdf.rs`).
 - **Fixed formatting toolbar** (`src/ui/rich_toolbar.rs`): `show(ui, field_id,
   &mut content, &Options{styles})` above any rich `TextEdit`, plus `after_edit(...)`
   after the edited text is synced back. Works on the selection, or holds "pending
@@ -218,9 +218,8 @@ How to check output visually (all on this machine):
   `assets/images` and need a saved project. Headings (chapter heading and any style
   named "heading") draw bold in the editor, as every export sets them.
 - **Hyperlinks in exports**: `ExportSettings.include_hyperlinks` (default on),
-  offered for HTML, EPUB, Markdown and DOCX (`ExportKind::writes_hyperlinks`);
-  off strips links in `prose_paragraphs`, so no writer needs its own switch. PDF
-  does not write links yet (would need link annotations).
+  offered for HTML, EPUB, Markdown, DOCX and PDF (`ExportKind::writes_hyperlinks`);
+  off strips links in `prose_paragraphs`, so no writer needs its own switch.
 - **Database page** (`ui/views/database.rs`): items have a kind, colour, tags and
   rich notes (the fixed toolbar is on the notes). The old "Related" list is gone:
   link items by typing `@` in notes (`ui/mention.rs`, also on research notes; a
@@ -284,7 +283,7 @@ How to check output visually (all on this machine):
 5. Undo for binder operations, research and database text.
 6. Drag-and-drop binder, native file pickers (`rfd`), word-level diff, FDX
    image insertion before first save, packaging. Also: DOCX import of hyperlinks,
-   hyperlinks in DOCX/PDF export, research tags.
+   research tags.
 
 ### Working style
 

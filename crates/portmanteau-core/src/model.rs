@@ -628,12 +628,12 @@ impl ExportKind {
         matches!(self, ExportKind::Pdf | ExportKind::Epub | ExportKind::Docx | ExportKind::Html)
     }
 
-    /// Whether this format can carry a link in the text. (PDF would need link
-    /// annotations; plain text, Fountain and Final Draft have no links.)
+    /// Whether this format can carry a link in the text. (Plain text, Fountain
+    /// and Final Draft have no links.)
     pub fn writes_hyperlinks(self) -> bool {
         matches!(
             self,
-            ExportKind::Html | ExportKind::Epub | ExportKind::Markdown | ExportKind::Docx
+            ExportKind::Html | ExportKind::Epub | ExportKind::Markdown | ExportKind::Docx | ExportKind::Pdf
         )
     }
 
