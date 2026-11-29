@@ -39,6 +39,7 @@ pub(crate) fn script_flow_layout_job(
     let mut job = LayoutJob::default();
     job.wrap.max_width = wrap_width;
     let mut byte_start = 0usize;
+    let dual = dual_paragraphs(content, sheet);
     let lines = if text.is_empty() {
         vec![""]
     } else {
@@ -56,6 +57,7 @@ pub(crate) fn script_flow_layout_job(
         );
         append_script_paragraph(
             &mut job, line, index, byte_start, content, sheet, styles, zoom, misspelled, leading,
+            dual.contains(&index),
         );
         byte_start += line.len();
     }
@@ -92,6 +94,7 @@ pub(crate) fn script_flow_galley(
     let mut prev_after = 0.0f32;
     let mut byte_start = 0usize;
     let mut right_edge = wrap_width;
+    let dual = dual_paragraphs(content, sheet);
     let mut float: Option<FloatBox> = None;
     for (index, line) in paragraphs.iter().enumerate() {
         let (kind, style, _) = script_paragraph_style(content, sheet, styles, index);
@@ -134,6 +137,7 @@ pub(crate) fn script_flow_galley(
         job.justify = align == portmanteau_core::Alignment::Justify;
         append_script_paragraph(
             &mut job, line, index, byte_start, content, sheet, styles, zoom, misspelled, 0.0,
+            dual.contains(&index),
         );
         byte_start += line.len() + 1;
         let galley = ui.ctx().fonts_mut(|fonts| fonts.layout_job(job.clone()));
@@ -291,6 +295,18 @@ pub(crate) fn is_heading_style(style_id: &str, sheet: &portmanteau_core::StyleSh
 }
 
 #[allow(clippy::too_many_arguments)]
+/// The paragraphs that make up the second speaker of each dual-dialogue pair.
+pub(super) fn dual_paragraphs(
+    content: &portmanteau_core::RichDocument,
+    sheet: &portmanteau_core::StyleSheet,
+) -> std::collections::HashSet<usize> {
+    let blocks = content.to_script_blocks(sheet);
+    portmanteau_core::script::dual_groups(&blocks)
+        .into_iter()
+        .flat_map(|pair| pair.right)
+        .collect()
+}
+
 pub(super) fn append_script_paragraph(
     job: &mut egui::text::LayoutJob,
     line: &str,
@@ -302,6 +318,7 @@ pub(super) fn append_script_paragraph(
     zoom: f32,
     misspelled: &[(usize, usize)],
     leading: f32,
+    dual: bool,
 ) {
     let (kind, element_style, uppercase) = script_paragraph_style(content, sheet, styles, index);
     let family = family_for_font(&element_style.font);
@@ -309,6 +326,8 @@ pub(super) fn append_script_paragraph(
     let format = egui::TextFormat {
         font_id: FontId::new(font_size, family),
         color: element_ink(kind),
+        // The second speaker of dual dialogue, who speaks with the one above, is tinted.
+        background: if dual { ACCENT_SOFT() } else { egui::Color32::TRANSPARENT },
         line_height: Some(font_size * element_style.leading.max(0.85)),
         italics: element_style.italic,
         ..Default::default()

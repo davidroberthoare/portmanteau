@@ -557,10 +557,28 @@ fn paragraph_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id:
                 }
             }
         });
+    // Dual dialogue: a speaker's cue can be made to speak at the same time as
+    // the speaker above (a Character cue only).
+    let mut only_cues = false;
+    let on_cue = is_script && matches!(current.as_str(), "character" | portmanteau_core::rich_text::DUAL_CHARACTER_STYLE);
+    if on_cue {
+        let dual = current == portmanteau_core::rich_text::DUAL_CHARACTER_STYLE;
+        if ui
+            .selectable_label(dual, RichText::new(tr("Dual")).font(ui_body()))
+            .on_hover_text(tr("Dual dialogue: this speaker talks at the same time as the one above, side by side on the page"))
+            .clicked()
+        {
+            chosen = Some(if dual { "character" } else { portmanteau_core::rich_text::DUAL_CHARACTER_STYLE }.to_string());
+            only_cues = true;
+        }
+    }
     if let Some(style_id) = chosen {
         if let Some(doc) = app.ws.project.document_mut(doc_id) {
             let mut changed = false;
             for paragraph in doc.content.paragraphs.iter_mut().skip(first).take(last + 1 - first) {
+                if only_cues && !matches!(paragraph.style_id.as_str(), "character" | portmanteau_core::rich_text::DUAL_CHARACTER_STYLE) {
+                    continue;
+                }
                 paragraph.style_id = style_id.clone();
                 changed = true;
             }

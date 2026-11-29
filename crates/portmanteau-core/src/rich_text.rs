@@ -57,7 +57,12 @@ pub struct StyleSheet {
 
 impl StyleSheet {
     pub fn style(&self, id: &str) -> Option<&ParagraphStyle> {
-        self.styles.iter().find(|style| style.id == id)
+        // A sheet from before dual dialogue has no style of its own for the
+        // second speaker's cue: it is a Character cue in every other respect.
+        self.styles
+            .iter()
+            .find(|style| style.id == id)
+            .or_else(|| if id == DUAL_CHARACTER_STYLE { self.style("character") } else { None })
     }
 
     /// Novel manuscript defaults. Additional styles can be added and edited
@@ -221,6 +226,15 @@ impl StyleSheet {
                 }
             })
             .collect();
+        // The second speaker of dual dialogue: set like a cue, and followed by dialogue.
+        if let Some(cue) = styles.iter().find(|s| s.id == "character").cloned() {
+            styles.push(ParagraphStyle {
+                id: DUAL_CHARACTER_STYLE.into(),
+                name: "Dual Dialogue Cue".into(),
+                next_style: Some(if known.contains(&"dialogue") { "dialogue".into() } else { default_id.to_owned() }),
+                ..cue
+            });
+        }
         let body = format_for(default_kind);
         styles.push(ParagraphStyle {
             id: "image".into(),

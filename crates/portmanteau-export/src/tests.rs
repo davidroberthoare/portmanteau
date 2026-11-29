@@ -1913,3 +1913,61 @@ fn a_pdf_contents_entry_jumps_to_its_chapter() {
     let links = bytes.windows(5).filter(|w| *w == b"/Link").count();
     assert!(links >= 2, "one link per entry, found {links}");
 }
+
+fn dual_dialogue_project() -> Project {
+    use portmanteau_core::ElementKind::*;
+    let mut p = Project::new("Dual", ProjectKind::Film);
+    let id = p.add_document(None, "Scene", DocKind::Scene, Medium::Screenplay);
+    let mut joseph = Block::new(Character, "JOSEPH");
+    joseph.dual = true;
+    p.document_mut(&id).unwrap().content = RichDocument::from_script_blocks(&[
+        Block::new(SceneHeading, "INT. ROOM - DAY"),
+        Block::new(Character, "MARA"),
+        Block::new(Dialogue, "We should go before the tide turns and takes the road."),
+        joseph,
+        Block::new(Parenthetical, "(overlapping)"),
+        Block::new(Dialogue, "Never."),
+        Block::new(Action, "Silence."),
+    ]);
+    p
+}
+
+#[test]
+fn the_pdf_sets_dual_dialogue_side_by_side_on_the_same_lines() {
+    let p = dual_dialogue_project();
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Screenplay);
+    s.include_title_page = false;
+    let layout = pdf_layout(&p, &s);
+    let items: Vec<(&str, f32, f32)> = layout
+        .pages
+        .iter()
+        .flat_map(|page| page.items.iter())
+        .map(|item| (item.segments.first().map_or("", |seg| seg.text.as_str()), item.x, item.baseline))
+        .collect();
+    let find = |text: &str| items.iter().find(|(t, ..)| t.starts_with(text)).copied().unwrap_or_else(|| panic!("{text}: {items:?}"));
+    let mara = find("MARA");
+    let joseph = find("JOSEPH");
+    assert!(joseph.1 > mara.1 + 150.0, "the second speaker is in the right half: {mara:?} {joseph:?}");
+    assert!((joseph.2 - mara.2).abs() < 0.5, "the two cues share a line: {mara:?} {joseph:?}");
+    let never = find("Never");
+    let overlapping = find("(overlapping)");
+    assert!(never.1 > mara.1 + 150.0 && overlapping.1 > mara.1 + 150.0);
+    // The action after the pair runs below both columns, back at the left.
+    let silence = find("Silence");
+    assert!(silence.2 > never.2 && silence.1 < joseph.1);
+}
+
+#[test]
+fn a_dual_cue_with_nothing_above_it_is_set_as_an_ordinary_cue() {
+    use portmanteau_core::ElementKind::*;
+    let mut p = Project::new("Dual", ProjectKind::Film);
+    let id = p.add_document(None, "Scene", DocKind::Scene, Medium::Screenplay);
+    let mut cue = Block::new(Character, "MARA");
+    cue.dual = true;
+    p.document_mut(&id).unwrap().content = RichDocument::from_script_blocks(&[Block::new(Action, "Dawn."), cue, Block::new(Dialogue, "Hello.")]);
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Screenplay);
+    s.include_title_page = false;
+    assert!(!pdf_layout(&p, &s).pages.is_empty());
+}

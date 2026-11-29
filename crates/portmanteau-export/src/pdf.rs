@@ -981,7 +981,33 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         blocks.retain(|(_, block)| !block.text.trim().is_empty());
         flow.doc = Some(doc.id.as_str().into());
 
-        for (paragraph_index, block) in &blocks {
+        // Dual dialogue: a pair of speakers set side by side. `skip_to` jumps over
+        // the blocks a pair has already drawn.
+        let plain_blocks: Vec<Block> = blocks.iter().map(|(_, b)| b.clone()).collect();
+        let pairs = portmanteau_core::script::dual_groups(&plain_blocks);
+        let mut skip_to = 0usize;
+
+        for (position, (paragraph_index, block)) in blocks.iter().enumerate() {
+            if position < skip_to {
+                continue;
+            }
+            if let Some(pair) = pairs.iter().find(|pair| pair.left.start == position) {
+                let drawn = flow_dual_dialogue(
+                    &mut flow,
+                    &frame,
+                    scale,
+                    &blocks[pair.left.clone()],
+                    &blocks[pair.right.clone()],
+                    &doc_sheet,
+                    project,
+                    settings,
+                    &fallback_font,
+                );
+                if drawn {
+                    skip_to = pair.right.end;
+                    continue;
+                }
+            }
             // The project's style, unless this format's own settings deliberately
             // differ from it (Compile edits only the format).
             let resolved = doc_sheet
@@ -1115,6 +1141,128 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         pages,
         sections,
     }
+}
+
+/// Two speakers set side by side: the left one in the left half of the measure,
+/// the one speaking with them in the right half, starting on the same line. The
+/// pair stays on one page; if it would not fit even on a page of its own it
+/// is left to the ordinary one-after-the-other layout (returns false).
+#[allow(clippy::too_many_arguments)]
+fn flow_dual_dialogue(
+    flow: &mut Flow,
+    frame: &Frame,
+    scale: f32,
+    left: &[(usize, Block)],
+    right: &[(usize, Block)],
+    doc_sheet: &portmanteau_core::StyleSheet,
+    project: &Project,
+    settings: &ExportSettings,
+    fallback_font: &str,
+) -> bool {
+    struct Row {
+        lines: Vec<Vec<StyledChar>>,
+        size: f32,
+        leading: f32,
+        before: f32,
+        after: f32,
+        x: f32,
+        paragraph: usize,
+        offsets: Vec<usize>,
+    }
+    let gap = 18.0 * scale;
+    let column = ((frame.content_width() - gap) / 2.0).max(40.0);
+    let columns = [frame.left, frame.left + column + gap];
+    let build = |blocks: &[(usize, Block)], x0: f32| -> Vec<Row> {
+        let mut rows = Vec::new();
+        for (paragraph, block) in blocks {
+            let format = doc_sheet
+                .style(style_id_for(block.kind))
+                .map(|style| project.paragraph_format_for(style, &settings.styles))
+                .unwrap_or_else(|| settings.styles.style_for_kind(block.kind).clone());
+            let text = if format.uppercase { block.text.to_uppercase() } else { block.text.clone() };
+            let size = format.size.max(7.0) * scale;
+            // Each half is a narrow column: a cue and a parenthetical are set in a
+            // little from its left edge, the speech runs the full column.
+            let indent = match block.kind {
+                ElementKind::Character => column * 0.18,
+                ElementKind::Parenthetical => column * 0.09,
+                _ => 0.0,
+            };
+            let width = (column - indent).max(18.0);
+            let font = doc_sheet
+                .style("action")
+                .map(|style| style.format.font.clone())
+                .filter(|font| !font.trim().is_empty())
+                .unwrap_or_else(|| fallback_font.to_string());
+            let face = Face::from_style(&format, &font)
+                .with_marks(format.bold, format.italic)
+                .with_decoration(format.underline, format.strikethrough);
+            let mut chars = Vec::new();
+            push_text(&mut chars, &text, face);
+            let lines = wrap_chars(&chars, width, size);
+            if lines.iter().all(|line| line.is_empty()) {
+                continue;
+            }
+            let mut offsets = Vec::new();
+            let mut offset = 0usize;
+            for line in &lines {
+                offsets.push(offset);
+                offset += line.len() + 1;
+            }
+            rows.push(Row {
+                lines,
+                size,
+                leading: (size * format.leading.max(0.9)).max(size * 0.9),
+                before: format.before.max(0.0) * scale,
+                after: format.after.max(0.0) * scale,
+                x: x0 + indent,
+                paragraph: *paragraph,
+                offsets,
+            });
+        }
+        rows
+    };
+    let sides = [build(left, columns[0]), build(right, columns[1])];
+    let height = |rows: &Vec<Row>| -> f32 {
+        rows.iter()
+            .enumerate()
+            .map(|(i, row)| (if i == 0 { 0.0 } else { row.before }) + row.lines.len() as f32 * row.leading + row.after)
+            .sum()
+    };
+    let needed = height(&sides[0]).max(height(&sides[1]));
+    let room = frame.height - frame.top - frame.bottom;
+    if needed > room {
+        return false;
+    }
+    // The space a cue has above it, unless it opens the page.
+    let lead = sides.iter().filter_map(|rows| rows.first()).map(|row| row.before).fold(0.0, f32::max);
+    if flow.cursor + lead + needed > frame.height - frame.bottom && !flow.current.items.is_empty() {
+        flow.page_break();
+    }
+    if !flow.current.is_blank() {
+        flow.space(lead);
+    }
+    let start = flow.cursor;
+    let mut end = start;
+    for rows in &sides {
+        flow.cursor = start;
+        for (i, row) in rows.iter().enumerate() {
+            for (n, line) in row.lines.iter().enumerate() {
+                flow.line = Some(LineSource {
+                    paragraph: row.paragraph,
+                    offset: row.offsets[n],
+                    line: n,
+                    lines: row.lines.len(),
+                });
+                flow.text_line(line, row.x, row.size, row.leading, if n == 0 && i > 0 { row.before } else { 0.0 });
+            }
+            flow.line = None;
+            flow.space(row.after);
+        }
+        end = end.max(flow.cursor);
+    }
+    flow.cursor = end;
+    true
 }
 
 fn style_id_for(kind: ElementKind) -> &'static str {
