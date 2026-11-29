@@ -2586,6 +2586,29 @@ pub(crate) fn slug(title: &str) -> String {
     if s.is_empty() { "untitled".into() } else { s }
 }
 
+/// The pages a new book starts with in its front and back matter. The
+/// copyright page is only a skeleton: every author and publisher words it
+/// differently, so it is text to edit, not a feature with settings.
+fn starter_matter() -> Vec<portmanteau_core::StarterPage> {
+    let page = |front: bool, title: &str, text: &str, include: bool| portmanteau_core::StarterPage {
+        front,
+        title: title.to_string(),
+        text: text.to_string(),
+        include,
+    };
+    vec![
+        page(
+            true,
+            tr("Copyright"),
+            tr("Copyright © [Year] [Author name]\nAll rights reserved. No part of this book may be reproduced in any form without written permission from the copyright holder, except for brief quotations in a review.\n[Publisher name]\n[Publisher address or website]\nFirst edition: [Month Year]\nISBN: [ISBN]\nCover design: [Name]"),
+            true,
+        ),
+        page(true, tr("Dedication"), tr("For [name]"), false),
+        page(false, tr("Acknowledgements"), tr("With thanks to [names]."), false),
+        page(false, tr("About the author"), tr("[Author name] is [a short biography]."), false),
+    ]
+}
+
 #[cfg(target_arch = "wasm32")]
 impl PortmanteauApp {
     /// Reopen the project kept in this browser's storage.
@@ -2834,6 +2857,9 @@ impl PortmanteauApp {
                 ws.project.style_sheets = self.settings.style_sheets_for_new_project();
                 let parent = ws.project.folder_id("Draft");
                 let id = ws.project.add_document(parent, tr("Chapter One"), DocKind::Chapter, kind.default_medium());
+                if matches!(kind, ProjectKind::Novel | ProjectKind::Mixed) {
+                    ws.project.add_starter_matter(&starter_matter());
+                }
                 self.install_workspace(ws);
                 self.select_doc(Some(id));
                 #[cfg(target_arch = "wasm32")]

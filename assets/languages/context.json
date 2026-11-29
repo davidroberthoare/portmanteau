@@ -494,5 +494,9 @@
   "{n}m": "Reading time in minutes, shown very small. Keep {n}.",
   "‹ Prev": "Pager button: previous page of results.",
   "−{count} removed": "Version comparison summary: number of words removed. Keep {count}.",
-  "▸ Draft": "Label showing the Draft folder in a path. Keep the arrow."
+  "▸ Draft": "Label showing the Draft folder in a path. Keep the arrow.",
+  "Copyright": "Title of the copyright page that a new book starts with, in its Front Matter folder (the page is also a document title in the binder).",
+  "Dedication": "Title of the dedication page that a new book starts with, in its Front Matter folder.",
+  "Acknowledgements": "Title of the acknowledgements page that a new book starts with, in its Back Matter folder.",
+  "About the author": "Title of the author-biography page that a new book starts with, in its Back Matter folder."
 }

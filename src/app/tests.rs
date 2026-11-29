@@ -1238,3 +1238,21 @@ fn replacing_an_unsaved_project_waits_for_the_writers_answer() {
     assert!(app.pending_replace.is_none());
     assert_eq!(app.ws.project.title, "Third");
 }
+
+/// A new novel starts with skeleton front and back matter; a screenplay does not.
+#[test]
+fn a_new_novel_starts_with_matter_pages_to_fill_in() {
+    let mut app = PortmanteauApp::new(None);
+    app.perform_replace(Replace::New { title: "Fresh".into(), kind: ProjectKind::Novel });
+    let titles = |app: &PortmanteauApp, folder: &str| -> Vec<(String, bool)> {
+        let id = app.ws.project.folder_id(folder).unwrap();
+        app.ws.project.children(Some(&id)).iter().map(|d| (d.title.clone(), d.include_in_export)).collect()
+    };
+    let front = titles(&app, "Front Matter");
+    assert_eq!(front, vec![("Copyright".to_string(), true), ("Dedication".to_string(), false)]);
+    assert_eq!(titles(&app, "Back Matter").len(), 2);
+    let copyright = app.ws.project.documents.iter().find(|d| d.title == "Copyright").unwrap();
+    assert!(copyright.body_text().contains("[Publisher name]"));
+    app.perform_replace(Replace::New { title: "Script".into(), kind: ProjectKind::Film });
+    assert!(titles(&app, "Front Matter").is_empty());
+}

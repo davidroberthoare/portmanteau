@@ -1133,5 +1133,13 @@
     "↳ Replace": "↳ Remplacer",
     "−{count} removed": "−{count} retiré(s)",
     "▸ Draft": "▸ Brouillon"
-  }
+  },
+    "Copyright": "Droits d’auteur",
+    "Dedication": "Dédicace",
+    "Acknowledgements": "Remerciements",
+    "About the author": "À propos de l’auteur",
+    "For [name]": "Pour [nom]",
+    "With thanks to [names].": "Avec mes remerciements à [noms].",
+    "[Author name] is [a short biography].": "[Nom de l’auteur] est [courte biographie].",
+    "Copyright © [Year] [Author name]\nAll rights reserved. No part of this book may be reproduced in any form without written permission from the copyright holder, except for brief quotations in a review.\n[Publisher name]\n[Publisher address or website]\nFirst edition: [Month Year]\nISBN: [ISBN]\nCover design: [Name]": "Copyright © [année] [Nom de l’auteur]\nTous droits réservés. Aucune partie de ce livre ne peut être reproduite sous quelque forme que ce soit sans l’autorisation écrite du titulaire des droits, sauf de brèves citations dans une critique.\n[Nom de l’éditeur]\n[Adresse ou site de l’éditeur]\nPremière édition : [mois année]\nISBN : [ISBN]\nConception de la couverture : [nom]"
 }

@@ -187,6 +187,11 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "About the author": {
+      "context": "Title of the author-biography page that a new book starts with, in its Back Matter folder.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Accent": {
       "context": "Colour name in Settings > Appearance: the highlight colour of the app.",
       "translation": "",
@@ -195,6 +200,11 @@
     "Accent tint": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "Acknowledgements": {
+      "context": "Title of the acknowledgements page that a new book starts with, in its Back Matter folder.",
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Act": {
       "context": "Script element or document kind: a major division of a play (as in 'Act II').",
@@ -869,6 +879,15 @@
       "translation": "",
       "used_in": "research.rs"
     },
+    "Copyright": {
+      "context": "Title of the copyright page that a new book starts with, in its Front Matter folder (the page is also a document title in the binder).",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Copyright © [Year] [Author name]\nAll rights reserved. No part of this book may be reproduced in any form without written permission from the copyright holder, except for brief quotations in a review.\n[Publisher name]\n[Publisher address or website]\nFirst edition: [Month Year]\nISBN: [ISBN]\nCover design: [Name]": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Corkboard": {
       "context": "Page showing documents as index cards on a board.",
       "translation": "",
@@ -1120,6 +1139,11 @@
     },
     "Decide later": {
       "context": "Button that postpones a choice.",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Dedication": {
+      "context": "Title of the dedication page that a new book starts with, in its Front Matter folder.",
       "translation": "",
       "used_in": "app.rs"
     },
@@ -1589,6 +1613,10 @@
       "context": "Row of the header and footer editor: text printed at the bottom of each page.",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "For [name]": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Format": {
       "context": "Inspector heading: the document's format (prose, screenplay…).",
@@ -4341,6 +4369,10 @@
       "translation": "",
       "used_in": "palette.rs"
     },
+    "With thanks to [names].": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Word target": {
       "context": "Inspector field: the number of words a document aims for.",
       "translation": "",
@@ -4544,6 +4576,10 @@
       "context": "Tooltip.",
       "translation": "",
       "used_in": "corkboard.rs, mod.rs"
+    },
+    "[Author name] is [a short biography].": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "adds to the box you last clicked": {
       "translation": "",

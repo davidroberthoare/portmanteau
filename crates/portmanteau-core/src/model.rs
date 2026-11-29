@@ -1199,6 +1199,15 @@ pub struct AppSettings {
     pub project_views: Vec<ProjectView>,
 }
 
+/// One starter page for a new project's front or back matter.
+pub struct StarterPage {
+    pub front: bool,
+    pub title: String,
+    pub text: String,
+    /// Printed when compiling (false until the writer has filled it in).
+    pub include: bool,
+}
+
 /// How one saved project was left: restored when it is opened again.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct ProjectView {
@@ -1873,6 +1882,20 @@ impl Project {
     /// matter, and a document moved out of them becomes an ordinary chapter or
     /// scene again. The compile engines read the kind, so a page the writer
     /// drops into a matter folder is placed at the front or back of the book.
+    /// Add starter pages to the Front Matter and Back Matter folders of a new
+    /// project, each a few lines with `[blanks]` to fill in.
+    pub fn add_starter_matter(&mut self, pages: &[StarterPage]) {
+        for page in pages {
+            let (folder, kind) = if page.front { ("Front Matter", DocKind::FrontMatter) } else { ("Back Matter", DocKind::BackMatter) };
+            let parent = self.folder_id(folder);
+            let id = self.add_document(parent, page.title.clone(), kind, Medium::Prose);
+            if let Some(doc) = self.document_mut(&id) {
+                doc.set_plain_text(&page.text);
+                doc.include_in_export = page.include;
+            }
+        }
+    }
+
     pub fn normalize_matter(&mut self) {
         let wanted: Vec<(usize, DocKind)> = self
             .documents
