@@ -554,6 +554,7 @@ fn startup_workspace(
 
 impl PortmanteauApp {
     pub fn new(screenshot: Option<PathBuf>) -> Self {
+        let open_spelling = screenshot.is_some() && std::env::var("PORTMANTEAU_SPELLING").is_ok();
         let mut settings = crate::settings::load_settings();
         // Screenshot runs never write the writer's configuration back, and the
         // test suite never reads their theme or language choice.
@@ -789,7 +790,7 @@ impl PortmanteauApp {
             editor_zoom,
             corkboard_zoom,
             spell,
-            show_spelling: false,
+            show_spelling: open_spelling,
             spelling_pick: None,
             spell_list: None,
             spell_suggest: None,

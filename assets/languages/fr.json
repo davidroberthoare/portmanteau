@@ -282,8 +282,6 @@
     "Show title in compile": "Afficher le titre à la compilation",
     "These are this project's own styles. They are saved with the project.": "Ce sont les styles propres à ce projet. Ils sont enregistrés avec le projet.",
     "Ignore": "Ignorer",
-    "Go to the first place it appears": "Aller à sa première occurrence",
-    "Suggestions for “{word}”": "Suggestions pour « {word} »",
     "Bold": "Gras",
     "Editing": "Modification",
     "New-project defaults": "Valeurs des nouveaux projets",

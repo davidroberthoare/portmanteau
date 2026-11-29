@@ -1632,10 +1632,6 @@
       "translation": "",
       "used_in": "compile.rs"
     },
-    "Go to the first place it appears": {
-      "translation": "",
-      "used_in": "spelling.rs"
-    },
     "Goal reached. Everything from here is a bonus.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -3559,7 +3555,7 @@
     "Spelling · {count}": {
       "context": "Toolbar button showing the number of misspellings. Keep {count}.",
       "translation": "",
-      "used_in": "mod.rs, spelling.rs"
+      "used_in": "mod.rs"
     },
     "Spend fifty hours writing.": {
       "translation": "",
@@ -3652,10 +3648,6 @@
       "context": "Colour name in Settings > Appearance: done and saved states.",
       "translation": "",
       "used_in": "palette.rs"
-    },
-    "Suggestions for “{word}”": {
-      "translation": "",
-      "used_in": "spelling.rs"
     },
     "Surfaces": {
       "context": "Group of colours in Settings > Appearance: backgrounds and borders.",

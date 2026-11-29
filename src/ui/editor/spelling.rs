@@ -65,58 +65,77 @@ pub(super) fn first_instance(app: &PortmanteauApp, doc_id: &str, word: &str) -> 
     None
 }
 
-/// The spelling review strip under the toolbar: one line per misspelled word
-/// (click it to go to its first place), each with Ignore and Add to dictionary;
-/// suggestions show for the word that was clicked. Only the visible rows are
-/// drawn, so a document with hundreds of misspellings costs no more than one
-/// with a few. Changes are applied after the draw (AGENTS.md §8).
+/// The spelling strip under the toolbar, one compact line: step through the
+/// misspelled words with the arrows (each step goes to the word's first place in
+/// the text), pick the fix from the suggestions, or Ignore / Add to dictionary.
+/// The word list is a drop-down for jumping to any word. Changes are applied
+/// after the draw (AGENTS.md §8).
 pub(super) fn spelling_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str, miss: &[(String, usize)]) {
     enum Act {
-        Pick(String),
+        Go(usize),
         Replace(String, String),
         Ignore(String),
         Add(String),
+        Close,
     }
     let mut action: Option<Act> = None;
-    let picked = app.spelling_pick.clone().filter(|word| miss.iter().any(|(w, _)| w == word));
-    if let Some(word) = &picked {
+    // The word under review: the one stepped to, else the first.
+    let index = app
+        .spelling_pick
+        .as_ref()
+        .and_then(|word| miss.iter().position(|(w, _)| w == word))
+        .unwrap_or(0);
+    let current = miss.get(index).map(|(w, n)| (w.clone(), *n));
+    if let Some((word, _)) = &current {
         let generation = app.spell.generation();
         let stale = !matches!(&app.spell_suggest, Some((w, g, _)) if w == word && *g == generation);
         if stale {
             app.spell_suggest = Some((word.clone(), generation, app.spell.suggest(word, 5)));
         }
     }
+    let small = |text: String, color: Color32| RichText::new(text).font(ui_small()).color(color);
     Frame::new()
         .fill(RAISED())
         .stroke(Stroke::new(1.0, BORDER()))
-        .inner_margin(Margin::symmetric(16, 8))
+        .inner_margin(Margin::symmetric(16, 6))
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal(|ui| {
-                ui.label(
-                    RichText::new(crate::i18n::trf("Spelling · {count}", &[("count", miss.len().to_string())]))
-                        .font(ui_body())
-                        .color(MUTED()),
-                );
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    let close = egui::Button::new(RichText::new(tr("Close")).font(ui_small()).color(MUTED())).frame(false);
-                    if ui.add(close).clicked() {
-                        app.show_spelling = false;
+            ui.horizontal_wrapped(|ui| {
+                let Some((word, count)) = &current else {
+                    ui.label(small(tr("No misspellings found in this document.").to_string(), MUTED()));
+                    if ui.add(egui::Button::new(small(tr("Close").to_string(), MUTED())).frame(false)).clicked() {
+                        action = Some(Act::Close);
                     }
-                });
-            });
-            if miss.is_empty() {
-                ui.label(RichText::new(tr("No misspellings found in this document.")).font(ui_small()).color(MUTED()));
-                return;
-            }
-            if let (Some(word), Some((_, _, suggestions))) = (&picked, &app.spell_suggest) {
-                ui.horizontal_wrapped(|ui| {
-                    ui.label(RichText::new(crate::i18n::trf("Suggestions for “{word}”", &[("word", word.clone())])).font(ui_small()).color(MUTED()));
+                    return;
+                };
+                if ui.add_enabled(index > 0, egui::Button::new("‹").frame(false)).clicked() {
+                    action = Some(Act::Go(index - 1));
+                }
+                // The word and the whole list, as one drop-down.
+                let label = if *count > 1 { format!("{word}  ×{count}") } else { word.clone() };
+                egui::ComboBox::from_id_salt("spelling_words")
+                    .selected_text(RichText::new(label).font(mono(10.5)).color(ACCENT()))
+                    .width(190.0)
+                    .height(260.0)
+                    .show_ui(ui, |ui| {
+                        for (n, (w, c)) in miss.iter().enumerate() {
+                            let text = if *c > 1 { format!("{w}  ×{c}") } else { w.clone() };
+                            if ui.selectable_label(n == index, RichText::new(text).font(mono(10.5))).clicked() {
+                                action = Some(Act::Go(n));
+                            }
+                        }
+                    });
+                if ui.add_enabled(index + 1 < miss.len(), egui::Button::new("›").frame(false)).clicked() {
+                    action = Some(Act::Go(index + 1));
+                }
+                ui.label(small(format!("{} / {}", index + 1, miss.len()), MUTED()));
+                ui.separator();
+                if let Some((_, _, suggestions)) = &app.spell_suggest {
                     if suggestions.is_empty() {
-                        ui.label(RichText::new(tr("(no suggestions)")).font(ui_small()).color(MUTED()));
+                        ui.label(small(tr("(no suggestions)").to_string(), MUTED()));
                     }
                     for suggestion in suggestions {
-                        let button = egui::Button::new(RichText::new(suggestion).font(ui_small()).color(ACCENT()))
+                        let button = egui::Button::new(small(suggestion.clone(), ACCENT()))
                             .fill(RAISED())
                             .corner_radius(CornerRadius::same(4))
                             .min_size(Vec2::new(0.0, 18.0));
@@ -124,52 +143,48 @@ pub(super) fn spelling_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id
                             action = Some(Act::Replace(word.clone(), suggestion.clone()));
                         }
                     }
-                });
-                ui.add_space(2.0);
-            }
-            let row_height = 22.0;
-            ScrollArea::vertical()
-                .id_salt("spelling_list")
-                .max_height(row_height * 6.0)
-                .auto_shrink([false, true])
-                .show_rows(ui, row_height, miss.len(), |ui, rows| {
-                    ui.set_width(ui.available_width());
-                    for index in rows {
-                        let (word, count) = &miss[index];
-                        ui.horizontal(|ui| {
-                            ui.set_height(row_height);
-                            let is_picked = picked.as_deref() == Some(word.as_str());
-                            let label = RichText::new(word).font(mono(10.5)).color(if is_picked { ACCENT() } else { TEXT() });
-                            if ui.add(egui::Button::new(label).frame(false)).on_hover_text(tr("Go to the first place it appears")).clicked() {
-                                action = Some(Act::Pick(word.clone()));
-                            }
-                            if *count > 1 {
-                                ui.label(RichText::new(format!("×{count}")).font(ui_small()).color(MUTED()));
-                            }
-                            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add(egui::Button::new(RichText::new(tr("Add to dictionary")).font(ui_small()).color(MUTED())).frame(false)).clicked() {
-                                    action = Some(Act::Add(word.clone()));
-                                }
-                                if ui.add(egui::Button::new(RichText::new(tr("Ignore")).font(ui_small()).color(MUTED())).frame(false)).clicked() {
-                                    action = Some(Act::Ignore(word.clone()));
-                                }
-                            });
-                        });
-                    }
-                });
+                }
+                ui.separator();
+                if ui.add(egui::Button::new(small(tr("Ignore").to_string(), TEXT())).frame(false)).clicked() {
+                    action = Some(Act::Ignore(word.clone()));
+                }
+                if ui.add(egui::Button::new(small(tr("Add to dictionary").to_string(), TEXT())).frame(false)).clicked() {
+                    action = Some(Act::Add(word.clone()));
+                }
+                if ui.add(egui::Button::new(small(tr("Close").to_string(), MUTED())).frame(false)).clicked() {
+                    action = Some(Act::Close);
+                }
+            });
         });
 
+    // After a word is dealt with, the review moves on to the next one.
+    let neighbour = |from: usize| miss.get(from + 1).or_else(|| from.checked_sub(1).and_then(|i| miss.get(i))).map(|(w, _)| w.clone());
     match action {
-        Some(Act::Pick(word)) => {
-            app.caret_request = first_instance(app, doc_id, &word);
-            app.spelling_pick = Some(word);
+        Some(Act::Go(n)) => {
+            if let Some((word, _)) = miss.get(n) {
+                app.caret_request = first_instance(app, doc_id, word);
+                app.spelling_pick = Some(word.clone());
+            }
         }
-        Some(Act::Ignore(word)) => app.spell.ignore(&word),
-        Some(Act::Add(word)) => app.add_to_dictionary(&word),
+        Some(Act::Ignore(word)) => {
+            app.spell.ignore(&word);
+            app.spelling_pick = neighbour(index);
+            if let Some(next) = app.spelling_pick.clone() {
+                app.caret_request = first_instance(app, doc_id, &next);
+            }
+        }
+        Some(Act::Add(word)) => {
+            app.add_to_dictionary(&word);
+            app.spelling_pick = neighbour(index);
+            if let Some(next) = app.spelling_pick.clone() {
+                app.caret_request = first_instance(app, doc_id, &next);
+            }
+        }
         Some(Act::Replace(word, replacement)) => {
-            app.spelling_pick = None;
+            app.spelling_pick = neighbour(index);
             replace_everywhere(app, doc_id, &word, &replacement);
         }
+        Some(Act::Close) => app.show_spelling = false,
         None => {}
     }
 }
