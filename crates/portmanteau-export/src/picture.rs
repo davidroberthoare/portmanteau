@@ -153,7 +153,7 @@ impl ProseParagraph {
                 InlineContent::Image(image) if found.is_none() => found = Some(image),
                 InlineContent::Image(_) => return None,
                 InlineContent::Text(run) if run.text.trim().is_empty() => {}
-                InlineContent::HardBreak => {}
+                InlineContent::HardBreak | InlineContent::Note(_) => {}
                 InlineContent::Text(_) => return None,
             }
         }

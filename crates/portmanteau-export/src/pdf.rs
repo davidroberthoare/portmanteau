@@ -1770,6 +1770,7 @@ fn flow_prose_paragraph(
                 };
                 push_text(&mut chars, &paragraph.transform(&run.text), face);
             }
+            InlineContent::Note(_) => {}
             InlineContent::HardBreak => push_text(&mut chars, "\n", base),
             InlineContent::Image(image) if image.alt_text.is_empty() => {
                 push_text(&mut chars, "[Image]", base)

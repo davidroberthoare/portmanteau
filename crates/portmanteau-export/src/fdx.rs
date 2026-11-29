@@ -62,6 +62,7 @@ pub(crate) fn fdx_runs(paragraph: &RichParagraph, uppercase: bool) -> String {
                 }
             }
             // Final Draft keeps a line break inside a paragraph as a newline in the text.
+            InlineContent::Note(_) => {}
             InlineContent::HardBreak => out.push_str("<Text>\n</Text>"),
             InlineContent::Image(image) => {
                 let label = if image.alt_text.is_empty() {

@@ -76,6 +76,7 @@ fn fingerprint(project: &Project, settings: &ExportSettings) -> u64 {
                         }
                     }
                     portmanteau_core::InlineContent::HardBreak => 1u8.hash(&mut hasher),
+                    portmanteau_core::InlineContent::Note(note) => note.text().hash(&mut hasher),
                     portmanteau_core::InlineContent::Image(image) => image.asset_id.hash(&mut hasher),
                 }
             }

@@ -119,6 +119,9 @@ pub(crate) fn paint_rich_images(
                     );
                     char_offset += 1;
                 }
+                portmanteau_core::InlineContent::Note(_) => {
+                    char_offset += 1;
+                }
                 portmanteau_core::InlineContent::Image(image) => {
                     let cursor = galley.pos_from_cursor(egui::text::CCursor::new(char_offset));
                     let mut center = galley_pos + cursor.center().to_vec2();

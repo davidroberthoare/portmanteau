@@ -820,6 +820,79 @@ impl Workspace {
                 self.dirty = true;
                 ApiResponse::ok(command, "Picture updated", result)
             }
+            "note.list" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let Some(doc) = self.project.document(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let notes: Vec<Value> = doc
+                    .content
+                    .notes()
+                    .into_iter()
+                    .map(|n| {
+                        let text = doc.content.note(n.number).map(|note| note.text()).unwrap_or_default();
+                        json!({"number": n.number, "paragraph": n.paragraph, "offset": n.offset, "text": text})
+                    })
+                    .collect();
+                ApiResponse::ok(command, format!("{} note(s)", notes.len()), json!({"notes": notes}))
+            }
+            "note.add" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let text = str_arg(&payload, "text").unwrap_or_default();
+                let Some(doc) = self.project.document(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                if doc.medium.is_script() {
+                    return ApiResponse::err(command, "Notes belong in prose documents, not scripts");
+                }
+                // Where: `at` is a character position in the document's text
+                // (as `search.find` reports it); omitted means the end.
+                let at = payload.get("at").and_then(|v| v.as_u64()).map(|n| n as usize);
+                let sheet = self.project.style_sheet_for(doc);
+                let Some(doc) = self.project.document_mut(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let at = at.unwrap_or_else(|| doc.content.char_count());
+                let (number, _) = doc.content.insert_note(at..at, &text, &sheet);
+                doc.touch();
+                self.dirty = true;
+                ApiResponse::ok(command, "Note added", json!({"id": id, "number": number}))
+            }
+            "note.update" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let number = payload.get("number").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                let text = str_arg(&payload, "text").unwrap_or_default();
+                let Some(doc) = self.project.document_mut(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                if !doc.content.set_note_text(number, &text) {
+                    return ApiResponse::err(command, "There is no such note");
+                }
+                doc.touch();
+                self.dirty = true;
+                ApiResponse::ok(command, "Note updated", json!({"id": id, "number": number}))
+            }
+            "note.remove" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let number = payload.get("number").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                let Some(doc) = self.project.document_mut(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                if !doc.content.remove_note(number) {
+                    return ApiResponse::err(command, "There is no such note");
+                }
+                doc.touch();
+                self.dirty = true;
+                ApiResponse::ok(command, "Note removed", json!({"id": id, "number": number}))
+            }
             "document.delete" => {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A document id is required");
@@ -2581,6 +2654,10 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
         ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
+        ("note.list", "List a prose document's footnotes/endnotes with their number, place and text", r#"{"id":"doc-..."}"#),
+        ("note.add", "Add a note to a prose document at a character position (at; omitted = the end); it prints as an endnote at the end of its chapter", r#"{"id":"doc-...","at":120,"text":"See the harbour records."}"#),
+        ("note.update", "Change the text of note number N (from 1, in reading order)", r#"{"id":"doc-...","number":1,"text":"..."}"#),
+        ("note.remove", "Remove note number N", r#"{"id":"doc-...","number":1}"#),
         ("document.delete", "Delete a document and its children (not the four fixed top-level folders). Returns what was removed, for document.restore", r#"{"id":"doc-..."}"#),
         ("document.restore", "Put back documents that document.delete removed (pass its `removed` list). Attached research files are not restored", r#"{"documents":[]}"#),
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),

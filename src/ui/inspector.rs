@@ -477,6 +477,7 @@ fn pictures_section(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                         InlineContent::Image(_) => true,
                         InlineContent::Text(run) => run.text.trim().is_empty(),
                         InlineContent::HardBreak => true,
+                        InlineContent::Note(_) => false,
                     });
                     images.next().filter(|_| only_picture).map(|image| (index, image))
                 })

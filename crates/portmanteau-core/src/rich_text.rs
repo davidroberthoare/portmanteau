@@ -424,6 +424,7 @@ impl RichParagraph {
                 InlineContent::Text(run) => text.push_str(&run.text),
                 InlineContent::HardBreak => text.push(LINE_BREAK),
                 InlineContent::Image(_) => text.push('\u{FFFC}'),
+                InlineContent::Note(_) => text.push(NOTE_MARK),
             }
         }
         text
@@ -438,7 +439,7 @@ impl RichParagraph {
             match item {
                 InlineContent::Text(run) => text.push_str(&run.text),
                 InlineContent::HardBreak => text.push('\n'),
-                InlineContent::Image(_) => {}
+                InlineContent::Image(_) | InlineContent::Note(_) => {}
             }
         }
         text
@@ -466,6 +467,39 @@ pub enum InlineContent {
     Text(TextRun),
     HardBreak,
     Image(ImageObject),
+    /// A footnote or endnote: a marker in the text that holds the note's own text.
+    Note(NoteObject),
+}
+
+/// How a note's marker appears in the editor's text: one private-use character
+/// (never typed or pasted in; the editor draws it as the note's number).
+pub const NOTE_MARK: char = '\u{E000}';
+
+/// A footnote or endnote. Its number is not stored: it is the marker's place
+/// in the document (see `RichDocument::notes`).
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+pub struct NoteObject {
+    pub content: RichDocument,
+}
+
+impl NoteObject {
+    pub fn from_text(text: &str) -> Self {
+        Self { content: RichDocument::from_plain_text(text, "body") }
+    }
+
+    /// The note's text, paragraphs on separate lines.
+    pub fn text(&self) -> String {
+        self.content.plain_text()
+    }
+}
+
+/// Where one note's marker is, and its number (1, 2, 3 … in reading order).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct NoteRef {
+    pub paragraph: usize,
+    /// Characters into the paragraph.
+    pub offset: usize,
+    pub number: usize,
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
@@ -671,6 +705,7 @@ impl RichDocument {
                     .map(|item| match item {
                         InlineContent::Text(run) => run.text.clone(),
                         InlineContent::HardBreak => "\n".to_owned(),
+                        InlineContent::Note(_) => String::new(),
                         InlineContent::Image(image) if image.alt_text.is_empty() => {
                             "[Image]".to_owned()
                         }
@@ -1133,6 +1168,104 @@ impl RichDocument {
         changed
     }
 
+    /// The notes in reading order, with each one's place and number.
+    pub fn notes(&self) -> Vec<NoteRef> {
+        let mut out = Vec::new();
+        for (paragraph, para) in self.paragraphs.iter().enumerate() {
+            let mut offset = 0;
+            for item in &para.content {
+                match item {
+                    InlineContent::Note(_) => {
+                        out.push(NoteRef { paragraph, offset, number: out.len() + 1 });
+                        offset += 1;
+                    }
+                    InlineContent::Text(run) => offset += run.text.chars().count(),
+                    InlineContent::HardBreak | InlineContent::Image(_) => offset += 1,
+                }
+            }
+        }
+        out
+    }
+
+    /// The note with number `number` (from 1), if there is one.
+    pub fn note(&self, number: usize) -> Option<&NoteObject> {
+        self.paragraphs
+            .iter()
+            .flat_map(|p| p.content.iter())
+            .filter_map(|item| match item {
+                InlineContent::Note(note) => Some(note),
+                _ => None,
+            })
+            .nth(number.checked_sub(1)?)
+    }
+
+    fn note_mut(&mut self, number: usize) -> Option<&mut NoteObject> {
+        self.paragraphs
+            .iter_mut()
+            .flat_map(|p| p.content.iter_mut())
+            .filter_map(|item| match item {
+                InlineContent::Note(note) => Some(note),
+                _ => None,
+            })
+            .nth(number.checked_sub(1)?)
+    }
+
+    /// Put a note's marker at editor position `at` (replacing a selection first
+    /// if `range` is wider) with `text` as its text. Returns the note's number
+    /// and the position just after the marker.
+    pub fn insert_note(&mut self, range: Range<usize>, text: &str, sheet: &StyleSheet) -> (usize, usize) {
+        let insertion = range.start.min(range.end).min(self.char_count());
+        if range.start != range.end {
+            self.replace_range(range, "", sheet);
+        }
+        let position = self.position_at(insertion);
+        let paragraph = &mut self.paragraphs[position.paragraph];
+        let (left, right) = split_content(&paragraph.content, position.offset);
+        let mut content = left;
+        content.push(InlineContent::Note(NoteObject::from_text(text)));
+        append_content(&mut content, right);
+        paragraph.content = content;
+        let number = self.notes().iter().find(|n| (n.paragraph, n.offset) == (position.paragraph, position.offset)).map_or(1, |n| n.number);
+        (number, insertion + 1)
+    }
+
+    /// Replace the text of note `number`. False if there is no such note.
+    pub fn set_note_text(&mut self, number: usize, text: &str) -> bool {
+        match self.note_mut(number) {
+            Some(note) => {
+                note.content = RichDocument::from_plain_text(text, "body");
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Remove note `number` (its marker leaves the text). False if there is none.
+    pub fn remove_note(&mut self, number: usize) -> bool {
+        let Some(found) = self.notes().into_iter().find(|n| n.number == number) else { return false };
+        let content = &mut self.paragraphs[found.paragraph].content;
+        let mut seen = 0;
+        let mut at = None;
+        for (index, item) in content.iter().enumerate() {
+            let width = match item {
+                InlineContent::Text(run) => run.text.chars().count(),
+                _ => 1,
+            };
+            if matches!(item, InlineContent::Note(_)) && seen == found.offset {
+                at = Some(index);
+                break;
+            }
+            seen += width;
+        }
+        match at {
+            Some(index) => {
+                content.remove(index);
+                true
+            }
+            None => false,
+        }
+    }
+
     /// Insert an image object, optionally as its own paragraph. The object
     /// stores only a project asset id and accessibility/print metadata.
     pub fn insert_image(
@@ -1261,6 +1394,7 @@ fn paragraph_plain_export_text(paragraph: &RichParagraph) -> String {
         .map(|item| match item {
             InlineContent::Text(run) => run.text.clone(),
             InlineContent::HardBreak => "\n".to_owned(),
+            InlineContent::Note(_) => String::new(),
             InlineContent::Image(image) if image.alt_text.is_empty() => {
                 "[Image]".to_owned()
             }
@@ -1289,7 +1423,7 @@ fn content_char_count(content: &[InlineContent]) -> usize {
         .iter()
         .map(|item| match item {
             InlineContent::Text(run) => run.text.chars().count(),
-            InlineContent::HardBreak | InlineContent::Image(_) => 1,
+            InlineContent::HardBreak | InlineContent::Image(_) | InlineContent::Note(_) => 1,
         })
         .sum()
 }
@@ -1312,7 +1446,7 @@ fn split_content(
         }
         let len = match item {
             InlineContent::Text(run) => run.text.chars().count(),
-            InlineContent::HardBreak | InlineContent::Image(_) => 1,
+            InlineContent::HardBreak | InlineContent::Image(_) | InlineContent::Note(_) => 1,
         };
         if remaining >= len {
             left.push(item.clone());
@@ -1346,7 +1480,7 @@ fn split_content(
                     }));
                 }
             }
-            InlineContent::HardBreak | InlineContent::Image(_) => {
+            InlineContent::HardBreak | InlineContent::Image(_) | InlineContent::Note(_) => {
                 right.push(item.clone());
             }
         }
@@ -1357,6 +1491,11 @@ fn split_content(
 }
 
 fn append_text(content: &mut Vec<InlineContent>, text: &str, marks: &[InlineMark], link: Option<&str>) {
+    // The note marker is not a character to type or paste: notes are inserted as objects.
+    if text.contains(NOTE_MARK) {
+        let cleaned: String = text.chars().filter(|c| *c != NOTE_MARK).collect();
+        return append_text(content, &cleaned, marks, link);
+    }
     if text.is_empty() {
         return;
     }

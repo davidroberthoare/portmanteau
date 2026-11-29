@@ -2002,3 +2002,63 @@ fn every_script_writer_carries_dual_dialogue() {
     let block = &fdx[start..end];
     assert!(block.contains("MARA") && block.contains("JOSEPH") && !block.contains("Silence"), "{fdx}");
 }
+
+fn project_with_notes() -> Project {
+    let mut p = Project::new("Notes", ProjectKind::Novel);
+    for (title, text) in [("One", "The harbour wall stood. The tide went out."), ("Two", "A second chapter.")] {
+        let id = p.add_document(None, title, DocKind::Chapter, Medium::Prose);
+        p.document_mut(&id).unwrap().content = RichDocument::from_plain_text(text, "body");
+    }
+    let first = p.documents.iter().find(|d| d.title == "One").unwrap().id.clone();
+    let second = p.documents.iter().find(|d| d.title == "Two").unwrap().id.clone();
+    let sheet = p.style_sheet_for(&p.document(&first).unwrap().clone());
+    {
+        let c = &mut p.document_mut(&first).unwrap().content;
+        c.insert_note(16..16, "Built in 1790 by the harbour board.", &sheet);
+        let end = c.char_count();
+        c.insert_note(end..end, "Tide tables: see appendix.", &sheet);
+    }
+    p.document_mut(&second).unwrap().content.insert_note(8..8, "Restarts at one.", &sheet);
+    p
+}
+
+#[test]
+fn notes_print_as_endnotes_at_the_end_of_their_chapter_in_every_prose_format() {
+    let p = project_with_notes();
+    for kind in [ExportKind::Txt, ExportKind::Markdown, ExportKind::Html, ExportKind::Epub, ExportKind::Pdf] {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = false;
+        s.include_cover = false;
+        let text = output_text(kind, &p, &s);
+        assert!(text.contains("The harbour wall¹"), "{kind:?}: marker in the text: {text}");
+        assert!(text.contains("Notes"), "{kind:?}: {text}");
+        assert!(text.contains("¹ Built in 1790 by the harbour board."), "{kind:?}: {text}");
+        assert!(text.contains("² Tide tables: see appendix."), "{kind:?}");
+        // The second chapter starts again at one.
+        assert!(text.contains("¹ Restarts at one."), "{kind:?}");
+    }
+    // Word too.
+    let mut s = p.settings_for(ExportKind::Docx);
+    s.compile_type = Some(CompileType::Prose);
+    let xml = docx_document_xml(docx_manuscript(&p, &s));
+    assert!(xml.contains("¹ Built in 1790") && xml.contains("Notes"), "{xml}");
+}
+
+#[test]
+fn a_note_is_not_counted_as_writing_and_survives_other_edits() {
+    let mut p = project_with_notes();
+    let first = p.documents.iter().find(|d| d.title == "One").unwrap().id.clone();
+    let words_before = p.document(&first).unwrap().words();
+    let doc = p.document_mut(&first).unwrap();
+    // Typing before the marker keeps the note.
+    let sheet = StyleSheet::novel_prose(&ElementStyles::default());
+    doc.content.replace_range(0..0, "So: ", &sheet);
+    assert_eq!(doc.content.notes().len(), 2);
+    assert_eq!(doc.content.note(1).unwrap().text(), "Built in 1790 by the harbour board.");
+    assert!(doc.words() >= words_before, "words are only the text, not the notes");
+    assert!(doc.content.remove_note(1));
+    assert_eq!(doc.content.notes().len(), 1);
+    assert_eq!(doc.content.note(1).unwrap().text(), "Tide tables: see appendix.", "the numbers close up");
+}

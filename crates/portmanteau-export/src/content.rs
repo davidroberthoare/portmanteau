@@ -129,6 +129,7 @@ impl ProseParagraph {
             .map(|item| match item {
                 InlineContent::Text(run) => self.transform(&run.text),
                 InlineContent::HardBreak => "\n".to_owned(),
+                InlineContent::Note(_) => String::new(),
                 InlineContent::Image(image) if image.alt_text.is_empty() => {
                     "[Image]".to_owned()
                 }
@@ -154,7 +155,7 @@ impl ProseParagraph {
             .any(|item| match item {
                 InlineContent::Text(run) => !run.text.trim().is_empty(),
                 InlineContent::Image(_) => true,
-                InlineContent::HardBreak => false,
+                InlineContent::HardBreak | InlineContent::Note(_) => false,
             })
     }
 }
@@ -184,6 +185,77 @@ pub(crate) fn prose_style(
 /// Every visible paragraph of a prose document, in order, with its effective
 /// output style. This is the single reading path the prose writers share.
 pub(crate) fn prose_paragraphs(
+    project: &Project,
+    doc: &Document,
+    settings: &ExportSettings,
+) -> Vec<ProseParagraph> {
+    let paragraphs = prose_paragraphs_without_notes(project, doc, settings);
+    endnotes(project, doc, settings, paragraphs)
+}
+
+/// Superscript digits for a note number (the fonts the writers use carry them,
+/// so a note mark is plain text in every format).
+pub(crate) fn superscript(number: usize) -> String {
+    const DIGITS: [char; 10] = ['⁰', '¹', '²', '³', '⁴', '⁵', '⁶', '⁷', '⁸', '⁹'];
+    number.to_string().chars().filter_map(|c| c.to_digit(10)).map(|d| DIGITS[d as usize]).collect()
+}
+
+/// Notes print as endnotes at the end of their chapter, numbered from 1 in
+/// each. Each marker in the text becomes its superscript number, and a
+/// "Notes" heading with one line per note follows the chapter's last paragraph.
+/// (Every prose writer reads paragraphs through here, so every format agrees.)
+fn endnotes(
+    project: &Project,
+    doc: &Document,
+    settings: &ExportSettings,
+    mut paragraphs: Vec<ProseParagraph>,
+) -> Vec<ProseParagraph> {
+    let mut entries: Vec<(usize, String)> = Vec::new();
+    for paragraph in &mut paragraphs {
+        for item in &mut paragraph.content {
+            if let InlineContent::Note(note) = item {
+                let number = entries.len() + 1;
+                entries.push((number, note.text()));
+                *item = InlineContent::Text(TextRun::plain(superscript(number)));
+            }
+        }
+    }
+    if entries.is_empty() {
+        return paragraphs;
+    }
+    let sheet = project.style_sheet_for(doc);
+    let body = prose_style(project, settings, sheet.style("body"));
+    let heading = ElementStyle {
+        bold: true,
+        before: 18.0,
+        after: 6.0,
+        first_line_indent: 0.0,
+        ..body.clone()
+    };
+    let line = ElementStyle {
+        size: (body.size * 0.9).max(7.0),
+        first_line_indent: 0.0,
+        before: 0.0,
+        after: 3.0,
+        ..body.clone()
+    };
+    let make = |format: ElementStyle, text: String, heading: bool| ProseParagraph {
+        format,
+        content: vec![InlineContent::Text(TextRun::plain(text))],
+        heading,
+        uppercase: false,
+        index: None,
+        captioned: false,
+        float_caption: false,
+    };
+    paragraphs.push(make(heading, "Notes".into(), false));
+    for (number, text) in entries {
+        paragraphs.push(make(line.clone(), format!("{} {}", superscript(number), text.replace('\n', " ")), false));
+    }
+    paragraphs
+}
+
+fn prose_paragraphs_without_notes(
     project: &Project,
     doc: &Document,
     settings: &ExportSettings,

@@ -26,6 +26,7 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
                 }
                 out.push_str(&text);
             }
+            InlineContent::Note(_) => {}
             InlineContent::HardBreak => out.push_str("<br>"),
             InlineContent::Image(image) if image.alt_text.is_empty() => out.push_str("[Image]"),
             InlineContent::Image(image) => out.push_str(&format!(

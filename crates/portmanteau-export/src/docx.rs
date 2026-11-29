@@ -78,6 +78,7 @@ pub(crate) fn docx_prose_runs(paragraph: &ProseParagraph, fallback_font: &str) -
                     None => out.push_str(&text_run),
                 }
             }
+            InlineContent::Note(_) => {}
             InlineContent::HardBreak => out.push_str("<w:r><w:br/></w:r>"),
             InlineContent::Image(image) => {
                 let label = if image.alt_text.is_empty() {

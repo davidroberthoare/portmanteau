@@ -23,7 +23,7 @@ pub use compile::*;
 pub use find::{FindHit, FindOptions, FindQuery, FindSource, Finder, HitField, ReplaceScope, SearchGroup};
 pub use model::*;
 pub use rich_text::{
-    ImageObject, InlineContent, LINE_BREAK, PictureAlign, DEFAULT_PICTURE_PADDING, InlineMark,
+    ImageObject, InlineContent, LINE_BREAK, NOTE_MARK, NoteObject, NoteRef, PictureAlign, DEFAULT_PICTURE_PADDING, InlineMark,
     PageMargins, ParagraphStyle, RichDocument, RichParagraph, StyleSheet, TextPosition, TextRun,
 };
 pub use script::ElementKind;

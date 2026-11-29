@@ -458,7 +458,7 @@ pub(super) fn inline_at(
     for item in content {
         let length = match item {
             portmanteau_core::InlineContent::Text(run) => run.text.chars().count(),
-            portmanteau_core::InlineContent::HardBreak | portmanteau_core::InlineContent::Image(_) => 1,
+            portmanteau_core::InlineContent::HardBreak | portmanteau_core::InlineContent::Image(_) | portmanteau_core::InlineContent::Note(_) => 1,
         };
         if char_index < offset + length {
             return Some(item);
@@ -556,7 +556,8 @@ pub(super) fn apply_inline_marks(
 /// `LINE_BREAK` (so it differs from a paragraph's "\n"); the layout draws it as a
 /// newline. One character each, so caret positions stay the same.
 pub(crate) fn visible_line_breaks(text: &str) -> String {
-    text.replace(portmanteau_core::LINE_BREAK, "\n")
+    // A note's marker holds the place of its number badge, drawn over it: an em space.
+    text.replace(portmanteau_core::LINE_BREAK, "\n").replace(portmanteau_core::NOTE_MARK, "\u{2003}")
 }
 
 pub(super) fn transform_for_display(text: &str, uppercase: bool) -> String {
@@ -567,6 +568,9 @@ pub(super) fn transform_for_display(text: &str, uppercase: bool) -> String {
         .map(|ch| {
             if ch == portmanteau_core::LINE_BREAK {
                 return '\n';
+            }
+            if ch == portmanteau_core::NOTE_MARK {
+                return '\u{2003}';
             }
             let mut upper = ch.to_uppercase();
             match (upper.next(), upper.next()) {
