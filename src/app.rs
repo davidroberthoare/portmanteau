@@ -2198,6 +2198,8 @@ impl PortmanteauApp {
         let mut open = true;
         let mut close = false;
         let mut restore = false;
+        // A single change the writer chose to undo (its number in the diff).
+        let mut undo_change: Option<u32> = None;
         egui::Window::new(tr("Compare version"))
             .open(&mut open)
             .collapsible(false)
@@ -2276,7 +2278,26 @@ impl PortmanteauApp {
                                             .color(MUTED()),
                                     );
                                 }
+                                let mut previous_change: Option<u32> = None;
                                 for line in &state.lines {
+                                    // Each run of changed paragraphs gets its own button: undo
+                                    // just this change, keeping the others.
+                                    if line.hunk.is_some() && line.hunk != previous_change {
+                                        ui.horizontal(|ui| {
+                                            ui.label(
+                                                RichText::new(crate::i18n::trf(
+                                                    "Change {number}",
+                                                    &[("number", (line.hunk.unwrap_or(0) + 1).to_string())],
+                                                ))
+                                                .font(ui_small())
+                                                .color(MUTED()),
+                                            );
+                                            if ui.small_button(tr("Undo this change")).clicked() {
+                                                undo_change = line.hunk;
+                                            }
+                                        });
+                                    }
+                                    previous_change = line.hunk;
                                     let (sigil, sigil_color, fill, text_color) = match line.kind {
                                         portmanteau_core::DiffKind::Same => (
                                             " ",
@@ -2372,6 +2393,19 @@ impl PortmanteauApp {
 
         if restore {
             self.restore_snapshot(&state.doc_id, &state.snapshot_id);
+        }
+        if let Some(change) = undo_change {
+            let response = self.ws.execute(
+                "snapshot.revert",
+                serde_json::json!({"document_id": state.doc_id, "id": state.snapshot_id, "changes": [change]}),
+            );
+            if response.ok {
+                self.toast(tr("Change undone"), tr("The text as it was just before is kept in Versions."), ToastKind::Info);
+                // Show the comparison again with that change gone.
+                self.open_diff(&state.doc_id, &state.snapshot_id);
+            } else {
+                self.toast(tr("Could not undo the change"), response.message, ToastKind::Error);
+            }
         }
         if !open || close {
             self.diff = None;

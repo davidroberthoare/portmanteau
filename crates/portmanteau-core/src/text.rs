@@ -42,6 +42,9 @@ pub struct DiffLine {
     pub text: String,
     pub old_line: Option<u32>,
     pub new_line: Option<u32>,
+    /// The change this line belongs to (paragraph comparisons only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hunk: Option<u32>,
 }
 
 /// A line-level comparison suitable for showing a writer what changed.
@@ -66,6 +69,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
                 text: (*line).to_string(),
                 old_line: Some(i as u32 + 1),
                 new_line: None,
+                hunk: None,
             });
         }
         for (j, line) in b.iter().enumerate() {
@@ -74,6 +78,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
                 text: (*line).to_string(),
                 old_line: None,
                 new_line: Some(j as u32 + 1),
+                hunk: None,
             });
         }
         return out;
@@ -100,6 +105,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
                 text: a[i].to_string(),
                 old_line: Some(old_no),
                 new_line: Some(new_no),
+                hunk: None,
             });
             i += 1;
             j += 1;
@@ -111,6 +117,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
                 text: a[i].to_string(),
                 old_line: Some(old_no),
                 new_line: None,
+                hunk: None,
             });
             i += 1;
             old_no += 1;
@@ -120,6 +127,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
                 text: b[j].to_string(),
                 old_line: None,
                 new_line: Some(new_no),
+                hunk: None,
             });
             j += 1;
             new_no += 1;
@@ -131,6 +139,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
             text: a[i].to_string(),
             old_line: Some(old_no),
             new_line: None,
+            hunk: None,
         });
         i += 1;
         old_no += 1;
@@ -141,6 +150,7 @@ pub fn diff_lines(old: &str, new: &str) -> Vec<DiffLine> {
             text: b[j].to_string(),
             old_line: None,
             new_line: Some(new_no),
+            hunk: None,
         });
         j += 1;
         new_no += 1;

@@ -1151,5 +1151,10 @@
     "Document restored": "Document rétabli",
     "Could not restore": "Impossible de rétablir",
     "Deleted “{title}”": "« {title} » supprimé",
-    "Edit > Undo, or Ctrl+Z, brings it back.": "Édition > Annuler, ou Ctrl+Z, le rétablit."
+    "Edit > Undo, or Ctrl+Z, brings it back.": "Édition > Annuler, ou Ctrl+Z, le rétablit.",
+    "Change {number}": "Modification {number}",
+    "Undo this change": "Annuler cette modification",
+    "Change undone": "Modification annulée",
+    "The text as it was just before is kept in Versions.": "Le texte tel qu’il était juste avant est conservé dans Versions.",
+    "Could not undo the change": "Impossible d’annuler la modification"
 }

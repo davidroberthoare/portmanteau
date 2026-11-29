@@ -2248,15 +2248,39 @@ impl Project {
         let draft = self.folder_id("Draft");
         let known: std::collections::HashSet<String> =
             self.documents.iter().map(|d| d.id.clone()).collect();
-        let incoming: std::collections::HashSet<String> = docs.iter().map(|d| d.id.clone()).collect();
-        for mut doc in docs {
-            if known.contains(&doc.id) {
-                continue;
+        // A repeated id in the list is taken once.
+        let mut seen = std::collections::HashSet::new();
+        let docs: Vec<Document> = docs.into_iter().filter(|d| !known.contains(&d.id) && seen.insert(d.id.clone())).collect();
+        let parent_of: std::collections::HashMap<&str, Option<&str>> =
+            docs.iter().map(|d| (d.id.as_str(), d.parent.as_deref())).collect();
+        // A parent is kept only when following the chain of parents through the
+        // documents being restored ends at a document already in the project, or
+        // at the top, without going round in a circle. A document that fails
+        // that test goes to the top of the Draft, so the list can never make a loop.
+        let anchored = |start: &str| -> bool {
+            let mut current = start;
+            for _ in 0..=parent_of.len() {
+                match parent_of.get(current) {
+                    Some(Some(parent)) => {
+                        if known.contains(*parent) {
+                            return true;
+                        }
+                        current = parent;
+                    }
+                    Some(None) => return true,
+                    None => return known.contains(current),
+                }
             }
-            let parent_ok = doc
-                .parent
-                .as_ref()
-                .is_some_and(|p| known.contains(p) || incoming.contains(p));
+            false
+        };
+        let verdicts: Vec<bool> = docs
+            .iter()
+            .map(|d| match d.parent.as_deref() {
+                None => true,
+                Some(parent) => anchored(parent) && parent != d.id,
+            })
+            .collect();
+        for (mut doc, parent_ok) in docs.into_iter().zip(verdicts) {
             if !parent_ok {
                 doc.parent = draft.clone();
                 doc.order = self.children(doc.parent.as_deref()).len() as i32;
@@ -3047,5 +3071,34 @@ mod new_document_home_tests {
         assert_eq!(p.new_document_home(None), Some(draft.clone()));
         assert_eq!(p.new_document_home(Some(&note)), Some(draft.clone()));
         assert_eq!(p.new_document_home(Some(&research)), Some(draft));
+    }
+}
+
+#[cfg(test)]
+mod restore_tests {
+    use super::*;
+
+    #[test]
+    fn restoring_documents_can_never_make_a_loop_of_parents() {
+        let mut p = Project::new("T", ProjectKind::Novel);
+        let draft = p.folder_id("Draft");
+        let mut a = Document::new(None, 0, "A", DocKind::Folder, Medium::Prose);
+        let mut b = Document::new(None, 0, "B", DocKind::Folder, Medium::Prose);
+        a.id = "doc-a".into();
+        b.id = "doc-b".into();
+        a.parent = Some("doc-b".into());
+        b.parent = Some("doc-a".into());
+        let mut selfish = Document::new(None, 0, "S", DocKind::Chapter, Medium::Prose);
+        selfish.id = "doc-s".into();
+        selfish.parent = Some("doc-s".into());
+        let before = p.documents.len();
+        let back = p.restore_documents(vec![a.clone(), b, selfish, a]);
+        assert_eq!(back.len(), 3, "the repeated id is taken once");
+        assert_eq!(p.documents.len(), before + 3);
+        for id in ["doc-a", "doc-b", "doc-s"] {
+            assert_eq!(p.document(id).unwrap().parent, draft, "{id} is re-homed");
+        }
+        // The tree can be walked: no document is its own ancestor.
+        assert!(p.descendant_ids("doc-a").is_empty());
     }
 }

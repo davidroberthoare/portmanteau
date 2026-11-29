@@ -963,6 +963,32 @@ impl Workspace {
                     None => ApiResponse::err(command, "Document not found"),
                 }
             }
+            "snapshot.revert" => {
+                let doc_id = str_arg(&payload, "document_id").unwrap_or_default();
+                let Some(snap_id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A snapshot id is required");
+                };
+                let Some(wanted) = payload.get("changes").and_then(|v| v.as_array()) else {
+                    return ApiResponse::err(command, "changes (the numbers from snapshot.diff lines' hunk) are required");
+                };
+                let wanted: Vec<usize> = wanted.iter().filter_map(|v| v.as_u64()).map(|n| n as usize).collect();
+                let Some(doc) = self.project.document_mut(&doc_id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let Some(snap) = doc.snapshots.iter().find(|s| s.id == snap_id).cloned() else {
+                    return ApiResponse::err(command, "Snapshot not found");
+                };
+                let total = portmanteau_core::revision::hunks(&snap.content, &doc.content).len();
+                if wanted.is_empty() || wanted.iter().any(|n| *n >= total) {
+                    return ApiResponse::err(command, format!("Choose change numbers from 0 to {}", total.saturating_sub(1)));
+                }
+                // The text as it is now is kept, so this can itself be undone.
+                doc.snapshot(format!("Before undoing changes from “{}”", snap.name), "Taken before undoing changes");
+                doc.content = portmanteau_core::revision::revert_hunks(&snap.content, &doc.content, &wanted);
+                doc.touch();
+                self.dirty = true;
+                ApiResponse::ok(command, format!("{} change(s) undone", wanted.len()), json!({"id": doc_id, "undone": wanted}))
+            }
             "snapshot.diff" => {
                 let doc_id = str_arg(&payload, "document_id").unwrap_or_default();
                 let Some(snap_id) = str_arg(&payload, "id") else {
@@ -974,10 +1000,11 @@ impl Workspace {
                 let Some(snap) = doc.snapshots.iter().find(|s| s.id == snap_id) else {
                     return ApiResponse::err(command, "Snapshot not found");
                 };
-                let before = snap.body_text();
-                let after = doc.body_text();
-                let lines = portmanteau_core::diff_lines(&before, &after);
+                // Paragraph by paragraph, with each run of changes numbered so
+                // `snapshot.revert` can put single changes back.
+                let lines = portmanteau_core::revision::paragraph_diff(&snap.content, &doc.content);
                 let (added, removed) = portmanteau_core::diff_counts(&lines);
+                let changes = portmanteau_core::revision::hunks(&snap.content, &doc.content).len();
                 ApiResponse::ok(
                     command,
                     format!("{added} added · {removed} removed"),
@@ -991,6 +1018,7 @@ impl Workspace {
                         "words_after": doc.words(),
                         "added": added,
                         "removed": removed,
+                        "changes": changes,
                         "lines": lines,
                     }),
                 )
@@ -2466,7 +2494,8 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
         ("document.snapshot", "Snapshot a document", r#"{"id":"doc-...","name":"..."}"#),
         ("snapshot.restore", "Restore a document snapshot", r#"{"document_id":"...","id":"snap-..."}"#),
-        ("snapshot.diff", "Compare a snapshot with the current document", r#"{"document_id":"...","id":"snap-..."}"#),
+        ("snapshot.diff", "Compare a snapshot with the current document, paragraph by paragraph; each changed run carries a change number (hunk)", r#"{"document_id":"...","id":"snap-..."}"#),
+        ("snapshot.revert", "Undo chosen changes (by number, from snapshot.diff) so those paragraphs read as in the snapshot, leaving the other changes; the current text is snapshotted first", r#"{"document_id":"...","id":"snap-...","changes":[0,2]}"#),
         ("item.add", "Add a story-database item", r#"{"kind":"Character","title":"...","notes":"...","tags":["..."]}"#),
         ("item.update", "Change a story-database item", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
         ("document.picture", "Change a picture's size, alignment (left/center/right), text wrapping, padding, caption or description, or remove it (\"remove\":true)", r#"{"id":"doc-...","paragraph":3,"width":200,"align":"right","wrap":true,"padding":12,"caption":"..."}"#),
@@ -3403,6 +3432,28 @@ fn a_deleted_document_and_what_was_inside_it_can_be_restored() {
     assert!(ws.execute("document.restore", json!({"documents": removed_chapter.data["removed"]})).ok);
     let draft = ws.project.folder_id("Draft");
     assert_eq!(ws.project.document(&chapter).unwrap().parent, draft);
+}
+
+#[test]
+fn single_changes_can_be_undone_from_a_snapshot_comparison() {
+    let mut ws = Workspace::demo();
+    let id = ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).unwrap().id.clone();
+    ws.execute("document.update", json!({"id": id, "text": "One.\nTwo.\nThree."}));
+    let snap = ws.execute("document.snapshot", json!({"id": id, "name": "Draft 1"}));
+    assert!(snap.ok);
+    let snap_id = ws.project.document(&id).unwrap().snapshots[0].id.clone();
+    ws.execute("document.update", json!({"id": id, "text": "One.\nTWO!\nThree.\nFour."}));
+    let diff = ws.execute("snapshot.diff", json!({"document_id": id, "id": snap_id}));
+    assert!(diff.ok);
+    assert_eq!(diff.data["changes"], json!(2));
+    let hunks: Vec<_> = diff.data["lines"].as_array().unwrap().iter().filter_map(|l| l["hunk"].as_u64()).collect();
+    assert_eq!(hunks, vec![0, 0, 1]);
+    let snapshots_before = ws.project.document(&id).unwrap().snapshots.len();
+    let undone = ws.execute("snapshot.revert", json!({"document_id": id, "id": snap_id, "changes": [0]}));
+    assert!(undone.ok, "{}", undone.message);
+    assert_eq!(ws.project.document(&id).unwrap().body_text(), "One.\nTwo.\nThree.\nFour.");
+    assert_eq!(ws.project.document(&id).unwrap().snapshots.len(), snapshots_before + 1, "the text before is kept");
+    assert!(!ws.execute("snapshot.revert", json!({"document_id": id, "id": snap_id, "changes": [9]})).ok);
 }
 
 #[test]

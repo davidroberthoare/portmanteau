@@ -1151,5 +1151,10 @@
     "Document restored": "Documento recuperado",
     "Could not restore": "No se pudo recuperar",
     "Deleted “{title}”": "«{title}» eliminado",
-    "Edit > Undo, or Ctrl+Z, brings it back.": "Edición > Deshacer, o Ctrl+Z, lo recupera."
+    "Edit > Undo, or Ctrl+Z, brings it back.": "Edición > Deshacer, o Ctrl+Z, lo recupera.",
+    "Change {number}": "Cambio {number}",
+    "Undo this change": "Deshacer este cambio",
+    "Change undone": "Cambio deshecho",
+    "The text as it was just before is kept in Versions.": "El texto tal como estaba justo antes se conserva en Versiones.",
+    "Could not undo the change": "No se pudo deshacer el cambio"
 }

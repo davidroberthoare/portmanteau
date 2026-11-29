@@ -66,13 +66,14 @@ It goes through `document.move` with `parent` + `index` (or `before`), backed
 by `Project::place_document`. Not done: auto-scroll while dragging near the
 edge of a long binder, undo for the move (item 5 of the next-work list).
 
-## Word-level diff, tracked changes and review export
+## Review: what is done and what is left
 
-The line diff answers "what changed?", not "accept this sentence, reject that
-one". Add a word-level diff (a `diff` module in `portmanteau-core`), local
-`document.revision` records (old text, new text, author, timestamp, accepted),
-and a Markdown or HTML review export with additions and removals marked. No
-server.
+Done (2026-11-29, owner's choice of scope): Compare works paragraph by paragraph
+(`portmanteau-core/src/revision.rs`); each run of changes is numbered and can be
+undone on its own with `snapshot.revert` (the compare window's "Undo this
+change"). Not wanted: word-level accept/reject. Left, if wanted later: a
+word-level diff inside a changed paragraph, "keep" marks, and a Markdown or HTML
+review export with additions and removals marked. No server.
 
 ## Undo beyond document text
 

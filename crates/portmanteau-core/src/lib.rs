@@ -12,6 +12,7 @@ pub mod find;
 pub mod model;
 pub mod progress;
 pub mod rich_text;
+pub mod revision;
 pub mod sample;
 pub mod script;
 pub mod spell;

@@ -595,6 +595,14 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Change undone": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Change {number}": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Changes restored": {
       "context": "Notice after earlier changes were brought back.",
       "translation": "",
@@ -1035,6 +1043,10 @@
       "used_in": "project.rs"
     },
     "Could not store the image: {error}": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Could not undo the change": {
       "translation": "",
       "used_in": "app.rs"
     },
@@ -3944,6 +3956,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "The text as it was just before is kept in Versions.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "The update is installed, but your project could not be saved. Save it, then quit and start Portmanteau again.": {
       "translation": "",
       "used_in": "update.rs"
@@ -4197,6 +4213,10 @@
       "used_in": "app.rs"
     },
     "Undo delete “{title}”": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Undo this change": {
       "translation": "",
       "used_in": "app.rs"
     },
