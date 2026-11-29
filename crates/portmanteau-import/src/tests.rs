@@ -14,6 +14,7 @@ fn text_of(paragraph: &RichParagraph) -> String {
             InlineContent::Text(run) => run.text.clone(),
             InlineContent::HardBreak => "\n".into(),
             InlineContent::Image(_) => "[image]".into(),
+            InlineContent::Note(_) => String::new(),
         })
         .collect()
 }
@@ -1002,5 +1003,59 @@ mod dual_dialogue_import {
         let imported = import(ImportFormat::Fdx, fdx.as_bytes(), &opts()).expect("fdx");
         let styles: Vec<&str> = imported.documents[0].content.paragraphs.iter().map(|p| p.style_id.as_str()).collect();
         assert_eq!(styles, ["scene-heading", "character", "dialogue", DUAL_CHARACTER_STYLE, "dialogue"]);
+    }
+}
+
+mod footnote_import {
+    use super::*;
+    use std::io::Write;
+    use portmanteau_core::InlineContent;
+
+    fn notes_of(imported: &crate::Imported) -> Vec<String> {
+        imported.documents[0]
+            .content
+            .paragraphs
+            .iter()
+            .flat_map(|p| p.content.iter())
+            .filter_map(|c| match c {
+                InlineContent::Note(n) => Some(n.text()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn markdown_footnote_references_become_notes() {
+        let imported = import(
+            ImportFormat::Markdown,
+            b"The wall[^a] stood, and so did the light[^2].[^zz]\n\n[^a]: Built in 1790.\n[^2]: The lamp room.\n",
+            &opts(),
+        )
+        .expect("markdown");
+        assert_eq!(notes_of(&imported), vec!["Built in 1790.", "The lamp room."]);
+        assert_eq!(imported.documents[0].content.plain_text(), "The wall stood, and so did the light.", "the markers are not text");
+        assert!(imported.warnings.iter().any(|w| w.contains("1 footnote not imported")), "an undefined reference is reported: {:?}", imported.warnings);
+        // The definitions are not left behind as paragraphs.
+        assert_eq!(imported.documents[0].content.paragraphs.len(), 1);
+    }
+
+    #[test]
+    fn word_footnotes_and_endnotes_become_notes_in_place() {
+        let mut buffer = Vec::new();
+        {
+            let mut zip = zip::ZipWriter::new(std::io::Cursor::new(&mut buffer));
+            let options = zip::write::SimpleFileOptions::default();
+            zip.start_file("word/document.xml", options).unwrap();
+            zip.write_all(br#"<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>The wall</w:t></w:r><w:r><w:footnoteReference w:id="2"/></w:r><w:r><w:t xml:space="preserve"> stood.</w:t></w:r><w:r><w:endnoteReference w:id="3"/></w:r></w:p></w:body></w:document>"#).unwrap();
+            zip.start_file("word/footnotes.xml", options).unwrap();
+            zip.write_all(br#"<?xml version="1.0"?><w:footnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:footnote w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:id="2"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space="preserve"> Built in 1790.</w:t></w:r></w:p></w:footnote></w:footnotes>"#).unwrap();
+            zip.start_file("word/endnotes.xml", options).unwrap();
+            zip.write_all(br#"<?xml version="1.0"?><w:endnotes xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:endnote w:id="3"><w:p><w:r><w:t>See the appendix.</w:t></w:r></w:p></w:endnote></w:endnotes>"#).unwrap();
+            zip.finish().unwrap();
+        }
+        let imported = import(ImportFormat::Docx, &buffer, &opts()).expect("docx");
+        assert_eq!(notes_of(&imported), vec!["Built in 1790.", "See the appendix."]);
+        assert_eq!(imported.documents[0].content.plain_text(), "The wall stood.");
+        assert!(imported.warnings.iter().all(|w| !w.contains("footnote")), "{:?}", imported.warnings);
     }
 }

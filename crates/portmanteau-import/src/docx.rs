@@ -72,6 +72,7 @@ pub(crate) fn import(
         .map_err(|error| format!("Could not read the DOCX body: {error}"))?;
     notes.dropped("table", count(&document, "tbl"));
     let relations = read_relations(&mut archive, medium.is_script());
+    let note_texts = read_notes(&mut archive);
 
     let mut reader = Reader {
         log: StyleLog::new(&options.style_map),
@@ -82,6 +83,7 @@ pub(crate) fn import(
         images: 0,
         list_items: 0,
         relations: &relations,
+        note_texts: &note_texts,
         pending_images: Vec::new(),
         used_images: Vec::new(),
     };
@@ -174,6 +176,40 @@ fn read_relations(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, script:
         }
     }
     relations
+}
+
+/// The text of every footnote and endnote, by `f:<id>` / `e:<id>`: the note's
+/// paragraphs joined by newlines, without Word's own number mark.
+fn read_notes(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>) -> HashMap<String, String> {
+    let mut notes = HashMap::new();
+    for (part, element, key) in [("word/footnotes.xml", "footnote", "f"), ("word/endnotes.xml", "endnote", "e")] {
+        let Some(xml) = read_part(archive, part).text() else { continue };
+        let Ok(doc) = parse_xml(&xml) else { continue };
+        for note in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == element) {
+            let Some(id) = attr(&note, "id") else { continue };
+            // Word's separators (ids -1, 0) are layout, not notes.
+            if attr(&note, "type").is_some() {
+                continue;
+            }
+            let paragraphs: Vec<String> = note
+                .descendants()
+                .filter(|n| is(n, "p"))
+                .map(|p| {
+                    p.descendants()
+                        .filter(|n| n.is_element() && n.tag_name().name() == "t")
+                        .filter_map(|t| t.text())
+                        .collect::<String>()
+                        .trim()
+                        .to_string()
+                })
+                .filter(|text| !text.is_empty())
+                .collect();
+            if !paragraphs.is_empty() {
+                notes.insert(format!("{key}:{id}"), paragraphs.join("\n"));
+            }
+        }
+    }
+    notes
 }
 
 /// One entry's bytes, never more than `limit` of *decompressed* output.
@@ -420,6 +456,8 @@ struct Reader<'a> {
     images: usize,
     list_items: usize,
     relations: &'a Relations,
+    /// Footnote and endnote texts by `f:<id>` / `e:<id>`.
+    note_texts: &'a HashMap<String, String>,
     /// Pictures found in the paragraph being read, taken by the caller.
     pending_images: Vec<portmanteau_core::ImageObject>,
     /// Names of the pictures actually used.
@@ -520,7 +558,16 @@ impl Reader<'_> {
                     // A page break is layout; a line break is the writer's.
                     "br" if attr(&piece, "type") != Some("page") => out.push(InlineContent::HardBreak),
                     "cr" => out.push(InlineContent::HardBreak),
-                    "footnoteReference" | "endnoteReference" => self.footnotes += 1,
+                    "footnoteReference" | "endnoteReference" => {
+                        let key = format!("{}:{}", if piece.tag_name().name() == "footnoteReference" { "f" } else { "e" }, attr(&piece, "id").unwrap_or(""));
+                        match self.note_texts.get(&key) {
+                            // Notes belong in prose; a script has nowhere to print them.
+                            Some(text) if !self.medium.is_script() => {
+                                out.push(InlineContent::Note(portmanteau_core::NoteObject::from_text(text)))
+                            }
+                            _ => self.footnotes += 1,
+                        }
+                    }
                     // A text box is a drawing that holds paragraphs, which are
                     // read as paragraphs of their own, so it is not a lost image.
                     "drawing" | "pict" | "object"

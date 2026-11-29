@@ -10,13 +10,16 @@
 
 use portmanteau_core::{DocKind, InlineContent, InlineMark, Medium, RichDocument, RichParagraph, TextRun};
 
+use std::collections::HashMap;
+
 use crate::{ImportedDocument, Notes, Parsed, Split};
 
 pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
     let mut title = None;
     let mut author = None;
     let body = strip_front_matter(text, &mut title, &mut author);
-    let blocks = blocks(&body, notes);
+    let mut defs: HashMap<String, String> = HashMap::new();
+    let blocks = blocks(&body, notes, &mut defs);
     // Headings split the file at the shallowest level that appears: `#`, else `##`.
     let split_level = if split == Split::Auto {
         [1u8, 2].into_iter().find(|level| blocks.iter().any(|b| matches!(b, Block::Heading(l, _) if l == level)))
@@ -42,7 +45,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                 current = new_doc(strip_marks(&text));
             }
             Block::Heading(_, text) => {
-                let mut content = inline(&text, notes);
+                let mut content = inline(&text, notes, &defs);
                 for item in &mut content {
                     if let InlineContent::Text(run) = item {
                         if !run.marks.contains(&InlineMark::Bold) {
@@ -68,7 +71,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                             content.push(InlineContent::Text(TextRun::plain(" ")));
                         }
                     }
-                    content.extend(inline(line, notes));
+                    content.extend(inline(line, notes, &defs));
                 }
                 current.content.paragraphs.push(RichParagraph { style_id: "body".into(), content });
             }
@@ -112,7 +115,7 @@ fn strip_front_matter(text: &str, title: &mut Option<String>, author: &mut Optio
     rest[end + 1..].join("\n")
 }
 
-fn blocks(text: &str, notes: &mut Notes) -> Vec<Block> {
+fn blocks(text: &str, notes: &mut Notes, defs: &mut HashMap<String, String>) -> Vec<Block> {
     let mut out = Vec::new();
     let mut lines: Vec<String> = Vec::new();
     let mut hard = false;
@@ -163,9 +166,12 @@ fn blocks(text: &str, notes: &mut Notes) -> Vec<Block> {
             notes.dropped("table row", 1);
             continue;
         }
-        if trimmed.starts_with("[^") && trimmed.contains("]:") {
-            notes.dropped("footnote", 1);
-            continue;
+        // A footnote's text: `[^id]: text` (used where `[^id]` appears).
+        if let Some(rest) = trimmed.strip_prefix("[^") {
+            if let Some((id, text)) = rest.split_once("]:") {
+                defs.insert(id.trim().to_string(), text.trim().to_string());
+                continue;
+            }
         }
         // Quotes and lists: the text is kept, the marker becomes plain text.
         let (is_item, content) = list_item(trimmed);
@@ -204,7 +210,7 @@ fn list_item(line: &str) -> (bool, String) {
 /// The text of a line with emphasis marks removed (for a heading's title).
 fn strip_marks(text: &str) -> String {
     let mut notes = Notes::default();
-    inline(text, &mut notes)
+    inline(text, &mut notes, &HashMap::new())
         .into_iter()
         .filter_map(|item| match item {
             InlineContent::Text(run) => Some(run.text),
@@ -223,11 +229,11 @@ const LINK_LOOKAHEAD: usize = 2000;
 const MAX_LINK_LINE: usize = 20_000;
 
 /// One line of inline Markdown as text runs with marks and links.
-fn inline(text: &str, notes: &mut Notes) -> Vec<InlineContent> {
-    inline_at(text, notes, 0)
+fn inline(text: &str, notes: &mut Notes, defs: &HashMap<String, String>) -> Vec<InlineContent> {
+    inline_at(text, notes, defs, 0)
 }
 
-fn inline_at(text: &str, notes: &mut Notes, depth: u8) -> Vec<InlineContent> {
+fn inline_at(text: &str, notes: &mut Notes, defs: &HashMap<String, String>, depth: u8) -> Vec<InlineContent> {
     let chars: Vec<char> = text.chars().collect();
     let links_allowed = depth < MAX_LINK_DEPTH && chars.len() <= MAX_LINK_LINE;
     let mut out: Vec<InlineContent> = Vec::new();
@@ -294,13 +300,32 @@ fn inline_at(text: &str, notes: &mut Notes, depth: u8) -> Vec<InlineContent> {
                     i += 1;
                 }
             }
+            // A footnote reference `[^id]`: the note's text is the matching definition.
+            '[' if next == Some('^') && chars.len() <= MAX_LINK_LINE => {
+                let end = chars[i..chars.len().min(i + 64)].iter().position(|c| *c == ']');
+                match end {
+                    Some(offset) => {
+                        let id: String = chars[i + 2..i + offset].iter().collect();
+                        flush(&mut buffer, &mut out, bold, italic, strike, &link);
+                        match defs.get(id.trim()) {
+                            Some(text) => out.push(InlineContent::Note(portmanteau_core::NoteObject::from_text(text))),
+                            None => notes.dropped("footnote", 1),
+                        }
+                        i += offset + 1;
+                    }
+                    None => {
+                        buffer.push(c);
+                        i += 1;
+                    }
+                }
+            }
             '[' if links_allowed => match find_link(&chars, i) {
                 Some((label_end, url, end)) => {
                     flush(&mut buffer, &mut out, bold, italic, strike, &link);
                     let lower = url.to_ascii_lowercase();
                     let carried = (lower.starts_with("http://") || lower.starts_with("https://")).then(|| url.clone());
                     let label: String = chars[i + 1..label_end].iter().collect();
-                    let mut inner = inline_at(&label, notes, depth + 1);
+                    let mut inner = inline_at(&label, notes, defs, depth + 1);
                     for item in &mut inner {
                         if let InlineContent::Text(run) = item {
                             run.link = carried.clone();
