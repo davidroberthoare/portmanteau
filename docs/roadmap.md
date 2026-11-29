@@ -53,9 +53,12 @@ by value:
 
 1. Dual dialogue, centred text and Fountain outline markers are flattened;
    model them if writers use them.
-2. Word: hyperlinks, images (needs asset embedding), footnotes, tables, tracked
-   changes, comments.
-3. Character extraction: offer to create database characters from script cues.
+2. Word: hyperlinks and PNG/JPEG pictures are done (2026-11-29). Still not carried:
+   footnotes (needs footnotes in the editor first), tables, tracked changes,
+   comments, GIF/EMF pictures, and pictures inside a line of text (each goes on
+   its own paragraph).
+3. ~~Character extraction from script cues~~ done 2026-11-29 (`item.from_cues`;
+   import review checkbox and a Database page button).
 4. ~~Markdown reader~~ done 2026-11-29 (`markdown.rs`; pictures are skipped).
 
 ## ~~Drag-and-drop binder~~ (done 2026-11-28)
