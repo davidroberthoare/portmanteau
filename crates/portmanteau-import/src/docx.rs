@@ -84,6 +84,7 @@ pub(crate) fn import(
         list_items: 0,
         relations: &relations,
         note_texts: &note_texts,
+        used_notes: Default::default(),
         pending_images: Vec::new(),
         used_images: Vec::new(),
     };
@@ -205,7 +206,8 @@ fn read_notes(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>) -> HashMap<
                 .filter(|text| !text.is_empty())
                 .collect();
             if !paragraphs.is_empty() {
-                notes.insert(format!("{key}:{id}"), paragraphs.join("\n"));
+                // Capped: a note is a few lines, not a document.
+                notes.insert(format!("{key}:{id}"), paragraphs.join("\n").chars().take(20_000).collect());
             }
         }
     }
@@ -458,6 +460,8 @@ struct Reader<'a> {
     relations: &'a Relations,
     /// Footnote and endnote texts by `f:<id>` / `e:<id>`.
     note_texts: &'a HashMap<String, String>,
+    /// Notes already carried into the text.
+    used_notes: std::collections::HashSet<String>,
     /// Pictures found in the paragraph being read, taken by the caller.
     pending_images: Vec<portmanteau_core::ImageObject>,
     /// Names of the pictures actually used.
@@ -562,7 +566,9 @@ impl Reader<'_> {
                         let key = format!("{}:{}", if piece.tag_name().name() == "footnoteReference" { "f" } else { "e" }, attr(&piece, "id").unwrap_or(""));
                         match self.note_texts.get(&key) {
                             // Notes belong in prose; a script has nowhere to print them.
-                            Some(text) if !self.medium.is_script() => {
+                            // Each note is carried once: a repeated reference to the same
+                            // one is not copied (a file cannot multiply a note).
+                            Some(text) if !self.medium.is_script() && self.used_notes.insert(key.clone()) => {
                                 out.push(InlineContent::Note(portmanteau_core::NoteObject::from_text(text)))
                             }
                             _ => self.footnotes += 1,

@@ -190,6 +190,12 @@ pub(crate) fn prose_paragraphs(
     settings: &ExportSettings,
 ) -> Vec<ProseParagraph> {
     let paragraphs = prose_paragraphs_without_notes(project, doc, settings);
+    // The PDF sets footnotes itself, at the foot of the page, and so receives the
+    // notes as they are; every other format (and the PDF's endnote option) gets
+    // them as endnotes.
+    if settings.kind == ExportKind::Pdf && settings.notes_at == NotesAt::FootOfPage {
+        return paragraphs;
+    }
     endnotes(project, doc, settings, paragraphs)
 }
 

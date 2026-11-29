@@ -1059,3 +1059,30 @@ mod footnote_import {
         assert!(imported.warnings.iter().all(|w| !w.contains("footnote")), "{:?}", imported.warnings);
     }
 }
+
+mod note_amplification {
+    use super::*;
+
+    #[test]
+    fn a_note_referenced_many_times_is_copied_once_and_long_notes_are_capped() {
+        let long = "x".repeat(100_000);
+        // Many paragraphs, each referring to the same note many times.
+        let paragraph = "w[^a] ".repeat(500);
+        let refs = vec![paragraph; 10].join("\n\n");
+        let source = format!("{refs}\n\n[^a]: {long}\n");
+        let imported = import(ImportFormat::Markdown, source.as_bytes(), &opts()).expect("markdown");
+        let notes: Vec<_> = imported.documents[0]
+            .content
+            .paragraphs
+            .iter()
+            .flat_map(|p| p.content.iter())
+            .filter_map(|c| match c {
+                portmanteau_core::InlineContent::Note(n) => Some(n.text()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(notes.len(), 1, "one copy, not five thousand");
+        assert!(notes[0].chars().count() <= 20_000);
+        assert!(imported.warnings.iter().any(|w| w.contains("footnote")), "{:?}", imported.warnings);
+    }
+}

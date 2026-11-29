@@ -45,7 +45,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                 current = new_doc(strip_marks(&text));
             }
             Block::Heading(_, text) => {
-                let mut content = inline(&text, notes, &defs);
+                let mut content = inline(&text, notes, &mut defs);
                 for item in &mut content {
                     if let InlineContent::Text(run) = item {
                         if !run.marks.contains(&InlineMark::Bold) {
@@ -71,7 +71,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                             content.push(InlineContent::Text(TextRun::plain(" ")));
                         }
                     }
-                    content.extend(inline(line, notes, &defs));
+                    content.extend(inline(line, notes, &mut defs));
                 }
                 current.content.paragraphs.push(RichParagraph { style_id: "body".into(), content });
             }
@@ -169,7 +169,9 @@ fn blocks(text: &str, notes: &mut Notes, defs: &mut HashMap<String, String>) -> 
         // A footnote's text: `[^id]: text` (used where `[^id]` appears).
         if let Some(rest) = trimmed.strip_prefix("[^") {
             if let Some((id, text)) = rest.split_once("]:") {
-                defs.insert(id.trim().to_string(), text.trim().to_string());
+                // A note's text is capped, and each definition is used once (below),
+                // so a few lines cannot be multiplied into a huge document.
+                defs.insert(id.trim().to_string(), text.trim().chars().take(MAX_NOTE_CHARS).collect());
                 continue;
             }
         }
@@ -210,7 +212,7 @@ fn list_item(line: &str) -> (bool, String) {
 /// The text of a line with emphasis marks removed (for a heading's title).
 fn strip_marks(text: &str) -> String {
     let mut notes = Notes::default();
-    inline(text, &mut notes, &HashMap::new())
+    inline(text, &mut notes, &mut HashMap::new())
         .into_iter()
         .filter_map(|item| match item {
             InlineContent::Text(run) => Some(run.text),
@@ -222,6 +224,8 @@ fn strip_marks(text: &str) -> String {
 /// Links nested inside link labels are read this many levels deep; deeper
 /// brackets are plain text (a hostile file could otherwise nest without end).
 const MAX_LINK_DEPTH: u8 = 4;
+/// The longest footnote text read, in characters.
+const MAX_NOTE_CHARS: usize = 20_000;
 /// A link's label and address are looked for this far ahead, so a line full of
 /// unmatched `[` cannot make reading quadratic, and a line longer than
 /// `MAX_LINK_LINE` carries no links at all.
@@ -229,11 +233,11 @@ const LINK_LOOKAHEAD: usize = 2000;
 const MAX_LINK_LINE: usize = 20_000;
 
 /// One line of inline Markdown as text runs with marks and links.
-fn inline(text: &str, notes: &mut Notes, defs: &HashMap<String, String>) -> Vec<InlineContent> {
+fn inline(text: &str, notes: &mut Notes, defs: &mut HashMap<String, String>) -> Vec<InlineContent> {
     inline_at(text, notes, defs, 0)
 }
 
-fn inline_at(text: &str, notes: &mut Notes, defs: &HashMap<String, String>, depth: u8) -> Vec<InlineContent> {
+fn inline_at(text: &str, notes: &mut Notes, defs: &mut HashMap<String, String>, depth: u8) -> Vec<InlineContent> {
     let chars: Vec<char> = text.chars().collect();
     let links_allowed = depth < MAX_LINK_DEPTH && chars.len() <= MAX_LINK_LINE;
     let mut out: Vec<InlineContent> = Vec::new();
@@ -307,8 +311,9 @@ fn inline_at(text: &str, notes: &mut Notes, defs: &HashMap<String, String>, dept
                     Some(offset) => {
                         let id: String = chars[i + 2..i + offset].iter().collect();
                         flush(&mut buffer, &mut out, bold, italic, strike, &link);
-                        match defs.get(id.trim()) {
-                            Some(text) => out.push(InlineContent::Note(portmanteau_core::NoteObject::from_text(text))),
+                        // Taken out: a second reference to the same note is not copied.
+                        match defs.remove(id.trim()) {
+                            Some(text) => out.push(InlineContent::Note(portmanteau_core::NoteObject::from_text(&text))),
                             None => notes.dropped("footnote", 1),
                         }
                         i += offset + 1;

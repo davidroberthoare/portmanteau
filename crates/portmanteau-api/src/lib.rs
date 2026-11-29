@@ -2251,6 +2251,12 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
     if let Some(v) = payload.get("include_cover").and_then(|v| v.as_bool()) {
         settings.include_cover = v;
     }
+    if let Some(v) = payload.get("notes_at").and_then(|v| v.as_str()) {
+        match NotesAt::from_key(v) {
+            Some(at) => settings.notes_at = at,
+            None => return Err("notes_at must be end or foot".into()),
+        }
+    }
     if let Some(v) = payload.get("toc_entries").and_then(|v| v.as_str()) {
         match TocEntries::from_key(v) {
             Some(entries) => settings.toc_entries = entries,
@@ -2685,7 +2691,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),
         ("export.formats", "List supported output formats", "{}"),
         ("export.settings.get", "Read the settings for one output format", r#"{"format":"PDF"}"#),
-        ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
+        ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered, notes_at = end or foot)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
         ("style.get", "Read the project's per-element styles", "{}"),
         ("style.update", "Change one or more per-element styles", r#"{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}"#),
         ("export.run", "Export the manuscript", r#"{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}"#),

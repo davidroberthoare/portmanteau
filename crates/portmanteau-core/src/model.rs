@@ -1247,6 +1247,31 @@ fn cue_name(cue: &str) -> Option<String> {
     Some(shown.join(" "))
 }
 
+/// Where footnotes and endnotes print.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum NotesAt {
+    /// A "Notes" list at the end of each chapter, numbered from 1 in each.
+    #[default]
+    EndOfChapter,
+    /// At the foot of the page the marker is on (PDF; other formats use endnotes).
+    FootOfPage,
+}
+
+impl NotesAt {
+    pub fn all() -> [NotesAt; 2] {
+        [NotesAt::EndOfChapter, NotesAt::FootOfPage]
+    }
+    pub fn key(self) -> &'static str {
+        match self {
+            NotesAt::EndOfChapter => "end",
+            NotesAt::FootOfPage => "foot",
+        }
+    }
+    pub fn from_key(key: &str) -> Option<NotesAt> {
+        Self::all().into_iter().find(|n| n.key().eq_ignore_ascii_case(key.trim()))
+    }
+}
+
 /// How a Contents entry is worded.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum TocEntries {
@@ -1706,6 +1731,10 @@ pub struct ExportSettings {
     /// How each Contents entry is worded.
     #[serde(default)]
     pub toc_entries: TocEntries,
+    /// Where notes print: at the end of each chapter, or (PDF) at the foot of the
+    /// page their marker is on. Other formats always use endnotes.
+    #[serde(default)]
+    pub notes_at: NotesAt,
     pub include_chapter_numbers: bool,
     pub include_scene_numbers: bool,
     pub include_synopsis: bool,
@@ -1801,6 +1830,7 @@ impl Default for ExportSettings {
             toc_page_numbers: true,
             toc_leaders: false,
             toc_entries: TocEntries::default(),
+            notes_at: NotesAt::default(),
             include_chapter_numbers: true,
             include_scene_numbers: true,
             include_synopsis: false,
