@@ -2737,7 +2737,8 @@ impl PortmanteauApp {
         }
         if self.ws.dirty {
             let since = *self.web_dirty_since.get_or_insert_with(Instant::now);
-            if since.elapsed() >= Duration::from_millis(1500) {
+            // At most one save every few seconds while changes keep coming; none while idle.
+            if since.elapsed() >= WEB_SAVE_EVERY {
                 match self.ws.zip_bytes() {
                     Ok(bytes) => {
                         crate::web::save(bytes);
@@ -2747,7 +2748,7 @@ impl PortmanteauApp {
                 }
                 self.web_dirty_since = None;
             } else {
-                ctx.request_repaint_after(Duration::from_millis(1600));
+                ctx.request_repaint_after(WEB_SAVE_EVERY + Duration::from_millis(100));
             }
         }
     }
@@ -2868,6 +2869,11 @@ impl PortmanteauApp {
         self.screenshot_tick(&ctx);
     }
 }
+
+/// The browser version keeps the project in the browser's storage at most this
+/// often while it is being changed (owner: every 5 seconds is plenty).
+#[cfg(target_arch = "wasm32")]
+const WEB_SAVE_EVERY: Duration = Duration::from_secs(5);
 
 /// How long a preference must hold still before it is written to the config.
 const SETTINGS_SETTLE: Duration = Duration::from_millis(500);
