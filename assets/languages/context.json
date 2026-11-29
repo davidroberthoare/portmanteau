@@ -119,6 +119,7 @@
   "Dialogue": "Script element: the words a character speaks.",
   "Discard it": "Button that throws away unsaved or recovered work.",
   "Display": "Settings tab for how the program looks (text size, zoom…).",
+  "Ignore": "Spelling panel and menu: leave this word alone for the rest of the session (not saved to the dictionary).",
   "Bold": "Style setting: tick to set the text in bold.",
   "Editing": "Settings > Display: label before the choice of what the style editor changes (new-project defaults or this project).",
   "Underline": "Style setting: tick to underline the text.",

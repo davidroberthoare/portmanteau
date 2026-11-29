@@ -521,6 +521,11 @@ pub struct PortmanteauApp {
     settings_changed_at: Option<Instant>,
     pub spell: portmanteau_core::spell::SpellChecker,
     pub show_spelling: bool,
+    /// The word clicked in the spelling panel (its suggestions show), and the
+    /// cached list and suggestions so nothing is recomputed every frame.
+    pub spelling_pick: Option<String>,
+    pub spell_list: Option<crate::ui::editor::SpellList>,
+    pub spell_suggest: Option<(String, u64, Vec<String>)>,
 }
 
 /// The project to open at launch. `wanted` is the project the writer left open
@@ -785,6 +790,9 @@ impl PortmanteauApp {
             corkboard_zoom,
             spell,
             show_spelling: false,
+            spelling_pick: None,
+            spell_list: None,
+            spell_suggest: None,
         };
         // Development aid: PORTMANTEAU_STATS=overview|charts|documents|style|goals
         // opens the statistics window on that tab.

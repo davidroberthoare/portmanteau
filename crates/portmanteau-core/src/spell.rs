@@ -9,7 +9,8 @@
 //! The desktop shell loads one [`SpellChecker`] at start-up and asks it for
 //! misspellings and suggestions while drawing an editor.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::Mutex;
 use std::ops::Range;
 
 /// A Hunspell dictionary, the writer's personal dictionary and words ignored for this session.
@@ -20,6 +21,12 @@ pub struct SpellChecker {
     /// Words of the open project's database items (character names, places…).
     /// Never persisted; the app refreshes them as the database changes.
     project: HashSet<String>,
+    /// Verdicts already reached, by word as written: a misspelled word is the
+    /// slow case in Hunspell and the editors ask about every word every frame.
+    verdicts: Mutex<HashMap<String, bool>>,
+    /// Changes whenever the answers can change (a word added or ignored, another
+    /// dictionary), so callers can tell their own cached lists are stale.
+    generation: u64,
 }
 
 impl SpellChecker {
@@ -32,6 +39,21 @@ impl SpellChecker {
             custom: HashSet::new(),
             ignored: HashSet::new(),
             project: HashSet::new(),
+            verdicts: Mutex::new(HashMap::new()),
+            generation: 0,
+        }
+    }
+
+    /// A number that changes whenever a word is added, ignored or the project's
+    /// words change.
+    pub fn generation(&self) -> u64 {
+        self.generation
+    }
+
+    fn changed(&mut self) {
+        self.generation += 1;
+        if let Ok(mut verdicts) = self.verdicts.lock() {
+            verdicts.clear();
         }
     }
 
@@ -52,6 +74,7 @@ impl SpellChecker {
             return false;
         }
         self.project = words;
+        self.changed();
         true
     }
 
@@ -62,6 +85,7 @@ impl SpellChecker {
             .map(|word| normalise(&word))
             .filter(|word| !word.is_empty())
             .collect();
+        self.changed();
     }
 
     /// Add one word to the personal dictionary.
@@ -69,6 +93,7 @@ impl SpellChecker {
         let word = normalise(word);
         if !word.is_empty() {
             self.custom.insert(word);
+            self.changed();
         }
     }
 
@@ -78,6 +103,7 @@ impl SpellChecker {
         let word = normalise(word);
         if !word.is_empty() {
             self.ignored.insert(word);
+            self.changed();
         }
     }
 
@@ -89,7 +115,17 @@ impl SpellChecker {
         if raw.is_empty() {
             return true;
         }
-        self.known(raw)
+        if let Some(verdict) = self.verdicts.lock().ok().and_then(|v| v.get(raw).copied()) {
+            return verdict;
+        }
+        let verdict = self.known(raw);
+        if let Ok(mut verdicts) = self.verdicts.lock() {
+            if verdicts.len() > 50_000 {
+                verdicts.clear();
+            }
+            verdicts.insert(raw.to_owned(), verdict);
+        }
+        verdict
     }
 
     /// In the personal dictionary, the session's ignored words or the project's

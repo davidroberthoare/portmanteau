@@ -1632,6 +1632,10 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Go to the first place it appears": {
+      "translation": "",
+      "used_in": "spelling.rs"
+    },
     "Goal reached. Everything from here is a bonus.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -1746,6 +1750,11 @@
     "If you find this project useful, please {support} its development, or join us on {github}.": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Ignore": {
+      "context": "Spelling panel and menu: leave this word alone for the rest of the session (not saved to the dictionary).",
+      "translation": "",
+      "used_in": "spelling.rs"
     },
     "Ignore for this session": {
       "translation": "",
@@ -3643,6 +3652,10 @@
       "context": "Colour name in Settings > Appearance: done and saved states.",
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "Suggestions for “{word}”": {
+      "translation": "",
+      "used_in": "spelling.rs"
     },
     "Surfaces": {
       "context": "Group of colours in Settings > Appearance: backgrounds and borders.",

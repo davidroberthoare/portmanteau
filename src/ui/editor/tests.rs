@@ -2384,3 +2384,42 @@ fn the_editor_shows_every_character_setting_of_every_style() {
     assert!(failures.is_empty(), "the editor ignores:\n{}", failures.join("\n"));
 }
 
+
+/// The spelling list is worked out once per change, counts each word, finds a
+/// word's first place, and drops a word the writer ignores.
+#[test]
+fn the_spelling_list_is_cached_counted_and_points_at_the_first_instance() {
+    let mut app = PortmanteauApp::new(None);
+    app.settings.spellcheck = true;
+    let doc_id = app
+        .ws
+        .project
+        .documents
+        .iter()
+        .find(|d| d.kind == DocKind::Chapter)
+        .map(|d| d.id.clone())
+        .unwrap();
+    // A lot of misspellings: 3000 distinct made-up words, one repeated.
+    let mut text = String::from("Fine start.\nSecond paragraph with zqxfoo here and zqxfoo again.\n");
+    for n in 0..3000 {
+        text.push_str(&format!("qzx{}w ", "ab".repeat(1 + n % 5) + &n.to_string().replace(|c: char| c.is_ascii_digit(), "q")));
+    }
+    app.ws.project.document_mut(&doc_id).unwrap().set_plain_text(&text);
+    let started = std::time::Instant::now();
+    let words = spelling_words(&mut app, &doc_id);
+    let first = started.elapsed();
+    let again = std::time::Instant::now();
+    let cached = spelling_words(&mut app, &doc_id);
+    let second = again.elapsed();
+    assert_eq!(words, cached);
+    assert!(second * 5 < first || second.as_millis() < 20, "the second ask is cheap: {first:?} then {second:?}");
+    let foo = words.iter().find(|(w, _)| w == "zqxfoo").expect("listed");
+    assert_eq!(foo.1, 2, "counted");
+
+    let request = first_instance(&app, &doc_id, "zqxfoo").expect("found");
+    assert_eq!((request.paragraph, request.offset, request.select), (1, 22, 6));
+
+    app.spell.ignore("zqxfoo");
+    let after = spelling_words(&mut app, &doc_id);
+    assert!(!after.iter().any(|(w, _)| w == "zqxfoo"), "an ignored word leaves the list");
+}

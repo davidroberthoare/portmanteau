@@ -63,11 +63,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     }
 
     let miss = if app.settings.spellcheck {
-        app.ws
-            .project
-            .document(&doc_id)
-            .map(|doc| app.spell.misspellings(&doc.body_text()))
-            .unwrap_or_default()
+        spelling_words(app, &doc_id)
     } else {
         Vec::new()
     };
