@@ -1785,3 +1785,25 @@ fn the_pdf_contents_page_follows_the_chosen_front_matter_document() {
     let l = labels(Some(first));
     assert!(pos(&l, "Zfirst") < pos(&l, "Contents") && pos(&l, "Contents") < pos(&l, "Zsecond"), "{l:?}");
 }
+
+#[test]
+fn docx_matter_and_chapters_start_on_new_pages_even_without_a_printed_title() {
+    let mut p = Project::new("Breaks", ProjectKind::Novel);
+    let draft = p.folder_id("Draft");
+    let front = p.folder_id("Front Matter");
+    let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
+    p.document_mut(&c).unwrap().set_plain_text("Chapter words.");
+    p.document_mut(&c).unwrap().show_title = false;
+    let m = p.add_document(front, "Zcopyright", DocKind::FrontMatter, Medium::Prose);
+    p.document_mut(&m).unwrap().set_plain_text("Zcopyright page text.");
+    let mut s = p.settings_for(ExportKind::Docx);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = false;
+    s.include_toc = true;
+    let xml = docx_document_xml(docx_manuscript(&p, &s));
+    let toc_end = xml.find("Zchapter").unwrap();
+    let copyright = xml.find("Zcopyright page text.").unwrap();
+    assert!(xml[toc_end..copyright].contains("w:br w:type=\"page\""), "a page break after the Contents");
+    let chapter = xml.find("Chapter words.").unwrap();
+    assert!(xml[copyright..chapter].contains("w:br w:type=\"page\""), "an untitled chapter still starts a page");
+}

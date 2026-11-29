@@ -135,6 +135,13 @@ pub(crate) fn docx_styled_paragraph(body: &mut String, text: &str, style_id: &st
     docx_paragraph(body, text, style_id, false);
 }
 
+/// End the page (nothing before the first content: that would leave page one blank).
+pub(crate) fn docx_page_break(body: &mut String) {
+    if !body.is_empty() {
+        body.push_str("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");
+    }
+}
+
 /// A styled paragraph, optionally forced to the top of a new page.
 pub(crate) fn docx_paragraph(body: &mut String, text: &str, style_id: &str, new_page: bool) {
     let break_before = if new_page { "<w:pageBreakBefore/>" } else { "" };
@@ -458,8 +465,12 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         write_toc(&mut body);
     }
     for (n, doc) in front_matter(project, settings).into_iter().enumerate() {
+        // Every page of matter starts on its own page; a heading does that
+        // itself, an untitled page needs the break.
         if !doc.heading_title().is_empty() {
             docx_styled_paragraph(&mut body, doc.heading_title(), "Heading1");
+        } else {
+            docx_page_break(&mut body);
         }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
@@ -489,6 +500,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             let title = section_title(&sections, i, settings);
             if !title.is_empty() {
                 docx_styled_paragraph(&mut body, &title, "Heading1");
+            } else {
+                docx_page_break(&mut body);
             }
             for para in prose_paragraphs(project, section.doc, settings) {
                 body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
@@ -498,6 +511,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
     for doc in back_matter(project, settings) {
         if !doc.heading_title().is_empty() {
             docx_styled_paragraph(&mut body, doc.heading_title(), "Heading1");
+        } else {
+            docx_page_break(&mut body);
         }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
