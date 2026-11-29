@@ -52,6 +52,7 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
             .map(|style| style.format.clone())
             .unwrap_or_else(|| styles.chapter_heading.clone());
         let heading_font_id = heading_font(&heading, zoom);
+        let fixed_folder = doc.is_special_folder();
         let mut title_layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| {
             heading_title_galley(ui, text.as_str(), &heading, zoom, HEADING(), wrap_width)
         };
@@ -65,6 +66,8 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
                     .text_color(HEADING())
                     .hint_text(RichText::new(title_hint).font(heading_font_id).color(MUTED()))
                     .frame(Frame::NONE)
+                    // The four fixed folders keep their names.
+                    .interactive(!fixed_folder)
                     .desired_width(f32::INFINITY),
             )
             .changed()

@@ -105,12 +105,15 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         section_label(ui, tr("Document"));
         ui.add_space(3.0);
         let title_hint = crate::ui::title_hint(doc);
+        let fixed_folder = doc.is_special_folder();
         if ui
             .add(
                 TextEdit::singleline(&mut doc.title)
                     .desired_width(f32::INFINITY)
                     .hint_text(title_hint)
                     .font(serif(16.0))
+                    // The four fixed folders keep their names.
+                    .interactive(!fixed_folder)
                     .frame(Frame::NONE),
             )
             .changed()
