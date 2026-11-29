@@ -1168,5 +1168,9 @@
     "The browser version can't reach files on your computer, so this works only in the desktop app. In the browser you can import a manuscript, open and export project zips, and compile to a download.": "La version navigateur n’a pas accès aux fichiers de votre ordinateur : cela ne fonctionne que dans l’application de bureau. Dans le navigateur, vous pouvez importer un manuscrit, ouvrir et exporter des projets au format zip, et compiler vers un téléchargement.",
     "Open a project zip": "Ouvrir un projet zip",
     "Use File > Open project zip… to open a project in the browser.": "Utilisez Fichier > Ouvrir un projet zip… pour ouvrir un projet dans le navigateur.",
-    "Choose another file…": "Choisir un autre fichier…"
+    "Choose another file…": "Choisir un autre fichier…",
+    "Scene One": "Scène un",
+    "FADE IN:": "FONDU AU NOIR :",
+    "INT. ROOM - DAY": "INT. PIÈCE - JOUR",
+    "WE OPEN ON...": "ON OUVRE SUR..."
 }

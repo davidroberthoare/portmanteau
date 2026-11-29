@@ -150,8 +150,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         {
             if let Some(doc) = app.ws.project.document_mut(&edit.id) {
                 if let Some(title) = edit.title {
-                    if doc.title != title {
-                        doc.title = title;
+                    if doc.title != title && doc.rename(title) {
                         changed = true;
                     }
                 }

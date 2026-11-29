@@ -897,7 +897,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
     if changed {
         rich_body.sync_editor_text(&body, &sheet);
         if let Some(doc) = app.ws.project.document_mut(id) {
-            doc.title = title;
+            doc.rename(title);
             doc.content = rich_body;
             let meta = doc.research_meta();
             meta.kind = kind;

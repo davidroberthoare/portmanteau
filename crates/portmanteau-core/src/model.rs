@@ -225,6 +225,17 @@ impl Document {
     /// One of the four top-level folders every project has (Draft, Research,
     /// Front Matter, Back Matter): placed by the compile engines, so never
     /// renamed, moved or deleted.
+    /// Change the title. The four fixed folders (Draft, Research, Front Matter,
+    /// Back Matter) keep their names, so this refuses and returns false for them.
+    /// Every screen that edits a title goes through here.
+    pub fn rename(&mut self, title: impl Into<String>) -> bool {
+        if self.is_special_folder() {
+            return false;
+        }
+        self.title = title.into();
+        true
+    }
+
     pub fn is_special_folder(&self) -> bool {
         self.parent.is_none()
             && self.kind.is_folder()

@@ -673,7 +673,7 @@ impl Workspace {
                             "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be renamed",
                         );
                     }
-                    doc.title = v.into();
+                    doc.rename(v);
                 }
                 if let Some(v) = payload.get("synopsis").and_then(|v| v.as_str()) {
                     doc.set_synopsis_text(v);

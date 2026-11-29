@@ -1271,3 +1271,35 @@ fn undo_brings_back_the_document_that_was_deleted() {
     assert!(app.deleted_docs.is_empty());
     assert_eq!(app.selected.as_deref(), Some(chapter.as_str()));
 }
+
+/// A new film, TV or stage project starts with a scene showing the script form.
+#[test]
+fn a_new_script_starts_with_a_scene_that_shows_the_form() {
+    for kind in [ProjectKind::Film, ProjectKind::Television, ProjectKind::Theatre] {
+        let mut app = PortmanteauApp::new(None);
+        app.perform_replace(Replace::New { title: "S".into(), kind });
+        let scene = app.ws.project.documents.iter().find(|d| !d.kind.is_folder()).unwrap();
+        assert_eq!(scene.title, "Scene One");
+        assert_eq!(scene.kind, DocKind::Scene);
+        assert!(scene.medium.is_script());
+        assert_eq!(scene.body_text(), "FADE IN:\nINT. ROOM - DAY\nWE OPEN ON...");
+        let blocks = scene.content.to_script_blocks(&app.ws.project.style_sheet_for(scene));
+        let kinds: Vec<_> = blocks.iter().map(|b| b.kind).collect();
+        assert_eq!(kinds, vec![portmanteau_core::ElementKind::Transition, portmanteau_core::ElementKind::SceneHeading, portmanteau_core::ElementKind::Action]);
+    }
+}
+
+/// The four fixed folders cannot be renamed from any screen.
+#[test]
+fn fixed_folders_keep_their_names_everywhere() {
+    let mut app = PortmanteauApp::new(None);
+    let draft = app.ws.project.folder_id("Draft").unwrap();
+    let doc = app.ws.project.document_mut(&draft).unwrap();
+    assert!(!doc.rename("Draft something else"));
+    assert_eq!(doc.title, "Draft");
+    let response = app.ws.execute("document.update", serde_json::json!({"id": draft, "title": "Nope"}));
+    assert!(!response.ok);
+    // An ordinary folder renames freely.
+    let part = app.ws.project.documents.iter().find(|d| d.title.starts_with("Part One")).unwrap().id.clone();
+    assert!(app.ws.project.document_mut(&part).unwrap().rename("Part 1"));
+}

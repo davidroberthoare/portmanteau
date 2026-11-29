@@ -198,6 +198,7 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
         1 => tr("1 document in this folder.").to_string(),
         n => crate::i18n::trf("{n} documents in this folder.", &[("n", n.to_string())]),
     };
+    let fixed_folder = app.ws.project.is_special_folder(doc_id);
     page_head(ui, tr("Folder"), &title, &subtitle, |_ui| {});
 
     ScrollArea::vertical()
@@ -212,6 +213,8 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                     TextEdit::singleline(&mut title)
                         .font(serif(22.0))
                         .text_color(TEXT())
+                        // The four fixed folders keep their names.
+                        .interactive(!fixed_folder)
                         .desired_width(f32::INFINITY),
                 );
                 ui.add_space(16.0);
@@ -263,8 +266,7 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
 
     if title != original_title || synopsis != original_synopsis {
         if let Some(doc) = app.ws.project.document_mut(doc_id) {
-            if title != original_title {
-                doc.title = title;
+            if title != original_title && doc.rename(title) {
                 doc.touch();
             }
             if synopsis != original_synopsis {

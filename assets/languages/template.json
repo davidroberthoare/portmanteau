@@ -1543,6 +1543,10 @@
       "translation": "",
       "used_in": "mod.rs, script.rs"
     },
+    "FADE IN:": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Facing pages: the inside margin sits at the spine of every page": {
       "translation": "",
       "used_in": "compile.rs"
@@ -1843,6 +1847,10 @@
       "context": "Slider in the theme editor: shifts every colour around the colour wheel.",
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "INT. ROOM - DAY": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "INT./EXT. scene lines in a script.": {
       "translation": "",
@@ -3380,6 +3388,10 @@
       "translation": "",
       "used_in": "corkboard.rs, import_review.rs, mod.rs, model.rs, script.rs"
     },
+    "Scene One": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Scene heading": {
       "translation": "",
       "used_in": "mod.rs, script.rs"
@@ -4371,6 +4383,10 @@
     },
     "View": {
       "context": "Menu name (View menu).",
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "WE OPEN ON...": {
       "translation": "",
       "used_in": "app.rs"
     },

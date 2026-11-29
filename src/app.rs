@@ -2942,7 +2942,22 @@ impl PortmanteauApp {
                 ws.project.styles = self.settings.element_styles_for_new_project();
                 ws.project.style_sheets = self.settings.style_sheets_for_new_project();
                 let parent = ws.project.folder_id("Draft");
-                let id = ws.project.add_document(parent, tr("Chapter One"), DocKind::Chapter, kind.default_medium());
+                let id = if matches!(kind, ProjectKind::Film | ProjectKind::Television | ProjectKind::Theatre) {
+                    // A script starts with a scene that shows the form: an opening
+                    // transition, a scene heading and an action line to write over.
+                    let id = ws.project.add_document(parent, tr("Scene One"), DocKind::Scene, kind.default_medium());
+                    if let Some(doc) = ws.project.document_mut(&id) {
+                        use portmanteau_core::{Block, ElementKind};
+                        doc.content = portmanteau_core::RichDocument::from_script_blocks(&[
+                            Block::new(ElementKind::Transition, tr("FADE IN:")),
+                            Block::new(ElementKind::SceneHeading, tr("INT. ROOM - DAY")),
+                            Block::new(ElementKind::Action, tr("WE OPEN ON...")),
+                        ]);
+                    }
+                    id
+                } else {
+                    ws.project.add_document(parent, tr("Chapter One"), DocKind::Chapter, kind.default_medium())
+                };
                 if matches!(kind, ProjectKind::Novel | ProjectKind::Mixed) {
                     ws.project.add_starter_matter(&starter_matter());
                 }
