@@ -2062,3 +2062,73 @@ fn a_note_is_not_counted_as_writing_and_survives_other_edits() {
     assert_eq!(doc.content.notes().len(), 1);
     assert_eq!(doc.content.note(1).unwrap().text(), "Tide tables: see appendix.", "the numbers close up");
 }
+
+#[test]
+fn pdf_footnotes_sit_at_the_foot_of_the_page_their_marker_is_on() {
+    let p = project_with_notes();
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = false;
+    s.include_toc = false;
+    s.include_cover = false;
+    s.notes_at = NotesAt::FootOfPage;
+    let layout = pdf_layout(&p, &s);
+    // No "Notes" list at the end of the chapter: the notes are at the foot.
+    let all: Vec<(usize, &str, f32)> = layout
+        .pages
+        .iter()
+        .enumerate()
+        .flat_map(|(n, page)| page.items.iter().map(move |i| (n, i.segments.first().map_or("", |s| s.text.as_str()), i.baseline)))
+        .collect();
+    assert!(!all.iter().any(|(_, t, _)| *t == "Notes"), "{all:?}");
+    let marker = all.iter().find(|(_, t, _)| t.starts_with("The harbour wall")).expect("the sentence");
+    let note = all.iter().find(|(_, t, _)| t.contains("Built in 1790")).expect("the note");
+    assert_eq!(marker.0, note.0, "the note is on its marker's page");
+    assert!(note.2 > marker.2 + 100.0, "and at the foot of it: {marker:?} {note:?}");
+    // The second note of the chapter and the second chapter's first note follow their own markers.
+    assert!(all.iter().any(|(_, t, _)| t.contains("Tide tables")));
+    assert!(all.iter().any(|(_, t, _)| t.starts_with("¹ Restarts at one")), "numbering restarts in chapter two");
+    // The text line itself leaves room: no body line sits below the first note.
+    let first_note = layout.pages[note.0].items.iter().filter(|i| i.segments.first().is_some_and(|s| s.text.starts_with("¹ Built"))).map(|i| i.baseline).fold(f32::MAX, f32::min);
+    let below: Vec<(&str, f32)> = layout.pages[note.0]
+        .items
+        .iter()
+        .filter(|i| i.segments.first().is_some_and(|s| !s.text.starts_with(['¹', '²', '—']) && !s.text.chars().all(|c| c.is_ascii_digit())))
+        .filter(|i| i.baseline >= first_note)
+        .map(|i| (i.segments[0].text.as_str(), i.baseline))
+        .collect();
+    assert!(below.is_empty(), "text stays above the notes (first note at {first_note}): {below:?}");
+}
+
+#[test]
+fn a_line_with_a_footnote_moves_to_the_next_page_when_its_note_would_not_fit() {
+    let mut p = Project::new("Long", ProjectKind::Novel);
+    let id = p.add_document(None, "One", DocKind::Chapter, Medium::Prose);
+    let sheet = p.style_sheet_for(&p.document(&id).unwrap().clone());
+    let paragraphs: Vec<String> = (0..80).map(|n| format!("Paragraph {n} of the chapter, with enough words to fill a line or two of the page.")).collect();
+    {
+        let doc = p.document_mut(&id).unwrap();
+        doc.content = RichDocument::from_plain_text(&paragraphs.join("\n"), "body");
+        // A note on the last line of every tenth paragraph.
+        for n in (0..80).rev().step_by(10) {
+            let at = doc.content.paragraphs.iter().take(n + 1).map(|p| p.editor_text().chars().count() + 1).sum::<usize>() - 1;
+            doc.content.insert_note(at..at, &format!("Note on paragraph {n}: a source worth keeping."), &sheet);
+        }
+    }
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = false;
+    s.include_toc = false;
+    s.include_cover = false;
+    s.notes_at = NotesAt::FootOfPage;
+    let layout = pdf_layout(&p, &s);
+    let bottom = layout.height - page_margins(&p, &s).bottom;
+    for page in &layout.pages {
+        for item in page.items.iter().filter(|i| !i.segments.first().is_some_and(|s| s.text.chars().all(|c| c.is_ascii_digit()))) {
+            assert!(item.baseline <= bottom + 2.0, "nothing runs below the bottom margin: {:?}", item.segments.first().map(|s| &s.text));
+        }
+    }
+    // Every note ended up on the page of its marker (a marker's superscript and its note).
+    let texts: Vec<String> = layout.pages.iter().flat_map(|p| p.items.iter()).filter_map(|i| i.segments.first().map(|s| s.text.clone())).collect();
+    assert_eq!(texts.iter().filter(|t| t.contains("a source worth keeping")).count(), 8);
+}

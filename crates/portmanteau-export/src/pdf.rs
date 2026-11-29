@@ -76,6 +76,25 @@ pub struct Face {
     /// `link_id` (0 = none). Kept in the face so that text with a different
     /// link is a different segment.
     pub link: u32,
+    /// A footnote this text marks, as a number from `note_id` (0 = none): the
+    /// page the line lands on carries the note at its foot.
+    pub note: u32,
+}
+
+static NOTES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// A number standing for a note's printed text ("¹ The text…").
+fn note_id(text: &str) -> u32 {
+    let mut notes = NOTES.lock().unwrap_or_else(|e| e.into_inner());
+    let index = notes.iter().position(|known| known == text).unwrap_or_else(|| {
+        notes.push(text.to_string());
+        notes.len() - 1
+    });
+    index as u32 + 1
+}
+
+fn note_text(id: u32) -> Option<String> {
+    NOTES.lock().unwrap_or_else(|e| e.into_inner()).get(id.checked_sub(1)? as usize).cloned()
 }
 
 static LINKS: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
@@ -105,7 +124,12 @@ impl Face {
             underline: false,
             strike: false,
             link: 0,
+            note: 0,
         }
+    }
+
+    fn with_note(self, note: u32) -> Self {
+        Self { note, ..self }
     }
 
     /// The same face, opening `link` (a number from `link_id`) when clicked.
@@ -131,6 +155,7 @@ impl Face {
             underline: false,
             strike: false,
             link: 0,
+            note: 0,
         }
     }
 
@@ -530,6 +555,13 @@ struct Flow {
     parity_shift: usize,
     /// A picture that text runs past, until the text is below it.
     float: Option<FloatBox>,
+    /// Footnotes: the next number in this chapter, the face and size they are
+    /// set in, and the notes (and the height they take) at the foot of the page
+    /// being filled.
+    note_number: usize,
+    note_face: Option<(Face, f32)>,
+    foot: Vec<u32>,
+    foot_height: f32,
 }
 
 /// A wrapped picture's claim on one side of the page.
@@ -563,7 +595,65 @@ impl Flow {
             asset_root: None,
             parity_shift: 0,
             float: None,
+            note_number: 0,
+            note_face: None,
+            foot: Vec::new(),
+            foot_height: 0.0,
         }
+    }
+
+    /// The lines of note `id`, set at the foot of the page, and their leading.
+    fn note_lines(&self, id: u32) -> (Vec<Vec<StyledChar>>, f32, f32) {
+        let Some((face, size)) = self.note_face else { return (Vec::new(), 8.0, 10.0) };
+        let text = note_text(id).unwrap_or_default();
+        let mut chars = Vec::new();
+        push_text(&mut chars, &text, face);
+        (wrap_chars(&chars, self.frame.content_width(), size), size, size * 1.25)
+    }
+
+    fn note_height(&self, id: u32) -> f32 {
+        let (lines, _, leading) = self.note_lines(id);
+        lines.len() as f32 * leading + 2.0
+    }
+
+    /// Room kept clear above the foot: the footnote rule and the notes so far.
+    fn foot_reserve(&self) -> f32 {
+        if self.foot.is_empty() { 0.0 } else { self.foot_height + FOOT_RULE_GAP }
+    }
+
+    /// Put the page's footnotes at its foot, under a short rule.
+    fn draw_footnotes(&mut self) {
+        if self.foot.is_empty() {
+            return;
+        }
+        let Some((face, size)) = self.note_face else { return };
+        let bottom = self.frame.height - self.frame.bottom;
+        let mut y = bottom - self.foot_height;
+        let rule = "—".repeat(8);
+        let mut chars = Vec::new();
+        push_text(&mut chars, &rule, face);
+        self.current.items.push(PdfText {
+            x: self.frame.left,
+            baseline: y - FOOT_RULE_GAP * 0.35,
+            size: size * 0.8,
+            segments: segments(&chars),
+            source: None,
+        });
+        for id in std::mem::take(&mut self.foot) {
+            let (lines, size, leading) = self.note_lines(id);
+            for line in &lines {
+                self.current.items.push(PdfText {
+                    x: self.frame.left,
+                    baseline: y + size * 0.8,
+                    size,
+                    segments: segments(line),
+                    source: None,
+                });
+                y += leading;
+            }
+            y += 2.0;
+        }
+        self.foot_height = 0.0;
     }
 
     /// A picture on a line of its own, `width` x `height` points, aligned in the
@@ -618,6 +708,7 @@ impl Flow {
     }
 
     fn finish_page(&mut self) {
+        self.draw_footnotes();
         if !self.current.is_blank() {
             self.pages.push(std::mem::take(&mut self.current));
         }
@@ -640,7 +731,7 @@ impl Flow {
     }
 
     fn ensure(&mut self, height: f32) {
-        if self.cursor + height > self.frame.height - self.frame.bottom + 0.01
+        if self.cursor + height > self.frame.height - self.frame.bottom - self.foot_reserve() + 0.01
             && !self.current.is_blank()
         {
             self.finish_page();
@@ -708,8 +799,32 @@ impl Flow {
         } else {
             gap_before.max(0.0)
         };
+        // Footnotes marked on this line go at the foot of this page: they need
+        // room there, or the line moves to the next page with them.
+        let mut fresh: Vec<u32> = Vec::new();
+        for (_, chars) in pieces {
+            for styled in chars.iter() {
+                if styled.face.note != 0 && !fresh.contains(&styled.face.note) && !self.foot.contains(&styled.face.note) {
+                    fresh.push(styled.face.note);
+                }
+            }
+        }
+        if !fresh.is_empty() {
+            let extra: f32 = fresh.iter().map(|id| self.note_height(*id)).sum();
+            let rule = if self.foot.is_empty() { FOOT_RULE_GAP } else { 0.0 };
+            if self.cursor + gap + leading + self.foot_height + extra + rule
+                > self.frame.height - self.frame.bottom + 0.01
+                && !self.current.is_blank()
+            {
+                self.finish_page();
+            }
+        }
         self.ensure(gap + leading);
         self.cursor += gap;
+        for id in fresh {
+            self.foot_height += self.note_height(id);
+            self.foot.push(id);
+        }
         let baseline = self.cursor + size * 0.80;
         // Pieces of one justified line are separate words; each knows how far
         // into the line it starts (a word and the space after it).
@@ -741,6 +856,7 @@ impl Flow {
     }
 
     fn finish(mut self) -> Vec<PdfPageLayout> {
+        self.draw_footnotes();
         if !self.current.is_blank() {
             self.pages.push(self.current);
         }
@@ -750,6 +866,9 @@ impl Flow {
         self.pages
     }
 }
+
+/// Space between the last line of text and the first footnote (the rule sits in it).
+const FOOT_RULE_GAP: f32 = 10.0;
 
 // ---------------------------------------------------------------------------
 // Entry points
@@ -1382,6 +1501,8 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         0
     };
     flow.parity_shift = contents_pages;
+    // Footnotes are set a little smaller than the body text.
+    flow.note_face = Some((body_face, (body_size * 0.85).max(7.0)));
     let mut headings: Vec<(String, usize)> = Vec::new();
 
     for doc in front_matter(project, settings) {
@@ -1397,6 +1518,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
             );
         }
         flow.doc = Some(doc.id.as_str().into());
+        flow.note_number = 0;
         for paragraph in prose_paragraphs(project, doc, settings) {
             flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
         }
@@ -1445,6 +1567,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
             flow.space(format.after.max(6.0));
         }
         flow.doc = Some(section.doc.id.as_str().into());
+        flow.note_number = 0;
         for paragraph in prose_paragraphs(project, section.doc, settings) {
             flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
         }
@@ -1482,6 +1605,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
             );
         }
         flow.doc = Some(doc.id.as_str().into());
+        flow.note_number = 0;
         for paragraph in prose_paragraphs(project, doc, settings) {
             flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
         }
@@ -1770,7 +1894,14 @@ fn flow_prose_paragraph(
                 };
                 push_text(&mut chars, &paragraph.transform(&run.text), face);
             }
-            InlineContent::Note(_) => {}
+            InlineContent::Note(note) => {
+                // The marker is a superscript number; the note itself is set
+                // at the foot of whichever page the marker lands on.
+                flow.note_number += 1;
+                let number = crate::superscript(flow.note_number);
+                let text = format!("{number} {}", note.text().replace('\n', " "));
+                push_text(&mut chars, &number, base.with_note(note_id(&text)));
+            }
             InlineContent::HardBreak => push_text(&mut chars, "\n", base),
             InlineContent::Image(image) if image.alt_text.is_empty() => {
                 push_text(&mut chars, "[Image]", base)

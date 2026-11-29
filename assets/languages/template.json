@@ -401,6 +401,14 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "At the end of each chapter": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "At the foot of the page": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Audio": {
       "context": "Kind of a research attachment: a sound file.",
       "translation": "",
@@ -2562,7 +2570,7 @@
     "Notes": {
       "context": "Notes attached to a document (never printed). Inspector tab name.",
       "translation": "",
-      "used_in": "database.rs, find.rs, inspector.rs"
+      "used_in": "compile.rs, database.rs, find.rs, inspector.rs"
     },
     "Nothing catalogued yet": {
       "context": "Empty-state message in the database.",

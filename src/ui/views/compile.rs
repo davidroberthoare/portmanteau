@@ -1351,6 +1351,25 @@ fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportK
             );
             if !plain_text {
                 check(ui, settings, |s| &mut s.include_title_page, tr("Title page"));
+                if kind == ExportKind::Pdf {
+                    // Where footnotes print (the other formats always use endnotes).
+                    ui.horizontal(|ui| {
+                        use portmanteau_core::NotesAt;
+                        ui.label(RichText::new(tr("Notes")).font(ui_small()).color(MUTED()));
+                        let wording = |at: NotesAt| match at {
+                            NotesAt::EndOfChapter => tr("At the end of each chapter"),
+                            NotesAt::FootOfPage => tr("At the foot of the page"),
+                        };
+                        egui::ComboBox::from_id_salt("notes_at")
+                            .selected_text(wording(settings.notes_at))
+                            .width(190.0)
+                            .show_ui(ui, |ui| {
+                                for at in NotesAt::all() {
+                                    ui.selectable_value(&mut settings.notes_at, at, wording(at));
+                                }
+                            });
+                    });
+                }
                 check(ui, settings, |s| &mut s.include_toc, tr("Table of contents"));
                 if settings.include_toc {
                     ui.horizontal(|ui| {
@@ -1507,6 +1526,7 @@ fn run_export(app: &mut PortmanteauApp, settings: &ExportSettings) -> Option<Pat
         "toc_page_numbers": settings.toc_page_numbers,
         "toc_leaders": settings.toc_leaders,
         "toc_entries": settings.toc_entries.key(),
+        "notes_at": settings.notes_at.key(),
         "include_chapter_numbers": settings.include_chapter_numbers,
         "include_scene_numbers": settings.include_scene_numbers,
         "include_synopsis": settings.include_synopsis,

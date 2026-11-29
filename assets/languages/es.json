@@ -1181,5 +1181,8 @@
     "Footnote {number}": "Nota {number}",
     "The note's text…": "El texto de la nota…",
     "Remove note": "Quitar la nota",
-    "Printed at the end of the chapter": "Se imprime al final del capítulo"
+    "Printed at the end of the chapter": "Se imprime al final del capítulo",
+    "Notes": "Notas",
+    "At the end of each chapter": "Al final de cada capítulo",
+    "At the foot of the page": "Al pie de la página"
 }

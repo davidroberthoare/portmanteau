@@ -220,3 +220,13 @@ Not done / next:
 - Grey out style properties that do not apply to a format (EPUB ignores some).
 
 - Table of contents: heading, page numbers, dot leaders, placement, entry wording (headings/titles/numbered, `toc_entries`), a per-document "List in Contents" switch (`Document.list_in_contents`) and clickable PDF entries are done (2026-11-29). Depth and per-level styles are not meaningful yet: a Part folder prints nothing of its own, so the list has one level. Do them when parts get a printed title page. Still to do: page numbers in DOCX (needs a TOC field), EPUB/HTML styling.
+
+## Footnotes and endnotes (2026-11-29)
+
+Done: a note is `InlineContent::Note` (marker in the text, its own text inside);
+Insert > Footnote (Ctrl+Alt+F), numbered badges in the editor, `note.*` commands;
+endnotes at the end of each chapter in every prose writer (`content::endnotes`);
+PDF footnotes at the foot of the page (`Flow::foot`, `ExportSettings.notes_at`);
+Word and Markdown notes import. Not done: real Word footnotes (DOCX prints
+endnotes), endnotes at the end of the book, notes with formatting (note text is
+plain), notes in scripts, search inside notes, EPUB popup notes.
