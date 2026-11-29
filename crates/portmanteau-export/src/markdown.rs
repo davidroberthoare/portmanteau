@@ -65,8 +65,8 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         out.push('\n');
     }
     for doc in front_matter(project, settings) {
-        if !doc.title.trim().is_empty() {
-            out.push_str(&format!("## {}\n\n", md_escape(&doc.title)));
+        if !doc.heading_title().is_empty() {
+            out.push_str(&format!("## {}\n\n", md_escape(doc.heading_title())));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&markdown_prose_paragraph(&para));
@@ -93,8 +93,8 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
     for doc in back_matter(project, settings) {
-        if !doc.title.trim().is_empty() {
-            out.push_str(&format!("## {}\n\n", md_escape(&doc.title)));
+        if !doc.heading_title().is_empty() {
+            out.push_str(&format!("## {}\n\n", md_escape(doc.heading_title())));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&markdown_prose_paragraph(&para));

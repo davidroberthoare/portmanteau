@@ -358,5 +358,9 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
         }
     }
 
+    // The four fixed folders always exist, and front/back matter follow where
+    // they sit.
+    project.ensure_folders();
+    project.normalize_matter();
     Ok(project)
 }

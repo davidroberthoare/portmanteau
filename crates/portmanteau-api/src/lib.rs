@@ -428,6 +428,7 @@ impl Workspace {
                             "status": d.status,
                             "label": d.label,
                             "include_in_export": d.include_in_export,
+                            "show_title": d.show_title,
                         })
                     })
                     .collect();
@@ -651,6 +652,12 @@ impl Workspace {
                     return ApiResponse::err(command, "Document not found");
                 };
                 if let Some(v) = payload.get("title").and_then(|v| v.as_str()) {
+                    if doc.is_special_folder() && doc.title != v {
+                        return ApiResponse::err(
+                            command,
+                            "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be renamed",
+                        );
+                    }
                     doc.title = v.into();
                 }
                 if let Some(v) = payload.get("synopsis").and_then(|v| v.as_str()) {
@@ -671,6 +678,9 @@ impl Workspace {
                 }
                 if let Some(v) = payload.get("status").and_then(|v| v.as_str()) {
                     doc.status = v.into();
+                }
+                if let Some(v) = payload.get("show_title").and_then(|v| v.as_bool()) {
+                    doc.show_title = v;
                 }
                 if let Some(v) = payload.get("include_in_export").and_then(|v| v.as_bool()) {
                     doc.include_in_export = v;
@@ -799,6 +809,12 @@ impl Workspace {
                 if self.project.document(&id).is_none() {
                     return ApiResponse::err(command, "Document not found");
                 }
+                if self.project.is_special_folder(&id) {
+                    return ApiResponse::err(
+                        command,
+                        "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be deleted",
+                    );
+                }
                 let notes: Vec<String> = self
                     .subtree_ids(&id)
                     .into_iter()
@@ -819,6 +835,12 @@ impl Workspace {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A document id is required");
                 };
+                if self.project.is_special_folder(&id) {
+                    return ApiResponse::err(
+                        command,
+                        "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be moved",
+                    );
+                }
                 let moved = if payload.get("before").is_some() || payload.get("index").is_some() {
                     // An exact spot: `before` a sibling (its folder is used
                     // unless `parent` says otherwise), or `index` in `parent`.
@@ -2250,12 +2272,13 @@ impl Workspace {
                     format,
                     semantic_kind: None,
                     next_style: None,
-                    text_transform: Default::default(),
                 });
                 id
             });
             paragraph.style_id = id.clone();
         }
+        // The new styles also show among the project's styles in Settings and Compile.
+        self.project.sync_element_styles_from_sheets();
     }
 }
 
@@ -2393,8 +2416,8 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.get", "Read one document", r#"{"id":"doc-..."}"#),
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
-        ("document.update", "Change title, text, synopsis or metadata", r#"{"id":"doc-...","text":"..."}"#),
-        ("document.delete", "Delete a document and its children", r#"{"id":"doc-..."}"#),
+        ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
+        ("document.delete", "Delete a document and its children (not the four fixed top-level folders)", r#"{"id":"doc-..."}"#),
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
         ("document.snapshot", "Snapshot a document", r#"{"id":"doc-...","name":"..."}"#),
         ("snapshot.restore", "Restore a document snapshot", r#"{"document_id":"...","id":"snap-..."}"#),

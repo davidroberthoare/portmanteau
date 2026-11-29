@@ -517,6 +517,34 @@ fn word_marks_breaks_and_core_properties_are_read() {
 }
 
 #[test]
+fn word_emphasis_from_styles_is_kept_as_inline_marks() {
+    // Italic comes from the paragraph style, underline and bold from a character
+    // style, strike-through from the run itself; a style's `basedOn` chain counts.
+    let styles = r#"
+<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:rPr><w:i/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Deep"><w:name w:val="Deep"/><w:basedOn w:val="Quote"/></w:style>
+<w:style w:type="character" w:styleId="Loud"><w:name w:val="Loud"/><w:rPr><w:b/><w:u w:val="single"/></w:rPr></w:style>"#;
+    let runs = format!(
+        "{}{}{}",
+        r#"<w:r><w:t>plain</w:t></w:r>"#,
+        r#"<w:r><w:rPr><w:rStyle w:val="Loud"/></w:rPr><w:t> loud</w:t></w:r>"#,
+        r#"<w:r><w:rPr><w:strike/><w:i w:val="0"/></w:rPr><w:t> struck</w:t></w:r>"#,
+    );
+    let imported = import(ImportFormat::Docx, &docx(Some(styles), None, &p(Some("Deep"), &runs)), &opts()).unwrap();
+    let paragraph = &imported.documents[0].content.paragraphs[0];
+    let marks = |text: &str| {
+        paragraph.content.iter().find_map(|item| match item {
+            InlineContent::Text(run) if run.text == text => Some(run.marks.clone()),
+            _ => None,
+        })
+    };
+    assert_eq!(marks("plain"), Some(vec![InlineMark::Italic]), "from the paragraph style, through basedOn");
+    let loud = marks(" loud").unwrap();
+    assert!(loud.contains(&InlineMark::Italic) && loud.contains(&InlineMark::Bold) && loud.contains(&InlineMark::Underline));
+    assert_eq!(marks(" struck"), Some(vec![InlineMark::Strikethrough]), "the run turns italic off");
+}
+
+#[test]
 fn word_line_breaks_are_kept_and_page_breaks_are_not() {
     let runs = format!(
         "{}{}{}{}",

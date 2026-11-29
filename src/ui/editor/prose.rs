@@ -45,13 +45,25 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
             app.title_focus = None;
             ui.memory_mut(|memory| memory.request_focus(title_id));
         }
+        // The title is the chapter heading of the compiled book, so it is set
+        // in the project's heading style, not a look of its own.
+        let heading = sheet
+            .style("chapter-heading")
+            .map(|style| style.format.clone())
+            .unwrap_or_else(|| styles.chapter_heading.clone());
+        let heading_font_id = heading_font(&heading, zoom);
+        let mut title_layouter = |ui: &egui::Ui, text: &dyn egui::TextBuffer, wrap_width: f32| {
+            heading_title_galley(ui, text.as_str(), &heading, zoom, HEADING(), wrap_width)
+        };
         if ui
             .add(
                 TextEdit::singleline(&mut doc.title)
                     .id(title_id)
-                    .font(serif(29.0))
+                    .font(heading_font_id.clone())
+                    .layouter(&mut title_layouter)
+                    .align(heading_align(&heading))
                     .text_color(HEADING())
-                    .hint_text(RichText::new(title_hint).font(serif(29.0)).color(MUTED()))
+                    .hint_text(RichText::new(title_hint).font(heading_font_id).color(MUTED()))
                     .frame(Frame::NONE)
                     .desired_width(f32::INFINITY),
             )
@@ -95,8 +107,10 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
             )
         };
         let reveal = take_caret_request(&mut app.caret_request, ui, doc_id, &doc.content, prose_id);
+        let tabbed = tab_keys(ui, prose_id, &mut edit_text);
         let edit = TextEdit::multiline(&mut edit_text)
             .id(prose_id)
+            .event_filter(tab_event_filter())
             .font(FontId::new(text_size, family.clone()))
             .layouter(&mut layouter)
             .text_color(PAPER_TEXT())
@@ -111,7 +125,7 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
             );
         let output = edit.show(ui);
         reveal_caret(ui, &output, reveal);
-        if output.response.changed() {
+        if output.response.changed() || tabbed {
             let caret = output.cursor_range.map(|range| range.primary.index.0);
             doc.content
                 .sync_editor_text_with_caret(&edit_text, &sheet, caret);

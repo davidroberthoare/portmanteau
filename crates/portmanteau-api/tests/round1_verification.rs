@@ -501,7 +501,7 @@ fn checkpoint_can_be_restored_from_a_folder_package() {
         "the checkpoint payload was not re-attached on load"
     );
 
-    let target = reopened.project.documents[2].id.clone();
+    let target = reopened.project.documents.iter().find(|d| !d.kind.is_folder()).unwrap().id.clone();
     let renamed = reopened.execute(
         "document.update",
         json!({ "id": target, "title": "MUTATED TITLE" }),

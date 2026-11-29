@@ -23,6 +23,7 @@ mod links;
 mod prose;
 mod script;
 mod spelling;
+mod tabs;
 #[cfg(test)]
 mod tests;
 
@@ -32,6 +33,7 @@ pub(crate) use links::*;
 use prose::*;
 use script::*;
 pub(crate) use spelling::*;
+pub(crate) use tabs::*;
 
 pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     let doc_id = app

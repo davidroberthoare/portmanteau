@@ -82,8 +82,15 @@ pub(crate) fn text_declarations(style: &ElementStyle, fallback_font: &str) -> St
         style.size.max(8.0),
         style.leading.max(1.0),
     );
+    out.push_str(if style.bold { " font-weight: bold;" } else { " font-weight: normal;" });
     if style.italic {
         out.push_str(" font-style: italic;");
+    }
+    match (style.underline, style.strikethrough) {
+        (true, true) => out.push_str(" text-decoration: underline line-through;"),
+        (true, false) => out.push_str(" text-decoration: underline;"),
+        (false, true) => out.push_str(" text-decoration: line-through;"),
+        (false, false) => {}
     }
     out
 }
@@ -281,7 +288,7 @@ pub(crate) fn stylesheet(
     }
 
     // 2. Headings and the title page.
-    css.push_str(&format!(".heading {{ {} font-weight: bold; clear: both; }}\n", declarations(&st.chapter_heading, serif)));
+    css.push_str(&format!(".heading {{ {} clear: both; }}\n", declarations(&st.chapter_heading, serif)));
     css.push_str(".chapter { break-before: page; page-break-before: always; }\n");
     if project.compile_plan(settings).kind.is_script() {
         // The script cover: its own lines carry the space above them, and the
@@ -424,7 +431,7 @@ pub(crate) fn html_script_blocks(
 ) -> String {
     let mut out = String::new();
     for block in screenplay_blocks(project, doc) {
-        let text = if settings.styles.style_for_kind(block.kind).uppercase {
+        let text = if script_format(project, doc, settings, block.kind).uppercase {
             block.text.to_uppercase()
         } else {
             block.text.clone()

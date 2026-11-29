@@ -425,6 +425,8 @@ pub struct PortmanteauApp {
     pub preview_page: usize,
     /// Current page of the Settings → Display manuscript preview.
     pub settings_preview_page: usize,
+    /// Settings > Display edits the open project's styles (not the new-project defaults).
+    pub display_edits_project: bool,
     pub selected: Option<String>,
     pub selected_block: usize,
     pub block_focus: Option<usize>,
@@ -695,6 +697,7 @@ impl PortmanteauApp {
             paged_page: 1,
             preview_page: std::env::var("PORTMANTEAU_PREVIEW_PAGE").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
             settings_preview_page: 0,
+            display_edits_project: false,
             selected,
             selected_block: 0,
             block_focus: None,
@@ -874,6 +877,13 @@ impl PortmanteauApp {
         self.spell = crate::spellcheck::load(&self.settings.language);
         self.spell.set_custom(self.settings.custom_words.clone());
         let _ = crate::settings::save_settings(&self.settings);
+    }
+
+    /// Keep the spell-checker's project words in step with the story database:
+    /// names of characters, places and the like are never flagged.
+    fn sync_project_spelling(&mut self) {
+        let titles = self.ws.project.items.iter().map(|item| item.title.as_str());
+        self.spell.set_project_words(titles);
     }
 
     /// Add a word to the global personal dictionary. The word is normalised and
@@ -2656,6 +2666,7 @@ impl PortmanteauApp {
         }
         self.insert_dropped_images(&ctx);
         crate::ui::mention::publish_targets(&ctx, &self.ws.project);
+        self.sync_project_spelling();
         ctx.data_mut(|data| data.insert_temp(Id::unique("spell-on"), self.settings.spellcheck));
         if let Some(link) = crate::ui::editor::take_clicked_link(&ctx) {
             self.open_link(&link);
@@ -2973,12 +2984,20 @@ impl PortmanteauApp {
     /// the key itself is watched; a paste that carries text is left to the
     /// field.) The picture is kept in the project's `assets/images`.
     fn paste_image_shortcut(&mut self, ctx: &egui::Context) {
-        let pressed = ctx.input(|i| {
-            i.modifiers.command
-                && !i.modifiers.shift
-                && i.key_pressed(Key::V)
-                && !i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))
+        // A paste with no text on the clipboard arrives as `PasteImage`, not as
+        // the V key (egui-winit swallows the key).
+        let pasted_image = ctx.input_mut(|input| {
+            let before = input.events.len();
+            input.events.retain(|e| !matches!(e, egui::Event::PasteImage(_)));
+            input.events.len() != before
         });
+        let pressed = pasted_image
+            || ctx.input(|i| {
+                i.modifiers.command
+                    && !i.modifiers.shift
+                    && i.key_pressed(Key::V)
+                    && !i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))
+            });
         if !pressed {
             return;
         }

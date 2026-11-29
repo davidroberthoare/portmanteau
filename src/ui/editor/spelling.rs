@@ -444,9 +444,17 @@ pub(crate) fn spelled_text_edit(
         job.wrap.max_width = wrap_width;
         ui.ctx().fonts_mut(|fonts| fonts.layout_job(job))
     };
-    let output = configure(TextEdit::multiline(&mut *text).id(id).layouter(&mut layouter)).show(ui);
+    let tabbed = tab_keys(ui, id, text);
+    let output = configure(
+        TextEdit::multiline(&mut *text)
+            .id(id)
+            .event_filter(tab_event_filter())
+            .layouter(&mut layouter),
+    )
+    .show(ui);
     mark_rich(ui.ctx(), id);
     let mut outcome = FieldSpell::default();
+    outcome.replaced = tabbed;
     if enabled {
         let byte = spell_menu_byte(
             ui.ctx(),

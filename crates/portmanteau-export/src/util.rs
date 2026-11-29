@@ -42,7 +42,8 @@ pub(crate) fn xml_escape(s: &str) -> String {
 
 /// Text for HTML, safe in an element or in a quoted attribute.
 pub(crate) fn html_escape(s: &str) -> String {
-    xml_escape(s).replace("&apos;", "'")
+    // A tab would collapse to one space on a web page: an em space keeps the indent.
+    xml_escape(s).replace("&apos;", "'").replace('\t', "&emsp;")
 }
 
 /// Text that Markdown would otherwise read as formatting.
@@ -51,6 +52,7 @@ pub(crate) fn md_escape(s: &str) -> String {
     for c in s.chars() {
         match c {
             '&' => out.push_str("&amp;"),
+            '\t' => out.push_str("&emsp;"),
             '\\' | '`' | '*' | '_' | '[' | ']' | '<' | '>' | '#' | '|' => {
                 out.push('\\');
                 out.push(c);

@@ -187,17 +187,75 @@ enum Role {
     Body,
 }
 
+/// Bold, italic, underline and strike-through a style switches on or off.
+#[derive(Default, Clone)]
+struct Toggles {
+    on: Vec<InlineMark>,
+    off: Vec<InlineMark>,
+}
+
+impl Toggles {
+    /// Read the run properties (`w:rPr`) of a style or a run.
+    fn read(properties: &Node) -> Self {
+        let mut toggles = Toggles::default();
+        for property in properties.children().filter(Node::is_element) {
+            let enabled = attr(&property, "val")
+                .map(|v| !matches!(v.to_ascii_lowercase().as_str(), "false" | "off" | "none" | "0"))
+                .unwrap_or(true);
+            let mark = match property.tag_name().name() {
+                "b" => InlineMark::Bold,
+                "i" => InlineMark::Italic,
+                "u" => InlineMark::Underline,
+                "strike" | "dstrike" => InlineMark::Strikethrough,
+                _ => continue,
+            };
+            if enabled {
+                toggles.on.push(mark);
+            } else {
+                toggles.off.push(mark);
+            }
+        }
+        toggles
+    }
+
+    fn apply(&self, marks: &mut Vec<InlineMark>) {
+        for mark in &self.on {
+            if !marks.contains(mark) {
+                marks.push(*mark);
+            }
+        }
+        marks.retain(|mark| !self.off.contains(mark));
+    }
+}
+
 #[derive(Default)]
 struct Styles {
     /// id -> (display name, parent id, outline level)
     by_id: HashMap<String, (String, Option<String>, Option<u8>)>,
+    /// id -> (parent id, run formatting) for paragraph and character styles:
+    /// a paragraph style that is italic makes its runs italic.
+    toggles: HashMap<String, (Option<String>, Toggles)>,
+    /// The document's own default run formatting.
+    defaults: Toggles,
 }
 
 impl Styles {
     fn parse(xml: &str) -> Self {
         let mut styles = Styles::default();
         let Ok(doc) = parse_xml(xml) else { return styles };
+        if let Some(defaults) = doc
+            .descendants()
+            .find(|n| is(n, "rPrDefault"))
+            .and_then(|n| child(&n, "rPr"))
+        {
+            styles.defaults = Toggles::read(&defaults);
+        }
         for style in doc.descendants().filter(|n| is(n, "style")) {
+            if let Some(id) = attr(&style, "styleId") {
+                let parent = child(&style, "basedOn").and_then(|n| attr(&n, "val")).map(str::to_string);
+                let toggles = child(&style, "rPr").map(|p| Toggles::read(&p)).unwrap_or_default();
+                styles.toggles.insert(id.to_string(), (parent, toggles));
+            }
             if attr(&style, "type") != Some("paragraph") {
                 continue;
             }
@@ -217,6 +275,21 @@ impl Styles {
     /// file, whatever language Word shows).
     fn name(&self, id: &str) -> String {
         self.by_id.get(id).map_or_else(|| id.to_string(), |(name, _, _)| name.clone())
+    }
+
+    /// Apply the run formatting of style `id`, parents first.
+    fn apply_chain(&self, id: &str, marks: &mut Vec<InlineMark>) {
+        let mut chain = Vec::new();
+        let mut current = Some(id.to_string());
+        for _ in 0..8 {
+            let Some(id) = current else { break };
+            let Some((parent, toggles)) = self.toggles.get(&id) else { break };
+            chain.push(toggles);
+            current = parent.clone();
+        }
+        for toggles in chain.into_iter().rev() {
+            toggles.apply(marks);
+        }
     }
 
     /// What a paragraph in this style is, following `basedOn` parents.
@@ -274,7 +347,7 @@ impl Reader<'_> {
             self.list_items += 1;
         }
 
-        let content = self.content(node);
+        let content = self.content(node, style_id);
         let text: String = content
             .iter()
             .map(|item| match item {
@@ -324,13 +397,13 @@ impl Reader<'_> {
 
     /// The paragraph's runs. Text boxes nest whole paragraphs inside runs, so a
     /// run belongs to the *nearest* enclosing paragraph only.
-    fn content(&mut self, paragraph: &Node) -> Vec<InlineContent> {
+    fn content(&mut self, paragraph: &Node, style_id: &str) -> Vec<InlineContent> {
         let mut out = Vec::new();
         for run in paragraph.descendants().filter(|n| is(n, "r")) {
             if run.ancestors().find(|a| is(a, "p")).map(|a| a.id()) != Some(paragraph.id()) {
                 continue;
             }
-            let marks = run_marks(&run);
+            let marks = run_marks(&run, self.styles, style_id);
             for piece in run.children().filter(Node::is_element) {
                 match piece.tag_name().name() {
                     "t" => {
@@ -360,35 +433,28 @@ impl Reader<'_> {
     }
 }
 
-fn run_marks(run: &Node) -> Vec<InlineMark> {
+/// A run's emphasis: what the document's defaults, the paragraph's style and
+/// the run's character style give it, then the run's own formatting on top.
+fn run_marks(run: &Node, styles: &Styles, paragraph_style: &str) -> Vec<InlineMark> {
     let mut marks: Vec<InlineMark> = Vec::new();
-    let mut add = |mark: InlineMark| {
-        if !marks.contains(&mark) {
-            marks.push(mark);
-        }
-    };
+    styles.defaults.apply(&mut marks);
+    if !paragraph_style.is_empty() {
+        styles.apply_chain(paragraph_style, &mut marks);
+    }
     let Some(properties) = child(run, "rPr") else { return marks };
-    for property in properties.children().filter(Node::is_element) {
-        let enabled = attr(&property, "val")
-            .map(|v| !matches!(v.to_ascii_lowercase().as_str(), "false" | "off" | "none" | "0"))
-            .unwrap_or(true);
-        if !enabled {
-            continue;
-        }
-        match property.tag_name().name() {
-            "b" => add(InlineMark::Bold),
-            "i" => add(InlineMark::Italic),
-            "u" => add(InlineMark::Underline),
-            "strike" | "dstrike" => add(InlineMark::Strikethrough),
-            // Character styles Word applies for Strong / Emphasis.
-            "rStyle" => match attr(&property, "val").map(str::to_lowercase).as_deref() {
-                Some("strong") => add(InlineMark::Bold),
-                Some("emphasis") => add(InlineMark::Italic),
+    if let Some(character) = child(&properties, "rStyle").and_then(|n| attr(&n, "val")) {
+        if styles.toggles.contains_key(character) {
+            styles.apply_chain(character, &mut marks);
+        } else {
+            // Word's own Strong / Emphasis, when the file does not define them.
+            match character.to_lowercase().as_str() {
+                "strong" => Toggles { on: vec![InlineMark::Bold], off: Vec::new() }.apply(&mut marks),
+                "emphasis" => Toggles { on: vec![InlineMark::Italic], off: Vec::new() }.apply(&mut marks),
                 _ => {}
-            },
-            _ => {}
+            }
         }
     }
+    Toggles::read(&properties).apply(&mut marks);
     marks
 }
 

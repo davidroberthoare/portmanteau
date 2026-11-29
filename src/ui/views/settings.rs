@@ -279,7 +279,18 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             );
         });
     });
-    ui.add_space(8.0);
+    ui.add_space(6.0);
+    // The defaults are the house style for new projects; "This project" edits
+    // the open project's own styles, including any imported with a document.
+    ui.horizontal(|ui| {
+        ui.label(RichText::new(tr("Editing")).font(ui_small()).color(MUTED()));
+        ui.selectable_value(&mut app.display_edits_project, false, tr("New-project defaults"));
+        ui.selectable_value(&mut app.display_edits_project, true, tr("This project"));
+    });
+    if app.display_edits_project {
+        app.ws.project.sync_element_styles_from_sheets();
+    }
+    ui.add_space(6.0);
 
     let height = ui.available_height().max(420.0);
     ui.horizontal_top(|ui| {
@@ -319,30 +330,55 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                                     .color(MUTED()),
                                 );
                                 ui.add_space(8.0);
-                                ui.horizontal(|ui| {
-                                    if primary_button(ui, tr("Save defaults")).clicked() {
-                                        save = true;
-                                    }
-                                    if quiet_button(ui, tr("Apply to current project")).clicked() {
-                                        apply = true;
-                                    }
-                                    if quiet_button(ui, tr("Reset defaults")).clicked() {
-                                        reset = true;
-                                    }
-                                });
+                                if app.display_edits_project {
+                                    ui.label(
+                                        RichText::new(tr("These are this project's own styles. They are saved with the project."))
+                                            .font(ui_small())
+                                            .color(MUTED()),
+                                    );
+                                } else {
+                                    ui.horizontal(|ui| {
+                                        if primary_button(ui, tr("Save defaults")).clicked() {
+                                            save = true;
+                                        }
+                                        if quiet_button(ui, tr("Apply to current project")).clicked() {
+                                            apply = true;
+                                        }
+                                        if quiet_button(ui, tr("Reset defaults")).clicked() {
+                                            reset = true;
+                                        }
+                                    });
+                                }
                                 ui.add_space(8.0);
                                 hairline(ui);
                                 ui.add_space(8.0);
 
-                                let base_styles_changed = style_editor(
-                                    ui,
-                                    &mut app.settings.styles,
-                                    "settings",
-                                    CompileType::Prose,
-                                    Some(&mut app.settings.style_sheets),
-                                );
-                                if base_styles_changed {
-                                    app.settings.sync_sheet_formats_from_element_styles();
+                                if app.display_edits_project {
+                                    let project = &mut app.ws.project;
+                                    let changed = style_editor(
+                                        ui,
+                                        &mut project.styles,
+                                        "settings_project",
+                                        CompileType::Prose,
+                                        Some(&mut project.style_sheets),
+                                    );
+                                    if changed {
+                                        project.sync_sheet_formats_from_element_styles();
+                                        project.repair_paragraph_styles();
+                                        project.touch();
+                                        app.ws.dirty = true;
+                                    }
+                                } else {
+                                    let base_styles_changed = style_editor(
+                                        ui,
+                                        &mut app.settings.styles,
+                                        "settings",
+                                        CompileType::Prose,
+                                        Some(&mut app.settings.style_sheets),
+                                    );
+                                    if base_styles_changed {
+                                        app.settings.sync_sheet_formats_from_element_styles();
+                                    }
                                 }
                             });
                     });
@@ -363,7 +399,11 @@ fn display_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
                         let mut settings = app.ws.project.settings_for(ExportKind::Pdf);
-                        settings.styles = app.settings.styles.clone();
+                        settings.styles = if app.display_edits_project {
+                            app.ws.project.styles.clone()
+                        } else {
+                            app.settings.styles.clone()
+                        };
                         manuscript_preview_navigator(
                             &app.ws.project,
                             &settings,

@@ -529,15 +529,17 @@ fn detail(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str) {
                         ui.ctx().fonts_mut(|fonts| fonts.layout_job(job))
                     };
                     let mention_pick = crate::ui::mention::pre_edit(ui.ctx(), notes_id);
+                    let tabbed = crate::ui::editor::tab_keys(ui, notes_id, &mut draft.notes);
                     let notes_output = TextEdit::multiline(&mut draft.notes)
                         .id(notes_id)
+                        .event_filter(crate::ui::editor::tab_event_filter())
                         .layouter(&mut layouter)
                         .hint_text(tr("What matters about this item?"))
                         .font(ui_body())
                         .desired_rows(8)
                         .desired_width(f32::INFINITY)
                         .show(ui);
-                    if notes_output.response.changed() {
+                    if notes_output.response.changed() || tabbed {
                         rich_notes.sync_editor_text(&draft.notes, &sheet);
                         let caret = notes_output.cursor_range.map(|r| r.primary.index.0);
                         crate::ui::editor::autolink_pasted(ui.ctx(), &mut rich_notes, caret);

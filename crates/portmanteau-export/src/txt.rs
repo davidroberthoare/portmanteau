@@ -38,8 +38,8 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         out.push('\n');
     }
     for doc in front_matter(project, settings) {
-        if !doc.title.trim().is_empty() {
-            out.push_str(&format!("{}\n\n", doc.title.to_uppercase()));
+        if !doc.heading_title().is_empty() {
+            out.push_str(&format!("{}\n\n", doc.heading_title().to_uppercase()));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&para.plain_text());
@@ -71,10 +71,10 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
         }
     }
     for doc in back_matter(project, settings) {
-        if doc.title.trim().is_empty() {
+        if doc.heading_title().is_empty() {
             out.push('\n');
         } else {
-            out.push_str(&format!("\n{}\n\n", doc.title.to_uppercase()));
+            out.push_str(&format!("\n{}\n\n", doc.heading_title().to_uppercase()));
         }
         for para in prose_paragraphs(project, doc, settings) {
             out.push_str(&para.plain_text());

@@ -316,6 +316,13 @@ fn output_tab(
                     reset_row(app, ui, settings);
                 }
                 CompileSection::Styles => {
+                    // Styles added to the project after this format was first
+                    // set up (an import brings its own) are listed too.
+                    for custom in &app.ws.project.styles.custom {
+                        if settings.styles.custom_named(&custom.name).is_none() {
+                            settings.styles.custom.push(custom.clone());
+                        }
+                    }
                     style_panel(ui, &mut settings.styles, &mut settings.font, compile_type);
                     ui.add_space(8.0);
                     reset_row(app, ui, settings);

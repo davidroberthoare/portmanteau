@@ -119,7 +119,7 @@ pub(crate) fn fdx_manuscript(project: &Project, settings: &ExportSettings) -> St
                     })
                     .unwrap_or(ElementKind::General);
                 let uppercase = style
-                    .map(|style| style.text_transform == TextTransform::Uppercase)
+                    .map(|style| style.format.uppercase)
                     .unwrap_or_else(|| settings.styles.style_for_kind(kind).uppercase);
                 let runs = fdx_runs(paragraph, uppercase);
                 if runs.is_empty() {

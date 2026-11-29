@@ -10,10 +10,13 @@ pub(crate) fn docx_align(align: Alignment) -> Option<&'static str> {
 }
 
 pub(crate) fn docx_text_run(text: &str, properties: &str) -> String {
-    format!(
-        "<w:r><w:rPr>{properties}</w:rPr><w:t xml:space=\"preserve\">{}</w:t></w:r>",
-        xml_escape(text)
-    )
+    // A tab is a Word tab, not a character in the text.
+    let content = text
+        .split('\t')
+        .map(|part| format!("<w:t xml:space=\"preserve\">{}</w:t>", xml_escape(part)))
+        .collect::<Vec<_>>()
+        .join("<w:tab/>");
+    format!("<w:r><w:rPr>{properties}</w:rPr>{content}</w:r>")
 }
 
 pub(crate) fn docx_run_properties(
@@ -35,16 +38,17 @@ pub(crate) fn docx_run_properties(
     }
     let half_points = (paragraph.format.size.max(8.0) * 2.0).round() as i32;
     properties.push_str(&format!("<w:sz w:val=\"{half_points}\"/>"));
-    if paragraph.heading || marks.contains(&InlineMark::Bold) {
+    let format = &paragraph.format;
+    if format.bold || marks.contains(&InlineMark::Bold) {
         properties.push_str("<w:b/>");
     }
-    if marks.contains(&InlineMark::Italic) {
+    if format.italic || marks.contains(&InlineMark::Italic) {
         properties.push_str("<w:i/>");
     }
-    if marks.contains(&InlineMark::Underline) {
+    if format.underline || marks.contains(&InlineMark::Underline) {
         properties.push_str("<w:u w:val=\"single\"/>");
     }
-    if marks.contains(&InlineMark::Strikethrough) {
+    if format.strikethrough || marks.contains(&InlineMark::Strikethrough) {
         properties.push_str("<w:strike/>");
     }
     properties
@@ -147,7 +151,7 @@ pub(crate) fn docx_script_style_id(kind: ElementKind) -> String {
 
 /// One `<w:style>` generated from an `ElementStyle`. Child order follows the
 /// schema Word enforces: pPr = pageBreakBefore, spacing, ind, jc, outlineLvl;
-/// rPr = rFonts, b, i, sz.
+/// rPr = rFonts, b, i, u, strike, sz.
 pub(crate) fn docx_style(
     id: &str,
     name: &str,
@@ -171,7 +175,7 @@ pub(crate) fn docx_style(
         "<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/>{based}<w:qFormat/><w:pPr>{page_break}\
          <w:spacing w:before=\"{before}\" w:after=\"{after}\" w:line=\"{line}\" w:lineRule=\"auto\"/>\
          <w:ind w:left=\"{left}\" w:right=\"{right}\" {first_line}/>{jc}{outline}</w:pPr>\
-         <w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{b}{i}<w:sz w:val=\"{size}\"/></w:rPr></w:style>\n",
+         <w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{b}{i}{u}{strike}<w:sz w:val=\"{size}\"/></w:rPr></w:style>\n",
         based = if id == "Normal" { "" } else { "<w:basedOn w:val=\"Normal\"/>" },
         page_break = if page_break_before { "<w:pageBreakBefore/>" } else { "" },
         before = pt_to_twips(style.before.max(0.0)),
@@ -185,8 +189,10 @@ pub(crate) fn docx_style(
         outline = outline_level
             .map(|level| format!("<w:outlineLvl w:val=\"{level}\"/>"))
             .unwrap_or_default(),
-        b = if bold { "<w:b/>" } else { "" },
+        b = if bold || style.bold { "<w:b/>" } else { "" },
         i = if style.italic { "<w:i/>" } else { "" },
+        u = if style.underline { "<w:u w:val=\"single\"/>" } else { "" },
+        strike = if style.strikethrough { "<w:strike/>" } else { "" },
         size = (style.size.max(8.0) * 2.0).round() as i64,
     )
 }
@@ -215,11 +221,11 @@ pub(crate) fn docx_styles(project: &Project, settings: &ExportSettings) -> Strin
     out.push_str(&docx_style("Title", "Title", &title, serif, true, false, None));
     out.push_str(&docx_style("Subtitle", "Subtitle", &st.title_page_subtitle, serif, false, false, None));
     out.push_str(&docx_style("Byline", "Byline", &st.title_page_author, serif, false, false, None));
-    out.push_str(&docx_style("Heading1", "heading 1", &st.chapter_heading, serif, true, true, Some(0)));
-    out.push_str(&docx_style("Heading2", "heading 2", &st.chapter_heading, serif, true, false, Some(1)));
+    out.push_str(&docx_style("Heading1", "heading 1", &st.chapter_heading, serif, false, true, Some(0)));
+    out.push_str(&docx_style("Heading2", "heading 2", &st.chapter_heading, serif, false, false, Some(1)));
     // The Contents list: a heading that starts a page but stays out of the
     // outline, and plain entries without the body's first-line indent.
-    out.push_str(&docx_style("ContentsHeading", "Contents Heading", &st.chapter_heading, serif, true, true, None));
+    out.push_str(&docx_style("ContentsHeading", "Contents Heading", &st.chapter_heading, serif, false, true, None));
     let entry = ElementStyle {
         first_line_indent: 0.0,
         ..st.body.clone()
@@ -445,8 +451,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
     for doc in front_matter(project, settings) {
-        if !doc.title.trim().is_empty() {
-            docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        if !doc.heading_title().is_empty() {
+            docx_styled_paragraph(&mut body, doc.heading_title(), "Heading1");
         }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
@@ -458,7 +464,7 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             // A script prints only what the writer typed, as in the PDF.
             let mut first_block = true;
             for block in screenplay_blocks(project, section.doc) {
-                let text = if settings.styles.style_for_kind(block.kind).uppercase {
+                let text = if script_format(project, section.doc, settings, block.kind).uppercase {
                     block.text.to_uppercase()
                 } else {
                     block.text.clone()
@@ -480,8 +486,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
     for doc in back_matter(project, settings) {
-        if !doc.title.trim().is_empty() {
-            docx_styled_paragraph(&mut body, &doc.title, "Heading1");
+        if !doc.heading_title().is_empty() {
+            docx_styled_paragraph(&mut body, doc.heading_title(), "Heading1");
         }
         for para in prose_paragraphs(project, doc, settings) {
             body.push_str(&docx_prose_or_picture(&para, settings, &mut media));

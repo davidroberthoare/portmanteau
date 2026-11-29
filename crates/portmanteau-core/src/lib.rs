@@ -24,7 +24,6 @@ pub use model::*;
 pub use rich_text::{
     ImageObject, InlineContent, LINE_BREAK, PictureAlign, DEFAULT_PICTURE_PADDING, InlineMark,
     PageMargins, ParagraphStyle, RichDocument, RichParagraph, StyleSheet, TextPosition, TextRun,
-    TextTransform,
 };
 pub use script::ElementKind;
 pub use text::{

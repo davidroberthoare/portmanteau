@@ -64,10 +64,10 @@ fn matter_section(
     settings: &ExportSettings,
     classes: &mut ParagraphClasses,
 ) -> String {
-    let heading = if doc.title.trim().is_empty() {
+    let heading = if doc.heading_title().is_empty() {
         String::new()
     } else {
-        format!("<h2 class=\"heading\">{}</h2>", html_escape(&doc.title))
+        format!("<h2 class=\"heading\">{}</h2>", html_escape(doc.heading_title()))
     };
     format!(
         "<section class=\"{class}\">{heading}\n{}</section>\n",

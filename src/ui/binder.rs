@@ -18,6 +18,7 @@ struct Row {
     words: u32,
     has_children: bool,
     include: bool,
+    special: bool,
 }
 
 /// Where a dragged row lands, relative to the row it is dropped on.
@@ -72,7 +73,8 @@ fn drop_position(
             Some((Some(folder.clone()), index))
         }
         Place::Before(anchor) | Place::After(anchor) => {
-            if barred(anchor) {
+            // Nothing sits beside the four fixed folders at the top level.
+            if barred(anchor) || project.is_special_folder(anchor) {
                 return None;
             }
             let parent = project.document(anchor)?.parent.clone();
@@ -127,6 +129,7 @@ fn collect_rows(
             words: doc.words(),
             has_children: children,
             include: doc.include_in_export,
+            special: doc.is_special_folder(),
         });
         if children && !app.collapsed.contains(&doc.id) {
             collect_rows(app, Some(&doc.id), depth + 1, out);
@@ -284,7 +287,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     Vec2::new(ui.available_width(), 25.0),
                     Sense::click_and_drag(),
                 );
-                resp.dnd_set_drag_payload(row.id.clone());
+                // The four fixed folders stay where they are.
+                if !row.special {
+                    resp.dnd_set_drag_payload(row.id.clone());
+                }
                 #[cfg(test)]
                 ui.data_mut(|d| d.insert_temp(egui::Id::unique(("binder_row_rect", &row.id)), rect));
                 let is_dragged = dragging.as_deref() == Some(row.id.as_str());
@@ -427,11 +433,11 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                         action = Some(Action::NewFolder(Some(row.id.clone())));
                         ui.close();
                     }
-                    if ui.button(tr("Move up")).clicked() {
+                    if !row.special && ui.button(tr("Move up")).clicked() {
                         action = Some(Action::Move(row.id.clone(), -1));
                         ui.close();
                     }
-                    if ui.button(tr("Move down")).clicked() {
+                    if !row.special && ui.button(tr("Move down")).clicked() {
                         action = Some(Action::Move(row.id.clone(), 1));
                         ui.close();
                     }
@@ -452,7 +458,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                     }
                     ui.separator();
                     // Deleting asks first (a small dialog after the menu closes).
-                    if ui.button(tr("Delete")).clicked() {
+                    if !row.special && ui.button(tr("Delete")).clicked() {
                         action = Some(Action::AskDelete(row.id.clone()));
                         ui.close();
                     }
@@ -917,7 +923,7 @@ mod tests {
     fn rows_split_into_between_and_inside_zones() {
         let row = |kind, has_children| Row {
             id: "r".into(), title: String::new(), kind, medium: Medium::Prose,
-            depth: 0, words: 0, has_children, include: true,
+            depth: 0, words: 0, has_children, include: true, special: false,
         };
         let doc = row(DocKind::Chapter, false);
         assert_eq!(place_for(&doc, true, 0.2), Place::Before("r".into()));

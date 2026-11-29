@@ -17,7 +17,7 @@ use portmanteau_core::{ImageObject, PictureAlign};
 use std::path::PathBuf;
 use portmanteau_core::{
     Alignment, Block, DocKind, Document, ElementKind, ElementStyle, ExportSettings, InlineContent,
-    InlineMark, Project, TextTransform,
+    InlineMark, Project,
 };
 use skrifa::instance::{LocationRef, Size};
 use skrifa::metrics::GlyphMetrics;
@@ -69,6 +69,9 @@ pub struct Face {
     pub bold: bool,
     pub italic: bool,
     pub fallback: bool,
+    /// Drawn with a line under or through the text.
+    pub underline: bool,
+    pub strike: bool,
 }
 
 impl Face {
@@ -78,6 +81,17 @@ impl Face {
             bold,
             italic,
             fallback: false,
+            underline: false,
+            strike: false,
+        }
+    }
+
+    /// The same face with a line under or through it, or raised/lowered.
+    pub fn with_decoration(self, underline: bool, strike: bool) -> Self {
+        Self {
+            underline: self.underline || underline,
+            strike: self.strike || strike,
+            ..self
         }
     }
 
@@ -87,6 +101,8 @@ impl Face {
             bold: false,
             italic: false,
             fallback: true,
+            underline: false,
+            strike: false,
         }
     }
 
@@ -200,7 +216,7 @@ fn face_for_char(c: char, base: Face) -> Face {
     if measured.has_char(c) {
         base
     } else {
-        Face::fallback()
+        Face::fallback().with_decoration(base.underline, base.strike)
     }
 }
 
@@ -327,6 +343,8 @@ fn push_text(chars: &mut Vec<StyledChar>, text: &str, face: Face) {
         if c == '\r' {
             continue;
         }
+        // The fonts have no tab: it prints as an em space.
+        let c = if c == '\t' { '\u{2003}' } else { c };
         chars.push(StyledChar {
             c,
             face: face_for_char(c, face),
@@ -922,16 +940,14 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         flow.doc = Some(doc.id.as_str().into());
 
         for (paragraph_index, block) in &blocks {
-            let style_ref = doc_sheet
+            // The project's style, unless this format's own settings deliberately
+            // differ from it (Compile edits only the format).
+            let resolved = doc_sheet
                 .style(style_id_for(block.kind))
-                .map(|style| (&style.format, style.text_transform))
-                .unwrap_or_else(|| {
-                    let style = settings.styles.style_for_kind(block.kind);
-                    (style, TextTransform::None)
-                });
-            let (format, transform) = style_ref;
-            let uppercase =
-                format.uppercase || matches!(transform, TextTransform::Uppercase);
+                .map(|style| project.paragraph_format_for(style, &settings.styles))
+                .unwrap_or_else(|| settings.styles.style_for_kind(block.kind).clone());
+            let format = &resolved;
+            let uppercase = format.uppercase;
             let text = if uppercase {
                 block.text.to_uppercase()
             } else {
@@ -948,7 +964,9 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
                 .map(|style| style.format.font.clone())
                 .filter(|font| !font.trim().is_empty())
                 .unwrap_or_else(|| fallback_font.clone());
-            let face = Face::from_style(format, &fallback);
+            let face = Face::from_style(format, &fallback)
+                .with_marks(format.bold, format.italic)
+                .with_decoration(format.underline, format.strikethrough);
             let mut chars = Vec::new();
             push_text(&mut chars, &text, face);
             let lines = wrap_chars(&chars, width, size);
@@ -1179,10 +1197,10 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in front_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        if !doc.title.trim().is_empty() {
+        if !doc.heading_title().is_empty() {
             flow_chapter_heading(
                 &mut flow,
-                &doc.title,
+                doc.heading_title(),
                 &settings.styles.chapter_heading,
                 &body,
                 &settings.font,
@@ -1261,10 +1279,10 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in back_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        if !doc.title.trim().is_empty() {
+        if !doc.heading_title().is_empty() {
             flow_chapter_heading(
                 &mut flow,
-                &doc.title,
+                doc.heading_title(),
                 &settings.styles.chapter_heading,
                 &body,
                 &settings.font,
@@ -1437,7 +1455,10 @@ fn flow_chapter_heading(
     fallback_font: &str,
 ) {
     let size = style.size.max(body.size).max(8.0);
-    let face = Face::from_style(style, fallback_font).with_marks(true, style.italic);
+    let face = Face::from_style(style, fallback_font)
+        .with_marks(style.bold, style.italic)
+        .with_decoration(style.underline, style.strikethrough);
+    let title = &if style.uppercase { title.to_uppercase() } else { title.to_owned() };
     let leading = (size * style.leading.max(1.0)).max(size + 2.0);
     let indent = style.indent.max(0.0);
     let right_indent = style.right_indent.max(0.0);
@@ -1515,9 +1536,12 @@ fn flow_prose_paragraph(
     for item in &paragraph.content {
         match item {
             InlineContent::Text(run) => {
-                let bold = paragraph.heading || run.marks.contains(&InlineMark::Bold);
+                let bold = format.bold || run.marks.contains(&InlineMark::Bold);
                 let italic = format.italic || run.marks.contains(&InlineMark::Italic);
-                let face = base.with_marks(bold, italic);
+                let face = base.with_marks(bold, italic).with_decoration(
+                    format.underline || run.marks.contains(&InlineMark::Underline),
+                    format.strikethrough || run.marks.contains(&InlineMark::Strikethrough)
+                );
                 push_text(&mut chars, &paragraph.transform(&run.text), face);
             }
             InlineContent::HardBreak => push_text(&mut chars, "\n", base),
@@ -2064,15 +2088,32 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
                 if segment.text.is_empty() {
                     continue;
                 }
+                let size = item.size;
+                let baseline = item.baseline;
                 surface.draw_text(
-                    Point::from_xy(x, item.baseline),
+                    Point::from_xy(x, baseline),
                     krilla_font(segment.face),
-                    item.size,
+                    size,
                     &segment.text,
                     false,
                     TextDirection::LeftToRight,
                 );
-                x += text_width(&segment.text, segment.face, item.size);
+                let width = text_width(&segment.text, segment.face, size);
+                for (on, offset) in [(segment.face.underline, 0.12), (segment.face.strike, -0.3)] {
+                    if !on {
+                        continue;
+                    }
+                    let thickness = (size / 18.0).max(0.4);
+                    let y = baseline + offset * size;
+                    if let Some(rect) = krilla::geom::Rect::from_xywh(x, y, width, thickness) {
+                        let mut builder = krilla::geom::PathBuilder::new();
+                        builder.push_rect(rect);
+                        if let Some(path) = builder.finish() {
+                            surface.draw_path(&path);
+                        }
+                    }
+                }
+                x += width;
             }
         }
         surface.finish();

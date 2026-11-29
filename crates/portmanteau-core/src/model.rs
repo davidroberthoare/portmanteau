@@ -204,6 +204,10 @@ pub struct Document {
     pub label: String,
     pub status: String,
     pub include_in_export: bool,
+    /// Print the document's title as a heading in the compiled book. Off by
+    /// default for front and back matter; a chapter may also start without one.
+    #[serde(default = "default_true")]
+    pub show_title: bool,
     pub word_target: u32,
     pub created: String,
     pub updated: String,
@@ -215,6 +219,15 @@ pub struct Document {
 }
 
 impl Document {
+    /// One of the four top-level folders every project has (Draft, Research,
+    /// Front Matter, Back Matter): placed by the compile engines, so never
+    /// renamed, moved or deleted.
+    pub fn is_special_folder(&self) -> bool {
+        self.parent.is_none()
+            && self.kind.is_folder()
+            && matches!(self.title.as_str(), "Draft" | "Research" | "Front Matter" | "Back Matter")
+    }
+
     pub fn new(
         parent: Option<String>,
         order: i32,
@@ -241,6 +254,7 @@ impl Document {
             label: String::new(),
             status: "To do".into(),
             include_in_export: true,
+            show_title: !matches!(kind, DocKind::FrontMatter | DocKind::BackMatter),
             word_target: 0,
             created: stamp.clone(),
             updated: stamp,
@@ -307,6 +321,12 @@ impl Document {
     /// The title to show where one is needed: the document's own, or a
     /// placeholder ("Untitled chapter") when the writer has not named it yet.
     /// English; the app translates it (`ui::display_title`).
+    /// The title as the compiled book prints it: nothing when the document
+    /// does not show its title.
+    pub fn heading_title(&self) -> &str {
+        if self.show_title { self.title.trim() } else { "" }
+    }
+
     pub fn display_title(&self) -> String {
         if self.title.trim().is_empty() {
             self.untitled_label().to_owned()
@@ -792,6 +812,12 @@ pub struct ElementStyle {
     /// Render this element in italics (Samuel French stage directions).
     #[serde(default)]
     pub italic: bool,
+    #[serde(default)]
+    pub bold: bool,
+    #[serde(default)]
+    pub underline: bool,
+    #[serde(default)]
+    pub strikethrough: bool,
 }
 
 impl Default for ElementStyle {
@@ -808,6 +834,9 @@ impl Default for ElementStyle {
             align: Alignment::Left,
             uppercase: false,
             italic: false,
+            bold: false,
+            underline: false,
+            strikethrough: false,
         }
     }
 }
@@ -881,6 +910,7 @@ impl Default for ElementStyles {
             // A title block is centred in every format; the writer can change
             // it per format in Compile.
             title_page_title: ElementStyle {
+                bold: true,
                 after: 18.0,
                 ..centred(base_element(serif, 24.0, 1.2))
             },
@@ -890,6 +920,7 @@ impl Default for ElementStyles {
             },
             title_page_author: centred(base_element(serif, 12.0, 1.4)),
             chapter_heading: ElementStyle {
+                bold: true,
                 before: 12.0,
                 after: 8.0,
                 ..base_element(serif, 16.0, 1.2)
@@ -1041,16 +1072,16 @@ impl ElementStyles {
             for style in &sheet.styles {
                 if let Some(kind) = style.semantic_kind {
                     *self.style_for_kind_mut(kind) = style.format.clone();
-                } else if sheet.id == "prose" {
-                    match style.id.as_str() {
-                        "body" => self.body = style.format.clone(),
-                        "chapter-heading" => self.chapter_heading = style.format.clone(),
-                        _ => {}
+                } else if matches!(style.id.as_str(), "body" | "chapter-heading") && sheet.id == "prose" {
+                    if style.id == "body" {
+                        self.body = style.format.clone();
+                    } else {
+                        self.chapter_heading = style.format.clone();
                     }
                 } else if !matches!(style.id.as_str(), "image" | "image-caption") {
                     if let Some(custom) = self.custom.iter_mut().find(|custom| custom.name == style.name) {
                         custom.style = style.format.clone();
-                    } else if !self.custom.iter().any(|custom| custom.name == style.name) {
+                    } else {
                         self.custom.push(CustomStyle {
                             name: style.name.clone(),
                             style: style.format.clone(),
@@ -1262,36 +1293,42 @@ impl AppSettings {
         styles
     }
 
-    /// Keep legacy export/base-style controls reflected in the built-in
-    /// stylesheet entries while preserving each style's name and next-style
-    /// rule.
+    /// Keep the element styles reflected in the built-in stylesheet entries
+    /// while preserving each style's name and next-style rule.
     pub fn sync_sheet_formats_from_element_styles(&mut self) {
-        for sheet in &mut self.style_sheets {
-            // The TV and stage sheets are separate formats with their own
-            // look; the shared element styles only describe film.
-            if StyleSheet::is_independent_script_sheet(&sheet.id) {
-                continue;
-            }
-            for style in &mut sheet.styles {
-                if let Some(kind) = style.semantic_kind {
-                    style.format = self.styles.style_for_kind(kind).clone();
-                } else if sheet.id == "prose" {
-                    match style.id.as_str() {
-                        "body" => style.format = self.styles.body.clone(),
-                        "chapter-heading" => {
-                            style.format = self.styles.chapter_heading.clone()
-                        }
-                        _ => {}
-                    }
-                } else if let Some(custom) = self.styles.custom_named(&style.name) {
-                    style.format = custom.style.clone();
-                }
-            }
-        }
+        sync_sheet_formats(&self.styles, &mut self.style_sheets);
     }
 
     pub fn sync_element_styles_from_sheets(&mut self) {
         self.styles.update_from_sheets(&self.style_sheets);
+    }
+}
+
+/// Copy the element styles' looks into the style sheets' entries (the
+/// editors read the sheets, the exports the element styles).
+pub fn sync_sheet_formats(styles: &ElementStyles, sheets: &mut [StyleSheet]) {
+    for sheet in sheets {
+        // The TV and stage sheets are separate formats with their own
+        // look; the shared element styles only describe film.
+        if StyleSheet::is_independent_script_sheet(&sheet.id) {
+            continue;
+        }
+        for style in &mut sheet.styles {
+            if let Some(kind) = style.semantic_kind {
+                style.format = styles.style_for_kind(kind).clone();
+            } else if sheet.id == "prose" {
+                match style.id.as_str() {
+                    "body" => style.format = styles.body.clone(),
+                    "chapter-heading" => style.format = styles.chapter_heading.clone(),
+                    _ => {}
+                }
+            }
+            if style.semantic_kind.is_none() && !matches!(style.id.as_str(), "body" | "chapter-heading" | "image" | "image-caption") {
+                if let Some(custom) = styles.custom_named(&style.name) {
+                    style.format = custom.style.clone();
+                }
+            }
+        }
     }
 }
 
@@ -1730,12 +1767,80 @@ impl Project {
         project
     }
 
+    /// Make sure the four top-level folders exist: Draft, Research, Front
+    /// Matter and Back Matter. They are special: the compile engines place
+    /// the book by them, so they cannot be renamed, moved or deleted.
     pub fn ensure_folders(&mut self) {
-        if self.documents.is_empty() {
-            self.add_document(None, "Draft", DocKind::Folder, Medium::Prose);
-            self.add_document(None, "Research", DocKind::Folder, Medium::Note);
-            self.add_document(None, "Front Matter", DocKind::Folder, Medium::Prose);
-            self.add_document(None, "Back Matter", DocKind::Folder, Medium::Prose);
+        for (title, medium) in [
+            ("Draft", Medium::Prose),
+            ("Research", Medium::Note),
+            ("Front Matter", Medium::Prose),
+            ("Back Matter", Medium::Prose),
+        ] {
+            let present = self
+                .documents
+                .iter()
+                .any(|d| d.parent.is_none() && d.kind.is_folder() && d.title == title);
+            if !present {
+                self.add_document(None, title, DocKind::Folder, medium);
+            }
+        }
+    }
+
+    /// Is this one of the four special top-level folders?
+    pub fn is_special_folder(&self, id: &str) -> bool {
+        self.document(id).is_some_and(Document::is_special_folder)
+    }
+
+    /// The special folder a document sits in (or is), by title.
+    fn special_root_title<'a>(&'a self, doc: &'a Document) -> Option<&'a str> {
+        let mut current = doc;
+        let mut guard = 0;
+        while let Some(parent) = current.parent.as_deref().and_then(|id| self.document(id)) {
+            current = parent;
+            guard += 1;
+            if guard > self.documents.len() {
+                return None;
+            }
+        }
+        current
+            .is_special_folder()
+            .then_some(current.title.as_str())
+    }
+
+    /// A document's kind follows where it sits: whatever is in the Front
+    /// Matter folder is front matter, whatever is in Back Matter is back
+    /// matter, and a document moved out of them becomes an ordinary chapter or
+    /// scene again. The compile engines read the kind, so a page the writer
+    /// drops into a matter folder is placed at the front or back of the book.
+    pub fn normalize_matter(&mut self) {
+        let wanted: Vec<(usize, DocKind)> = self
+            .documents
+            .iter()
+            .enumerate()
+            .filter(|(_, doc)| !doc.kind.is_folder())
+            .filter_map(|(index, doc)| {
+                let kind = match self.special_root_title(doc) {
+                    Some("Front Matter") => DocKind::FrontMatter,
+                    Some("Back Matter") => DocKind::BackMatter,
+                    _ if matches!(doc.kind, DocKind::FrontMatter | DocKind::BackMatter) => {
+                        if doc.medium.is_script() { DocKind::Scene } else { DocKind::Chapter }
+                    }
+                    _ => return None,
+                };
+                (kind != doc.kind).then_some((index, kind))
+            })
+            .collect();
+        for (index, kind) in wanted {
+            let doc = &mut self.documents[index];
+            let was_matter = matches!(doc.kind, DocKind::FrontMatter | DocKind::BackMatter);
+            let is_matter = matches!(kind, DocKind::FrontMatter | DocKind::BackMatter);
+            doc.kind = kind;
+            // Matter pages start without a printed title; a page that leaves
+            // the matter folders gets one back.
+            if was_matter != is_matter {
+                doc.show_title = !is_matter;
+            }
         }
     }
 
@@ -1743,9 +1848,29 @@ impl Project {
         self.styles.update_from_sheets(&self.style_sheets);
     }
 
+    /// After the project's element styles were edited: show the change in the
+    /// style sheets the editors read.
+    pub fn sync_sheet_formats_from_element_styles(&mut self) {
+        sync_sheet_formats(&self.styles, &mut self.style_sheets);
+    }
+
     /// Add any built-in stylesheet the project lacks (TV, stage).
     pub fn ensure_style_sheets(&mut self) {
         StyleSheet::ensure_industry_defaults(&mut self.style_sheets, &self.styles);
+    }
+
+    /// Point every paragraph whose style no longer exists in its document's
+    /// sheet (a style the writer removed) at the sheet's default style.
+    pub fn repair_paragraph_styles(&mut self) {
+        let sheets = self.style_sheets.clone();
+        for doc in &mut self.documents {
+            let Some(sheet) = sheets.iter().find(|sheet| sheet.id == doc.style_sheet_id) else { continue };
+            for paragraph in &mut doc.content.paragraphs {
+                if sheet.style(&paragraph.style_id).is_none() {
+                    paragraph.style_id = sheet.default_style.clone();
+                }
+            }
+        }
     }
 
     /// The effective format for one paragraph style. `configured` holds an
@@ -1980,6 +2105,7 @@ impl Project {
         let doc = Document::new(parent, order, title, kind, medium);
         let id = doc.id.clone();
         self.documents.push(doc);
+        self.normalize_matter();
         self.touch();
         id
     }
@@ -1987,11 +2113,15 @@ impl Project {
     pub fn insert(&mut self, doc: Document) -> String {
         let id = doc.id.clone();
         self.documents.push(doc);
+        self.normalize_matter();
         self.touch();
         id
     }
 
     pub fn delete_document(&mut self, id: &str) {
+        if self.is_special_folder(id) {
+            return;
+        }
         let mut doomed = vec![id.to_string()];
         let mut i = 0;
         while i < doomed.len() {
@@ -2008,7 +2138,7 @@ impl Project {
     /// Move a document one place up or down among its siblings.
     /// Returns false at the edge of the list.
     pub fn move_document(&mut self, id: &str, direction: i32) -> bool {
-        let Some(doc) = self.document(id) else {
+        let Some(doc) = self.document(id).filter(|d| !d.is_special_folder()) else {
             return false;
         };
         let parent = doc.parent.clone();
@@ -2045,7 +2175,7 @@ impl Project {
     /// Move a document into another folder, or to the project root.
     /// A folder cannot be moved inside itself.
     pub fn reparent_document(&mut self, id: &str, parent: Option<String>) -> bool {
-        if parent.as_deref() == Some(id) {
+        if parent.as_deref() == Some(id) || self.is_special_folder(id) {
             return false;
         }
         if let Some(target) = parent.as_deref() {
@@ -2063,6 +2193,7 @@ impl Project {
         doc.parent = parent;
         doc.order = order;
         doc.touch();
+        self.normalize_matter();
         self.touch();
         true
     }
@@ -2073,7 +2204,7 @@ impl Project {
     /// Refuses a missing document or folder, a folder dropped into itself or
     /// into its own subtree.
     pub fn place_document(&mut self, id: &str, parent: Option<String>, index: usize) -> bool {
-        if self.document(id).is_none() {
+        if self.document(id).is_none() || self.is_special_folder(id) {
             return false;
         }
         if let Some(target) = parent.as_deref() {
@@ -2100,6 +2231,7 @@ impl Project {
                 doc.order = order as i32;
             }
         }
+        self.normalize_matter();
         self.touch();
         true
     }
@@ -2111,7 +2243,7 @@ impl Project {
     /// `id` is an ancestor of `target` (a folder cannot be dropped inside its
     /// own subtree).
     pub fn move_after(&mut self, id: &str, target: &str) -> bool {
-        if id == target {
+        if id == target || self.is_special_folder(id) {
             return false;
         }
         let Some(new_parent) = self.document(target).map(|d| d.parent.clone()) else {
@@ -2148,6 +2280,7 @@ impl Project {
         if let Some(doc) = self.document_mut(id) {
             doc.touch();
         }
+        self.normalize_matter();
         self.touch();
         true
     }

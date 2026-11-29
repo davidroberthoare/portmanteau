@@ -265,6 +265,13 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                 app.ws.dirty = true;
             }
         });
+        ui.horizontal(|ui| {
+            let mut show = doc.show_title;
+            if ui.checkbox(&mut show, tr("Show title in compile")).changed() {
+                doc.show_title = show;
+                app.ws.dirty = true;
+            }
+        });
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(tr("Word target")).font(ui_body()).color(MUTED()));

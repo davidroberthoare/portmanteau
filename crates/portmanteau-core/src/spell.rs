@@ -17,6 +17,9 @@ pub struct SpellChecker {
     dict: spellbook::Dictionary,
     custom: HashSet<String>,
     ignored: HashSet<String>,
+    /// Words of the open project's database items (character names, places…).
+    /// Never persisted; the app refreshes them as the database changes.
+    project: HashSet<String>,
 }
 
 impl SpellChecker {
@@ -28,7 +31,28 @@ impl SpellChecker {
             dict,
             custom: HashSet::new(),
             ignored: HashSet::new(),
+            project: HashSet::new(),
         }
+    }
+
+    /// Replace the project's own words: every word of each phrase given (a
+    /// database item's title, so "Mara Voss" exempts "Mara" and "Voss").
+    /// Returns true when the set changed.
+    pub fn set_project_words<'a>(&mut self, phrases: impl IntoIterator<Item = &'a str>) -> bool {
+        let mut words = HashSet::new();
+        for phrase in phrases {
+            for (start, end) in word_tokens(phrase) {
+                let word = normalise(&phrase[start..end]);
+                if !word.is_empty() {
+                    words.insert(word);
+                }
+            }
+        }
+        if words == self.project {
+            return false;
+        }
+        self.project = words;
+        true
     }
 
     /// Replace the personal dictionary with `words`.
@@ -68,10 +92,24 @@ impl SpellChecker {
         self.known(raw)
     }
 
+    /// In the personal dictionary, the session's ignored words or the project's
+    /// names, also with a possessive ending ("Mara's").
+    fn listed(&self, lower: &str) -> bool {
+        let known = |w: &str| self.custom.contains(w) || self.ignored.contains(w) || self.project.contains(w);
+        if known(lower) {
+            return true;
+        }
+        let stem = lower
+            .strip_suffix("'s")
+            .or_else(|| lower.strip_suffix("\u{2019}s"))
+            .or_else(|| lower.strip_suffix('\''));
+        stem.is_some_and(known)
+    }
+
     /// Is `raw` (edges trimmed, original case) known to one of our sources?
     fn known(&self, raw: &str) -> bool {
         let word = raw.to_lowercase();
-        if self.custom.contains(&word) || self.ignored.contains(&word) {
+        if self.listed(&word) {
             return true;
         }
         if self.dict.check(raw) {
@@ -84,8 +122,7 @@ impl SpellChecker {
             for part in raw.split('-').filter(|part| !part.is_empty()) {
                 parts += 1;
                 let lower = part.to_lowercase();
-                if !self.custom.contains(&lower)
-                    && !self.ignored.contains(&lower)
+                if !self.listed(&lower)
                     && !self.dict.check(part)
                 {
                     return false;
@@ -337,6 +374,19 @@ mod tests {
         spell.set_custom(["saltroadish".to_string()]);
         assert!(spell.is_correct("saltroadish"));
         assert!(!spell.is_correct("zorbatrix"));
+    }
+
+    #[test]
+    fn project_words_exempt_names_and_possessives() {
+        let mut spell = bundled();
+        assert!(!spell.is_correct("Zorbatrix"));
+        assert!(spell.set_project_words(["Zorbatrix Quill"]));
+        assert!(spell.is_correct("Zorbatrix"));
+        assert!(spell.is_correct("zorbatrix's"));
+        assert!(spell.is_correct("Quill-Zorbatrix"));
+        assert!(!spell.set_project_words(["Zorbatrix Quill"]), "unchanged set reports false");
+        spell.set_project_words(std::iter::empty());
+        assert!(!spell.is_correct("Zorbatrix"));
     }
 
     #[test]

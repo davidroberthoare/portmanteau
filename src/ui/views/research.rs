@@ -389,13 +389,16 @@ pub fn paste_attachments(app: &mut PortmanteauApp, ctx: &egui::Context) {
             });
         });
     }
-    // 2. Ctrl/Cmd+V that carried no text: a file list or a picture.
-    let pressed = ctx.input(|i| {
-        i.modifiers.command
-            && !i.modifiers.shift
-            && i.key_pressed(egui::Key::V)
-            && !i.events.iter().any(|e| matches!(e, egui::Event::Paste(_)))
+    // 2. Ctrl/Cmd+V with a file list or a picture on the clipboard. When the
+    //    clipboard holds no text, the windowing layer does not send the V key at
+    //    all: it sends `PasteImage` (and nothing if it is not a picture either).
+    let pasted_image = ctx.input_mut(|input| {
+        let before = input.events.len();
+        input.events.retain(|e| !matches!(e, egui::Event::PasteImage(_)));
+        input.events.len() != before
     });
+    let pressed = pasted_image
+        || ctx.input(|i| i.modifiers.command && !i.modifiers.shift && i.key_pressed(egui::Key::V));
     if files.is_empty() && pressed {
         files = crate::platform::clipboard_files().into_iter().filter(|p| p.is_file()).collect();
         if files.is_empty() {
@@ -758,8 +761,10 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                     let mention_pick = crate::ui::mention::pre_edit(ui.ctx(), body_id);
                     // A search result or appearance asks for the caret at a place in this note.
                     let reveal = crate::ui::editor::take_caret_request(&mut app.caret_request, ui, id, &rich_body, body_id);
+                    let tabbed = crate::ui::editor::tab_keys(ui, body_id, &mut body);
                     let body_output = TextEdit::multiline(&mut body)
                         .id(body_id)
+                        .event_filter(crate::ui::editor::tab_event_filter())
                         .layouter(&mut layouter)
                         .font(serif(13.5))
                         .desired_rows(rows.min(40))
@@ -768,7 +773,7 @@ fn editor(app: &mut PortmanteauApp, ui: &mut egui::Ui, id: &str, state: &mut Lis
                         .hint_text(tr("What did you find, and why does it matter to the story?"))
                         .show(ui);
                     crate::ui::editor::reveal_caret(ui, &body_output, reveal);
-                    if body_output.response.changed() {
+                    if body_output.response.changed() || tabbed {
                         rich_body.sync_editor_text(&body, &sheet);
                         let caret = body_output.cursor_range.map(|r| r.primary.index.0);
                         crate::ui::editor::autolink_pasted(ui.ctx(), &mut rich_body, caret);

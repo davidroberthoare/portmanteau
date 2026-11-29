@@ -62,6 +62,31 @@ fn epub_css_uses_the_body_style_font() {
 }
 
 #[test]
+fn a_document_without_show_title_prints_no_heading() {
+    let mut p = Project::new("Quiet", ProjectKind::Novel);
+    let draft = p.folder_id("Draft");
+    let front = p.folder_id("Front Matter");
+    let chapter = p.add_document(draft.clone(), "Zzchapter", DocKind::Chapter, Medium::Prose);
+    let page = p.add_document(front, "Zzdedication", DocKind::FrontMatter, Medium::Prose);
+    for id in [&chapter, &page] {
+        p.document_mut(id).unwrap().set_plain_text("Some words here.");
+    }
+    assert!(!p.document(&page).unwrap().show_title, "front matter starts without a title");
+    let mut s = p.settings_for(ExportKind::Html);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_chapter_numbers = false;
+    s.include_toc = false;
+    let html = html_manuscript(&p, &s);
+    assert!(html.contains("Zzchapter"));
+    assert!(!html.contains("Zzdedication"), "matter title is not printed");
+    p.document_mut(&chapter).unwrap().show_title = false;
+    p.document_mut(&page).unwrap().show_title = true;
+    let html = html_manuscript(&p, &s);
+    assert!(!html.contains("Zzchapter"), "a chapter can start without its title");
+    assert!(html.contains("Zzdedication"));
+}
+
+#[test]
 fn html_uses_the_body_style_font() {
     let p = demo();
     let mut s = p.settings_for(ExportKind::Html);
@@ -169,7 +194,6 @@ fn styled_prose_project() -> Project {
         },
         semantic_kind: None,
         next_style: Some("body".into()),
-        text_transform: TextTransform::None,
     });
     let doc = project.document_mut(&doc_id).unwrap();
     doc.content = RichDocument {
@@ -1503,11 +1527,12 @@ fn a_picture_that_declares_a_huge_size_is_refused() {
 #[test]
 fn matter_pages_with_the_same_title_do_not_collide_in_the_epub() {
     let mut p = Project::new("Twins", ProjectKind::Novel);
+    let (front, back) = (p.folder_id("Front Matter"), p.folder_id("Back Matter"));
     for title in ["Preface", "Preface"] {
-        p.add_document(None, title, DocKind::FrontMatter, Medium::Prose);
+        p.add_document(front.clone(), title, DocKind::FrontMatter, Medium::Prose);
     }
     for title in ["Notes", "Notes"] {
-        p.add_document(None, title, DocKind::BackMatter, Medium::Prose);
+        p.add_document(back.clone(), title, DocKind::BackMatter, Medium::Prose);
     }
     let mut s = p.settings_for(ExportKind::Epub);
     s.compile_type = Some(CompileType::Prose);

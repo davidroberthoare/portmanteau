@@ -1933,6 +1933,50 @@ mod interaction_probe {
     }
 
     #[test]
+    fn prose_tab_indents_and_shift_tab_takes_it_back() {
+        let mut app = PortmanteauApp::new(None);
+        app.settings.spellcheck = false;
+        app.show_spelling = false;
+        app.view = View::Write;
+        app.write_mode = WriteMode::Continuous;
+        let doc_id = app
+            .ws
+            .project
+            .documents
+            .iter()
+            .find(|d| d.kind == DocKind::Chapter)
+            .map(|d| d.id.clone())
+            .expect("the demo has a prose chapter");
+        if let Some(doc) = app.ws.project.document_mut(&doc_id) {
+            doc.set_plain_text("one two");
+        }
+        app.selected = Some(doc_id.clone());
+        let (mut harness, app) = real_harness(app, SCREEN, None, 4, editor::show);
+        let id = Id::unique(("prose_body", doc_id.as_str()));
+        harness
+            .get_all_by_value("one two")
+            .find(|node| node.accesskit_node().role() == Role::MultilineTextInput)
+            .expect("the prose body should be a multiline input")
+            .focus();
+        harness.run_steps(2);
+
+        set_caret(&harness, id, 0);
+        harness.run_steps(1);
+        harness.key_press(Key::Tab);
+        harness.run_steps(2);
+        let text = |app: &Rc<RefCell<PortmanteauApp>>| {
+            app.borrow().ws.project.document(&doc_id).unwrap().body_text()
+        };
+        assert_eq!(text(&app), "\tone two", "Tab puts a tab at the caret");
+        assert!(harness.ctx.memory(|memory| memory.has_focus(id)), "Tab keeps the focus in the editor");
+
+        harness.key_press_modifiers(Modifiers::SHIFT, Key::Tab);
+        harness.run_steps(2);
+        assert_eq!(text(&app), "one two", "Shift+Tab takes the tab off the start of the paragraph");
+        assert!(harness.ctx.memory(|memory| memory.has_focus(id)));
+    }
+
+    #[test]
     fn arrow_down_on_a_single_line_script_block_keeps_focus() {
         let (mut harness, app, _doc_id, id) = settled_multiline("solo");
         set_caret(&harness, id, 0);

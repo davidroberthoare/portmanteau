@@ -20,7 +20,7 @@ use eframe::egui::{
 };
 use portmanteau_core::{
     Alignment, CompileType, CustomStyle, ElementStyle, ElementStyles, ExportSettings, Project,
-    StyleSheet, TextTransform,
+    StyleSheet,
 };
 
 use crate::app::{PortmanteauApp, View};
@@ -258,6 +258,30 @@ pub fn style_editor(
     default_type: CompileType,
     mut sheets: Option<&mut [StyleSheet]>,
 ) -> bool {
+    // Custom styles belong to a kind of manuscript through the style sheets
+    // (an imported style lives in its document's sheet); one no sheet knows
+    // yet (just made here) shows everywhere.
+    let custom_names: Vec<(String, Option<Vec<String>>)> = match sheets.as_deref() {
+        Some(sheets) => styles
+            .custom
+            .iter()
+            .map(|custom| {
+                let homes: Vec<String> = sheets
+                    .iter()
+                    .filter(|sheet| sheet.styles.iter().any(|style| style.name == custom.name))
+                    .map(|sheet| sheet.id.clone())
+                    .collect();
+                (custom.name.clone(), if homes.is_empty() { None } else { Some(homes) })
+            })
+            .collect(),
+        None => Vec::new(),
+    };
+    let custom_shown = |kind: CompileType, index: usize| -> bool {
+        match custom_names.get(index) {
+            Some((_, Some(homes))) => homes.iter().any(|home| home == sheet_id_for(kind)),
+            _ => true,
+        }
+    };
     let id = egui::Id::new(("style_editor_pick", scope));
     let (mut kind, mut key): (CompileType, String) = ui
         .data_mut(|d| d.get_temp(id))
@@ -307,11 +331,13 @@ pub fn style_editor(
                 for (_, k) in elements_for(kind) {
                     ui.selectable_value(&mut key, k.to_owned(), element_label(k));
                 }
-                if !styles.custom.is_empty() {
+                if (0..styles.custom.len()).any(|i| custom_shown(kind, i)) {
                     ui.separator();
                 }
                 for (i, custom) in styles.custom.iter().enumerate() {
-                    ui.selectable_value(&mut key, format!("custom:{i}"), &custom.name);
+                    if custom_shown(kind, i) {
+                        ui.selectable_value(&mut key, format!("custom:{i}"), &custom.name);
+                    }
                 }
             });
         if quiet_button(ui, tr("New style")).clicked() {
@@ -342,9 +368,11 @@ pub fn style_editor(
                 row |= ui
                     .add(TextEdit::singleline(&mut draft.name).font(ui_small()).desired_width(170.0))
                     .changed();
-                if ui
-                    .add(egui::Button::new(RichText::new(tr("Remove")).font(ui_small()).color(DANGER())))
-                    .clicked()
+                // A format only borrows the project's styles; they are removed in Settings.
+                if sheets.is_some()
+                    && ui
+                        .add(egui::Button::new(RichText::new(tr("Remove")).font(ui_small()).color(DANGER())))
+                        .clicked()
                 {
                     remove = true;
                 }
@@ -352,10 +380,29 @@ pub fn style_editor(
             ui.add_space(4.0);
             row |= element_row(ui, &format!("{scope}_custom_{index}"), tr("Paragraph"), &mut draft.style);
             if remove {
+                let name = styles.custom[index].name.clone();
                 styles.custom.remove(index);
+                // Gone from the project's style sheets too (and so from the
+                // drop-down of every document); paragraphs that used it fall
+                // back to the sheet's default when the caller repairs them.
+                if let Some(sheets) = sheets.as_deref_mut() {
+                    for sheet in sheets.iter_mut() {
+                        sheet.styles.retain(|style| style.name != name || style.semantic_kind.is_some());
+                    }
+                }
                 key = "body".into();
                 changed = true;
             } else if row {
+                let old_name = styles.custom[index].name.clone();
+                if draft.name != old_name {
+                    if let Some(sheets) = sheets.as_deref_mut() {
+                        for style in sheets.iter_mut().flat_map(|sheet| sheet.styles.iter_mut()) {
+                            if style.name == old_name && style.semantic_kind.is_none() {
+                                style.name = draft.name.clone();
+                            }
+                        }
+                    }
+                }
                 styles.custom[index] = draft;
                 changed = true;
             }
@@ -537,8 +584,16 @@ fn element_row(
                     changed |= ui.checkbox(&mut element.uppercase, "").changed();
                     ui.end_row();
 
+                    grid_label(ui, tr("Bold"));
+                    changed |= ui.checkbox(&mut element.bold, "").changed();
                     grid_label(ui, tr("Italic"));
                     changed |= ui.checkbox(&mut element.italic, "").changed();
+                    ui.end_row();
+
+                    grid_label(ui, tr("Underline"));
+                    changed |= ui.checkbox(&mut element.underline, "").changed();
+                    grid_label(ui, tr("Strikethrough"));
+                    changed |= ui.checkbox(&mut element.strikethrough, "").changed();
                     ui.end_row();
                 });
         });
@@ -602,11 +657,6 @@ fn writing_behaviour_row(ui: &mut egui::Ui, sheet_id: &str, sheet: &mut StyleShe
                     changed |= ui.selectable_value(&mut style.next_style, Some(id.clone()), name).changed();
                 }
             });
-        let mut uppercase = style.text_transform == TextTransform::Uppercase;
-        if ui.checkbox(&mut uppercase, tr("Display uppercase")).changed() {
-            style.text_transform = if uppercase { TextTransform::Uppercase } else { TextTransform::None };
-            changed = true;
-        }
     });
     changed
 }

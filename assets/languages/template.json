@@ -473,6 +473,11 @@
       "translation": "",
       "used_in": "compile.rs, mod.rs"
     },
+    "Bold": {
+      "context": "Style setting: tick to set the text in bold.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Bold (Ctrl/Cmd+B)": {
       "translation": "",
       "used_in": "rich_toolbar.rs"
@@ -1227,11 +1232,6 @@
       "translation": "",
       "used_in": "settings.rs"
     },
-    "Display uppercase": {
-      "context": "Style option: show the text in capitals without changing the typed text.",
-      "translation": "",
-      "used_in": "mod.rs"
-    },
     "Distinct words as a share of all words; it falls as a text gets longer, so compare like with like": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -1346,6 +1346,11 @@
       "context": "Document information: when last changed. Keep {date}.",
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Editing": {
+      "context": "Settings > Display: label before the choice of what the style editor changes (new-project defaults or this project).",
+      "translation": "",
+      "used_in": "settings.rs"
     },
     "Editor zoom": {
       "context": "Setting for how large the writing text is on the page.",
@@ -2281,6 +2286,10 @@
     "New {kind}": {
       "translation": "",
       "used_in": "database.rs"
+    },
+    "New-project defaults": {
+      "translation": "",
+      "used_in": "settings.rs"
     },
     "Next match (Enter)": {
       "context": "Tooltip on the Find bar's next button.",
@@ -3411,6 +3420,10 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "Show title in compile": {
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
     "Side panels, dialogs, menus and cards.": {
       "translation": "",
       "used_in": "palette.rs"
@@ -3595,7 +3608,7 @@
     "Strikethrough": {
       "context": "Hover text of the S button in the formatting toolbar: puts a line through the selected text.",
       "translation": "",
-      "used_in": "rich_toolbar.rs"
+      "used_in": "mod.rs, rich_toolbar.rs"
     },
     "Structure": {
       "context": "Small heading above the Corkboard and Outline page titles.",
@@ -3880,6 +3893,10 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
+    "These are this project's own styles. They are saved with the project.": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
     "They are still unsaved: Save to keep them.": {
       "translation": "",
       "used_in": "app.rs"
@@ -3911,6 +3928,10 @@
     "This picture is anchored to the text here. Right-click the picture for its settings.": {
       "translation": "",
       "used_in": "images.rs"
+    },
+    "This project": {
+      "translation": "",
+      "used_in": "settings.rs"
     },
     "This project has more than one kind of document; each export is one kind.": {
       "translation": "",
@@ -4053,6 +4074,11 @@
     "UTF-8 plain text, unformatted": {
       "translation": "",
       "used_in": "model.rs"
+    },
+    "Underline": {
+      "context": "Style setting: tick to underline the text.",
+      "translation": "",
+      "used_in": "mod.rs"
     },
     "Underline (Ctrl/Cmd+U)": {
       "translation": "",

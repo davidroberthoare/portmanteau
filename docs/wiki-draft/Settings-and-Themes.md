@@ -20,10 +20,12 @@ Open Settings with the cog at the bottom of the rail. It has three tabs.
 The **Writing styles** the new projects start from, next to a live preview of how a manuscript looks. Pick the kind of manuscript (novel, film, TV, stage) and a style, and set its look. For each style you also choose:
 
 - **Enter →**: which style the next paragraph gets when you press Enter (or *Repeat current*);
-- **Display uppercase**: show the style in capitals while you write (character cues and scene headings, for example);
+- **All caps**, **Bold**, **Italic**, **Underline**, **Strikethrough**: the style's text look, in the editor, the preview and every export;
 - for the script formats, the **page margins**.
 
-The Compile screen has its own settings for each output format and does not use *Enter →* or *Display uppercase* from here. **Reset defaults** restores every style, in every kind of manuscript, to the industry standard. See [Styles and formats](Styles-and-Formats).
+The **Editing** switch at the top of Display chooses between the new-project defaults and **This project** (the open project's own styles, including ones imported with a Word file).
+
+The Compile screen has its own settings for each output format and does not use *Enter →* from here. **Reset defaults** restores every style, in every kind of manuscript, to the industry standard. See [Styles and formats](Styles-and-Formats).
 
 ## Appearance: themes
 

@@ -438,9 +438,9 @@ pub(crate) fn try_epub_manuscript(project: &Project, settings: &ExportSettings) 
 
 /// The heading of a front or back matter page; nothing when the document has no title.
 fn matter_heading(doc: &Document) -> String {
-    if doc.title.trim().is_empty() {
+    if doc.heading_title().is_empty() {
         String::new()
     } else {
-        format!("<h2 class=\"heading\">{}</h2>\n", xml_escape(&doc.title))
+        format!("<h2 class=\"heading\">{}</h2>\n", xml_escape(doc.heading_title()))
     }
 }

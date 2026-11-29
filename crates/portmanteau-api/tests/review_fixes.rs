@@ -102,8 +102,12 @@ fn deleting_a_research_folder_removes_its_notes_files() {
     assert!(ws.execute("research.attach", json!({"id": note, "path": file.display().to_string()})).ok);
     let stored = dir.join("assets/research").join(&note);
     assert!(stored.is_dir());
-    let folder = ws.project.folder_id("Research").unwrap();
-    assert!(ws.execute("document.delete", json!({"id": folder})).ok);
+    // The Research folder itself is fixed; a folder inside it can go, with its notes.
+    let research = ws.project.folder_id("Research").unwrap();
+    let sub = ws.execute("document.create", json!({"parent": research, "title": "Sub", "kind": "Folder"})).data["id"].as_str().unwrap().to_string();
+    assert!(ws.execute("document.move", json!({"id": note, "parent": sub})).ok);
+    assert!(!ws.execute("document.delete", json!({"id": research})).ok, "fixed folder");
+    assert!(ws.execute("document.delete", json!({"id": sub})).ok);
     assert!(!stored.exists());
     let _ = std::fs::remove_dir_all(dir);
 }

@@ -9,17 +9,6 @@ use std::ops::Range;
 
 use crate::{ElementKind, ElementStyle, ElementStyles, Medium};
 
-/// How a paragraph's stored text is presented. This never mutates the
-/// canonical text (for example, a character name remains "Mara Venn" while the
-/// screenplay Character style displays it as "MARA VENN").
-#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
-#[serde(rename_all = "snake_case")]
-pub enum TextTransform {
-    #[default]
-    None,
-    Uppercase,
-}
-
 /// A named paragraph style. `semantic_kind` is an interchange hint for
 /// screenplay formats; prose styles leave it unset.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -31,8 +20,6 @@ pub struct ParagraphStyle {
     pub semantic_kind: Option<ElementKind>,
     #[serde(default)]
     pub next_style: Option<String>,
-    #[serde(default)]
-    pub text_transform: TextTransform,
 }
 
 /// Page margins in points (72 per inch) for a script format.
@@ -89,7 +76,6 @@ impl StyleSheet {
                     format: defaults.body.clone(),
                     semantic_kind: None,
                     next_style: Some("body".into()),
-                    text_transform: TextTransform::None,
                 },
                 ParagraphStyle {
                     id: "chapter-heading".into(),
@@ -97,7 +83,6 @@ impl StyleSheet {
                     format: defaults.chapter_heading.clone(),
                     semantic_kind: None,
                     next_style: Some("body".into()),
-                    text_transform: TextTransform::None,
                 },
                 ParagraphStyle {
                     id: "image".into(),
@@ -110,7 +95,6 @@ impl StyleSheet {
                     },
                     semantic_kind: None,
                     next_style: Some("body".into()),
-                    text_transform: TextTransform::None,
                 },
                 ParagraphStyle {
                     id: "image-caption".into(),
@@ -122,7 +106,6 @@ impl StyleSheet {
                     },
                     semantic_kind: None,
                     next_style: Some("body".into()),
-                    text_transform: TextTransform::None,
                 },
             ],
         }
@@ -228,14 +211,13 @@ impl StyleSheet {
                 ParagraphStyle {
                     id: script_style_id(kind).to_owned(),
                     name: kind.label().to_owned(),
-                    format: format_for(kind),
+                    format: {
+                        let mut format = format_for(kind);
+                        format.uppercase |= kind.is_uppercase();
+                        format
+                    },
                     semantic_kind: Some(kind),
                     next_style: Some(next.to_owned()),
-                    text_transform: if kind.is_uppercase() {
-                        TextTransform::Uppercase
-                    } else {
-                        TextTransform::None
-                    },
                 }
             })
             .collect();
@@ -251,7 +233,6 @@ impl StyleSheet {
             },
             semantic_kind: None,
             next_style: Some(default_id.to_owned()),
-            text_transform: TextTransform::None,
         });
         styles.push(ParagraphStyle {
             id: "image-caption".into(),
@@ -263,7 +244,6 @@ impl StyleSheet {
             },
             semantic_kind: None,
             next_style: Some(default_id.to_owned()),
-            text_transform: TextTransform::None,
         });
         Self {
             margins: if medium == Medium::StagePlay {
@@ -1620,7 +1600,7 @@ mod tests {
             Some("dialogue")
         );
         let character = screenplay.style("character").unwrap();
-        assert_eq!(character.text_transform, TextTransform::Uppercase);
+        assert!(character.format.uppercase);
         assert_eq!(character.semantic_kind, Some(ElementKind::Character));
         assert_eq!(character.format.indent, 158.4);
         assert_eq!(screenplay.style("dialogue").unwrap().format.indent, 72.0);

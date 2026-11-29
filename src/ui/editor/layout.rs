@@ -20,9 +20,7 @@ pub(super) fn script_paragraph_style(
     let element_style = paragraph_style
         .map(|style| style.format.clone())
         .unwrap_or_else(|| styles.style_for_kind(kind).clone());
-    let uppercase = paragraph_style
-        .is_some_and(|style| style.text_transform == portmanteau_core::TextTransform::Uppercase)
-        || element_style.uppercase;
+    let uppercase = element_style.uppercase;
     (kind, element_style, uppercase)
 }
 
@@ -352,8 +350,15 @@ pub(super) fn append_script_paragraph(
         let mut run_format = format.clone();
         // A heading is set bold, as every export sets it.
         let mut marks = key.0.clone();
-        if heading && !marks.contains(&portmanteau_core::InlineMark::Bold) {
-            marks.push(portmanteau_core::InlineMark::Bold);
+        // The style's own character formatting applies to every run in it.
+        for (on, mark) in [
+            (element_style.bold, portmanteau_core::InlineMark::Bold),
+            (element_style.underline, portmanteau_core::InlineMark::Underline),
+            (element_style.strikethrough, portmanteau_core::InlineMark::Strikethrough),
+        ] {
+            if on && !marks.contains(&mark) {
+                marks.push(mark);
+            }
         }
         if heading {
             run_format.color = HEADING();
@@ -543,4 +548,58 @@ pub(super) fn transform_for_display(text: &str, uppercase: bool) -> String {
             }
         })
         .collect()
+}
+
+/// The face a title line is set in: the style's family, in its bold face when
+/// the style is bold.
+pub(crate) fn heading_font(style: &portmanteau_core::ElementStyle, zoom: f32) -> FontId {
+    let mut format = egui::TextFormat {
+        font_id: FontId::new(style.size.max(6.0) * zoom, family_for_font(&style.font)),
+        ..Default::default()
+    };
+    if style.bold {
+        apply_inline_marks(&mut format, &[portmanteau_core::InlineMark::Bold]);
+    }
+    format.font_id
+}
+
+/// Where a title line sits across the page, from its style.
+pub(crate) fn heading_align(style: &portmanteau_core::ElementStyle) -> egui::Align2 {
+    match style.align {
+        portmanteau_core::Alignment::Center => egui::Align2::CENTER_TOP,
+        portmanteau_core::Alignment::Right => egui::Align2::RIGHT_TOP,
+        _ => egui::Align2::LEFT_TOP,
+    }
+}
+
+/// Lay a document's title out in its heading style (the chapter heading of
+/// the compiled book): font, size, bold, italic, underline, strike-through,
+/// and capitals, exactly as the style says. The text itself is
+/// never changed.
+pub(crate) fn heading_title_galley(
+    ui: &egui::Ui,
+    text: &str,
+    style: &portmanteau_core::ElementStyle,
+    zoom: f32,
+    color: Color32,
+    wrap_width: f32,
+) -> std::sync::Arc<egui::Galley> {
+    let font_id = heading_font(style, zoom);
+    let format = egui::TextFormat {
+        font_id,
+        color,
+        italics: style.italic,
+        underline: if style.underline { Stroke::new(1.0, color) } else { Stroke::NONE },
+        strikethrough: if style.strikethrough { Stroke::new(1.0, color) } else { Stroke::NONE },
+        ..Default::default()
+    };
+    let mut job = egui::text::LayoutJob::default();
+    job.wrap.max_width = wrap_width;
+    job.halign = match style.align {
+        portmanteau_core::Alignment::Center => egui::Align::Center,
+        portmanteau_core::Alignment::Right => egui::Align::RIGHT,
+        _ => egui::Align::LEFT,
+    };
+    job.append(&transform_for_display(text, style.uppercase), 0.0, format);
+    ui.ctx().fonts_mut(|fonts| fonts.layout_job(job))
 }

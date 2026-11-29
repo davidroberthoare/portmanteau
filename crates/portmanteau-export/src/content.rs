@@ -74,6 +74,21 @@ pub(crate) fn manuscript_sections<'a>(project: &'a Project, settings: &ExportSet
         .collect()
 }
 
+/// The look of one script element in `doc`: the project's style, unless this
+/// format's own settings deliberately differ from it. Every writer asks here.
+pub(crate) fn script_format(
+    project: &Project,
+    doc: &Document,
+    settings: &ExportSettings,
+    kind: ElementKind,
+) -> ElementStyle {
+    let sheet = project.style_sheet_for(doc);
+    sheet
+        .style(portmanteau_core::rich_text::script_style_id(kind))
+        .map(|style| project.paragraph_format_for(style, &settings.styles))
+        .unwrap_or_else(|| settings.styles.style_for_kind(kind).clone())
+}
+
 pub(crate) fn screenplay_blocks(project: &Project, doc: &Document) -> Vec<Block> {
     let sheet = project.style_sheet_for(doc);
     doc.content.to_script_blocks(&sheet)
@@ -179,10 +194,7 @@ pub(crate) fn prose_paragraphs(
                 .map(|style| style.name.to_ascii_lowercase())
                 .unwrap_or_default();
             let heading = paragraph.style_id == "chapter-heading" || name.contains("heading");
-            let uppercase = style
-                .map(|style| style.text_transform == TextTransform::Uppercase)
-                .unwrap_or(false)
-                || format.uppercase;
+            let uppercase = format.uppercase;
             let mut content = paragraph.content.clone();
             if !settings.include_hyperlinks {
                 // The writer chose not to carry links: every writer then sees plain text.
@@ -280,6 +292,9 @@ pub(crate) fn chapter_ordinal(sections: &[Section], index: usize) -> usize {
 /// no numbering: the writers then print no heading at all rather than a blank one.
 pub(crate) fn section_title(sections: &[Section], index: usize, settings: &ExportSettings) -> String {
     let doc = sections[index].doc;
+    if !doc.show_title {
+        return String::new();
+    }
     if settings.include_chapter_numbers && doc.kind == DocKind::Chapter {
         format!("Chapter {}", chapter_ordinal(sections, index))
     } else {
