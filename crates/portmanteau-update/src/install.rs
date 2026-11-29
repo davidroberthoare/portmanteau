@@ -45,6 +45,10 @@ pub enum InstallError {
     Untrusted(String),
     /// The install location can't be written to (installed system-wide, read-only disk image).
     NotWritable(PathBuf),
+    /// macOS is running the app from a temporary read-only copy ("App
+    /// Translocation": an app opened from a downloaded folder or a disk image).
+    /// It must be dragged into Applications first.
+    NeedsMove(PathBuf),
     Cancelled,
     Io(String),
 }
@@ -58,6 +62,11 @@ impl std::fmt::Display for InstallError {
             InstallError::NotWritable(dir) => write!(
                 f,
                 "Portmanteau is installed somewhere this account can't change ({}). Download the new version from the release page instead.",
+                dir.display()
+            ),
+            InstallError::NeedsMove(dir) => write!(
+                f,
+                "Portmanteau is running from a temporary place ({}). In Finder, drag Portmanteau.app into your Applications folder, open it from there, then update again.",
                 dir.display()
             ),
             InstallError::Cancelled => write!(f, "Cancelled"),
@@ -328,6 +337,13 @@ pub fn unpack(archive: &[u8], name: &str, dest: &Path) -> Result<PathBuf, Instal
 
 // ---- Swapping files ---------------------------------------------------------------
 
+/// Is `dir` one of the places macOS runs a freshly downloaded app from: a
+/// translocated copy (random read-only path) or a mounted disk image?
+pub fn is_temporary_mac_location(dir: &Path) -> bool {
+    let text = dir.to_string_lossy();
+    text.contains("/AppTranslocation/") || text.starts_with("/Volumes/")
+}
+
 /// Is `dir` somewhere this account can create files?
 pub fn can_write_to(dir: &Path) -> bool {
     let probe = dir.join(format!(".portmanteau-write-test-{}", std::process::id()));
@@ -529,6 +545,9 @@ pub fn install_update(
     let plan = plan_for(release, platform_archive_name())?;
     let layout = Layout::detect(current_exe);
     let dir = layout.install_dir();
+    if is_temporary_mac_location(&dir) {
+        return Err(InstallError::NeedsMove(dir));
+    }
     if !can_write_to(&dir) {
         return Err(InstallError::NotWritable(dir));
     }
@@ -548,6 +567,13 @@ pub fn install_update(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn translocated_and_disk_image_apps_are_recognised() {
+        assert!(is_temporary_mac_location(Path::new("/private/var/folders/x/AppTranslocation/ABC/d/Portmanteau.app")));
+        assert!(is_temporary_mac_location(Path::new("/Volumes/Portmanteau/Portmanteau.app")));
+        assert!(!is_temporary_mac_location(Path::new("/Applications/Portmanteau.app")));
+    }
+
     use super::*;
     use std::io::Cursor;
 

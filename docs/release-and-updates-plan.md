@@ -105,7 +105,9 @@ Done when: CI is green on all three systems and the Help menu screenshot shows.
   - `portmanteau-macos-universal.zip` — `Portmanteau.app` (both architectures
     joined with `lipo`, an `Info.plist`, the `.icns`), signed **ad hoc**
     (`codesign -s - --deep`) so Apple Silicon will start it. CLI and MCP go
-    beside the `.app`.
+    beside the `.app`. A `portmanteau-macos-universal.dmg` (the app and an
+    Applications shortcut) is built from the same `.app` for hand downloads;
+    the updater still uses the zip.
 - Release job: `SHA256SUMS` file for all archives, then
   `softprops/action-gh-release` with the notes. Published straight away (no
   draft), and nothing is published if any platform fails.

@@ -157,10 +157,21 @@ jobs:
           codesign --force --deep -s - $APP
           cp LICENSE README.md THIRD_PARTY.md $PKG/
           ditto -c -k --keepParent $PKG $PKG.zip
+          # The disk image is what a person downloads by hand: open it and drag
+          # the app onto the Applications shortcut. The zip stays for the
+          # in-app updater, which installs from it.
+          DMG=portmanteau-macos-universal.dmg
+          mkdir dmg-root
+          cp -R $APP dmg-root/
+          cp LICENSE README.md dmg-root/
+          ln -s /Applications dmg-root/Applications
+          hdiutil create -volname "Portmanteau" -srcfolder dmg-root -ov -format UDZO $DMG
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: macos
-          path: portmanteau-macos-universal.zip
+          path: |
+            portmanteau-macos-universal.zip
+            portmanteau-macos-universal.dmg
 
   release:
     name: Publish the GitHub release
@@ -176,7 +187,7 @@ jobs:
       - name: Checksums and notes
         run: |
           mkdir out
-          cp linux/*.tar.gz windows/*.zip macos/*.zip out/
+          cp linux/*.tar.gz windows/*.zip macos/*.zip macos/*.dmg out/
           (cd out && sha256sum * > SHA256SUMS)
           cat out/SHA256SUMS
           scripts/release-notes.sh > RELEASE_BODY.md

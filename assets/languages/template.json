@@ -2785,6 +2785,10 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Portmanteau is running from a temporary place ({folder}). In Finder, drag Portmanteau.app into your Applications folder, open it from there, then update again.": {
+      "translation": "",
+      "used_in": "update.rs"
+    },
     "Portmanteau {version} is available": {
       "translation": "",
       "used_in": "update.rs"

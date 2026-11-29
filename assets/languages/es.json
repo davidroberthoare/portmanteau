@@ -621,6 +621,7 @@
     "Portmanteau can show its menus and the welcome project in other languages. You can change this at any time in Settings.": "Portmanteau puede mostrar sus menús y el proyecto de bienvenida en otros idiomas. Puedes cambiarlo en cualquier momento en Ajustes.",
     "Portmanteau closed with unsaved changes to “{title}”. A safety copy from {saved} was kept.": "Portmanteau se cerró con cambios sin guardar en «{title}». Se conservó una copia de seguridad de {saved}.",
     "Portmanteau is installed somewhere this account can't change ({folder}). Download the new version from the release page instead.": "Portmanteau está instalado en un lugar que esta cuenta no puede modificar ({folder}). Descargue la nueva versión desde la página de versiones.",
+    "Portmanteau is running from a temporary place ({folder}). In Finder, drag Portmanteau.app into your Applications folder, open it from there, then update again.": "Portmanteau se está ejecutando desde un lugar temporal ({folder}). En el Finder, arrastre Portmanteau.app a su carpeta Aplicaciones, ábralo desde allí y vuelva a actualizar.",
     "Portmanteau {version} is available": "Portmanteau {version} está disponible",
     "Portmanteau {version} is the newest version.": "Portmanteau {version} es la versión más reciente.",
     "Portmanteau {version} is the newest version. No releases have been published yet.": "Portmanteau {version} es la versión más reciente. Aún no se ha publicado ninguna versión.",

@@ -419,6 +419,15 @@ pub fn update_text(text: &str) -> String {
             &[("folder", folder.to_string())],
         );
     }
+    if let Some(folder) = text
+        .strip_prefix("Portmanteau is running from a temporary place (")
+        .and_then(|rest| rest.strip_suffix("). In Finder, drag Portmanteau.app into your Applications folder, open it from there, then update again."))
+    {
+        return trf(
+            "Portmanteau is running from a temporary place ({folder}). In Finder, drag Portmanteau.app into your Applications folder, open it from there, then update again.",
+            &[("folder", folder.to_string())],
+        );
+    }
     if let Some(why) = text.strip_prefix("Could not reach GitHub (").and_then(|r| r.strip_suffix(')')) {
         return trf("Could not reach GitHub ({why})", &[("why", why.to_string())]);
     }

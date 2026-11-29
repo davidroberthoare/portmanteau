@@ -34,14 +34,18 @@ A release can also be re-run for an existing tag from the Actions tab
 | `portmanteau-linux-x86_64.tar.gz` | app, CLI, MCP server, `.desktop` file, icon, licence |
 | `portmanteau-windows-x86_64.zip` | `portmanteau.exe`, CLI, MCP server, licence |
 | `portmanteau-macos-universal.zip` | `Portmanteau.app` (Intel and Apple Silicon, ad hoc signed), CLI, MCP server |
-| `SHA256SUMS` | checksums of the three archives |
+| `portmanteau-macos-universal.dmg` | the same `Portmanteau.app` in a disk image with an Applications shortcut: the download for people (drag the app across). The updater uses the zip, not this |
+| `SHA256SUMS` | checksums of every file above |
 | `SHA256SUMS.minisig` | the signature on `SHA256SUMS` that the app checks before installing |
 
 ## First launch warnings (no paid certificates)
 
-- **macOS**: "cannot be opened because the developer cannot be verified" →
-  right-click the app › Open › Open (once), or System Settings › Privacy &
-  Security › Open Anyway.
+- **macOS**: open the `.dmg` and drag Portmanteau onto Applications, then open
+  it from Applications. "cannot be opened because the developer cannot be
+  verified" → right-click the app › Open › Open (once), or System Settings ›
+  Privacy & Security › Open Anyway. Running the app from the disk image or from
+  inside an unzipped download folder makes macOS use a temporary read-only copy,
+  and the in-app update then says to drag the app into Applications first.
 - **Windows**: SmartScreen "Windows protected your PC" → More info › Run anyway.
 
 An Apple Developer account or a Windows signing certificate would remove both;

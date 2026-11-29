@@ -16,6 +16,6 @@ Open it from the magnifying-glass icon on the rail, or with **Ctrl+Shift+F** (al
 
 - **Where**: choose any of **Manuscript**, **Front & back matter**, **Research** and **Database**.
 - **What part**: the text itself, the synopsis, or the notes.
-- **Options**: match case, whole words, or regular expressions. (Plain text is the default.)
+- **Options**: match case, whole words, or regular expressions. (Plain text is the default.) In plain searches, straight and curly quotes and apostrophes match each other, so `don't` finds `don’t` in text imported from Word.
 - Click a result to open that document with the match selected.
 - **Replace** one result or all of them. When you **replace all**, Portmanteau first saves a snapshot of each document it is about to change, so the result can be undone from [Versions](Versions-Checkpoints-and-Snapshots). Replacing a single match does not take a snapshot.
