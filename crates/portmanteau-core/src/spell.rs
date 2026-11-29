@@ -111,10 +111,12 @@ impl SpellChecker {
     /// dictionary and session-ignored words are accepted, and possessives,
     /// inflections and hyphenated compounds are handled by Hunspell.
     pub fn is_correct(&self, word: &str) -> bool {
-        let raw = trim_edges(word);
-        if raw.is_empty() {
+        let trimmed = trim_edges(word);
+        if trimmed.is_empty() {
             return true;
         }
+        let straightened = straight(trimmed);
+        let raw = straightened.as_str();
         if let Some(verdict) = self.verdicts.lock().ok().and_then(|v| v.get(raw).copied()) {
             return verdict;
         }
@@ -203,7 +205,7 @@ impl SpellChecker {
             if alphabetic_count(token) < 2 || self.is_correct(token) {
                 continue;
             }
-            for piece in token.split(['\'', '-']) {
+            for piece in token.split(|c: char| is_apostrophe(c) || c == '-') {
                 let word = normalise(piece);
                 if alphabetic_count(&word) < 2 || self.is_correct(&word) {
                     continue;
@@ -232,14 +234,24 @@ impl SpellChecker {
 /// Lowercase a token and strip punctuation from its edges while keeping
 /// internal apostrophes and hyphens (`cat's`, `well-known`).
 pub fn normalise(word: &str) -> String {
-    trim_edges(word).to_lowercase()
+    straight(trim_edges(word)).to_lowercase()
+}
+
+/// A straight or a curly apostrophe (Word writes “Weren’t”).
+pub fn is_apostrophe(c: char) -> bool {
+    matches!(c, '\'' | '\u{2019}' | '\u{2018}' | '\u{02BC}')
+}
+
+/// The word with curly apostrophes made straight, which is how the dictionary spells them.
+fn straight(word: &str) -> String {
+    word.chars().map(|c| if is_apostrophe(c) { '\'' } else { c }).collect()
 }
 
 /// Strip punctuation from a token's edges, keeping its case: the dictionary
 /// needs it (`I'm`, `Venn`) and handles sentence capitals and ALL CAPS itself.
 fn trim_edges(word: &str) -> &str {
-    word.trim_matches(|c: char| !c.is_alphabetic() && c != '\'' && c != '-')
-        .trim_matches(|c: char| c == '\'' || c == '-')
+    word.trim_matches(|c: char| !c.is_alphabetic() && !is_apostrophe(c) && c != '-')
+        .trim_matches(|c: char| is_apostrophe(c) || c == '-')
 }
 
 /// The word that a caret at UTF-8 byte offset `byte` sits in or touches.
@@ -297,7 +309,7 @@ fn word_tokens(text: &str) -> Vec<(usize, usize)> {
                 }
             }
             Some(begin) => {
-                let internal = (ch == '\'' || ch == '-')
+                let internal = (is_apostrophe(ch) || ch == '-')
                     && chars
                         .peek()
                         .map(|(_, next)| next.is_alphabetic())
@@ -410,6 +422,18 @@ mod tests {
         spell.set_custom(["saltroadish".to_string()]);
         assert!(spell.is_correct("saltroadish"));
         assert!(!spell.is_correct("zorbatrix"));
+    }
+
+    #[test]
+    fn curly_apostrophes_spell_like_straight_ones() {
+        let spell = bundled();
+        for word in ["Weren\u{2019}t", "don\u{2019}t", "Mara\u{2019}s", "o\u{2019}clock"] {
+            assert!(spell.misspelled_spans(word).is_empty(), "{word} is fine");
+        }
+        assert_eq!(spell.misspellings("It qik\u{2019}s here"), vec!["qik".to_string()]);
+        let mut spell = bundled();
+        spell.add_custom("Zorb\u{2019}atrix");
+        assert!(spell.is_correct("zorb'atrix"));
     }
 
     #[test]

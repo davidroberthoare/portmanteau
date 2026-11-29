@@ -225,14 +225,12 @@ pub(super) fn word_ranges(text: &str, target: &str) -> Vec<std::ops::Range<usize
     let mut found = Vec::new();
     let mut start: Option<usize> = None;
     let mut check = |start: usize, end: usize| {
-        let lower = text[start..end].to_lowercase();
-        let word = lower.trim_matches(|c: char| !c.is_alphabetic() && c != '\'' && c != '-');
-        if word.trim_matches(|c: char| c == '\'' || c == '-') == target {
+        if portmanteau_core::spell::normalise(&text[start..end]) == target {
             found.push(start..end);
         }
     };
     for (index, ch) in text.char_indices() {
-        let in_word = ch.is_alphabetic() || ((ch == '\'' || ch == '-') && start.is_some());
+        let in_word = ch.is_alphabetic() || ((portmanteau_core::spell::is_apostrophe(ch) || ch == '-') && start.is_some());
         match (in_word, start) {
             (true, None) => start = Some(index),
             (false, Some(from)) => {
