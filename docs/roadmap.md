@@ -107,9 +107,11 @@ minutes in `<config>/recovery/` (`src/recovery.rs`; a saved project's copy is
 just its own files and remembers its folder); a quit/close question for any
 project with unsaved changes (Save, Don't save, Cancel); the copy is offered
 back at the next start if the app stopped some other way, and is kept when New or
-Open replaces an unsaved project or an update restarts the app. Not done: the
-same question when New or Open replaces an unsaved project (its copy is kept
-instead), and tidying the large nested checkpoints older projects contain.
+Open replaces an unsaved project or an update restarts the app. New, Open, Open recent and Open zip ask the same question
+when they would replace an unsaved project (2026-11-29). Each saved project also
+remembers where it was left (screen, document, zoom, Paged or Continuous,
+inspector tab, caret) in the config's `project_views`. Not done: tidying the
+large nested checkpoints older projects contain.
 
 ## Smaller items
 

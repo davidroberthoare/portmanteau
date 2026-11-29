@@ -38,7 +38,8 @@ A saved project is a **folder** ending in `.portmanteau`. Inside are small reada
 ## How saving works (please read this one)
 
 - **Nothing is written over your project unless you say so.** Press **Ctrl+S** (File > Save). This is deliberate: a change you decide you don't want never reaches your file.
-- **Quitting asks.** If you close the window with unsaved changes you are asked: Save, Don't save, or Cancel.
+- **Quitting asks.** If you close the window with unsaved changes you are asked: Save, Don't save, or Cancel. Starting a new project or opening another one asks the same question when the open project has unsaved changes.
+- **It remembers where you were.** Reopening a saved project returns you to the screen, document, zoom, Paged/Continuous choice, inspector tab and cursor position you left.
 - **There is a safety copy.** While you have unsaved changes, Portmanteau keeps a copy of your project off to the side, refreshed every two minutes. If the app stops unexpectedly, the next launch offers to bring those changes back. Saving, or choosing Don't save, removes the copy.
 - **Checkpoints and snapshots** are different again: they are saved *versions* inside your project. See [Versions](Versions-Checkpoints-and-Snapshots).
 
