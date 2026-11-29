@@ -2805,7 +2805,9 @@ mod tests {
         assert_eq!(res.data["title"], "Pilot");
         assert_eq!(res.data["author"], "Ada");
         let id = res.data["id"].as_str().unwrap();
-        assert_eq!(ws.project.document(id).unwrap().title, "Pilot", "the file's own title wins over its file name");
+        // A script is cut into scenes, each titled by its heading; the file's own
+        // title names the project, not the one scene.
+        assert_eq!(ws.project.document(id).unwrap().title, "INT. ROOM - DAY");
 
         let odd = dir.join("notes.pdf");
         std::fs::write(&odd, "x").unwrap();

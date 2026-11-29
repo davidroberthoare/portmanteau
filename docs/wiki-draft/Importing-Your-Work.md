@@ -12,6 +12,8 @@ Bring an existing manuscript or script into a project with **File > Import Fount
 
 In the **browser version** the same menu item opens a file chooser (or drop the file on the window), then the same review. Pictures in Word files are not kept there.
 
+**Scripts** (Fountain, Final Draft, Word or text read as a script) come in as **one document per scene**, each titled by its scene heading, so the Corkboard and Outline are useful straight away. A scene ends at the next scene heading, and also after a transition such as `CUT TO:` when something other than a scene heading follows it; an opening `FADE IN:` stays with the first scene. A Fountain `#` act or section becomes an act line at the top of its first scene. Tick off **Split into several documents** to get one document instead.
+
 ## The review step
 
 Nothing is added until you have looked. A review window shows:

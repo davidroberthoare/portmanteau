@@ -197,6 +197,13 @@ pub fn import(
     if parsed.documents.iter().all(|d| d.content.paragraphs.is_empty()) {
         return Err("The file contains no text to import".into());
     }
+    // A script becomes one document per scene, so the corkboard and outline
+    // have something to show (unless the writer chose one document).
+    let documents = if medium.is_script() && options.split == Split::Auto {
+        split_into_scenes(parsed.documents)
+    } else {
+        parsed.documents
+    };
     Ok(Imported {
         format,
         medium,
@@ -204,11 +211,85 @@ pub fn import(
         author: parsed.author,
         contact: parsed.contact,
         draft_date: parsed.draft_date,
-        documents: parsed.documents,
+        documents,
         images: parsed.images,
         styles: parsed.styles,
         warnings: notes.finish(),
     })
+}
+
+/// Cut each script document into scenes: a new document at every scene heading,
+/// titled by it, and also after a transition ("CUT TO:") when something other
+/// than a scene heading follows it. An opening transition ("FADE IN:") stays with
+/// the first scene. A document's own title (a Fountain `#` act or section)
+/// becomes an act line at the top of its first scene, and its synopsis stays
+/// with that scene. A document with no scene heading is left whole.
+fn split_into_scenes(documents: Vec<ImportedDocument>) -> Vec<ImportedDocument> {
+    use portmanteau_core::rich_text::script_style_id;
+    use portmanteau_core::{ElementKind, InlineContent, RichParagraph, TextRun};
+    let heading = script_style_id(ElementKind::SceneHeading);
+    let transition = script_style_id(ElementKind::Transition);
+    let mut out: Vec<ImportedDocument> = Vec::new();
+    for document in documents {
+        let has_heading = document.content.paragraphs.iter().any(|p| p.style_id == heading);
+        if !has_heading {
+            out.push(document);
+            continue;
+        }
+        let blank = |title: &str| ImportedDocument {
+            title: title.to_string(),
+            kind: document.kind,
+            medium: document.medium,
+            content: portmanteau_core::RichDocument::default(),
+            synopsis: String::new(),
+        };
+        let mut scenes: Vec<ImportedDocument> = Vec::new();
+        let mut current = blank("");
+        // Whether anything but an opening transition is in the scene so far.
+        let mut substantial = false;
+        let mut after_transition = false;
+        for paragraph in document.content.paragraphs {
+            let is_heading = paragraph.style_id == heading;
+            let starts_scene = if is_heading { substantial } else { after_transition && substantial };
+            if starts_scene {
+                scenes.push(std::mem::replace(&mut current, blank("")));
+                substantial = false;
+            }
+            if is_heading && current.title.is_empty() {
+                let text: String = paragraph
+                    .content
+                    .iter()
+                    .filter_map(|c| match c {
+                        InlineContent::Text(run) => Some(run.text.as_str()),
+                        _ => None,
+                    })
+                    .collect();
+                current.title = text.trim().to_string();
+            }
+            let is_transition = paragraph.style_id == transition;
+            // A transition that opens a scene (FADE IN:) is not yet a scene's content.
+            let opening_transition = is_transition && current.content.paragraphs.is_empty();
+            substantial = substantial || !opening_transition;
+            after_transition = is_transition && substantial;
+            current.content.paragraphs.push(paragraph);
+        }
+        scenes.push(current);
+        // The document's own title and synopsis go with its first scene.
+        if let Some(first) = scenes.first_mut() {
+            if !document.title.trim().is_empty() {
+                first.content.paragraphs.insert(
+                    0,
+                    RichParagraph {
+                        style_id: script_style_id(ElementKind::Act).into(),
+                        content: vec![InlineContent::Text(TextRun::plain(document.title.trim()))],
+                    },
+                );
+            }
+            first.synopsis = document.synopsis;
+        }
+        out.extend(scenes);
+    }
+    out
 }
 
 /// What an individual format importer hands back before the shared wrap-up.

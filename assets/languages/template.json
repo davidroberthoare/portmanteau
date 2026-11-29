@@ -3762,7 +3762,7 @@
       "translation": "",
       "used_in": "progress.rs"
     },
-    "Split into several documents at headings": {
+    "Split into several documents (at headings, or at each scene of a script)": {
       "translation": "",
       "used_in": "import_review.rs"
     },

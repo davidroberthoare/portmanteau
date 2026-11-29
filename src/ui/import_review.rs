@@ -469,7 +469,7 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
             let before = review.split;
             ui.checkbox(
                 &mut review.split,
-                RichText::new(tr("Split into several documents at headings")).font(ui_small()).color(MUTED()),
+                RichText::new(tr("Split into several documents (at headings, or at each scene of a script)")).font(ui_small()).color(MUTED()),
             );
             if review.split != before {
                 review.mark_stale();

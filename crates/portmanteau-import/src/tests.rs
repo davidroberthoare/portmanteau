@@ -110,12 +110,26 @@ fn the_fountain_title_page_becomes_metadata_not_action() {
 }
 
 #[test]
-fn fountain_elements_follow_the_spec() {
+fn a_sectioned_fountain_script_is_cut_into_scenes_with_the_act_on_the_first() {
     let imported = fountain(SPEC_SAMPLE);
-    assert_eq!(imported.documents.len(), 1, "one # section -> one document");
+    assert!(imported.documents.len() > 1, "the # section is cut into its scenes");
     let doc = &imported.documents[0];
-    assert_eq!(doc.title, "ACT ONE");
+    assert_eq!(doc.content.paragraphs[0].style_id, "act", "the section's title is an act line on its first scene");
+    assert_eq!(text_of(&doc.content.paragraphs[0]), "ACT ONE");
     assert_eq!(doc.synopsis, "Steel arrives.");
+}
+
+#[test]
+fn fountain_elements_follow_the_spec() {
+    // Read as one document (no scene splitting) to see every element in order.
+    let imported = import(
+        ImportFormat::Fountain,
+        SPEC_SAMPLE.as_bytes(),
+        &ImportOptions { split: Split::Never, ..opts() },
+    )
+    .unwrap();
+    assert_eq!(imported.documents.len(), 1, "no splitting asked for");
+    let doc = &imported.documents[0];
 
     let got: Vec<(String, String)> = doc
         .content
@@ -178,8 +192,8 @@ fn fountain_without_a_title_page_starts_straight_in() {
 fn fountain_sections_split_only_when_asked() {
     let source = "# One\n\nINT. A - DAY\n\n## beat\n\nAction.\n\n# Two\n\nINT. B - DAY\n";
     let split = fountain(source);
-    assert_eq!(split.documents.len(), 2);
-    assert_eq!(split.documents[1].title, "Two");
+    assert_eq!(split.documents.len(), 2, "one scene document per section here");
+    assert_eq!(split.documents[1].title, "INT. B - DAY");
     assert!(has_warning(&split, "1 outline marker not imported"), "{:?}", split.warnings);
 
     let whole = import(
@@ -657,7 +671,10 @@ mod round_trip {
         let bytes = exported(ExportKind::Fountain, Some(CompileType::TvScript), "fountain");
         let imported = import(ImportFormat::Fountain, &bytes, &opts()).unwrap();
         let expected = demo_script_kinds();
-        let got: Vec<String> = styles_of(&imported);
+        // Every scene document, in order; the act line a `#` section adds is not
+        // something the writer typed.
+        let mut got: Vec<String> = imported.documents.iter().flat_map(|d| d.content.paragraphs.iter().map(|p| p.style_id.clone())).collect();
+        got.retain(|kind| kind != "act");
         // The export writes a title page and nothing the writer did not type.
         assert_eq!(got, expected, "element kinds survive Fountain");
         assert_eq!(imported.title.as_deref(), Some("The Salt Road"));
@@ -1084,5 +1101,67 @@ mod note_amplification {
         assert_eq!(notes.len(), 1, "one copy, not five thousand");
         assert!(notes[0].chars().count() <= 20_000);
         assert!(imported.warnings.iter().any(|w| w.contains("footnote")), "{:?}", imported.warnings);
+    }
+}
+
+mod scene_splitting {
+    use super::*;
+
+    const SCRIPT: &str = "FADE IN:\n\nINT. HARBOR - DAWN\n\nMara walks the wall.\n\nMARA\nWe missed the tide.\n\nCUT TO:\n\nEXT. PIER - DAY\n\nShe waits.\n\nSMASH CUT TO:\n\nShe is gone.\n\nINT. LAMP ROOM - NIGHT\n\nThe lamp turns.\n";
+
+    fn kinds(doc: &crate::ImportedDocument) -> Vec<String> {
+        doc.content.paragraphs.iter().map(|p| p.style_id.clone()).collect()
+    }
+
+    #[test]
+    fn a_fountain_script_becomes_one_document_per_scene_titled_by_its_heading() {
+        let imported = import(ImportFormat::Fountain, SCRIPT.as_bytes(), &opts()).expect("fountain");
+        let titles: Vec<&str> = imported.documents.iter().map(|d| d.title.as_str()).collect();
+        // The "SMASH CUT TO:" ends the pier scene, so what follows it (no heading) starts a scene of its own.
+        assert_eq!(titles, ["INT. HARBOR - DAWN", "EXT. PIER - DAY", "", "INT. LAMP ROOM - NIGHT"]);
+        // FADE IN: stays with the first scene; a closing transition stays with its scene.
+        assert_eq!(kinds(&imported.documents[0])[0], "transition");
+        assert_eq!(kinds(&imported.documents[0]).last().unwrap(), "transition");
+        assert_eq!(text_of(&imported.documents[0].content.paragraphs[0]), "FADE IN:");
+        assert_eq!(kinds(&imported.documents[2]), ["action"]);
+        assert!(imported.documents.iter().all(|d| d.kind == portmanteau_core::DocKind::Scene));
+    }
+
+    #[test]
+    fn without_transitions_a_script_is_cut_at_each_scene_heading() {
+        let imported = import(
+            ImportFormat::Fountain,
+            b"INT. ROOM - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nTwo.\n\nINT. CAFE - NIGHT\n\nThree.\n",
+            &opts(),
+        )
+        .expect("fountain");
+        assert_eq!(imported.documents.len(), 3);
+        assert_eq!(imported.documents[2].title, "INT. CAFE - NIGHT");
+    }
+
+    #[test]
+    fn sections_become_act_lines_on_their_first_scene_and_one_document_is_still_possible() {
+        let source = "# ACT ONE\n\n= Mara arrives.\n\nINT. HARBOR - DAWN\n\nOne.\n\nEXT. PIER - DAY\n\nTwo.\n\n# ACT TWO\n\nINT. LAMP ROOM - NIGHT\n\nThree.\n";
+        let imported = import(ImportFormat::Fountain, source.as_bytes(), &opts()).expect("fountain");
+        let titles: Vec<&str> = imported.documents.iter().map(|d| d.title.as_str()).collect();
+        assert_eq!(titles, ["INT. HARBOR - DAWN", "EXT. PIER - DAY", "INT. LAMP ROOM - NIGHT"]);
+        assert_eq!(kinds(&imported.documents[0])[0], "act");
+        assert_eq!(text_of(&imported.documents[0].content.paragraphs[0]), "ACT ONE");
+        assert_eq!(imported.documents[0].synopsis, "Mara arrives.");
+        assert_eq!(kinds(&imported.documents[2])[0], "act");
+        // The writer can still ask for one document.
+        let whole = import(
+            ImportFormat::Fountain,
+            SCRIPT.as_bytes(),
+            &ImportOptions { split: Split::Never, ..opts() },
+        )
+        .expect("fountain");
+        assert_eq!(whole.documents.len(), 1);
+    }
+
+    #[test]
+    fn prose_is_not_cut_by_scene_rules() {
+        let imported = import(ImportFormat::PlainText, b"INT. ROOM - DAY\n\nOne.\n\nEXT. STREET - DAY\n\nTwo.\n", &opts()).expect("text");
+        assert_eq!(imported.documents.len(), 1);
     }
 }
