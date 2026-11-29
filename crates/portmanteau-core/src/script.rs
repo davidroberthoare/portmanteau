@@ -585,6 +585,51 @@ pub fn block_to_plain(block: &Block) -> String {
     }
 }
 
+/// A dual-dialogue pair as plain-text lines: the two speakers in two columns
+/// `column` characters wide, with `gap` blank characters between.
+pub fn dual_to_plain(left: &[Block], right: &[Block], column: usize, gap: usize) -> Vec<String> {
+    fn wrap(text: &str, width: usize) -> Vec<String> {
+        let mut lines = Vec::new();
+        let mut line = String::new();
+        for word in text.split_whitespace() {
+            if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+                lines.push(std::mem::take(&mut line));
+            }
+            if !line.is_empty() {
+                line.push(' ');
+            }
+            line.push_str(word);
+        }
+        if !line.is_empty() {
+            lines.push(line);
+        }
+        lines
+    }
+    let side = |blocks: &[Block]| -> Vec<String> {
+        let mut out = Vec::new();
+        for block in blocks {
+            let (indent, text) = match block.kind {
+                ElementKind::Character => (column / 5, block.text.to_uppercase()),
+                ElementKind::Parenthetical => (column / 10, block.text.clone()),
+                _ => (0, block.text.clone()),
+            };
+            for line in wrap(&text, column.saturating_sub(indent).max(8)) {
+                out.push(format!("{}{line}", " ".repeat(indent)));
+            }
+        }
+        out
+    };
+    let (a, b) = (side(left), side(right));
+    (0..a.len().max(b.len()))
+        .map(|i| {
+            let l = a.get(i).map_or("", String::as_str);
+            let r = b.get(i).map_or("", String::as_str);
+            let pad = column.saturating_sub(l.chars().count()) + gap;
+            if r.is_empty() { l.to_string() } else { format!("{l}{}{r}", " ".repeat(pad)) }
+        })
+        .collect()
+}
+
 /// Convert title-page metadata into Fountain key/value form.
 pub fn fountain_title_page(project: &crate::Project) -> String {
     let mut out = String::new();

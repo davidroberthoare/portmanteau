@@ -1971,3 +1971,34 @@ fn a_dual_cue_with_nothing_above_it_is_set_as_an_ordinary_cue() {
     s.include_title_page = false;
     assert!(!pdf_layout(&p, &s).pages.is_empty());
 }
+
+#[test]
+fn every_script_writer_carries_dual_dialogue() {
+    let p = dual_dialogue_project();
+    let settings = |kind: ExportKind| {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Screenplay);
+        s.include_title_page = false;
+        s
+    };
+    // Plain text: the two cues on one line.
+    let txt = output_text(ExportKind::Txt, &p, &settings(ExportKind::Txt));
+    let cue_line = txt.lines().find(|l| l.contains("MARA")).expect("a cue line");
+    assert!(cue_line.contains("JOSEPH"), "{txt}");
+    // HTML: a two-sided block.
+    let html = output_text(ExportKind::Html, &p, &settings(ExportKind::Html));
+    assert!(html.contains("dual-dialogue") && html.matches("dual-side\"").count() == 2, "{html}");
+    assert!(html.find("MARA").unwrap() < html.find("JOSEPH").unwrap());
+    // Word: a table with the two speakers in its two cells.
+    let docx = docx_document_xml(docx_manuscript(&p, &settings(ExportKind::Docx)));
+    assert!(docx.contains("<w:tbl>") && docx.matches("<w:tc>").count() == 2, "{docx}");
+    // Fountain: the second speaker's cue ends in a caret.
+    let fountain = fountain_manuscript(&p, &settings(ExportKind::Fountain));
+    assert!(fountain.contains("JOSEPH ^"), "{fountain}");
+    // Final Draft: wrapped in <DualDialogue>, both speakers inside.
+    let fdx = fdx_manuscript(&p, &settings(ExportKind::Fdx));
+    let start = fdx.find("<DualDialogue>").expect("a dual block");
+    let end = fdx.find("</DualDialogue>").expect("closed");
+    let block = &fdx[start..end];
+    assert!(block.contains("MARA") && block.contains("JOSEPH") && !block.contains("Silence"), "{fdx}");
+}

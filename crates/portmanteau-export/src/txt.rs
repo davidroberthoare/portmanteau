@@ -69,9 +69,22 @@ pub(crate) fn txt_manuscript(project: &Project, settings: &ExportSettings) -> St
             // A script prints only what the writer typed, as in the PDF.
             out.push('\n');
             let blocks = screenplay_blocks(project, section.doc);
-            for block in &blocks {
-                out.push_str(&script::block_to_plain(block));
+            let pairs = script::dual_groups(&blocks);
+            let mut index = 0;
+            while index < blocks.len() {
+                if let Some(pair) = pairs.iter().find(|pair| pair.left.start == index) {
+                    // Dual dialogue: the two speakers in two columns.
+                    for line in script::dual_to_plain(&blocks[pair.left.clone()], &blocks[pair.right.clone()], 33, 4) {
+                        out.push_str(line.trim_end());
+                        out.push('\n');
+                    }
+                    out.push('\n');
+                    index = pair.right.end;
+                    continue;
+                }
+                out.push_str(&script::block_to_plain(&blocks[index]));
                 out.push_str("\n\n");
+                index += 1;
             }
         } else {
             let heading = title.to_uppercase();

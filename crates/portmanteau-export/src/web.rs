@@ -332,6 +332,12 @@ pub(crate) fn stylesheet(
         declarations(&opening_transition_style(st.style_for_kind(ElementKind::Transition)), mono)
     ));
 
+    // Dual dialogue: two columns, each with its own narrower indents.
+    css.push_str(".dual-dialogue { display: table; width: 100%; table-layout: fixed; }\n");
+    css.push_str(".dual-side { display: table-cell; width: 50%; vertical-align: top; padding-right: 1em; }\n");
+    css.push_str(".dual-side p { margin-left: 0; margin-right: 0; text-indent: 0; }\n");
+    css.push_str(".dual-side .script-character { margin-left: 18%; }\n.dual-side .script-parenthetical { margin-left: 9%; }\n");
+
     // 4. Prose paragraph formats collected while the body was rendered.
     css.push_str(&paragraphs.css());
     css
@@ -433,8 +439,9 @@ pub(crate) fn html_script_blocks(
     settings: &ExportSettings,
     scenes: &mut SceneNumbers,
 ) -> String {
-    let mut out = String::new();
-    for block in screenplay_blocks(project, doc) {
+    let blocks = screenplay_blocks(project, doc);
+    let mut rendered: Vec<String> = Vec::with_capacity(blocks.len());
+    for block in &blocks {
         let text = if script_format(project, doc, settings, block.kind).uppercase {
             block.text.to_uppercase()
         } else {
@@ -446,7 +453,25 @@ pub(crate) fn html_script_blocks(
         } else {
             script_class(block.kind).to_string()
         };
-        out.push_str(&format!("<p class=\"{class}\">{}</p>\n", html_escape(&text)));
+        rendered.push(format!("<p class=\"{class}\">{}</p>\n", html_escape(&text)));
+    }
+    // Dual dialogue: the two speakers side by side (a two-cell table layout,
+    // which every reader understands).
+    let pairs = portmanteau_core::script::dual_groups(&blocks);
+    let mut out = String::new();
+    let mut index = 0;
+    while index < rendered.len() {
+        if let Some(pair) = pairs.iter().find(|pair| pair.left.start == index) {
+            out.push_str("<div class=\"dual-dialogue\"><div class=\"dual-side\">\n");
+            out.extend(rendered[pair.left.clone()].iter().map(String::as_str));
+            out.push_str("</div><div class=\"dual-side\">\n");
+            out.extend(rendered[pair.right.clone()].iter().map(String::as_str));
+            out.push_str("</div></div>\n");
+            index = pair.right.end;
+            continue;
+        }
+        out.push_str(&rendered[index]);
+        index += 1;
     }
     out
 }

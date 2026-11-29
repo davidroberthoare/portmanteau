@@ -55,8 +55,7 @@ shared `Imported` result. The review screen (split, title-page details, style
 mapping, remembered choices) is done (`src/ui/import_review.rs`). Not done yet,
 by value:
 
-1. Dual dialogue, centred text and Fountain outline markers are flattened;
-   model them if writers use them.
+1. ~~Dual dialogue~~ done 2026-11-29 (`dual-character` paragraph style, `Block.dual`, `script::dual_groups`; side-by-side in PDF/DOCX/HTML/TXT; the editor tints it and may later show true columns). Centred text and Fountain outline markers are still flattened.
 2. Word: hyperlinks and PNG/JPEG pictures are done (2026-11-29). Still not carried:
    footnotes (needs footnotes in the editor first), tables, tracked changes,
    comments, GIF/EMF pictures, and pictures inside a line of text (each goes on

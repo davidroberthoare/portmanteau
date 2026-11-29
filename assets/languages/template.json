@@ -1386,6 +1386,15 @@
       "translation": "",
       "used_in": "corkboard.rs"
     },
+    "Dual": {
+      "context": "Toggle button next to the paragraph-style box in a script: makes the selected character cue speak at the same time as the speaker above (dual dialogue).",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Dual dialogue: this speaker talks at the same time as the one above, side by side on the page": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Duplicate": {
       "context": "Button that makes a copy.",
       "translation": "",

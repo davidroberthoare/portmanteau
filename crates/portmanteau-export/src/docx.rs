@@ -495,17 +495,55 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         if section.doc.medium.is_script() {
             // A script prints only what the writer typed, as in the PDF.
             let mut first_block = true;
-            for block in screenplay_blocks(project, section.doc) {
-                let text = if script_format(project, section.doc, settings, block.kind).uppercase {
-                    block.text.to_uppercase()
-                } else {
-                    block.text.clone()
-                };
-                let text = scenes.apply(block.kind, text, settings.include_scene_numbers);
+            let blocks = screenplay_blocks(project, section.doc);
+            let pairs = portmanteau_core::script::dual_groups(&blocks);
+            // Text of every block as printed (upper-cased, scene-numbered), in order.
+            let texts: Vec<String> = blocks
+                .iter()
+                .map(|block| {
+                    let text = if script_format(project, section.doc, settings, block.kind).uppercase {
+                        block.text.to_uppercase()
+                    } else {
+                        block.text.clone()
+                    };
+                    scenes.apply(block.kind, text, settings.include_scene_numbers)
+                })
+                .collect();
+            let mut index = 0;
+            while index < blocks.len() {
                 let new_page = first_block
                     && if i == 0 { settings.include_title_page } else { starts_new_page(section.doc) };
                 first_block = false;
-                docx_paragraph(&mut body, &text, &docx_block_style_id(block.kind, &text), new_page);
+                if let Some(pair) = pairs.iter().find(|pair| pair.left.start == index) {
+                    // Dual dialogue: a borderless two-cell table, one speaker in each.
+                    if new_page {
+                        docx_page_break(&mut body);
+                    }
+                    body.push_str("<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4600\"/><w:gridCol w:w=\"4600\"/></w:tblGrid><w:tr>");
+                    for range in [pair.left.clone(), pair.right.clone()] {
+                        body.push_str("<w:tc><w:tcPr><w:tcW w:w=\"2500\" w:type=\"pct\"/></w:tcPr>");
+                        for n in range {
+                            // Inside a column the style's own wide indents are replaced.
+                            let left = match blocks[n].kind {
+                                ElementKind::Character => 720,
+                                ElementKind::Parenthetical => 360,
+                                _ => 0,
+                            };
+                            body.push_str(&format!(
+                                "<w:p><w:pPr><w:pStyle w:val=\"{}\"/><w:ind w:left=\"{left}\" w:right=\"0\" w:firstLine=\"0\"/></w:pPr><w:r><w:t xml:space=\"preserve\">{}</w:t></w:r></w:p>",
+                                docx_block_style_id(blocks[n].kind, &texts[n]),
+                                xml_escape(&texts[n])
+                            ));
+                        }
+                        body.push_str("</w:tc>");
+                    }
+                    // Word needs a paragraph after a table.
+                    body.push_str("</w:tr></w:tbl><w:p/>");
+                    index = pair.right.end;
+                    continue;
+                }
+                docx_paragraph(&mut body, &texts[index], &docx_block_style_id(blocks[index].kind, &texts[index]), new_page);
+                index += 1;
             }
         } else {
             let title = section_title(&sections, i, settings);
