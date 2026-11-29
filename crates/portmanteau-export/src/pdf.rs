@@ -2052,6 +2052,7 @@ fn flow_wrapped_text(
         index: None,
         captioned: false,
         float_caption: false,
+        note: None,
     };
     flow_prose_paragraph(flow, &paragraph, format, fallback_font);
 }

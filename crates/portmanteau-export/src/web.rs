@@ -316,6 +316,7 @@ pub(crate) fn stylesheet(
     css.push_str(".title-page .imprint { margin-top: 4em; font-size: .85em; color: #555; text-align: center; }\n");
     css.push_str(".title-page .contact { margin: 0; font-size: .8em; color: #555; text-align: center; text-indent: 0; }\n");
     }
+    css.push_str(".noteref { text-decoration: none; }\n.note p { text-indent: 0; font-size: .9em; }\n.note a { text-decoration: none; }\n");
     css.push_str(".toc a { color: inherit; }\n.cover { text-align: center; margin: 0; padding: 0; }\n.cover img { max-width: 100%; }\n");
 
     // 3. Script elements, one class per kind, straight from the element styles.
@@ -364,6 +365,16 @@ pub(crate) fn html_runs(paragraph: &ProseParagraph) -> String {
                 }
                 if run.marks.contains(&InlineMark::Strikethrough) {
                     text = format!("<s>{text}</s>");
+                }
+                // A footnote marker: a numbered link to the note's <aside> (EPUB readers
+                // open it as a popup); the note links back.
+                if let Some(target) = run.link.as_deref().and_then(|l| l.strip_prefix("#fn-")) {
+                    out.push_str(&format!(
+                        "<a class=\"noteref\" epub:type=\"noteref\" href=\"#fn-{t}\" id=\"fnref-{t}\"><sup>{}</sup></a>",
+                        html_escape(&run.text),
+                        t = html_escape(target)
+                    ));
+                    continue;
                 }
                 if let Some(href) = run.link.as_deref().and_then(export_href) {
                     // `href` has no quote, angle bracket or space left in it; `&` still needs escaping.
@@ -426,6 +437,14 @@ pub(crate) fn html_prose_paragraph(
         return format!("<p class=\"{class}\" style=\"text-align:{align};text-indent:0\">{img}</p>\n");
     }
     let runs = html_runs(paragraph);
+    if let Some((id, number)) = &paragraph.note {
+        let back = id.strip_prefix("fn-").unwrap_or(id);
+        return format!(
+            "<aside epub:type=\"footnote\" id=\"{id}\" class=\"note\"><p class=\"{class}\"><a href=\"#fnref-{back}\">{number}</a> {runs}</p></aside>\n",
+            id = html_escape(id),
+            back = html_escape(back)
+        );
+    }
     if paragraph.heading {
         format!("<h2 class=\"heading {class}\">{runs}</h2>\n")
     } else {

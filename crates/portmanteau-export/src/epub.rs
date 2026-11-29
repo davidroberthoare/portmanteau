@@ -202,7 +202,7 @@ const XHTML_NS: &str = "http://www.w3.org/1999/xhtml";
 
 fn xhtml_document(title: &str, body: &str) -> String {
     format!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"{XHTML_NS}\" xml:lang=\"en\">\n\
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE html>\n<html xmlns=\"{XHTML_NS}\" xmlns:epub=\"http://www.idpf.org/2007/ops\" xml:lang=\"en\">\n\
          <head><title>{}</title><link rel=\"stylesheet\" type=\"text/css\" href=\"style.css\"/></head>\n\
          <body>\n{body}</body>\n</html>\n",
         xml_escape(title),

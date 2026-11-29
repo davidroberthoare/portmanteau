@@ -119,6 +119,9 @@ pub(crate) struct ProseParagraph {
     /// PDF and web writers set that caption inside the picture's own box, so
     /// they skip this paragraph; the others print it as an ordinary line.
     pub(crate) float_caption: bool,
+    /// On the text of a footnote in an HTML or EPUB chapter: the element id it
+    /// carries and its number, so the marker in the text can link to it.
+    pub(crate) note: Option<(String, usize)>,
 }
 
 impl ProseParagraph {
@@ -216,13 +219,21 @@ fn endnotes(
     settings: &ExportSettings,
     mut paragraphs: Vec<ProseParagraph>,
 ) -> Vec<ProseParagraph> {
+    let web = matches!(settings.kind, ExportKind::Html | ExportKind::Epub);
     let mut entries: Vec<(usize, String)> = Vec::new();
     for paragraph in &mut paragraphs {
         for item in &mut paragraph.content {
             if let InlineContent::Note(note) = item {
                 let number = entries.len() + 1;
                 entries.push((number, note.text()));
-                *item = InlineContent::Text(TextRun::plain(superscript(number)));
+                *item = if web {
+                    // A numbered link to the note's <aside> (see `html_runs`).
+                    let mut marker = TextRun::plain(number.to_string());
+                    marker.link = Some(format!("#fn-{}-{number}", doc.id));
+                    InlineContent::Text(marker)
+                } else {
+                    InlineContent::Text(TextRun::plain(superscript(number)))
+                };
             }
         }
     }
@@ -253,10 +264,20 @@ fn endnotes(
         index: None,
         captioned: false,
         float_caption: false,
+        note: None,
     };
     paragraphs.push(make(heading, "Notes".into(), false));
     for (number, text) in entries {
-        paragraphs.push(make(line.clone(), format!("{} {}", superscript(number), text.replace('\n', " ")), false));
+        let text = text.replace('\n', " ");
+        if web {
+            // HTML and EPUB: the note is an <aside> the marker links to (readers
+            // show it as a popup); the number is its link back.
+            let mut note = make(line.clone(), text, false);
+            note.note = Some((format!("fn-{}-{number}", doc.id), number));
+            paragraphs.push(note);
+        } else {
+            paragraphs.push(make(line.clone(), format!("{} {text}", superscript(number)), false));
+        }
     }
     paragraphs
 }
@@ -305,6 +326,7 @@ fn prose_paragraphs_without_notes(
                 index: Some(index),
                 captioned: false,
                 float_caption: false,
+                note: None,
             };
             if resolved.is_empty() {
                 return Vec::new();
@@ -332,6 +354,7 @@ fn prose_paragraphs_without_notes(
                     float_caption: resolved
                         .standalone_image()
                         .is_some_and(|image| image.wrap && image.align != PictureAlign::Center),
+                    note: None,
                 };
                 out.push(resolved);
                 out.push(caption);

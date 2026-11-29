@@ -230,4 +230,4 @@ endnotes at the end of each chapter in every prose writer (`content::endnotes`);
 PDF footnotes at the foot of the page (`Flow::foot`, `ExportSettings.notes_at`);
 Word and Markdown notes import. Not done: real Word footnotes (DOCX prints
 endnotes), endnotes at the end of the book, notes with formatting (note text is
-plain), notes in scripts, search inside notes, EPUB popup notes.
+plain), notes in scripts, search inside notes. EPUB (and HTML) notes are linked markers with `epub:type` footnote asides, which e-readers open as popups (epubcheck clean).

@@ -2025,7 +2025,7 @@ fn project_with_notes() -> Project {
 #[test]
 fn notes_print_as_endnotes_at_the_end_of_their_chapter_in_every_prose_format() {
     let p = project_with_notes();
-    for kind in [ExportKind::Txt, ExportKind::Markdown, ExportKind::Html, ExportKind::Epub, ExportKind::Pdf] {
+    for kind in [ExportKind::Txt, ExportKind::Markdown, ExportKind::Pdf] {
         let mut s = p.settings_for(kind);
         s.compile_type = Some(CompileType::Prose);
         s.include_title_page = false;
@@ -2044,6 +2044,31 @@ fn notes_print_as_endnotes_at_the_end_of_their_chapter_in_every_prose_format() {
     s.compile_type = Some(CompileType::Prose);
     let xml = docx_document_xml(docx_manuscript(&p, &s));
     assert!(xml.contains("¹ Built in 1790") && xml.contains("Notes"), "{xml}");
+}
+
+#[test]
+fn html_and_epub_notes_are_linked_markers_and_footnote_asides_for_reader_popups() {
+    let p = project_with_notes();
+    for kind in [ExportKind::Html, ExportKind::Epub] {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = false;
+        s.include_cover = false;
+        let text = match kind {
+            ExportKind::Epub => epub_file(&epub_manuscript(&p, &s), "OEBPS/chapter-001.xhtml"),
+            _ => html_manuscript(&p, &s),
+        };
+        // The marker links to the note, the note is an aside, and links back.
+        let marker = text.split("class=\"noteref\"").nth(1).expect("a marker");
+        let target = marker.split("href=\"#").nth(1).unwrap().split('"').next().unwrap();
+        assert!(target.starts_with("fn-"), "{target}");
+        assert!(text.contains(&format!("<aside epub:type=\"footnote\" id=\"{target}\"")), "{kind:?}: {text}");
+        assert!(text.contains("Built in 1790 by the harbour board."));
+        assert!(text.contains(&format!("href=\"#fnref-{}\"", target.trim_start_matches("fn-"))), "the note links back");
+        assert!(text.contains("<sup>1</sup>") && text.contains("<sup>2</sup>"));
+        assert!(!text.contains("¹"), "no plain superscript digits: {text}");
+    }
 }
 
 #[test]
