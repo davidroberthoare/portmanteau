@@ -10,6 +10,8 @@ Bring an existing manuscript or script into a project with **File > Import Fount
 | **Plain text (.txt)** | Split into chapters or kept whole |
 | **Markdown (.md)** | A `#` heading starts a chapter (or `##` if there is no `#`); bold, italic, strikethrough and web links are kept; a `title:` / `author:` block at the top fills the project details. Pictures, tables and footnotes are skipped (and listed in the warnings); list items keep a bullet or number as plain text |
 
+In the **browser version** the same menu item opens a file chooser (or drop the file on the window), then the same review. Pictures in Word files are not kept there.
+
 ## The review step
 
 Nothing is added until you have looked. A review window shows:

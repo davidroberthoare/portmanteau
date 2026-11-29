@@ -1328,11 +1328,14 @@ impl PortmanteauApp {
                     });
                 });
             }
-            // Import reads from a file path, so it waits for the browser's own
-            // file handling (docs/release-and-updates-plan.md, phase 4).
-            #[cfg(not(target_arch = "wasm32"))]
             if ui.button(tr("Import Fountain, FDX, DOCX or Text…")).clicked() {
-                self.import_review = Some(crate::ui::import_review::ImportReview::new(&self.settings.import));
+                // The browser picks the file first; its bytes open the review (`web_tick`).
+                #[cfg(target_arch = "wasm32")]
+                crate::web::request_import();
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    self.import_review = Some(crate::ui::import_review::ImportReview::new(&self.settings.import));
+                }
                 ui.close();
             }
             if ui.button(tr("Save checkpoint")).clicked() {
@@ -1436,6 +1439,10 @@ impl PortmanteauApp {
         });
         ui.menu_button(menu_text(tr("Insert")), |ui| {
             if ui.button(tr("Image…")).clicked() {
+                // Pictures are kept as files in the project folder, which the browser has not got.
+                #[cfg(target_arch = "wasm32")]
+                crate::web::desktop_only();
+                #[cfg(not(target_arch = "wasm32"))]
                 if let Some(id) = self.selected.clone() {
                     if let Some(doc) = self.ws.project.document(&id) {
                         // At the caret if the document has been clicked into, else at the end.
@@ -2701,6 +2708,29 @@ impl PortmanteauApp {
                 }
                 Err(e) => self.toast(tr("Could not open that zip"), e, ToastKind::Error),
             }
+        }
+        // A manuscript chosen with File > Import, or dropped on the window, opens the
+        // review; any other dropped file is something only the desktop app can use.
+        if let Some((name, bytes)) = crate::web::take_import() {
+            self.import_review = Some(crate::ui::import_review::ImportReview::for_data(&self.settings.import, &name, &bytes));
+        }
+        let dropped: Vec<egui::DroppedFileHandle> = ctx.input(|i| i.raw.dropped_files.clone());
+        for file in dropped {
+            let extension = file.path().extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+            if ["fountain", "spmd", "fdx", "docx", "txt", "text", "md", "markdown"].contains(&extension.as_str()) {
+                crate::web::import_dropped(file);
+            } else if extension == "zip" {
+                self.toast(tr("Open a project zip"), tr("Use File > Open project zip… to open a project in the browser."), ToastKind::Info);
+            } else {
+                crate::web::desktop_only();
+            }
+        }
+        if crate::web::take_desktop_only() {
+            self.toast(
+                tr("Only in the desktop app"),
+                tr("The browser version can't reach files on your computer, so this works only in the desktop app. In the browser you can import a manuscript, open and export project zips, and compile to a download."),
+                ToastKind::Info,
+            );
         }
         if let Some(Err(e)) = crate::web::take_save_result() {
             self.toast(tr("Could not save in this browser"), e, ToastKind::Error);

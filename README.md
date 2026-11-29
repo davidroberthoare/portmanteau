@@ -62,7 +62,8 @@ It's the whole app running in your browser, including the PDF and EPUB maker, sp
 
 - Your project is saved **inside the browser** a moment after each change, and is there again when you come back to the page on the same browser. Clearing the site's data removes it, so use **File › Export project as zip…** now and then as a backup; **File › Open project zip…** brings one back (a project zip made by the desktop app opens here too, and the other way round).
 - **Compile & export** works as usual and downloads the finished PDF, EPUB, Word file and so on.
-- Not there yet in the browser: pictures inside text and research attachments (the files in a project zip are carried along untouched, just not shown), importing Fountain, Final Draft or Word files, and clipboard paste of research clippings.
+- **File › Import…** (or dropping a file on the window) reads a Fountain, Final Draft, Word, Markdown or text manuscript, with the same review step as on the desktop.
+- Not there yet in the browser: pictures inside text and research attachments (the files in a project zip are carried along untouched, just not shown) and clipboard paste of research clippings. Where something needs the desktop app, the browser version says so instead of doing nothing.
 
 ## Translations wanted
 

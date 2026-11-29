@@ -726,6 +726,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Choose another file…": {
+      "translation": "",
+      "used_in": "import_review.rs"
+    },
     "Choose another…": {
       "context": "Button to pick a different file or folder than the current one.",
       "translation": "",
@@ -2616,6 +2620,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Only in the desktop app": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Only part of the book": {
       "translation": "",
       "used_in": "compile.rs"
@@ -2636,6 +2644,10 @@
     "Open (named in its notes or synopsis)": {
       "translation": "",
       "used_in": "database.rs"
+    },
+    "Open a project zip": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Open at the first appearance": {
       "translation": "",
@@ -3896,6 +3908,10 @@
       "translation": "",
       "used_in": "corkboard.rs"
     },
+    "The browser version can't reach files on your computer, so this works only in the desktop app. In the browser you can import a manuscript, open and export project zips, and compile to a download.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "The character cue above dialogue in a script.": {
       "translation": "",
       "used_in": "palette.rs"
@@ -4277,6 +4293,10 @@
     "Update available": {
       "translation": "",
       "used_in": "update.rs"
+    },
+    "Use File > Open project zip… to open a project in the browser.": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Use a regular expression (replacement may use $1)": {
       "translation": "",

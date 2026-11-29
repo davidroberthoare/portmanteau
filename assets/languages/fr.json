@@ -1163,5 +1163,10 @@
     "Every name in the scripts' cues is already in the Database.": "Tous les noms des répliques des scripts sont déjà dans la base.",
     "Characters added": "Personnages ajoutés",
     "{count} characters were added from the scripts' cues.": "{count} personnages ont été ajoutés d’après les répliques des scripts.",
-    "Add the characters in the cues to the Database": "Ajouter à la base les personnages des répliques"
+    "Add the characters in the cues to the Database": "Ajouter à la base les personnages des répliques",
+    "Only in the desktop app": "Seulement dans l’application de bureau",
+    "The browser version can't reach files on your computer, so this works only in the desktop app. In the browser you can import a manuscript, open and export project zips, and compile to a download.": "La version navigateur n’a pas accès aux fichiers de votre ordinateur : cela ne fonctionne que dans l’application de bureau. Dans le navigateur, vous pouvez importer un manuscrit, ouvrir et exporter des projets au format zip, et compiler vers un téléchargement.",
+    "Open a project zip": "Ouvrir un projet zip",
+    "Use File > Open project zip… to open a project in the browser.": "Utilisez Fichier > Ouvrir un projet zip… pour ouvrir un projet dans le navigateur.",
+    "Choose another file…": "Choisir un autre fichier…"
 }

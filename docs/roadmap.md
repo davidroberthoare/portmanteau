@@ -17,9 +17,11 @@ working (owner tested 2026-11-29): tagged releases, the update icon and panel an
 signed in-app install on Linux, Windows (after the SmartScreen warning) and Mac
 (from a DMG; a downloaded `.app` run from its folder is read-only, and the update
 says to move it to Applications). The browser version is built (app shell,
-projects kept in the browser, zip open/export, the Pages workflow). Open in the
-browser: pictures in text and research attachments, importing Fountain, FDX, Word,
-Markdown and text files, and clipboard paste of research clippings.
+projects kept in the browser, zip open/export, the Pages workflow). Importing
+manuscripts works in the browser (2026-11-29: file picker or drop, bytes through
+`document.import`'s `data` + `name`) and desktop-only actions show a notice
+(`web::desktop_only`). By decision (owner) pictures, research attachments and
+clipboard paste in the browser can wait, perhaps for ever.
 
 **Done when** a non-programmer can download the app for their system, is told
 when a new version is out, installs it from inside the app, and can open the

@@ -44,6 +44,9 @@ pub struct DetailEdit {
 #[derive(Clone, Debug)]
 pub struct ImportReview {
     pub path: String,
+    /// A file that came as bytes (the browser has no path to give): its name
+    /// stays in `path`; the bytes, base64, are what the commands read.
+    pub data: Option<String>,
     /// "auto", or a medium name from `Medium::label`.
     pub medium: String,
     pub split: bool,
@@ -67,6 +70,7 @@ impl ImportReview {
     pub fn new(prefs: &ImportPrefs) -> Self {
         Self {
             path: String::new(),
+            data: None,
             medium: "auto".into(),
             split: prefs.split,
             add_characters: true,
@@ -88,8 +92,20 @@ impl ImportReview {
         review
     }
 
+    /// A review of a file the browser handed over as bytes.
+    #[allow(dead_code)]
+    pub fn for_data(prefs: &ImportPrefs, name: &str, bytes: &[u8]) -> Self {
+        use base64::Engine;
+        let mut review = Self::new(prefs);
+        review.path = name.to_string();
+        review.data = Some(base64::engine::general_purpose::STANDARD.encode(bytes));
+        review.stale = true;
+        review
+    }
+
     pub fn set_path(&mut self, path: &str) {
-        if self.path != path {
+        if self.path != path || self.data.is_some() {
+            self.data = None;
             self.path = path.to_string();
             self.overrides.clear();
             self.saved_map_applied = false;
@@ -117,6 +133,12 @@ impl ImportReview {
             "split": self.split,
             "style_map": self.overrides,
         });
+        if let Some(data) = &self.data {
+            // Bytes and a name, not a path on disk.
+            payload["data"] = json!(data);
+            payload["name"] = json!(self.path.trim());
+            payload.as_object_mut().map(|o| o.remove("path"));
+        }
         if self.medium != "auto" {
             payload["medium"] = json!(self.medium);
         }
@@ -378,6 +400,16 @@ fn card(ui: &mut egui::Ui, heading: &str, body: impl FnOnce(&mut egui::Ui)) {
 fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) {
     // ---- File ---------------------------------------------------------
     card(ui, tr("File"), |ui| {
+        if review.data.is_some() {
+            // The file came from the browser's file chooser: show its name.
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(&review.path).font(mono(10.5)).color(TEXT()));
+                #[cfg(target_arch = "wasm32")]
+                if ui.button(tr("Choose another file…")).clicked() {
+                    crate::web::request_import();
+                }
+            });
+        } else {
         ui.horizontal(|ui| {
             let mut path = review.path.clone();
             let edit = ui.add(
@@ -398,6 +430,7 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                 }
             }
         });
+        }
         if let Some(error) = &review.error {
             ui.add_space(4.0);
             ui.label(RichText::new(error).font(ui_small()).color(DANGER()));
@@ -654,6 +687,23 @@ mod tests {
         assert!(review.details.iter().all(|d| d.apply), "details are ticked by default");
         // Nothing has been added to the project yet.
         assert!(ws.project.documents.iter().all(|d| d.title != "Tidewrack"));
+    }
+
+    #[test]
+    fn a_review_of_bytes_from_the_browser_sends_the_data_and_name_not_a_path() {
+        let mut ws = Workspace::demo();
+        let prefs = ImportPrefs::default();
+        let mut review = ImportReview::for_data(&prefs, "Tidewrack.fountain", SCRIPT.as_bytes());
+        let payload = review.payload(false);
+        assert!(payload.get("path").is_none());
+        assert_eq!(payload["name"], "Tidewrack.fountain");
+        assert!(payload["data"].as_str().is_some_and(|d| !d.is_empty()));
+        review.refresh(&mut ws, &prefs);
+        assert!(review.error.is_none(), "{:?}", review.error);
+        assert_eq!(review.docs.len(), 2);
+        // Choosing a path instead drops the bytes.
+        review.set_path("/tmp/other.fountain");
+        assert!(review.data.is_none());
     }
 
     #[test]

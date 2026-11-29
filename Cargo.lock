@@ -2944,6 +2944,7 @@ name = "portmanteau"
 version = "0.3.4"
 dependencies = [
  "arboard",
+ "base64 0.22.1",
  "chrono",
  "eframe",
  "egui",
@@ -2970,6 +2971,7 @@ dependencies = [
 name = "portmanteau-api"
 version = "0.3.4"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "portmanteau-core",
  "portmanteau-export",

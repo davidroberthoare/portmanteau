@@ -53,6 +53,20 @@ export function pick_zip() {
     input.click();
   });
 }
+export function pick_manuscript() {
+  return new Promise((resolve) => {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = ".fountain,.spmd,.fdx,.docx,.txt,.text,.md,.markdown";
+    input.onchange = async () => {
+      const file = input.files && input.files[0];
+      if (!file) return resolve(null);
+      resolve([file.name, new Uint8Array(await file.arrayBuffer())]);
+    };
+    input.addEventListener("cancel", () => resolve(null));
+    input.click();
+  });
+}
 export function download(name, bytes, mime) {
   const blob = new Blob([bytes.slice()], { type: mime });
   const url = URL.createObjectURL(blob);
@@ -74,6 +88,7 @@ extern "C" {
     #[wasm_bindgen(catch)]
     async fn idb_put(key: &str, bytes: &[u8]) -> Result<JsValue, JsValue>;
     async fn pick_zip() -> JsValue;
+    async fn pick_manuscript() -> JsValue;
     fn download(name: &str, bytes: &[u8], mime: &str);
     async fn storage_persist() -> JsValue;
 }
@@ -83,6 +98,8 @@ const KEY: &str = "current-project";
 thread_local! {
     static CONTEXT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
     static OPENED: RefCell<Option<(String, Vec<u8>)>> = const { RefCell::new(None) };
+    static IMPORTED: RefCell<Option<(String, Vec<u8>)>> = const { RefCell::new(None) };
+    static DESKTOP_ONLY: RefCell<bool> = const { RefCell::new(false) };
     static SAVE_RESULT: RefCell<Option<Result<(), String>>> = const { RefCell::new(None) };
 }
 
@@ -142,6 +159,50 @@ pub fn request_open() {
 /// A zip the writer picked: its file name and bytes, once.
 pub fn take_opened() -> Option<(String, Vec<u8>)> {
     OPENED.with(|o| o.borrow_mut().take())
+}
+
+/// Ask the writer for a manuscript to import (Fountain, Final Draft, Word,
+/// Markdown or text). Its name and bytes arrive via [`take_import`].
+pub fn request_import() {
+    wasm_bindgen_futures::spawn_local(async move {
+        let picked = pick_manuscript().await;
+        if picked.is_null() || picked.is_undefined() {
+            return;
+        }
+        let pair = js_sys::Array::from(&picked);
+        let name = pair.get(0).as_string().unwrap_or_default();
+        let bytes = js_sys::Uint8Array::new(&pair.get(1)).to_vec();
+        IMPORTED.with(|o| *o.borrow_mut() = Some((name, bytes)));
+        wake();
+    });
+}
+
+/// Read a manuscript file dropped on the window (the browser only reads files
+/// asynchronously); it then arrives like a picked one, via [`take_import`].
+pub fn import_dropped(file: egui::DroppedFileHandle) {
+    wasm_bindgen_futures::spawn_local(async move {
+        let name = file.path().file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+        if let Ok(bytes) = file.bytes_async().await {
+            IMPORTED.with(|o| *o.borrow_mut() = Some((name, bytes)));
+            wake();
+        }
+    });
+}
+
+/// A manuscript the writer picked to import: its file name and bytes, once.
+pub fn take_import() -> Option<(String, Vec<u8>)> {
+    IMPORTED.with(|o| o.borrow_mut().take())
+}
+
+/// Note that the writer tried something only the desktop app can do; the app
+/// says so on the next frame (`take_desktop_only`).
+pub fn desktop_only() {
+    DESKTOP_ONLY.with(|d| *d.borrow_mut() = true);
+    wake();
+}
+
+pub fn take_desktop_only() -> bool {
+    DESKTOP_ONLY.with(|d| std::mem::take(&mut *d.borrow_mut()))
 }
 
 /// Hand the writer a file to save.

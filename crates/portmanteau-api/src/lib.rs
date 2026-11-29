@@ -2460,12 +2460,27 @@ fn format_key(format: ImportFormat) -> &'static str {
 fn prepare_import(payload: &Value) -> Result<PreparedImport, String> {
     let inline_text = str_arg(payload, "text");
     let path = str_arg(payload, "path");
-    let bytes = match (&inline_text, &path) {
-        (Some(text), _) => text.clone().into_bytes(),
-        (None, Some(path)) => {
+    // The file's own bytes, base64, with its name (the browser has no path to
+    // give): the name stands in for the path when choosing the format and a title.
+    let data = match str_arg(payload, "data") {
+        Some(encoded) => {
+            use base64::Engine;
+            Some(
+                base64::engine::general_purpose::STANDARD
+                    .decode(encoded.trim())
+                    .map_err(|_| "The file data is not valid base64".to_string())?,
+            )
+        }
+        None => None,
+    };
+    let path = path.or_else(|| data.as_ref().and_then(|_| str_arg(payload, "name")));
+    let bytes = match (&inline_text, &data, &path) {
+        (Some(text), _, _) => text.clone().into_bytes(),
+        (None, Some(bytes), _) => bytes.clone(),
+        (None, None, Some(path)) => {
             std::fs::read(path).map_err(|error| format!("Could not read {path}: {error}"))?
         }
-        (None, None) => return Err("A path or inline text is required to import".into()),
+        (None, None, None) => return Err("A path, file data or inline text is required to import".into()),
     };
     let format = match str_arg(payload, "format") {
         Some(name) => ImportFormat::from_name(&name).ok_or_else(|| {
@@ -3590,6 +3605,24 @@ fn characters_are_added_from_script_cues_once() {
     assert_eq!(again.data["added"].as_array().unwrap().len(), 0);
     let nothing = ws.execute("item.from_cues", json!({"documents": []}));
     assert_eq!(nothing.data["found"], json!(0));
+}
+
+#[test]
+fn a_manuscript_can_be_imported_from_its_bytes_and_name_without_a_path() {
+    use base64::Engine;
+    let fountain = "Title: Tidewrack\nAuthor: Ada Marlowe\n\nINT. HARBOR - DAWN\n\nMARA\nWe missed the tide.\n";
+    let encoded = base64::engine::general_purpose::STANDARD.encode(fountain);
+    let mut ws = Workspace::demo();
+    let before = ws.project.documents.len();
+    let preview = ws.execute("document.import_preview", json!({"data": encoded, "name": "Tidewrack.fountain"}));
+    assert!(preview.ok, "{}", preview.message);
+    assert_eq!(ws.project.documents.len(), before, "a preview adds nothing");
+    let done = ws.execute("document.import", json!({"data": encoded, "name": "Tidewrack.fountain"}));
+    assert!(done.ok, "{}", done.message);
+    assert_eq!(ws.project.documents.len(), before + 1);
+    // Bad data and a missing name are refused, not guessed at.
+    assert!(!ws.execute("document.import", json!({"data": "!!not base64!!", "name": "x.fountain"})).ok);
+    assert!(!ws.execute("document.import", json!({"data": encoded})).ok, "no name, no format to go by");
 }
 
 #[test]

@@ -73,16 +73,22 @@ impl FileDialog {
     pub fn add_filter(self, _: impl Into<String>, _: &[impl ToString]) -> Self {
         self
     }
+    // Each of these is something the browser cannot do (it has no folders of
+    // yours to browse); the app tells the writer so, once, instead of doing nothing.
     pub fn pick_file(self) -> Option<std::path::PathBuf> {
+        crate::web::desktop_only();
         None
     }
     pub fn pick_files(self) -> Option<Vec<std::path::PathBuf>> {
+        crate::web::desktop_only();
         None
     }
     pub fn pick_folder(self) -> Option<std::path::PathBuf> {
+        crate::web::desktop_only();
         None
     }
     pub fn save_file(self) -> Option<std::path::PathBuf> {
+        crate::web::desktop_only();
         None
     }
 }
