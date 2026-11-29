@@ -2374,6 +2374,7 @@ fn format_key(format: ImportFormat) -> &'static str {
         ImportFormat::Fdx => "fdx",
         ImportFormat::Docx => "docx",
         ImportFormat::PlainText => "text",
+        ImportFormat::Markdown => "markdown",
     }
 }
 

@@ -16,6 +16,7 @@ mod fdx;
 mod fountain;
 mod mapping;
 mod marks;
+mod markdown;
 mod plain_text;
 
 use std::collections::BTreeMap;
@@ -31,6 +32,7 @@ pub enum ImportFormat {
     Fdx,
     Docx,
     PlainText,
+    Markdown,
 }
 
 impl ImportFormat {
@@ -40,6 +42,7 @@ impl ImportFormat {
             ImportFormat::Fdx => "Final Draft (FDX)",
             ImportFormat::Docx => "Word (DOCX)",
             ImportFormat::PlainText => "plain text",
+            ImportFormat::Markdown => "Markdown",
         }
     }
 
@@ -49,7 +52,8 @@ impl ImportFormat {
             "fountain" | "spmd" => Some(Self::Fountain),
             "fdx" => Some(Self::Fdx),
             "docx" => Some(Self::Docx),
-            "txt" | "text" | "plain" | "md" | "markdown" => Some(Self::PlainText),
+            "txt" | "text" | "plain" => Some(Self::PlainText),
+            "md" | "markdown" | "mdown" => Some(Self::Markdown),
             _ => None,
         }
     }
@@ -58,7 +62,7 @@ impl ImportFormat {
     pub fn default_medium(self) -> Medium {
         match self {
             ImportFormat::Fountain | ImportFormat::Fdx => Medium::Screenplay,
-            ImportFormat::Docx | ImportFormat::PlainText => Medium::Prose,
+            ImportFormat::Docx | ImportFormat::PlainText | ImportFormat::Markdown => Medium::Prose,
         }
     }
 }
@@ -161,6 +165,11 @@ pub fn import(
             let (text, how) = encoding::decode(bytes);
             notes.encoding(how);
             fountain::import(&text, medium, options.split, &mut notes)
+        }
+        ImportFormat::Markdown => {
+            let (text, how) = encoding::decode(bytes);
+            notes.encoding(how);
+            markdown::import(&text, options.split, &mut notes)
         }
         ImportFormat::PlainText => {
             let (text, how) = encoding::decode(bytes);

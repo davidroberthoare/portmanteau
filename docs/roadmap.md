@@ -56,7 +56,7 @@ by value:
 2. Word: hyperlinks, images (needs asset embedding), footnotes, tables, tracked
    changes, comments.
 3. Character extraction: offer to create database characters from script cues.
-4. Markdown reader.
+4. ~~Markdown reader~~ done 2026-11-29 (`markdown.rs`; pictures are skipped).
 
 ## ~~Drag-and-drop binder~~ (done 2026-11-28)
 

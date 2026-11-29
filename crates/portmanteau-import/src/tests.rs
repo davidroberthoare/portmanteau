@@ -818,3 +818,66 @@ fn a_final_heading_with_no_body_still_makes_a_document() {
     assert_eq!(fountain_doc.documents.len(), 2);
     assert_eq!(fountain_doc.documents[1].title, "Two");
 }
+
+mod markdown_tests {
+    use crate::{import, ImportFormat, ImportOptions};
+    use portmanteau_core::{InlineContent, InlineMark};
+
+    fn read(text: &str) -> crate::Imported {
+        import(ImportFormat::Markdown, text.as_bytes(), &ImportOptions::default()).expect("markdown")
+    }
+
+    #[test]
+    fn headings_split_chapters_and_emphasis_and_links_are_carried() {
+        let imported = read("# The Tide\n\nMara *looked* at the **chart** and [the map](https://example.org/map?a=1).\nIt was wrong.\n\n# Low Water\n\nSecond.");
+        assert_eq!(imported.documents.len(), 2);
+        assert_eq!(imported.documents[0].title, "The Tide");
+        assert_eq!(imported.documents[1].title, "Low Water");
+        let paragraph = &imported.documents[0].content.paragraphs[0];
+        assert_eq!(imported.documents[0].content.plain_text(), "Mara looked at the chart and the map. It was wrong.");
+        let runs: Vec<_> = paragraph.content.iter().filter_map(|c| match c { InlineContent::Text(r) => Some(r), _ => None }).collect();
+        assert!(runs.iter().any(|r| r.text == "looked" && r.marks.contains(&InlineMark::Italic)));
+        assert!(runs.iter().any(|r| r.text == "chart" && r.marks.contains(&InlineMark::Bold)));
+        assert!(runs.iter().any(|r| r.text == "the map" && r.link.as_deref() == Some("https://example.org/map?a=1")));
+    }
+
+    #[test]
+    fn level_two_headings_split_when_there_is_no_level_one_and_deeper_ones_stay_as_bold_text() {
+        let imported = read("## Part\n\ntext\n\n### Sub\n\nmore");
+        assert_eq!(imported.documents.len(), 1);
+        assert_eq!(imported.documents[0].title, "Part");
+        assert_eq!(imported.documents[0].content.paragraphs.len(), 3);
+        let sub = &imported.documents[0].content.paragraphs[1];
+        assert!(matches!(&sub.content[0], InlineContent::Text(r) if r.text == "Sub" && r.marks.contains(&InlineMark::Bold)));
+    }
+
+    #[test]
+    fn front_matter_names_the_work_and_unsafe_links_print_as_text() {
+        let imported = read("---\ntitle: \"Salt\"\nauthor: Ada\n---\n\nSee [click](javascript:alert(1)) and ![a picture](x.png).");
+        assert_eq!(imported.title.as_deref(), Some("Salt"));
+        assert_eq!(imported.author.as_deref(), Some("Ada"));
+        let text = imported.documents[0].content.plain_text();
+        assert!(text.contains("click") && !text.contains("javascript"), "{text}");
+        let runs: Vec<_> = imported.documents[0].content.paragraphs[0].content.iter().collect();
+        assert!(runs.iter().all(|c| !matches!(c, InlineContent::Text(r) if r.link.is_some())));
+        assert!(imported.warnings.iter().any(|w| w.contains("picture")), "{:?}", imported.warnings);
+    }
+
+    #[test]
+    fn lists_rules_and_hard_breaks_keep_their_text() {
+        let imported = read("- one\n- two\n\n1. first\n\n---\n\nline one  \nline two");
+        let paragraphs = &imported.documents[0].content.paragraphs;
+        let texts: Vec<String> = paragraphs.iter().map(|p| p.editor_text()).collect();
+        assert_eq!(texts[0], "• one");
+        assert_eq!(texts[1], "• two");
+        assert_eq!(texts[2], "1. first");
+        assert_eq!(texts[3], "* * *");
+        assert!(paragraphs[4].content.iter().any(|c| matches!(c, InlineContent::HardBreak)));
+    }
+
+    #[test]
+    fn the_extension_picks_the_markdown_reader() {
+        assert_eq!(crate::detect(Some(std::path::Path::new("book.md")), b"# x"), Some(ImportFormat::Markdown));
+        assert_eq!(crate::detect(Some(std::path::Path::new("book.txt")), b"x"), Some(ImportFormat::PlainText));
+    }
+}
