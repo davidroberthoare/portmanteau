@@ -462,7 +462,7 @@ pub struct PortmanteauApp {
     pub find_bar: ui::find_bar::FindBar,
     pub focus_mode: bool,
     /// The writing page stays open in a side panel while another page is
-    /// shown (the top-bar "Pin writing" button).
+    /// shown (the top-bar "Show Editor" button).
     pub pin_writing: bool,
     pub snapshot_name: String,
     pub checkpoint_label: String,
@@ -1113,9 +1113,9 @@ impl PortmanteauApp {
                         ui.add_space(10.0);
                         if self.view != View::Write {
                             let (label, hint) = if self.pin_writing {
-                                (tr("Unpin writing"), tr("Close the writing page beside this one"))
+                                (tr("Hide Editor"), tr("Close the writing page beside this one"))
                             } else {
-                                (tr("Pin writing"), tr("Keep the writing page open beside this one"))
+                                (tr("Show Editor"), tr("Keep the writing page open beside this one"))
                             };
                             if ui::views::quiet_button(ui, label).on_hover_text(hint).clicked() {
                                 self.pin_writing = !self.pin_writing;

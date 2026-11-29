@@ -604,7 +604,7 @@ fn body_of(app: &Rc<RefCell<PortmanteauApp>>, doc_id: &str) -> String {
         .editor_text()
 }
 
-/// "Pin writing" keeps the editor beside another page: the open document's
+/// "Show Editor" keeps the editor beside another page: the open document's
 /// text is on screen next to the Corkboard, and the button takes it away again.
 #[test]
 fn pinned_writing_shows_the_editor_beside_another_page() {
@@ -621,14 +621,14 @@ fn pinned_writing_shows_the_editor_beside_another_page() {
     };
     let before = editor_inputs(&harness);
     assert!(!app.borrow().writing_is_pinned());
-    harness.get_by_label("Pin writing").click();
+    harness.get_by_label("Show Editor").click();
     harness.run_steps(4);
     assert!(app.borrow().writing_is_pinned());
-    assert!(harness.query_by_label("Unpin writing").is_some());
+    assert!(harness.query_by_label("Hide Editor").is_some());
     assert!(editor_inputs(&harness) > before, "the document's text is shown beside the corkboard");
     // The page beside it keeps working: the open document did not change.
     assert_eq!(app.borrow().selected.as_deref(), Some(doc_id.as_str()));
-    harness.get_by_label("Unpin writing").click();
+    harness.get_by_label("Hide Editor").click();
     harness.run_steps(4);
     assert!(!app.borrow().writing_is_pinned());
     assert_eq!(editor_inputs(&harness), before);

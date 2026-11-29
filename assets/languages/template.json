@@ -1693,6 +1693,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Hide Editor": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Hide the binder": {
       "context": "Tooltip: close the left panel.",
       "translation": "",
@@ -2731,10 +2735,6 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
-    "Pin writing": {
-      "translation": "",
-      "used_in": "app.rs"
-    },
     "Place": {
       "context": "Story database item kind: a location.",
       "translation": "",
@@ -3376,6 +3376,10 @@
       "context": "Link on a research attachment: show the file in the file manager.",
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Show Editor": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Show a progress meter in the top bar": {
       "translation": "",
@@ -4103,10 +4107,6 @@
       "used_in": "app.rs"
     },
     "Unpack into a new project folder": {
-      "translation": "",
-      "used_in": "app.rs"
-    },
-    "Unpin writing": {
       "translation": "",
       "used_in": "app.rs"
     },
