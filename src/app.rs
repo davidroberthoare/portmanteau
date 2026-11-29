@@ -303,6 +303,14 @@ pub enum InspectorTab {
     History,
 }
 
+/// Something that replaces the open project with another one. While the open
+/// project has unsaved changes the writer is asked first, so it waits here.
+pub enum Replace {
+    New { title: String, kind: ProjectKind },
+    Open(PathBuf),
+    OpenZip { zip: PathBuf, folder: PathBuf },
+}
+
 /// A place in a document's text to put the caret.
 pub struct CaretRequest {
     pub doc_id: String,
@@ -454,6 +462,11 @@ pub struct PortmanteauApp {
     allow_close: bool,
     /// Close once the Save As the quit prompt started has succeeded.
     quit_after_save: bool,
+    /// A New or Open waiting on the "Save your changes?" question.
+    pending_replace: Option<Replace>,
+    /// The same, once the writer chose Save for a project with no folder yet:
+    /// it runs when the Save As finishes.
+    replace_after_save: Option<Replace>,
     /// A safety copy of this unsaved project is on disk (`recovery.rs`).
     recovery_written: bool,
     last_recovery: Option<Instant>,
@@ -722,6 +735,8 @@ impl PortmanteauApp {
             quit_prompt: std::env::var("PORTMANTEAU_QUIT_PROMPT").is_ok(),
             allow_close: false,
             quit_after_save: false,
+            pending_replace: None,
+            replace_after_save: None,
             recovery_written: false,
             last_recovery: None,
             #[cfg(not(target_arch = "wasm32"))]
@@ -1224,7 +1239,7 @@ impl PortmanteauApp {
             dialog = dialog.set_directory(dir);
         }
         let Some(folder) = dialog.save_file() else { return };
-        self.adopt_workspace(Workspace::open_zip(&zip, &folder), &folder);
+        self.replace_project(Replace::OpenZip { zip, folder });
     }
 
     /// An update was installed: save the open project and start the new
@@ -1297,7 +1312,7 @@ impl PortmanteauApp {
                     ui.menu_button(tr("Open recent"), |ui| {
                         for path in &recent {
                             if ui.button(short_path(Path::new(path))).clicked() {
-                                self.open_project_path(Path::new(path));
+                                self.replace_project(Replace::Open(PathBuf::from(path)));
                                 ui.close();
                             }
                         }
@@ -1657,24 +1672,9 @@ impl PortmanteauApp {
                     .min_size(Vec2::new(140.0, 32.0));
                     if ui.add_enabled(ready, btn).clicked() {
                         let title = self.new_project_title.trim().to_string();
-                        let mut ws = Workspace::new_project(&title, self.new_project_kind);
-                        ws.project.styles = self.settings.element_styles_for_new_project();
-                        ws.project.style_sheets = self.settings.style_sheets_for_new_project();
-                        let parent = ws.project.folder_id("Draft");
-                        let id = ws.project.add_document(
-                            parent,
-                            tr("Chapter One"),
-                            DocKind::Chapter,
-                            self.new_project_kind.default_medium(),
-                        );
-                        self.install_workspace(ws);
-                        self.select_doc(Some(id));
+                        let kind = self.new_project_kind;
                         self.show_new_project = false;
-                        #[cfg(target_arch = "wasm32")]
-                        {
-                            self.ws.dirty = true;
-                        }
-                        self.toast(tr("Project created"), title, ToastKind::Ok);
+                        self.replace_project(Replace::New { title, kind });
                     }
                 });
             if !open {
@@ -2366,6 +2366,7 @@ impl PortmanteauApp {
         let Some(mode) = self.path_dialog else {
             // Cancelled: the quit that asked for this save is cancelled too.
             self.quit_after_save = false;
+            self.replace_after_save = None;
             return;
         };
         let mut open = true;
@@ -2446,7 +2447,10 @@ impl PortmanteauApp {
             match mode {
                 PathDialog::Open => {
                     let path = PathBuf::from(self.path_draft.trim());
-                    if self.open_project_path(&path) {
+                    if self.must_ask_before_replacing() {
+                        self.path_dialog = None;
+                        self.replace_project(Replace::Open(path));
+                    } else if self.open_project_path(&path) {
                         self.path_dialog = None;
                     }
                 }
@@ -2461,6 +2465,9 @@ impl PortmanteauApp {
                         Ok(msg) => {
                             self.path_dialog = None;
                             self.toast(tr("Project saved"), msg, ToastKind::Ok);
+                            if let Some(what) = self.replace_after_save.take() {
+                                self.perform_replace(what);
+                            }
                             if self.quit_after_save {
                                 self.quit_after_save = false;
                                 self.close_now(ctx);
@@ -2749,6 +2756,7 @@ impl PortmanteauApp {
         {
             self.close_guard(&ctx);
             self.quit_dialog(&ctx);
+            self.replace_dialog(&ctx);
             if !cfg!(test) && self.screenshot.is_none() {
                 self.keep_recovery_copy(&ctx, &crate::recovery::folder());
             }
@@ -2800,6 +2808,115 @@ impl PortmanteauApp {
             self.settings_changed_at = None;
         } else {
             ctx.request_repaint_after(SETTINGS_SETTLE);
+        }
+    }
+
+    /// Whether replacing the open project must wait for the writer's answer.
+    fn must_ask_before_replacing(&self) -> bool {
+        !cfg!(target_arch = "wasm32") && self.ws.dirty && self.screenshot.is_none()
+    }
+
+    /// Replace the open project with a new or another one. With unsaved
+    /// changes in it the writer is asked first (Save, Don't save, Cancel).
+    fn replace_project(&mut self, what: Replace) {
+        if self.must_ask_before_replacing() {
+            self.pending_replace = Some(what);
+        } else {
+            self.perform_replace(what);
+        }
+    }
+
+    fn perform_replace(&mut self, what: Replace) {
+        match what {
+            Replace::New { title, kind } => {
+                let mut ws = Workspace::new_project(&title, kind);
+                ws.project.styles = self.settings.element_styles_for_new_project();
+                ws.project.style_sheets = self.settings.style_sheets_for_new_project();
+                let parent = ws.project.folder_id("Draft");
+                let id = ws.project.add_document(parent, tr("Chapter One"), DocKind::Chapter, kind.default_medium());
+                self.install_workspace(ws);
+                self.select_doc(Some(id));
+                #[cfg(target_arch = "wasm32")]
+                {
+                    self.ws.dirty = true;
+                }
+                self.toast(tr("Project created"), title, ToastKind::Ok);
+            }
+            Replace::Open(path) => {
+                self.open_project_path(&path);
+            }
+            Replace::OpenZip { zip, folder } => {
+                self.adopt_workspace(Workspace::open_zip(&zip, &folder), &folder);
+            }
+        }
+    }
+
+    /// "Save your changes?" before a New or Open replaces a project that has
+    /// unsaved changes.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn replace_dialog(&mut self, ctx: &egui::Context) {
+        if self.pending_replace.is_none() {
+            return;
+        }
+        let homeless = self.ws.path.is_none();
+        let title = self.ws.project.title.clone();
+        let (mut save, mut discard, mut cancel) = (false, false, false);
+        egui::Window::new(tr("Save your changes?"))
+            .collapsible(false)
+            .resizable(false)
+            .anchor(egui::Align2::CENTER_CENTER, Vec2::ZERO)
+            .min_width(420.0)
+            .show(ctx, |ui| {
+                ui.add_space(4.0);
+                let message = if homeless {
+                    crate::i18n::trf("“{title}” has not been saved anywhere yet. If you go on without saving, its changes will be lost.", &[("title", title.to_string())])
+                } else {
+                    crate::i18n::trf("“{title}” has changes that have not been saved to its folder. Go on without saving and they are discarded.", &[("title", title.to_string())])
+                };
+                ui.label(RichText::new(message).font(ui_body()).color(TEXT()));
+                ui.add_space(12.0);
+                ui.horizontal(|ui| {
+                    if ui::views::primary_button(ui, if homeless { tr("Save…") } else { tr("Save") }).clicked() {
+                        save = true;
+                    }
+                    if ui::views::quiet_button(ui, tr("Don't save")).clicked() {
+                        discard = true;
+                    }
+                    if ui::views::quiet_button(ui, tr("Cancel")).clicked() {
+                        cancel = true;
+                    }
+                });
+            });
+        if ctx.input(|i| i.key_pressed(Key::Escape)) {
+            cancel = true;
+        }
+        if cancel {
+            self.pending_replace = None;
+        } else if discard {
+            crate::recovery::remove(&crate::recovery::folder(), &self.ws.project.id);
+            self.recovery_written = false;
+            self.ws.dirty = false;
+            if let Some(what) = self.pending_replace.take() {
+                self.perform_replace(what);
+            }
+        } else if save {
+            let Some(what) = self.pending_replace.take() else { return };
+            if homeless {
+                self.replace_after_save = Some(what);
+                self.path_dialog = Some(PathDialog::SaveAs);
+                self.path_draft = crate::settings::default_save_draft(&self.ws.project.title);
+            } else {
+                match self.ws.save(None) {
+                    Ok(_) => {
+                        crate::recovery::remove(&crate::recovery::folder(), &self.ws.project.id);
+                        self.perform_replace(what);
+                    }
+                    Err(e) => {
+                        self.toast(tr("Could not save"), e, ToastKind::Error);
+                        self.pending_replace = Some(what);
+                    }
+                }
+            }
         }
     }
 

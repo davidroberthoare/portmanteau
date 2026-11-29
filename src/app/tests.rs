@@ -1216,3 +1216,25 @@ fn a_saved_project_remembers_where_the_writer_left_it() {
     assert_eq!((request.paragraph, request.offset), (1, 4));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+/// New and Open ask first when the open project has unsaved changes, and go
+/// straight ahead when it has none.
+#[test]
+fn replacing_an_unsaved_project_waits_for_the_writers_answer() {
+    let mut app = PortmanteauApp::new(None);
+    app.ws.dirty = true;
+    let before = app.ws.project.id.clone();
+    app.replace_project(Replace::New { title: "Second".into(), kind: ProjectKind::Novel });
+    assert!(app.pending_replace.is_some());
+    assert_eq!(app.ws.project.id, before, "nothing replaced yet");
+    // Don't save: the changes are dropped and the new project opens.
+    let what = app.pending_replace.take().unwrap();
+    app.ws.dirty = false;
+    app.perform_replace(what);
+    assert_eq!(app.ws.project.title, "Second");
+    // A project with no unsaved changes: no question.
+    app.ws.dirty = false;
+    app.replace_project(Replace::New { title: "Third".into(), kind: ProjectKind::Novel });
+    assert!(app.pending_replace.is_none());
+    assert_eq!(app.ws.project.title, "Third");
+}

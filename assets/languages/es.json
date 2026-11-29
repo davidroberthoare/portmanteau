@@ -1125,6 +1125,8 @@
     "{words} words  ·  {minutes} min read": "{words} palabras  ·  {minutes} min de lectura",
     "{words} words · {pages} pages estimated": "{words} palabras · {pages} páginas estimadas",
     "“{title}” has changes that have not been saved to its folder. Quit without saving and they are discarded.": "«{title}» tiene cambios que no se han guardado en su carpeta. Si sales sin guardar, se descartarán.",
+    "“{title}” has changes that have not been saved to its folder. Go on without saving and they are discarded.": "«{title}» tiene cambios que no se han guardado en su carpeta. Si continúas sin guardar, se descartarán.",
+    "“{title}” has not been saved anywhere yet. If you go on without saving, its changes will be lost.": "«{title}» aún no se ha guardado en ningún sitio. Si continúas sin guardar, se perderán sus cambios.",
     "“{title}” has not been saved anywhere yet. If you quit without saving, its changes will be lost.": "«{title}» aún no se ha guardado en ningún sitio. Si sales sin guardar, se perderán sus cambios.",
     "“{word}” is spelled correctly": "«{word}» está bien escrita",
     "‹ Prev": "‹ Anterior",

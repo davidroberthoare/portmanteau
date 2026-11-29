@@ -4992,7 +4992,15 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "“{title}” has changes that have not been saved to its folder. Go on without saving and they are discarded.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "“{title}” has changes that have not been saved to its folder. Quit without saving and they are discarded.": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "“{title}” has not been saved anywhere yet. If you go on without saving, its changes will be lost.": {
       "translation": "",
       "used_in": "app.rs"
     },
