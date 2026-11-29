@@ -13,11 +13,13 @@ ebook, print and manuscript formats, all from one project.
 ## Now: releases, updates and the web build
 
 Plan, status and deviations: `docs/release-and-updates-plan.md`. Built and
-untested on GitHub so far: CI, tagged releases, the update icon and panel,
-signed in-app install, the welcome project. Open: push and watch CI, the real
-two-release update test (`docs/releasing.md`), then finish the web version (Phase 4:
-the libraries build for the browser and projects can be zipped; the app shell,
-browser storage and the Pages build remain).
+working (owner tested 2026-11-29): tagged releases, the update icon and panel and
+signed in-app install on Linux, Windows (after the SmartScreen warning) and Mac
+(from a DMG; a downloaded `.app` run from its folder is read-only, and the update
+says to move it to Applications). The browser version is built (app shell,
+projects kept in the browser, zip open/export, the Pages workflow). Open in the
+browser: pictures in text and research attachments, importing Fountain, FDX, Word,
+Markdown and text files, and clipboard paste of research clippings.
 
 **Done when** a non-programmer can download the app for their system, is told
 when a new version is out, installs it from inside the app, and can open the

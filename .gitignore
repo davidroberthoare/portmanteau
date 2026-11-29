@@ -5,3 +5,4 @@
 *.portmanteau.json
 .DS_Store
 _site/
+/web-dist
