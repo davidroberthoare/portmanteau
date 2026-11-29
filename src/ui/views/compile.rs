@@ -985,13 +985,15 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
 
             if editable {
                 // Only the variants that are switched on can be edited.
-                let mut variants = vec![(
-                    HfVariant::Odd,
-                    if hf.different_odd_even { tr("Right-hand pages") } else { tr("All pages") },
-                )];
-                if hf.different_odd_even {
-                    variants.push((HfVariant::Even, tr("Left-hand pages")));
-                }
+                // Left-hand pages are shown on the left, right-hand pages on the right.
+                let mut variants = if hf.different_odd_even {
+                    vec![
+                        (HfVariant::Even, tr("Left-hand pages")),
+                        (HfVariant::Odd, tr("Right-hand pages")),
+                    ]
+                } else {
+                    vec![(HfVariant::Odd, tr("All pages"))]
+                };
                 if hf.different_first_page {
                     variants.push((HfVariant::First, tr("First page")));
                 }
