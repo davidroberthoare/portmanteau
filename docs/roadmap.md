@@ -73,6 +73,27 @@ It goes through `document.move` with `parent` + `index` (or `before`), backed
 by `Project::place_document`. Not done: auto-scroll while dragging near the
 edge of a long binder, undo for the move (item 5 of the next-work list).
 
+## Binder: several at once, merge, split, and reading on (asked 2026-11-29)
+
+Asked for by the owner, not started:
+
+1. **Select several documents** in the binder and act on them together: move,
+   delete, include/exclude, and the right-click actions. Checkboxes may be easier
+   to build and to use than Shift/Ctrl-click; try them first (a "select" mode that
+   shows a checkbox on each row), then add Shift-click ranges if wanted.
+2. **Merge documents:** concatenate the selected documents, in binder order, into
+   one (the first keeps its title, id and metadata; the others are removed after
+   their text is appended, and a snapshot of each is kept so it can be undone).
+   A command first (`document.merge`), then the UI.
+3. **Split a document** at the caret (or at a chosen paragraph): a scene becomes
+   two documents, the second titled from its own first scene heading or
+   "<title> (2)". Command `document.split`, then Edit/right-click entries.
+4. **Reading on:** at the end of a scene (a short script document) there should be
+   an easy way to keep reading: a "Next scene" / "Previous scene" control and
+   Page Down/Up at the end of the text, or a continuous-scroll mode that lays
+   the following documents under the current one (the Paged view already knows
+   the compiled order). Decide between them with the owner when it is built.
+
 ## Review: what is done and what is left
 
 Done (2026-11-29, owner's choice of scope): Compare works paragraph by paragraph

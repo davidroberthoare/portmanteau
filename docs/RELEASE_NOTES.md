@@ -3,6 +3,26 @@
 The newest section is used as the body of the GitHub release. Start each release
 with a line `## vX.Y.Z` (matching `version` in the top-level `Cargo.toml`).
 
+## v0.4.0
+
+A big one: scripts and books both get new ways to write, and the browser version catches up.
+
+- **Dual dialogue (scripts).** Put the cursor in a character cue and press **Dual**: that speaker now talks at the same time as the one above. It is tinted in the editor and set side by side in the PDF, Word, HTML/EPUB and plain-text output. Fountain (`NAME ^`) and Final Draft dual dialogue now import and export.
+- **Footnotes and endnotes (prose).** **Insert › Footnote** (Ctrl+Alt+F) puts a numbered marker in the text and opens a small window for the note; click a number to edit it again. Notes print as endnotes at the end of each chapter in every format. In a PDF you can choose real **footnotes at the foot of the page** (Compile › Notes). EPUB notes are tappable and open as popups in e-readers (checked with epubcheck). Word footnotes and endnotes, and Markdown `[^1]` notes, import as notes.
+- **Scripts import as scenes.** A Fountain, Final Draft, Word or text script now comes in as one document per scene, titled by its scene heading, so the Corkboard and Outline are useful at once. A scene also ends after a transition such as `CUT TO:`; an opening `FADE IN:` stays with the first scene, and Fountain acts become an act line on their first scene.
+- **Import into any folder.** **Add to** now lists every folder, sub-folders indented, so scenes can go straight into a Part or Act.
+- **Import more things.** Markdown (`.md`) files import (headings become chapters; bold, italic and web links are kept). Word files keep their web hyperlinks and PNG/JPEG pictures. A **Characters from scripts** button on the Database page (and a checkbox in the import review) adds a character for every speaker in a script's cues.
+- **New projects start with something to write over.** A new novel has Copyright, Dedication, Acknowledgements and About-the-author pages with blanks to fill in; a new film, TV or stage project starts with a Scene One showing `FADE IN:`, a scene heading and an action line.
+- **Publishing.** PDF web links are clickable. Contents has new options: entry wording (as headings, titles or numbered), a **List in Contents** switch for each document, and clickable entries in a PDF. Prose title pages print your contact lines. The EPUB passes epubcheck (an empty compile used to be rejected).
+- **Compare versions, one change at a time.** Compare now works paragraph by paragraph, and each changed run has **Undo this change**, which puts back just those paragraphs and keeps the rest.
+- **Undo for deleted documents.** **Edit › Undo** (or Ctrl+Z when you are not typing) brings back a deleted document and everything inside it.
+- **Picks up where you left off.** Each saved project remembers its screen, document, zoom, Paged/Continuous choice, inspector tab and cursor position. New and Open now ask to save first when the open project has unsaved changes.
+- **Fixed folders stay fixed.** Draft, Research, Front Matter and Back Matter can no longer be renamed from the folder page or the Corkboard. (If you renamed one in an earlier version, rename it back by hand.)
+- **Search matches straight and curly quotes**, so `don't` finds `don’t` in Word-imported text.
+- **The browser version imports manuscripts** (File › Import or drop a file on the window), saves to the browser every few seconds while you work, and says plainly when something needs the desktop app (pictures, attachments, file dialogs).
+- **Mac downloads are now a `.dmg`** (drag Portmanteau to Applications). If you run the app from a downloaded folder, updating says to drag it into Applications first.
+- Known: Word files get footnotes printed as endnotes (not real Word footnotes); notes have plain text only; the browser version has no pictures or research attachments yet.
+
 ## v0.3.4
 
 (Version 0.3.3 was tagged but its Windows build failed, so it was never published; everything in it is in this release.)
