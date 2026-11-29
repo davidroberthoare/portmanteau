@@ -1030,10 +1030,9 @@ fn header_footer_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, compile
                         {
                             ui.label(RichText::new(label).font(ui_small()).color(MUTED()));
                             for (column, text) in texts.iter_mut().enumerate() {
-                                let response = ui.add(
-                                    TextEdit::singleline(text)
-                                        .font(ui_small())
-                                        .desired_width(84.0),
+                                let response = ui.add_sized(
+                                    [110.0, 24.0],
+                                    TextEdit::singleline(text).font(ui_small()),
                                 );
                                 if response.has_focus() {
                                     focused = Some((row, column));

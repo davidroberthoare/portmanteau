@@ -341,12 +341,38 @@ pub fn style_editor(
                     }
                 }
             });
-        if quiet_button(ui, tr("New style")).clicked() {
+        // A new style belongs in the style sheets (the editors' drop-down reads
+        // them), so a format, which has none of its own, cannot make one.
+        if sheets.is_some() && quiet_button(ui, tr("New style")).clicked() {
             let mut name = tr("New style").to_string();
             let mut n = 2;
             while styles.custom.iter().any(|c| c.name == name) || styles.element(&name).is_some() {
                 name = crate::i18n::trf("New style {n}", &[("n", n.to_string())]);
                 n += 1;
+            }
+            // Into the sheet of this kind of manuscript too, so the editor lists it.
+            if let Some(sheet) = sheets
+                .as_deref_mut()
+                .and_then(|sheets| sheets.iter_mut().find(|sheet| sheet.id == sheet_id_for(kind)))
+            {
+                let slug: String = name
+                    .to_lowercase()
+                    .chars()
+                    .map(|c| if c.is_alphanumeric() { c } else { '-' })
+                    .collect();
+                let mut id = slug.clone();
+                let mut n = 2;
+                while sheet.styles.iter().any(|style| style.id == id) {
+                    id = format!("{slug}-{n}");
+                    n += 1;
+                }
+                sheet.styles.push(portmanteau_core::ParagraphStyle {
+                    id,
+                    name: name.clone(),
+                    format: ElementStyle::default(),
+                    semantic_kind: None,
+                    next_style: None,
+                });
             }
             styles.custom.push(CustomStyle {
                 name,
