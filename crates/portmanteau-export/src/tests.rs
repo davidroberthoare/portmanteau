@@ -1867,3 +1867,49 @@ fn docx_matter_and_chapters_start_on_new_pages_even_without_a_printed_title() {
     let chapter = xml.find("Chapter words.").unwrap();
     assert!(xml[copyright..chapter].contains("w:br w:type=\"page\""), "an untitled chapter still starts a page");
 }
+
+#[test]
+fn the_contents_skips_unlisted_documents_and_follows_the_entry_wording() {
+    let mut p = Project::new("Book", ProjectKind::Novel);
+    let a = p.add_document(None, "The Tide", DocKind::Chapter, Medium::Prose);
+    let b = p.add_document(None, "Interlude", DocKind::Chapter, Medium::Prose);
+    let c = p.add_document(None, "The Crossing", DocKind::Chapter, Medium::Prose);
+    for id in [&a, &b, &c] {
+        p.document_mut(id).unwrap().set_plain_text("Text.");
+    }
+    p.document_mut(&b).unwrap().list_in_contents = false;
+    let mut s = p.settings_for(ExportKind::Txt);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_chapter_numbers = true;
+    assert_eq!(contents_entries(&p, &s), vec!["Chapter 1", "Chapter 3"]);
+    s.toc_entries = TocEntries::Titles;
+    assert_eq!(contents_entries(&p, &s), vec!["The Tide", "The Crossing"]);
+    s.toc_entries = TocEntries::Numbered;
+    assert_eq!(contents_entries(&p, &s), vec!["1. The Tide", "2. The Crossing"]);
+    // The unlisted one still prints, in the text and in the EPUB, but not in the menu.
+    assert_eq!(output_text(ExportKind::Txt, &p, &s).matches("Text.").count(), 3);
+    let mut e = p.settings_for(ExportKind::Epub);
+    e.compile_type = Some(CompileType::Prose);
+    e.toc_entries = TocEntries::Titles;
+    let epub = epub_manuscript(&p, &e);
+    let nav = epub_file(&epub, "OEBPS/nav.xhtml");
+    assert!(nav.contains("The Tide") && !nav.contains("Interlude"), "{nav}");
+    assert!(epub_names(&epub).iter().any(|n| n.ends_with("chapter-002.xhtml")));
+}
+
+#[test]
+fn a_pdf_contents_entry_jumps_to_its_chapter() {
+    let mut p = Project::new("Book", ProjectKind::Novel);
+    for title in ["One", "Two"] {
+        let id = p.add_document(None, title, DocKind::Chapter, Medium::Prose);
+        p.document_mut(&id).unwrap().set_plain_text("Text.");
+    }
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.compile_type = Some(CompileType::Prose);
+    s.include_title_page = false;
+    s.include_toc = true;
+    s.include_cover = false;
+    let bytes = pdf_manuscript(&p, &s);
+    let links = bytes.windows(5).filter(|w| *w == b"/Link").count();
+    assert!(links >= 2, "one link per entry, found {links}");
+}

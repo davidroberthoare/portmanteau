@@ -208,4 +208,4 @@ Not done / next:
   PDF/EPUB.
 - Grey out style properties that do not apply to a format (EPUB ignores some).
 
-- Table of contents, first pass done 2026-11-24: heading text, page numbers and dot leaders (PDF) via `toc_title`, `toc_page_numbers`, `toc_leaders` (Compile > Contents). Still to do: depth/which documents appear, numbering style, per-level styles, linked entries in PDF, page numbers in DOCX (needs a TOC field), EPUB/HTML styling.
+- Table of contents: heading, page numbers, dot leaders, placement, entry wording (headings/titles/numbered, `toc_entries`), a per-document "List in Contents" switch (`Document.list_in_contents`) and clickable PDF entries are done (2026-11-29). Depth and per-level styles are not meaningful yet: a Part folder prints nothing of its own, so the list has one level. Do them when parts get a printed title page. Still to do: page numbers in DOCX (needs a TOC field), EPUB/HTML styling.

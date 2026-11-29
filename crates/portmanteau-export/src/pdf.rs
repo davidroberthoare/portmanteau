@@ -25,7 +25,7 @@ use skrifa::{FontRef, MetadataProvider};
 
 use crate::{
     back_matter, front_matter, manuscript_sections, page_margins, paper_pt, prose_paragraphs,
-    script_scale, script_sheet, section_label, section_title, ProseParagraph, SceneNumbers, script_cover_lines, ascent_pt, ScriptTitleLine, opens_script, TitleRole, starts_new_page, TITLE_PAGE_DROP,
+    script_scale, script_sheet, contents_entries, contents_items, section_title, ProseParagraph, SceneNumbers, script_cover_lines, ascent_pt, ScriptTitleLine, opens_script, TitleRole, starts_new_page, TITLE_PAGE_DROP,
 };
 
 // ---------------------------------------------------------------------------
@@ -304,9 +304,22 @@ struct LineSource {
     lines: usize,
 }
 
+/// A clickable area on a page that jumps to another page of the document.
+#[derive(Clone, Debug)]
+pub struct PdfJump {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    /// 0-based page the click goes to.
+    pub page: usize,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct PdfPageLayout {
     pub items: Vec<PdfText>,
+    /// Clickable areas that jump to other pages (the Contents entries).
+    pub jumps: Vec<PdfJump>,
     /// Pictures on the page.
     pub images: Vec<PdfImage>,
 }
@@ -782,6 +795,7 @@ fn add_cover_page(layout: &mut PdfLayout, project: &Project, settings: &ExportSe
     let asset_id = cover_asset_id(&picture);
     let page = PdfPageLayout {
         items: Vec::new(),
+        jumps: Vec::new(),
         images: vec![PdfImage {
             x: (pw - width) * 0.5,
             y: (ph - height) * 0.5,
@@ -1151,7 +1165,7 @@ fn script_title_page(
         foot -= line.style.size * line.style.leading
             + if line.role == TitleRole::Draft { line.style.before } else { 0.0 };
     }
-    PdfPageLayout { items, images: Vec::new() }
+    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new() }
 }
 
 pub(crate) fn wrap_plain(text: &str, max_chars: usize) -> Vec<String> {
@@ -1215,7 +1229,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     let mut flow = Flow::with_pages(frame, pages);
     flow.asset_root = settings.asset_root.clone();
     let contents_pages = if settings.include_toc {
-        contents_page_count(settings, &frame, manuscript_sections(project, settings).len())
+        contents_page_count(settings, &frame, contents_entries(project, settings).len())
     } else {
         0
     };
@@ -1248,6 +1262,7 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     }
 
     let compiled = manuscript_sections(project, settings);
+    let listed = contents_items(&compiled, settings);
     for (index, section) in compiled.iter().enumerate() {
         if settings.chapters_start_right {
             flow.page_break_to_right();
@@ -1256,7 +1271,9 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         }
         let start = flow.here();
         let title = section_title(&compiled, index, settings);
-        headings.push((section_label(&compiled, index, settings), start));
+        if let Some((_, label)) = listed.iter().find(|(i, _)| *i == index) {
+            headings.push((label.clone(), start));
+        }
         if !title.is_empty() {
             flow_chapter_heading(
                 &mut flow,
@@ -1453,7 +1470,7 @@ fn prose_title_page(
         );
     }
 
-    PdfPageLayout { items, images: Vec::new() }
+    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new() }
 }
 
 /// Greedy line breaking by measured width, so a larger title size wraps
@@ -1786,14 +1803,23 @@ fn prose_contents_page(
     let step = (size * 1.8).max(14.0);
     let (first_y, later_y) = contents_page_starts(frame);
     let limit = frame.height - frame.bottom;
-    let mut pages: Vec<Vec<PdfText>> = Vec::new();
+    let mut pages: Vec<(Vec<PdfText>, Vec<PdfJump>)> = Vec::new();
+    let mut jumps: Vec<PdfJump> = Vec::new();
     let mut y = first_y;
     for (title, start) in headings {
         if y > limit {
             // The list goes on to a further contents page.
-            pages.push(std::mem::take(&mut items));
+            pages.push((std::mem::take(&mut items), std::mem::take(&mut jumps)));
             y = later_y;
         }
+        // The whole row is a link to the entry's first page.
+        jumps.push(PdfJump {
+            x: frame.left,
+            y: y - size * 0.9,
+            width: frame.content_width(),
+            height: size * 1.3,
+            page: *start + page_count,
+        });
         // The contents pages are inserted before the first heading, so every
         // heading moves later by their number. Physical pages count from the
         // start number, exactly as the footer does. Headings were noted
@@ -1848,10 +1874,10 @@ fn prose_contents_page(
         }
         y += step;
     }
-    pages.push(items);
+    pages.push((items, jumps));
     pages
         .into_iter()
-        .map(|items| PdfPageLayout { items, images: Vec::new() })
+        .map(|(items, jumps)| PdfPageLayout { items, jumps, images: Vec::new() })
         .collect()
 }
 
@@ -2184,6 +2210,17 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
             }
         }
         surface.finish();
+        for jump in &page_layout.jumps {
+            use krilla::annotation::{LinkAnnotation, Target};
+            use krilla::destination::{Destination, XyzDestination};
+            if jump.page >= layout.pages.len() {
+                continue;
+            }
+            if let Some(rect) = krilla::geom::Rect::from_xywh(jump.x, jump.y, jump.width, jump.height) {
+                let to = XyzDestination::new(jump.page, Point::from_xy(0.0, 0.0));
+                page.add_annotation(LinkAnnotation::new(rect, Target::Destination(Destination::Xyz(to))).into());
+            }
+        }
         for (rect, url) in links {
             use krilla::annotation::{LinkAnnotation, Target};
             use krilla::action::{Action, LinkAction};

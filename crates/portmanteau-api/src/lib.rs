@@ -430,6 +430,7 @@ impl Workspace {
                             "label": d.label,
                             "include_in_export": d.include_in_export,
                             "show_title": d.show_title,
+                            "list_in_contents": d.list_in_contents,
                         })
                     })
                     .collect();
@@ -682,6 +683,9 @@ impl Workspace {
                 }
                 if let Some(v) = payload.get("show_title").and_then(|v| v.as_bool()) {
                     doc.show_title = v;
+                }
+                if let Some(v) = payload.get("list_in_contents").and_then(|v| v.as_bool()) {
+                    doc.list_in_contents = v;
                 }
                 if let Some(v) = payload.get("include_in_export").and_then(|v| v.as_bool()) {
                     doc.include_in_export = v;
@@ -2051,6 +2055,12 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
     if let Some(v) = payload.get("include_cover").and_then(|v| v.as_bool()) {
         settings.include_cover = v;
     }
+    if let Some(v) = payload.get("toc_entries").and_then(|v| v.as_str()) {
+        match TocEntries::from_key(v) {
+            Some(entries) => settings.toc_entries = entries,
+            None => return Err("toc_entries must be headings, titles or numbered".into()),
+        }
+    }
     for (key, field) in [
         ("include_title_page", &mut settings.include_title_page),
         ("include_toc", &mut settings.include_toc),
@@ -2431,7 +2441,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.get", "Read one document", r#"{"id":"doc-..."}"#),
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
-        ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
+        ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
         ("document.delete", "Delete a document and its children (not the four fixed top-level folders)", r#"{"id":"doc-..."}"#),
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
         ("document.snapshot", "Snapshot a document", r#"{"id":"doc-...","name":"..."}"#),
@@ -2456,7 +2466,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),
         ("export.formats", "List supported output formats", "{}"),
         ("export.settings.get", "Read the settings for one output format", r#"{"format":"PDF"}"#),
-        ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
+        ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
         ("style.get", "Read the project's per-element styles", "{}"),
         ("style.update", "Change one or more per-element styles", r#"{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}"#),
         ("export.run", "Export the manuscript", r#"{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}"#),

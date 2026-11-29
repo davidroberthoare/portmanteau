@@ -17,8 +17,7 @@ pub(crate) fn html_manuscript(project: &Project, settings: &ExportSettings) -> S
     let toc = |body: &mut String| {
         if settings.include_toc {
             body.push_str(&format!("<nav class=\"toc\"><h2 class=\"heading\">{}</h2><ol>\n", html_escape(settings.toc_heading())));
-            for index in 0..sections.len() {
-                let title = section_label(&sections, index, settings);
+            for (index, title) in contents_items(&sections, settings) {
                 body.push_str(&format!(
                     "<li><a href=\"#s{index}\">{}</a></li>\n",
                     html_escape(&title)

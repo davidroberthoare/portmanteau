@@ -381,6 +381,10 @@
       "translation": "",
       "used_in": "import_review.rs"
     },
+    "As the headings print": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "At about 238 words a minute": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -624,6 +628,10 @@
       "used_in": "palette.rs"
     },
     "Chapter numbers": {
+      "translation": "",
+      "used_in": "compile.rs"
+    },
+    "Chapter titles": {
       "translation": "",
       "used_in": "compile.rs"
     },
@@ -1390,6 +1398,11 @@
       "translation": "",
       "used_in": "mod.rs"
     },
+    "Entries": {
+      "context": "Label in Compile > Contents, before a drop-down choosing how each table-of-contents entry reads (as the headings print, chapter titles, numbered titles).",
+      "translation": "",
+      "used_in": "compile.rs"
+    },
     "Error": {
       "context": "A small tag in the theme preview showing the colour used for errors.",
       "translation": "",
@@ -2120,6 +2133,11 @@
       "translation": "",
       "used_in": "links.rs"
     },
+    "List in Contents": {
+      "context": "Inspector checkbox: whether this document gets a line in the compiled table of contents (it can print without being listed).",
+      "translation": "",
+      "used_in": "inspector.rs"
+    },
     "Live preview": {
       "context": "Heading of the preview that updates as settings change.",
       "translation": "",
@@ -2509,6 +2527,10 @@
     "Novel length": {
       "translation": "",
       "used_in": "progress.rs"
+    },
+    "Numbered titles": {
+      "translation": "",
+      "used_in": "compile.rs"
     },
     "Off: book or script margins for the chosen paper": {
       "translation": "",

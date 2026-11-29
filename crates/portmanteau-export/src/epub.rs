@@ -307,8 +307,9 @@ fn book_pages(
         }
     }
     let mut run_on_target: Option<usize> = None;
+    let listed: std::collections::HashMap<usize, String> = contents_items(&sections, settings).into_iter().collect();
     for (index, section) in sections.iter().enumerate() {
-        let title = section_label(&sections, index, settings);
+        let title = listed.get(&index).cloned().unwrap_or_else(|| section_label(&sections, index, settings));
         // A script prints only what the writer typed, as in the PDF; its title
         // still names the page in the reader's menu. An untitled chapter prints
         // no heading, but still has a name there.
@@ -334,7 +335,7 @@ fn book_pages(
             file: format!("chapter-{:03}.xhtml", index + 1),
             title,
             body,
-            in_nav: true,
+            in_nav: listed.contains_key(&index),
         });
     }
     for (n, doc) in back_matter(project, settings).into_iter().enumerate() {

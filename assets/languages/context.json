@@ -498,5 +498,7 @@
   "Copyright": "Title of the copyright page that a new book starts with, in its Front Matter folder (the page is also a document title in the binder).",
   "Dedication": "Title of the dedication page that a new book starts with, in its Front Matter folder.",
   "Acknowledgements": "Title of the acknowledgements page that a new book starts with, in its Back Matter folder.",
-  "About the author": "Title of the author-biography page that a new book starts with, in its Back Matter folder."
+  "About the author": "Title of the author-biography page that a new book starts with, in its Back Matter folder.",
+  "Entries": "Label in Compile > Contents, before a drop-down choosing how each table-of-contents entry reads (as the headings print, chapter titles, numbered titles).",
+  "List in Contents": "Inspector checkbox: whether this document gets a line in the compiled table of contents (it can print without being listed)."
 }

@@ -269,6 +269,13 @@ fn document_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
             }
         });
         ui.horizontal(|ui| {
+            let mut listed = doc.list_in_contents;
+            if ui.checkbox(&mut listed, tr("List in Contents")).changed() {
+                doc.list_in_contents = listed;
+                app.ws.dirty = true;
+            }
+        });
+        ui.horizontal(|ui| {
             let mut show = doc.show_title;
             if ui.checkbox(&mut show, tr("Show title in compile")).changed() {
                 doc.show_title = show;

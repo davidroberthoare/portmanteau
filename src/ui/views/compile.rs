@@ -1387,6 +1387,24 @@ fn include_panel(ui: &mut egui::Ui, settings: &mut ExportSettings, kind: ExportK
                                 }
                             });
                     });
+                    ui.horizontal(|ui| {
+                        ui.add_space(22.0);
+                        ui.label(RichText::new(tr("Entries")).font(ui_small()).color(MUTED()));
+                        use portmanteau_core::TocEntries;
+                        let wording = |entries: TocEntries| match entries {
+                            TocEntries::Headings => tr("As the headings print"),
+                            TocEntries::Titles => tr("Chapter titles"),
+                            TocEntries::Numbered => tr("Numbered titles"),
+                        };
+                        egui::ComboBox::from_id_salt("toc_entries")
+                            .selected_text(wording(settings.toc_entries))
+                            .width(170.0)
+                            .show_ui(ui, |ui| {
+                                for entries in TocEntries::all() {
+                                    ui.selectable_value(&mut settings.toc_entries, entries, wording(entries));
+                                }
+                            });
+                    });
                     if kind == ExportKind::Pdf {
                         ui.horizontal(|ui| {
                             ui.add_space(22.0);
@@ -1488,6 +1506,7 @@ fn run_export(app: &mut PortmanteauApp, settings: &ExportSettings) -> Option<Pat
         "toc_after": settings.toc_after,
         "toc_page_numbers": settings.toc_page_numbers,
         "toc_leaders": settings.toc_leaders,
+        "toc_entries": settings.toc_entries.key(),
         "include_chapter_numbers": settings.include_chapter_numbers,
         "include_scene_numbers": settings.include_scene_numbers,
         "include_synopsis": settings.include_synopsis,

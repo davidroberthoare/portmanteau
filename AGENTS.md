@@ -427,7 +427,7 @@ When you add a command, update **all** of these:
 | `document.get` | Read one document | `{"id":"doc-..."}` |
 | `document.create` | Add a document (a missing title stays empty and is shown as "Untitled chapter" etc.) | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
 | `document.import` | Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across | `{"path":"manuscript.docx","split":true}` |
-| `document.update` | Change title, text, synopsis or metadata | `{"id":"doc-...","text":"..."}` |
+| `document.update` | Change title, text, synopsis, `show_title`, `list_in_contents` or metadata | `{"id":"doc-...","text":"..."}` |
 | `document.delete` | Delete a document and its children | `{"id":"doc-..."}` |
 | `document.move` | Move a document up or down, to the end of a folder (`parent`), or to an exact spot: `parent` + `index` (0 = first), or `before` a sibling id. Folders cannot go into themselves | `{"id":"doc-...","direction":"up"}` or `{"id":"doc-...","parent":"doc-...","index":0}` or `{"id":"doc-...","before":"doc-..."}` |
 | `document.snapshot` | Snapshot a document | `{"id":"doc-...","name":"..."}` |
@@ -452,7 +452,7 @@ When you add a command, update **all** of these:
 | `export.preview` | Preview the compiled manuscript: included and skipped documents for one manuscript type | `{"compile_type":"screenplay","scope":"draft"}` |
 | `export.formats` | List supported output formats | `{}` |
 | `export.settings.get` | Read the settings for one output format | `{"format":"PDF"}` |
-| `export.settings.update` | Change the settings for one output format (paper, margins in points or "auto", header/footer, element styles, include flags, `toc_after` = id of the front-matter document the Contents follows) | `{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}` |
+| `export.settings.update` | Change the settings for one output format (paper, margins in points or "auto", header/footer, element styles, include flags, `toc_after` = id of the front-matter document the Contents follows, `toc_entries` = headings/titles/numbered) | `{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}` |
 | `style.get` | Read the project's per-element styles | `{}` |
 | `style.update` | Change one or more per-element styles (font, size, leading, indents, before, after, align, uppercase, italic, bold, underline, strikethrough) | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
 | `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}` |

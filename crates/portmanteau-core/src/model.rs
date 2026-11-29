@@ -208,6 +208,9 @@ pub struct Document {
     /// default for front and back matter; a chapter may also start without one.
     #[serde(default = "default_true")]
     pub show_title: bool,
+    /// Listed in the compiled Contents (a document can print without being listed).
+    #[serde(default = "default_true")]
+    pub list_in_contents: bool,
     pub word_target: u32,
     pub created: String,
     pub updated: String,
@@ -255,6 +258,7 @@ impl Document {
             status: "To do".into(),
             include_in_export: true,
             show_title: !matches!(kind, DocKind::FrontMatter | DocKind::BackMatter),
+            list_in_contents: true,
             word_target: 0,
             created: stamp.clone(),
             updated: stamp,
@@ -1199,6 +1203,34 @@ pub struct AppSettings {
     pub project_views: Vec<ProjectView>,
 }
 
+/// How a Contents entry is worded.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum TocEntries {
+    /// As the chapter headings print ("Chapter 3", or the title).
+    #[default]
+    Headings,
+    /// The document's own title, whatever the heading says.
+    Titles,
+    /// A running number and the title ("3. The Tide").
+    Numbered,
+}
+
+impl TocEntries {
+    pub fn all() -> [TocEntries; 3] {
+        [TocEntries::Headings, TocEntries::Titles, TocEntries::Numbered]
+    }
+    pub fn key(self) -> &'static str {
+        match self {
+            TocEntries::Headings => "headings",
+            TocEntries::Titles => "titles",
+            TocEntries::Numbered => "numbered",
+        }
+    }
+    pub fn from_key(key: &str) -> Option<TocEntries> {
+        Self::all().into_iter().find(|e| e.key().eq_ignore_ascii_case(key.trim()))
+    }
+}
+
 /// One starter page for a new project's front or back matter.
 pub struct StarterPage {
     pub front: bool,
@@ -1627,6 +1659,9 @@ pub struct ExportSettings {
     /// Join an entry to its page number with a row of dots (PDF).
     #[serde(default)]
     pub toc_leaders: bool,
+    /// How each Contents entry is worded.
+    #[serde(default)]
+    pub toc_entries: TocEntries,
     pub include_chapter_numbers: bool,
     pub include_scene_numbers: bool,
     pub include_synopsis: bool,
@@ -1721,6 +1756,7 @@ impl Default for ExportSettings {
             toc_title: String::new(),
             toc_page_numbers: true,
             toc_leaders: false,
+            toc_entries: TocEntries::default(),
             include_chapter_numbers: true,
             include_scene_numbers: true,
             include_synopsis: false,

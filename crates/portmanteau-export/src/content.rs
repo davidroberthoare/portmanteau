@@ -334,9 +334,28 @@ pub(crate) fn section_label(sections: &[Section], index: usize, settings: &Expor
 /// (DOCX, plain text) print this as a simple list.
 pub(crate) fn contents_entries(project: &Project, settings: &ExportSettings) -> Vec<String> {
     let sections = manuscript_sections(project, settings);
-    (0..sections.len())
-        .map(|index| section_label(&sections, index, settings))
-        .collect()
+    contents_items(&sections, settings).into_iter().map(|(_, label)| label).collect()
+}
+
+/// The sections the Contents lists, as (section index, entry text): documents
+/// the writer left out of the Contents are skipped, and the wording follows
+/// the Contents settings. Every writer's Contents comes from here.
+pub(crate) fn contents_items(sections: &[Section], settings: &ExportSettings) -> Vec<(usize, String)> {
+    let mut number = 0;
+    let mut out = Vec::new();
+    for (index, section) in sections.iter().enumerate() {
+        if !section.doc.list_in_contents {
+            continue;
+        }
+        number += 1;
+        let label = match settings.toc_entries {
+            TocEntries::Headings => section_label(sections, index, settings),
+            TocEntries::Titles => section.doc.display_title(),
+            TocEntries::Numbered => format!("{number}. {}", section.doc.display_title()),
+        };
+        out.push((index, label));
+    }
+    out
 }
 
 /// Running scene numbers across one script compile. One implementation so
