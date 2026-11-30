@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portmanteau — a free, friendly writing app for novels and screenplays</title>
+  <meta name="description" content="Portmanteau is a free, open-source writing app for novels and screenplays. Your work is kept in plain files on your own computer. No subscription, no account.">
+  <link rel="icon" type="image/png" href="icon.png">
+  <style>
+    :root {
+      --bg:#fbf8f2; --ink:#2d2a26; --muted:#6d675d; --card:#ffffff; --line:#ece5d8;
+      --teal:#2f7d6d; --teal-soft:#dff1ec;
+      --coral:#e0715a; --coral-soft:#fde6e0;
+      --sun:#e8b53f;  --sun-soft:#fcf0cf;
+      --sky:#4f8fc0;  --sky-soft:#e0eef8;
+      --plum:#9a6bb5; --plum-soft:#efe5f6;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg:#211f1b; --ink:#ece8de; --muted:#aaa497; --card:#2b2923; --line:#3b3830;
+        --teal:#6cc1ae; --teal-soft:#233a35; --coral:#f0917b; --coral-soft:#42292300;
+        --sun:#efc766; --sun-soft:#3d3419; --sky:#8dbfe6; --sky-soft:#22323f; --plum:#c4a0dc; --plum-soft:#35293f; --coral-soft:#402a25; }
+    }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--bg); color:var(--ink); line-height:1.65;
+      font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif; }
+    a { color:var(--teal); }
+    .wrap { max-width:68rem; margin:0 auto; padding:0 1.5rem; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Times New Roman", serif; }
+
+    /* top */
+    nav { display:flex; align-items:center; justify-content:space-between; padding:1.2rem 0; }
+    nav .brand { display:flex; align-items:center; gap:.6rem; font-weight:700; font-size:1.15rem; color:var(--ink); text-decoration:none; }
+    nav .brand img { width:34px; height:34px; border-radius:9px; }
+    nav .links a { margin-left:1.2rem; color:var(--muted); text-decoration:none; font-size:.95rem; }
+    nav .links a:hover { color:var(--teal); }
+
+    /* hero */
+    .hero { text-align:center; padding:3rem 0 1rem; position:relative; }
+    .hero h1 { font-size:clamp(2.2rem,5.5vw,3.6rem); line-height:1.15; margin:0 0 1rem; letter-spacing:-.015em; }
+    .hero h1 em { font-style:normal; background:linear-gradient(transparent 62%, var(--sun-soft) 62%); padding:0 .15em; }
+    .hero p.lead { font-size:1.25rem; color:var(--muted); max-width:40rem; margin:0 auto 1.8rem; }
+    .buttons { display:flex; gap:.8rem; justify-content:center; flex-wrap:wrap; }
+    .btn { display:inline-block; padding:.85rem 1.7rem; border-radius:999px; text-decoration:none; font-weight:700;
+      border:2px solid var(--teal); color:var(--teal); transition:transform .12s; }
+    .btn:hover { transform:translateY(-2px); }
+    .btn.primary { background:var(--teal); color:#fff; }
+    @media (prefers-color-scheme: dark) { .btn.primary { color:#14221f; } }
+    .small { color:var(--muted); font-size:.92rem; margin-top:1rem; }
+    .badges { display:flex; gap:.5rem; justify-content:center; flex-wrap:wrap; margin-top:1.4rem; }
+    .badge { font-size:.85rem; padding:.2rem .8rem; border-radius:999px; font-weight:600; }
+    .b1 { background:var(--teal-soft); color:var(--teal); } .b2 { background:var(--coral-soft); color:var(--coral); }
+    .b3 { background:var(--sun-soft); color:#9a7414; } .b4 { background:var(--sky-soft); color:var(--sky); }
+    @media (prefers-color-scheme: dark) { .b3 { color:var(--sun); } }
+    .heroshot { margin:2.5rem auto 0; max-width:62rem; border-radius:16px; border:1px solid var(--line);
+      box-shadow:0 18px 50px -18px rgba(60,45,20,.35); overflow:hidden; background:var(--card); }
+    .heroshot img { display:block; width:100%; height:auto; }
+
+    h2 { font-size:clamp(1.6rem,3.5vw,2.1rem); margin:4.5rem 0 .5rem; text-align:center; }
+    .sub { text-align:center; color:var(--muted); max-width:38rem; margin:0 auto 2rem; }
+
+    /* two audiences */
+    .two { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:1.2rem; }
+    .pane { border-radius:16px; padding:1.5rem 1.6rem; }
+    .pane h3 { margin:0 0 .4rem; font-size:1.3rem; }
+    .pane p { margin:.3rem 0; }
+    .pane.n { background:var(--sun-soft); } .pane.s { background:var(--sky-soft); }
+
+    /* feature wall */
+    .wall { display:grid; grid-template-columns:repeat(6,1fr); gap:1.1rem; }
+    .tile { background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden;
+      display:flex; flex-direction:column; grid-column:span 2; border-top:5px solid var(--c,var(--teal)); }
+    .tile.wide { grid-column:span 3; }
+    .tile.full { grid-column:span 6; }
+    .tile .shot { background:var(--tint,var(--teal-soft)); padding:.8rem .8rem 0; }
+    .tile .shot img { display:block; width:100%; height:auto; border-radius:8px 8px 0 0; border:1px solid var(--line); border-bottom:0; }
+    .tile .txt { padding:1rem 1.2rem 1.3rem; }
+    .tile h3 { margin:0 0 .3rem; font-size:1.15rem; color:var(--c,var(--teal)); }
+    .tile p { margin:0; color:var(--muted); font-size:.97rem; }
+    .tile.full { flex-direction:row; align-items:stretch; }
+    .tile.full .shot { flex:1.6; padding:.8rem 0 0 .8rem; }
+    .tile.full .txt { flex:1; align-self:center; padding:1.5rem; }
+    .t-teal { --c:var(--teal); --tint:var(--teal-soft); } .t-coral { --c:var(--coral); --tint:var(--coral-soft); }
+    .t-sun { --c:#d9a22a; --tint:var(--sun-soft); } .t-sky { --c:var(--sky); --tint:var(--sky-soft); }
+    .t-plum { --c:var(--plum); --tint:var(--plum-soft); }
+    @media (max-width:52rem) {
+      .tile, .tile.wide, .tile.full { grid-column:span 6; }
+      .tile.full { flex-direction:column; } .tile.full .shot { padding:.8rem .8rem 0; }
+    }
+
+    /* local files */
+    .files { display:grid; grid-template-columns:repeat(auto-fit,minmax(20rem,1fr)); gap:1.5rem; align-items:center;
+      background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1.8rem; }
+    .files h2 { text-align:left; margin:0 0 .6rem; }
+    pre { margin:0; background:#2a2823; color:#e9e4d6; padding:1.1rem 1.3rem; border-radius:12px; overflow-x:auto;
+      font-size:.88rem; line-height:1.5; }
+    pre .d { color:#e8b53f; } pre .c { color:#8f8a7b; }
+
+    /* free strip */
+    .free { margin-top:4.5rem; text-align:center; background:var(--teal-soft); border-radius:20px; padding:2.5rem 1.5rem; }
+    .free h2 { margin:0 0 .6rem; }
+    .free p { max-width:40rem; margin:.4rem auto; }
+
+    footer { text-align:center; color:var(--muted); font-size:.92rem; padding:3rem 0 3.5rem; }
+    footer a { margin:0 .5rem; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="./"><img src="icon.png" alt="">Portmanteau</a>
+    <div class="links">
+      <a href="#features">Features</a>
+      <a href="#files">Your files</a>
+      <a href="https://github.com/davidroberthoare/portmanteau/wiki">Guide</a>
+      <a href="https://github.com/davidroberthoare/portmanteau">Source</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <h1 class="serif">A cosy place to write your <em>novel</em> or your <em>screenplay</em></h1>
+    <p class="lead">Portmanteau is a free writing app I'm building for myself and for fun. Plan, write, keep your research close, then turn it into a PDF, an ebook or a Word file.</p>
+    <div class="buttons">
+      <a class="btn primary" href="app/">Try it in your browser</a>
+      <a class="btn" href="https://github.com/davidroberthoare/portmanteau/releases/latest">Download for desktop</a>
+    </div>
+    <p class="small">Windows, macOS and Linux. Nothing to sign up for.</p>
+    <div class="badges">
+      <span class="badge b1">Free &amp; open source</span>
+      <span class="badge b2">No subscription</span>
+      <span class="badge b3">Works offline</span>
+      <span class="badge b4">Plain files you own</span>
+    </div>
+    <div class="heroshot"><img src="shots/write.webp" alt="Portmanteau's writing view with the binder on the left, a chapter in the middle and notes on the right" width="1400" height="883"></div>
+  </section>
+
+  <h2 class="serif">For books and for scripts</h2>
+  <p class="sub">One app, two kinds of writing. Pick what you're working on; the rest gets out of the way.</p>
+  <div class="two">
+    <div class="pane n">
+      <h3 class="serif">Novels &amp; stories</h3>
+      <p>Chapters and parts in a binder, a corkboard for shuffling scenes, daily word goals, spell-check and a focus mode for quiet days. Front and back matter (dedication, acknowledgements, about the author) are ready to fill in.</p>
+    </div>
+    <div class="pane s">
+      <h3 class="serif">Screenplays, TV &amp; stage</h3>
+      <p>Properly formatted scripts, with character names suggested as you type and Enter moving from cue to dialogue on its own. Import Fountain or Final Draft files and export them back out.</p>
+    </div>
+  </div>
+
+  <h2 class="serif" id="features">Everything on one wall</h2>
+  <p class="sub">A look at what's inside. These are real screenshots of the app, with its small demonstration project.</p>
+  <div class="wall">
+    <article class="tile full t-teal">
+      <div class="shot"><img loading="lazy" src="shots/script.webp" alt="A screenplay page in the editor" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Write scripts the way scripts look</h3><p>Screenplay, TV and stage formats with real page counts, and a paged view that shows what the printed pages will be. Change any style and it carries through to every export.</p></div>
+    </article>
+    <article class="tile wide t-coral">
+      <div class="shot"><img loading="lazy" src="shots/corkboard.webp" alt="Corkboard of chapter cards" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Corkboard &amp; outline</h3><p>See your whole story as cards or as a table. Each scene has a synopsis, status, label and word target.</p></div>
+    </article>
+    <article class="tile wide t-sun">
+      <div class="shot"><img loading="lazy" src="shots/database.webp" alt="Story database of characters and places" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Characters, places &amp; props</h3><p>A story database that links up as you write: type <code>@</code> to link to a person or place, and see everywhere they appear.</p></div>
+    </article>
+    <article class="tile t-sky">
+      <div class="shot"><img loading="lazy" src="shots/research.webp" alt="Research notes" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Research beside you</h3><p>Notes, pictures, links and attached files, kept with the project but never compiled into the book.</p></div>
+    </article>
+    <article class="tile t-plum">
+      <div class="shot"><img loading="lazy" src="shots/history.webp" alt="Comparing two versions of a chapter" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Never lose a draft</h3><p>Snapshots and checkpoints, side-by-side comparison, and restore, so you can be brave with edits.</p></div>
+    </article>
+    <article class="tile t-teal">
+      <div class="shot"><img loading="lazy" src="shots/compile.webp" alt="Compile and export screen" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Out into the world</h3><p>PDF, EPUB, Word, Final Draft, Fountain, HTML, Markdown and plain text, with title page, contents and page size under your control.</p></div>
+    </article>
+    <article class="tile wide t-sun">
+      <div class="shot"><img loading="lazy" src="shots/paged.webp" alt="Paged view of a chapter" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">See the real pages</h3><p>Switch from continuous writing to a paged view of exactly how your manuscript will lay out.</p></div>
+    </article>
+    <article class="tile wide t-coral">
+      <div class="shot"><img loading="lazy" src="shots/outline.webp" alt="Outline table" width="1400" height="883"></div>
+      <div class="txt"><h3 class="serif">Bring work in</h3><p>Import Fountain, Final Draft, Word and plain text, with a review screen before anything is added. Search and replace across the whole project, too.</p></div>
+    </article>
+  </div>
+
+  <h2 class="serif" id="files">Your words stay yours</h2>
+  <p class="sub">No account, no cloud, no tracking.</p>
+  <div class="files">
+    <div>
+      <p>On the desktop, a project is just a folder of small, plain files on your own disk: small JSON files for rich text, Fountain for scripts. Open them in any editor, back them up, sync them with whatever you like, or keep them in git. If Portmanteau ever disappears, your writing is still readable.</p>
+      <p>It works fully offline. In the browser version your project lives in the browser, and you can save it as a single zip whenever you like.</p>
+    </div>
+<pre><span class="d">My Novel.portmanteau/</span>
+  project.json
+  <span class="d">documents/</span>
+    00-part-one-the-tide.rich.json
+    10-cold-harbor.fountain
+  <span class="d">items/</span>        <span class="c">&#35; characters, places, props</span>
+  <span class="d">snapshots/</span>    <span class="c">&#35; saved versions</span>
+  <span class="d">assets/</span>       <span class="c">&#35; pictures, research files</span></pre>
+  </div>
+
+  <section class="free">
+    <h2 class="serif">Free, and staying that way</h2>
+    <p>Portmanteau is open source (GPL-3.0). There's no subscription, no paid tier and no account. It's an independent hobby project, made by one person who wanted a nicer place to write.</p>
+    <p>It's unfinished and rough in places, with no guarantees, and it's not meant for commercial use. Ideas and bug reports are very welcome.</p>
+    <div class="buttons" style="margin-top:1.4rem">
+      <a class="btn primary" href="app/">Try it now</a>
+      <a class="btn" href="https://github.com/davidroberthoare/portmanteau">See the source</a>
+    </div>
+  </section>
+
+  <footer>
+    <a href="app/">Open the app</a>
+    <a href="https://github.com/davidroberthoare/portmanteau/releases/latest">Downloads</a>
+    <a href="https://github.com/davidroberthoare/portmanteau/wiki">User guide</a>
+    <a href="https://github.com/davidroberthoare/portmanteau/issues">Suggestions &amp; bugs</a>
+  </footer>
+</div>
+</body>
+</html>

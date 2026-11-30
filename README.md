@@ -52,7 +52,7 @@ Everything below works today unless it says otherwise.
 
 ## Install, or try it in your browser
 
-- **In your browser:** open **https://davidroberthoare.github.io/portmanteau/**. It's the same app, with your project kept in the browser (see below). Nothing is uploaded anywhere.
+- **In your browser:** open **https://davidroberthoare.github.io/portmanteau/app/** (the site's front page, with an introduction, is at https://davidroberthoare.github.io/portmanteau/). It's the same app, with your project kept in the browser (see below). Nothing is uploaded anywhere.
 - **On your computer:** download the file for your system from the [Releases page](https://github.com/davidroberthoare/portmanteau/releases): a `.tar.gz` for Linux, a `.zip` for Windows, and a `.dmg` disk image for macOS (open it and drag Portmanteau onto Applications). Unpack the Linux and Windows files anywhere you can write to and run `portmanteau`. The builds aren't signed with an Apple or Microsoft certificate, so macOS and Windows will warn the first time you open the app; `docs/releasing.md` explains how to get past that.
 - **Updates:** the desktop app tells you when a new version is out (a small icon in the top bar, or **Help › Check for Updates…**) and can install it for you after checking the download's signature. The browser version simply updates when you reload the page.
 
