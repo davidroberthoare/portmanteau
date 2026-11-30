@@ -35,6 +35,18 @@
     nav .links a { margin-left:1.2rem; color:var(--muted); text-decoration:none; font-size:.95rem; }
     nav .links a:hover { color:var(--teal); }
 
+    @media (max-width:40rem) {
+      nav { flex-direction:column; gap:.5rem; }
+      nav .links a { margin:0 .6rem; }
+      .hero { padding-top:1.5rem; }
+      .hero p.lead { font-size:1.1rem; }
+      .btn { width:100%; text-align:center; }
+      .buttons { flex-direction:column; align-items:stretch; max-width:20rem; margin:0 auto; }
+      .free .buttons { max-width:20rem; }
+      h2 { margin-top:3rem; }
+      .files { padding:1.2rem; }
+      pre { font-size:.78rem; padding:.9rem; }
+    }
     /* hero */
     .hero { text-align:center; padding:3rem 0 1rem; position:relative; }
     .hero h1 { font-size:clamp(2.2rem,5.5vw,3.6rem); line-height:1.15; margin:0 0 1rem; letter-spacing:-.015em; }
@@ -88,11 +100,24 @@
       .tile.full { flex-direction:column; } .tile.full .shot { padding:.8rem .8rem 0; }
     }
 
+
+    /* formats */
+    .formats { display:grid; grid-template-columns:repeat(auto-fit,minmax(17rem,1fr)); gap:1.2rem; }
+    .fbox { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:1.3rem 1.4rem; }
+    .fbox h3 { margin:0 0 .6rem; font-size:1.1rem; }
+    .chips { display:flex; flex-wrap:wrap; gap:.45rem; }
+    .chip { font-size:.88rem; font-weight:600; padding:.2rem .75rem; border-radius:999px; }
+    .c1 { background:var(--teal-soft); color:var(--teal); } .c2 { background:var(--coral-soft); color:var(--coral); }
+    .c3 { background:var(--sun-soft); color:#9a7414; } .c4 { background:var(--sky-soft); color:var(--sky); }
+    .c5 { background:var(--plum-soft); color:var(--plum); }
+    @media (prefers-color-scheme: dark) { .c3 { color:var(--sun); } }
+    .fnote { text-align:center; color:var(--muted); max-width:42rem; margin:1.2rem auto 0; font-size:.95rem; }
+
     /* local files */
-    .files { display:grid; grid-template-columns:repeat(auto-fit,minmax(20rem,1fr)); gap:1.5rem; align-items:center;
+    .files { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr)); gap:1.5rem; align-items:center;
       background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1.8rem; }
     .files h2 { text-align:left; margin:0 0 .6rem; }
-    pre { margin:0; background:#2a2823; color:#e9e4d6; padding:1.1rem 1.3rem; border-radius:12px; overflow-x:auto;
+    pre { margin:0; min-width:0; max-width:100%; background:#2a2823; color:#e9e4d6; padding:1.1rem 1.3rem; border-radius:12px; overflow-x:auto;
       font-size:.88rem; line-height:1.5; }
     pre .d { color:#e8b53f; } pre .c { color:#8f8a7b; }
 
@@ -111,6 +136,7 @@
     <a class="brand" href="./"><img src="icon.png" alt="">Portmanteau</a>
     <div class="links">
       <a href="#features">Features</a>
+      <a href="#formats">Formats</a>
       <a href="#files">Your files</a>
       <a href="https://github.com/davidroberthoare/portmanteau/wiki">Guide</a>
       <a href="https://github.com/davidroberthoare/portmanteau">Source</a>
@@ -183,6 +209,26 @@
       <div class="txt"><h3 class="serif">Bring work in</h3><p>Import Fountain, Final Draft, Word and plain text, with a review screen before anything is added. Search and replace across the whole project, too.</p></div>
     </article>
   </div>
+
+  <h2 class="serif" id="formats">Plays well with the rest of the writing world</h2>
+  <p class="sub">Send a manuscript to an editor, a producer or a screenwriting program, or pick up where someone else left off.</p>
+  <div class="formats">
+    <div class="fbox">
+      <h3 class="serif">Reads</h3>
+      <div class="chips"><span class="chip c1">Word (.docx)</span><span class="chip c2">Final Draft (.fdx)</span><span class="chip c3">Fountain</span><span class="chip c4">Plain text</span></div>
+      <p class="small" style="margin-bottom:0">A review screen shows how the file will be split into chapters or scenes, and how its styles map to yours, before anything is added.</p>
+    </div>
+    <div class="fbox">
+      <h3 class="serif">Writes</h3>
+      <div class="chips"><span class="chip c1">PDF</span><span class="chip c2">EPUB</span><span class="chip c3">Word (.docx)</span><span class="chip c4">Final Draft (.fdx)</span><span class="chip c5">Fountain</span><span class="chip c1">HTML</span><span class="chip c2">Markdown</span><span class="chip c3">Plain text</span></div>
+      <p class="small" style="margin-bottom:0">Title pages, contents, page size, margins, scene numbers and per-format styles are all yours to set.</p>
+    </div>
+    <div class="fbox">
+      <h3 class="serif">Handy for real workflows</h3>
+      <p class="small" style="margin-top:0">Hand an editor a Word file, a producer a Final Draft file, readers an EPUB, or a printer a PDF with embedded fonts. Back up or share a whole project as one zip.</p>
+    </div>
+  </div>
+  <p class="fnote">Import and export aren't perfect for every file, and it's an independent project, so check the results on anything important.</p>
 
   <h2 class="serif" id="files">Your words stay yours</h2>
   <p class="sub">No account, no cloud, no tracking.</p>
