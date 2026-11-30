@@ -500,6 +500,11 @@ pub struct PortmanteauApp {
     /// The writing page stays open in a side panel while another page is
     /// shown (the top-bar "Show Editor" button).
     pub pin_writing: bool,
+    /// The Write page's split view: a second editor beside the first, on its
+    /// own document (`split_doc`, or the open one when `None`).
+    pub split_writing: bool,
+    pub split_doc: Option<String>,
+    split_block: usize,
     pub snapshot_name: String,
     pub checkpoint_label: String,
     pub selected_research: Option<String>,
@@ -789,6 +794,9 @@ impl PortmanteauApp {
             },
             focus_mode: std::env::var("PORTMANTEAU_FOCUS").is_ok(),
             pin_writing: std::env::var("PORTMANTEAU_PIN").is_ok(),
+            split_writing: std::env::var("PORTMANTEAU_SPLIT").is_ok(),
+            split_doc: None,
+            split_block: 0,
             snapshot_name: String::new(),
             checkpoint_label: String::new(),
             selected_research,
@@ -1156,6 +1164,19 @@ impl PortmanteauApp {
                         ui.add_space(8.0);
                         crate::ui::stats_window::top_bar_meter(self, ui);
                         ui.add_space(10.0);
+                        if self.view == View::Write && !self.focus_mode {
+                            let (label, hint) = if self.split_writing {
+                                (tr("Close split view"), tr("Close the second editor"))
+                            } else {
+                                (tr("Split view"), tr("Open a second editor beside this one, for another document or another part of this one"))
+                            };
+                            if ui::views::quiet_button(ui, label).on_hover_text(hint).clicked() {
+                                self.split_writing = !self.split_writing;
+                            }
+                            if self.split_writing {
+                                self.split_doc_picker(ui);
+                            }
+                        }
                         if self.view != View::Write {
                             let (label, hint) = if self.pin_writing {
                                 (tr("Hide Editor"), tr("Close the writing page beside this one"))
@@ -1896,15 +1917,32 @@ impl PortmanteauApp {
             .show(ctx, |ui| {
                 ui.add_space(4.0);
                 section_label(ui, tr("Name"));
-                ui.add(
+                let name_id = Id::unique("new_character_name");
+                let primed_id = Id::unique("new_character_primed");
+                let primed = ctx.data(|data| data.get_temp::<bool>(primed_id)).unwrap_or(false);
+                if !primed {
+                    // First frame of the form: focus the name with all of it
+                    // selected, so typing replaces the suggested name.
+                    ctx.data_mut(|data| data.insert_temp(primed_id, true));
+                    ctx.memory_mut(|memory| memory.request_focus(name_id));
+                    let mut edit_state =
+                        egui::text_edit::TextEditState::load(ctx, name_id).unwrap_or_default();
+                    edit_state.cursor.set_char_range(Some(egui::text::CCursorRange::two(
+                        egui::text::CCursor::new(0),
+                        egui::text::CCursor::new(state.name.chars().count()),
+                    )));
+                    edit_state.store(ctx, name_id);
+                }
+                let name_response = ui.add(
                     TextEdit::singleline(&mut state.name)
+                        .id(name_id)
                         .hint_text(tr("e.g. Mara Venn"))
                         .desired_width(f32::INFINITY)
                         .font(serif(19.0)),
                 );
                 ui.add_space(12.0);
                 section_label(ui, tr("Role"));
-                ui.add(
+                let role_response = ui.add(
                     TextEdit::singleline(&mut state.role)
                         .hint_text(tr("Protagonist, ally, antagonist…"))
                         .desired_width(f32::INFINITY)
@@ -1920,6 +1958,12 @@ impl PortmanteauApp {
                 .corner_radius(CornerRadius::same(6))
                 .min_size(Vec2::new(110.0, 30.0));
                 if ui.add_enabled(ready, btn).clicked() {
+                    create = true;
+                }
+                // Enter in either field saves and closes.
+                let entered = (name_response.lost_focus() || role_response.lost_focus())
+                    && ui.input(|input| input.key_pressed(egui::Key::Enter));
+                if entered && ready {
                     create = true;
                 }
             });
@@ -1949,6 +1993,7 @@ impl PortmanteauApp {
                 self.block_focus = Some(state.block);
             }
             self.new_character = None;
+            ctx.data_mut(|data| data.remove::<bool>(Id::unique("new_character_primed")));
             self.toast(tr("Character created"), name, ToastKind::Ok);
             return;
         }
@@ -1960,6 +2005,7 @@ impl PortmanteauApp {
         }
         if !open {
             self.new_character = None;
+            ctx.data_mut(|data| data.remove::<bool>(Id::unique("new_character_primed")));
         }
     }
 
@@ -2937,6 +2983,9 @@ impl PortmanteauApp {
                 } else {
                     self.inspector_stub(ui);
                 }
+                if self.split_writing {
+                    self.split_writing_pane(ui);
+                }
             }
             egui::CentralPanel::default()
                 .frame(Frame::new().fill(BG()))
@@ -3863,6 +3912,58 @@ impl PortmanteauApp {
             .frame(Frame::new().fill(BG()).stroke(Stroke::new(1.0, BORDER())))
             .show(ui, |ui| {
                 ui::editor::show(self, ui);
+            });
+    }
+
+    /// The Write page's split view: a second editor on the right. It shows
+    /// the document picked in its header, or the open one, and keeps its own
+    /// scroll and caret, so it can look at another document or another part
+    /// of the same one. The editor only knows `selected`, so that is swapped
+    /// for the length of the draw.
+    fn split_writing_pane(&mut self, ui: &mut egui::Ui) {
+        egui::Panel::right("split_writing")
+            .default_size(ui.available_width() * 0.45)
+            .min_size(380.0)
+            .resizable(true)
+            .frame(Frame::new().fill(BG()).stroke(Stroke::new(1.0, BORDER())))
+            .show(ui, |ui| {
+                let main = (self.selected.clone(), self.selected_block);
+                self.selected = self.split_doc.clone().or_else(|| main.0.clone());
+                self.selected_block = self.split_block;
+                ui::editor::set_pane(1);
+                ui::editor::show(self, ui);
+                ui::editor::set_pane(0);
+                self.split_block = self.selected_block;
+                (self.selected, self.selected_block) = main;
+            });
+    }
+
+    /// The top-bar box that picks what the split view shows: another
+    /// document, or "Same as the main editor" to follow the binder.
+    fn split_doc_picker(&mut self, ui: &mut egui::Ui) {
+        let choices: Vec<(String, String)> = self
+            .ws
+            .project
+            .ordered_documents()
+            .into_iter()
+            .filter(|doc| !doc.kind.is_folder())
+            .map(|doc| (doc.id.clone(), ui::display_title(doc)))
+            .collect();
+        let follow = tr("Same as the main editor");
+        let current = self
+            .split_doc
+            .as_ref()
+            .and_then(|id| choices.iter().find(|(c, _)| c == id))
+            .map(|(_, title)| title.clone())
+            .unwrap_or_else(|| follow.to_string());
+        egui::ComboBox::from_id_salt("split_doc_choice")
+            .selected_text(current)
+            .width(200.0)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut self.split_doc, None, follow.to_string());
+                for (id, title) in &choices {
+                    ui.selectable_value(&mut self.split_doc, Some(id.clone()), title);
+                }
             });
     }
 

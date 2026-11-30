@@ -35,6 +35,25 @@ use script::*;
 pub(crate) use spelling::*;
 pub(crate) use tabs::*;
 
+thread_local! {
+    /// Which editor pane is being drawn: 0 is the main one, 1 the split view.
+    /// Part of every document-keyed widget id, so the same document can be
+    /// open in both panes without the two sharing a text field.
+    static PANE: std::cell::Cell<u8> = const { std::cell::Cell::new(0) };
+}
+
+pub(crate) fn set_pane(pane: u8) {
+    PANE.set(pane);
+}
+
+pub(crate) fn pane_id(source: impl std::hash::Hash + std::fmt::Debug) -> Id {
+    // The main pane keeps the plain id, which the rest of the app reads.
+    match PANE.get() {
+        0 => Id::unique(source),
+        pane => Id::unique((pane, source)),
+    }
+}
+
 pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
     let doc_id = app
         .selected
@@ -77,7 +96,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         });
         toolbar(app, ui, paging, miss.len());
 
-        if app.settings.spellcheck && app.show_spelling {
+        if PANE.get() == 0 && app.settings.spellcheck && app.show_spelling {
             spelling_panel(app, ui, &doc_id, &miss);
         }
     }
@@ -225,7 +244,7 @@ fn folder_panel(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &str) {
                     &mut synopsis,
                     checker,
                     spell_on,
-                    Id::unique(("folder_synopsis", doc_id)),
+                    pane_id(("folder_synopsis", doc_id)),
                     serif(13.0),
                     TEXT(),
                     |edit| {
@@ -342,12 +361,17 @@ fn toolbar(
     paging: Option<(usize, usize, usize)>,
     miss_count: usize,
 ) {
+    // The split view's pane keeps just the breadcrumb and paragraph style:
+    // zoom, Paged/Continuous, Focus and Spelling are shared by both panes, so
+    // the main pane's copies already control them.
+    let main_pane = PANE.get() == 0;
     Frame::new()
         .fill(PANEL())
         .stroke(Stroke::new(1.0, BORDER()))
         .inner_margin(Margin::symmetric(16, 7))
         .show(ui, |ui| {
             let row_width = ui.available_width();
+            ui.set_min_width(row_width);
             ui.allocate_ui_with_layout(
                 Vec2::new(row_width, TOOLBAR_ROW_H),
                 Layout::left_to_right(Align::Center),
@@ -377,7 +401,7 @@ fn toolbar(
                 } else {
                     0.0
                 };
-                let crumb_width = (ui.available_width() - 520.0 - style_slot).clamp(70.0, 420.0);
+                let crumb_width = (ui.available_width() - if main_pane { 520.0 } else { 0.0 } - style_slot).clamp(70.0, 420.0);
                 ui.scope(|ui| {
                     ui.set_max_width(crumb_width);
                     ui.add(
@@ -395,6 +419,7 @@ fn toolbar(
                 }
 
                 let mut new_mode = app.write_mode;
+                if main_pane {
                 ui.with_layout(Layout::right_to_left(Align::Center).with_cross_justify(true), |ui| {
                     if app.settings.spellcheck {
                         let label = if miss_count > 0 {
@@ -493,6 +518,7 @@ fn toolbar(
                     editor_zoom_control(app, ui);
 
                 });
+                }
                 if new_mode != app.write_mode {
                     if new_mode == WriteMode::Paged {
                         app.paged_page = 1;
@@ -514,9 +540,9 @@ fn paragraph_style_dropdown(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id:
     };
     let is_script = doc.medium.is_script();
     let body_id = if is_script {
-        Id::unique(("script_flow", doc_id))
+        pane_id(("script_flow", doc_id))
     } else {
-        Id::unique(("prose_body", doc_id))
+        pane_id(("prose_body", doc_id))
     };
     let sheet = app.ws.project.style_sheet_for(doc);
     // The caret and the selection, as paragraph numbers.

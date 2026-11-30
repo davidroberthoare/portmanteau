@@ -50,7 +50,7 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
     let image_textures = load_rich_image_textures(app, ui.ctx(), &content_snapshot);
     let checker = &app.spell;
     let spell_on = app.settings.spellcheck;
-    let flow_id = Id::unique(("script_flow", doc_id));
+    let flow_id = pane_id(("script_flow", doc_id));
     let mut spell_action: Option<SpellChoice> = None;
     let mut new_character: Option<NewCharacterState> = None;
     let mut dirty = false;
@@ -205,7 +205,7 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
         // while the writer is working on a cue (typing in it, or sitting in a
         // fresh empty one), sits under the caret, and never appears just
         // because the caret passed over an existing cue.
-        let cue_key = Id::unique(("cue_popup", doc_id));
+        let cue_key = pane_id(("cue_popup", doc_id));
         let mut cue: CueState = ui.data(|data| data.get_temp(cue_key)).unwrap_or_default();
         let mut accept_cue: Option<usize> = None;
         if cue.visible && ui.memory(|memory| memory.has_focus(flow_id)) {
@@ -340,7 +340,7 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
                 caret_rect.left().max(output.response.rect.left()),
                 top,
             );
-            let area = egui::Area::new(Id::unique(("cue_popup_area", doc_id)))
+            let area = egui::Area::new(pane_id(("cue_popup_area", doc_id)))
                 .order(egui::Order::Foreground)
                 .fixed_pos(anchor)
                 .show(ui.ctx(), |ui| {
@@ -385,8 +385,20 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
                     paragraph.set_plain_text(suggestion.insert.clone());
                     doc.touch();
                     dirty = true;
-                    let end = rich_paragraph_start(&doc.content, caret_paragraph)
+                    let mut end = rich_paragraph_start(&doc.content, caret_paragraph)
                         + suggestion.insert.chars().count();
+                    // Accepting a name also moves on to the line that follows
+                    // (normally dialogue), as Enter would: reuse the next
+                    // paragraph when it already has that style, else add one.
+                    let cue_style = doc.content.paragraphs[caret_paragraph].style_id.clone();
+                    let wanted = sheet.style(&cue_style).and_then(|style| style.next_style.clone());
+                    let follows = doc.content.paragraphs.get(caret_paragraph + 1);
+                    if follows.is_some_and(|next| wanted.as_deref() == Some(next.style_id.as_str())) {
+                        end += 1;
+                    } else {
+                        doc.content.replace_range(end..end, "\n", &sheet);
+                        end += 1;
+                    }
                     let mut state = egui::text_edit::TextEditState::load(ui.ctx(), flow_id)
                         .unwrap_or_default();
                     state.cursor.set_char_range(Some(egui::text::CCursorRange::one(
@@ -427,7 +439,7 @@ pub(super) fn script_flow_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_
         }
         app.selected_block = caret_paragraph;
         if spell_on {
-            let key = Id::unique(("script_spell_menu", doc_id));
+            let key = pane_id(("script_spell_menu", doc_id));
             let byte = spell_menu_byte(
                 ui.ctx(),
                 key,

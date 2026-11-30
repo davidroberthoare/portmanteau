@@ -789,6 +789,14 @@
       "translation": "",
       "used_in": "find_bar.rs"
     },
+    "Close split view": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
+    "Close the second editor": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Close the writing page beside this one": {
       "translation": "",
       "used_in": "app.rs"
@@ -2691,6 +2699,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Open a second editor beside this one, for another document or another part of this one": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Open at the first appearance": {
       "translation": "",
       "used_in": "database.rs"
@@ -3325,6 +3337,10 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Same as the main editor": {
+      "translation": "",
+      "used_in": "app.rs"
+    },
     "Saturation": {
       "context": "Slider in the theme editor: how vivid every colour is.",
       "translation": "",
@@ -3765,6 +3781,10 @@
     "Split into several documents (at headings, or at each scene of a script)": {
       "translation": "",
       "used_in": "import_review.rs"
+    },
+    "Split view": {
+      "translation": "",
+      "used_in": "app.rs"
     },
     "Stage": {
       "context": "Format and label for stage plays.",

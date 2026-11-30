@@ -556,17 +556,16 @@ fn character_cue_flow_accept_name_then_dialogue_then_next_element() {
 
     fixture.harness.key_press(Key::Enter);
     fixture.harness.run_steps(3);
-    assert_eq!(
-        paragraph_summary(&fixture),
-        vec![("character".to_owned(), "Mara Venn".to_owned())],
-        "Enter on a suggestion fills the name and does not add a paragraph"
-    );
-
-    fixture.harness.key_press(Key::Enter);
-    fixture.harness.run_steps(3);
     let after_name = paragraph_summary(&fixture);
-    assert_eq!(after_name.len(), 2, "second Enter adds a paragraph: {after_name:?}");
-    assert_eq!(after_name[1].0, "dialogue");
+    assert_eq!(
+        after_name,
+        vec![
+            ("character".to_owned(), "Mara Venn".to_owned()),
+            ("dialogue".to_owned(), String::new()),
+        ],
+        "Enter on a suggestion fills the name and moves on to the dialogue line"
+    );
+    assert_eq!(fixture.app.borrow().selected_block, 1);
 
     fixture.type_word("Hello there.");
     fixture.harness.key_press(Key::Enter);
@@ -693,8 +692,9 @@ fn enter_after_dialogue_opens_a_cue_with_the_other_speaker_on_top() {
     fixture.harness.key_press(Key::Enter);
     fixture.harness.run_steps(3);
     let paragraphs = paragraph_summary(&fixture);
-    assert_eq!(paragraphs.last().unwrap().1, "Elias Rook", "{paragraphs:?}");
-    assert_eq!(paragraphs.len(), 5);
+    assert_eq!(paragraphs[4].1, "Elias Rook", "{paragraphs:?}");
+    assert_eq!(paragraphs.last().unwrap().0, "dialogue", "{paragraphs:?}");
+    assert_eq!(paragraphs.len(), 6);
 }
 
 /// An empty paragraph still reports its style's margin, which the editor

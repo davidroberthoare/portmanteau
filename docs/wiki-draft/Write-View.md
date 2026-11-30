@@ -47,7 +47,7 @@ Each line has an **element type** (Scene heading, Action, Character, Parenthetic
 
 - **Tab** moves the current line to the next type; **Shift+Tab** goes back.
 - **Ctrl+1, 2, 3…** picks a type directly. The dropdown on the toolbar shows all of them.
-- On a Character line, a small popup suggests the names of characters in your [Database](Research-and-Database).
+- On a Character line, a small popup suggests the names of characters in your [Database](Research-and-Database). Choosing one (Enter or a click) fills the name and moves straight to the dialogue line. **+ New character…** opens a small form with the name already selected, so you can retype it at once.
 
 Script documents have no "chapters" to scroll through: each scene just continues the script. Only a document at the chapter level (an episode or an act) starts a new page when compiled.
 
@@ -60,6 +60,10 @@ Script documents have no "chapters" to scroll through: each scene just continues
 ## Your word count
 
 The top-bar meter shows today's progress toward your daily goal. Click it for **Writing statistics**: time spent writing, words added, edited and deleted, plus how your prose reads. Goals are set on the [Project page](Project-Page).
+
+## Split view
+
+On the Write page, click **Split view** in the top bar to open a second editor on the right (drag its edge to resize). It starts on the same document as the main editor, with its own scrolling and caret, so you can watch one part of a document while writing another. Use the box at its top to show a different document instead; **Same as the main editor** follows the binder again. Click **Close split view** to put it away. It is off in Focus mode.
 
 ## Keeping the writing page beside another page
 

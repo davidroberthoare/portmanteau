@@ -1184,5 +1184,10 @@
     "Printed at the end of the chapter": "Imprimée à la fin du chapitre",
     "Notes": "Notes",
     "At the end of each chapter": "À la fin de chaque chapitre",
-    "At the foot of the page": "En bas de page"
+    "At the foot of the page": "En bas de page",
+    "Split view": "Vue partagée",
+    "Close split view": "Fermer la vue partagée",
+    "Close the second editor": "Fermer le second éditeur",
+    "Open a second editor beside this one, for another document or another part of this one": "Ouvrir un second éditeur à côté de celui-ci, pour un autre document ou une autre partie de celui-ci",
+    "Same as the main editor": "Comme l'éditeur principal"
 }

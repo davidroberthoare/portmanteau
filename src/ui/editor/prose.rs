@@ -39,7 +39,7 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
 
         ui.add_space(16.0);
         // A new chapter starts with an empty title: type its name straight away.
-        let title_id = Id::unique(("prose_title", doc_id));
+        let title_id = pane_id(("prose_title", doc_id));
         let title_hint = crate::ui::title_hint(doc);
         if app.title_focus.as_deref() == Some(doc_id) {
             app.title_focus = None;
@@ -78,7 +78,7 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
         ui.add_space(6.0);
         paper_rule(ui);
         ui.add_space(14.0);
-        let prose_id = Id::unique(("prose_body", doc_id));
+        let prose_id = pane_id(("prose_body", doc_id));
         let ctx = ui.ctx().clone();
         let toolbar = inline_format_toolbar(&ctx, prose_id, &mut doc.content);
         if toolbar.changed {
@@ -179,7 +179,7 @@ pub(super) fn prose_page(app: &mut PortmanteauApp, ui: &mut egui::Ui, doc_id: &s
         }
         crate::ui::find_bar::paint_matches(ui, &app.find_bar, &output.galley, output.galley_pos);
         if spell_on {
-            let key = Id::unique(("spell_menu", doc_id));
+            let key = pane_id(("spell_menu", doc_id));
             let byte = spell_menu_byte(
                 ui.ctx(),
                 key,
