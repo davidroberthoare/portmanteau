@@ -72,3 +72,11 @@ On the Write page, click **Split view** in the top bar to open a second editor o
 ## Keeping the writing page beside another page
 
 While you are on Research, Corkboard, Outline, Database or any other page, click **Show Editor** in the top bar. The writing page stays open in a panel on the right (drag its edge to resize) and the page you are on fills the rest. Click **Hide Editor** to close it. The pinned page shows the document you last opened in Write; the Research page keeps its own note, so you can read a note while writing. Limits: the binder and inspector are only shown on the full Write page, Find (Ctrl+F) and picture paste work on the full Write page, and the pin is switched off in Focus mode.
+
+## Grammar check (English)
+
+When the spelling language is English, the Write toolbar has a **Grammar** button next to **Spelling**. It opens a strip under the toolbar that steps through the grammar problems in the open document: use ‹ and › to move (the words are selected in the text), read what is wrong, then click one of the suggested fixes or **Ignore** (for this session). The check waits until you stop typing for a moment.
+
+Tick **Style suggestions** (or Settings › Preferences) to include wordiness, repeated words and readability hints as well as mistakes. In a script only action and dialogue are checked. Spelling stays with the Spelling panel, and nothing leaves your computer.
+
+Grammar checking is for English only for now; with another spelling language the panel says so. The same check is available to scripts and agents as `grammar.check` / `check_grammar`.

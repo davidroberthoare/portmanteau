@@ -2494,3 +2494,55 @@ fn page_down_at_the_end_of_a_chapter_opens_the_next_document() {
     fixture.harness.run();
     assert_eq!(fixture.app.borrow().selected.as_deref(), Some(first.as_str()));
 }
+
+#[test]
+fn grammar_panel_offers_a_fix_and_applies_it() {
+    let mut app = PortmanteauApp::new(None);
+    app.settings.spellcheck = false;
+    app.settings.language = "en_US".to_owned();
+    app.settings.show_neighbours = false;
+    app.show_spelling = false;
+    app.show_grammar = true;
+    app.view = View::Write;
+    app.write_mode = WriteMode::Continuous;
+    let doc_id = app
+        .ws
+        .project
+        .documents
+        .iter()
+        .find(|d| d.kind == DocKind::Chapter)
+        .map(|d| d.id.clone())
+        .expect("the demo has a prose chapter");
+    app.ws.project.document_mut(&doc_id).unwrap().set_plain_text("She saw an test of nerve.");
+    app.selected = Some(doc_id.clone());
+
+    let app = Rc::new(RefCell::new(app));
+    let ui_app = Rc::clone(&app);
+    let mut themed = false;
+    let mut ready = false;
+    let mut harness = Harness::builder()
+        .with_size(SCREEN)
+        .with_max_steps(64)
+        .with_accessibility_check(false)
+        .build_ui(move |ui| {
+            if !themed {
+                crate::theme::install(ui.ctx());
+                themed = true;
+            }
+            if !ready {
+                ready = true;
+                return;
+            }
+            egui::CentralPanel::default().show(ui, |ui| {
+                editor::show(&mut ui_app.borrow_mut(), ui);
+            });
+        });
+    harness.run_steps(4);
+
+    harness.get_by_label("Incorrect indefinite article.");
+    harness.get_by_role_and_label(Role::Button, "a").click();
+    harness.run();
+
+    let text = app.borrow().ws.project.document(&doc_id).unwrap().content.editor_text();
+    assert_eq!(text, "She saw a test of nerve.");
+}

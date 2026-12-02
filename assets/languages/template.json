@@ -24,11 +24,16 @@
     "(no suggestions)": {
       "context": "Shown in the spelling menu when a misspelled word has no suggested corrections.",
       "translation": "",
-      "used_in": "spelling.rs"
+      "used_in": "grammar.rs, spelling.rs"
     },
     "(program default)": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "(remove)": {
+      "context": "Grammar panel: label of a fix that deletes the flagged words.",
+      "translation": "",
+      "used_in": "grammar.rs"
     },
     "+ New card": {
       "context": "Corkboard button that adds a new card (a new document).",
@@ -342,6 +347,10 @@
       "context": "Compile page heading: extra material (title page, contents, …) to add besides the manuscript.",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Also list wordiness, repetition and readability, not only mistakes": {
+      "translation": "",
+      "used_in": "grammar.rs"
     },
     "Alt text": {
       "context": "Short for alternative text: the description of a picture for screen readers.",
@@ -782,7 +791,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, spelling.rs"
+      "used_in": "app.rs, grammar.rs, spelling.rs"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -1466,6 +1475,10 @@
       "translation": "",
       "used_in": "files.rs"
     },
+    "English only. Wordiness, repeated words and readability, as well as mistakes.": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
     "Enter →": {
       "context": "Hint beside an element: what it turns into when Enter is pressed (the next script element).",
       "translation": "",
@@ -1783,6 +1796,24 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Grammar": {
+      "context": "Write toolbar button that opens the grammar panel (English grammar and style check). Not 'grammar' the school subject.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
+    "Grammar checking covers English only. Choose an English spelling language in Settings to use it.": {
+      "translation": "",
+      "used_in": "grammar.rs"
+    },
+    "Grammar panel also lists style suggestions": {
+      "translation": "",
+      "used_in": "settings.rs"
+    },
+    "Grammar · {count}": {
+      "context": "Toolbar button showing the number of grammar problems. Keep {count}.",
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Habits": {
       "context": "Statistics window section about when and how often the writer writes.",
       "translation": "",
@@ -1897,7 +1928,7 @@
     "Ignore": {
       "context": "Spelling panel and menu: leave this word alone for the rest of the session (not saved to the dictionary).",
       "translation": "",
-      "used_in": "spelling.rs"
+      "used_in": "grammar.rs, spelling.rs"
     },
     "Ignore for this session": {
       "translation": "",
@@ -2490,6 +2521,10 @@
     "No footnote here": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "No grammar issues found in this document.": {
+      "translation": "",
+      "used_in": "grammar.rs"
     },
     "No header on the page where a chapter opens": {
       "translation": "",
@@ -3305,6 +3340,10 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "Review grammar and apply suggestions": {
+      "translation": "",
+      "used_in": "mod.rs"
+    },
     "Review misspellings and apply suggestions": {
       "translation": "",
       "used_in": "mod.rs"
@@ -3857,6 +3896,11 @@
       "context": "A paragraph style (Heading, Dialogue…).",
       "translation": "",
       "used_in": "mod.rs"
+    },
+    "Style suggestions": {
+      "context": "Grammar panel checkbox: also show style hints (wordiness, repetition, readability).",
+      "translation": "",
+      "used_in": "grammar.rs"
     },
     "Styles": {
       "context": "Compile tab: the type styles used by the output.",

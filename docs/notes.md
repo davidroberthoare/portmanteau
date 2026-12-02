@@ -1388,3 +1388,12 @@ The Write page (Continuous, main pane, not Focus) shows a faded strip with the e
 - `portmanteau_core::slugify` (one copy, was two) names files after titles: letters of every script stay ("Été à Kyoto" gives `été-à-kyoto`), words are joined by dashes, 48 characters at most, Windows-reserved names (`con`, `com1` …) get `-file`. Empty gives `slugify_or`'s fallback. It is used for document, item and snapshot files, the default project folder, the zip name and export file names. File names stay derived from titles (never compared across systems), so no Unicode normalisation crate was added.
 - No interface text changed, so no language file or template needed updating; the welcome project is translated before it is saved and uses the same writer.
 
+
+## Grammar panel (2026-12-01)
+
+Research: of rust_grammar, grammarcraft, LingoTweaker, nlprule, grammaria, gramfr and Harper, only Harper (`harper-core` 3.x, Apache-2.0, 18k stars, wasm-capable) is a maintained, embeddable, offline checker; it is English only. LingoTweaker (Rust port of LanguageTool's rules, many languages) is the one to revisit for French and Spanish once it matures; Harper's language plug-ins (German, Slovak so far) may also arrive.
+
+- `portmanteau_core::grammar::GrammarChecker`: wraps `LintGroup` (curated dictionary, dialect from the spelling language), spelling rule off, style kinds (Style, Enhancement, Readability, Redundancy) hidden unless asked. Issues are byte ranges. `grammar.check` command and `check_grammar` MCP tool share it (cached checker per language).
+- The Write toolbar's Grammar button opens `ui/editor/grammar.rs`'s strip. The check runs on the whole document after a 0.6 s pause; a fix is applied only if the flagged words are still where the check saw them (`SpellAction::Replace` path, so marks are kept). Ignore is for the session.
+- Not done: underlines in the text (the squiggle code takes one span list for spelling; grammar needs a second colour), a right-click menu on a flagged phrase, grammar in the inspector's synopsis/notes and in research notes, a per-rule off switch, project names exempted from rules, the browser build (the library should compile for wasm but the CI wasm job has not run on it yet), French and Spanish.
+- Cost: the first open builds Harper's rules (about a second), a chapter checks in well under a second. harper-core adds about 100 crates to the build.

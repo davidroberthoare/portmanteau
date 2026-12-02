@@ -1164,6 +1164,10 @@ pub struct AppSettings {
     /// of the next one below it, to click or Page Down into.
     #[serde(default = "default_true")]
     pub show_neighbours: bool,
+    /// The Grammar panel also lists style suggestions (wordiness, repeated
+    /// words, readability), not only mistakes.
+    #[serde(default)]
+    pub grammar_style: bool,
     /// The writer's personal dictionary, shared by every project.
     #[serde(default)]
     pub custom_words: Vec<String>,
@@ -1389,6 +1393,7 @@ impl Default for AppSettings {
             style_sheets: StyleSheet::industry_defaults(&styles),
             spellcheck: true,
             show_neighbours: true,
+            grammar_style: false,
             custom_words: Vec::new(),
             language: default_language(),
             show_binder: true,

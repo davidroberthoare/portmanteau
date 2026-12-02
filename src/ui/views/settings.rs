@@ -124,6 +124,23 @@ fn preferences_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             ui.add_space(8.0);
             changed |= ui
                 .checkbox(
+                    &mut app.settings.grammar_style,
+                    RichText::new(tr("Grammar panel also lists style suggestions"))
+                        .font(ui_body())
+                        .color(MUTED()),
+                )
+                .changed();
+            ui.add_space(2.0);
+            ui.label(
+                RichText::new(tr(
+                    "English only. Wordiness, repeated words and readability, as well as mistakes.",
+                ))
+                .font(ui_small())
+                .color(MUTED()),
+            );
+            ui.add_space(8.0);
+            changed |= ui
+                .checkbox(
                     &mut app.settings.show_neighbours,
                     RichText::new(tr("Show the neighbouring documents beside the editor"))
                         .font(ui_body())

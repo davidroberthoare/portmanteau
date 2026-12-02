@@ -18,6 +18,7 @@ use crate::i18n::tr;
 use crate::ui::views::{content_frame, page_head};
 
 pub(crate) mod images;
+mod grammar;
 mod layout;
 mod links;
 mod neighbours;
@@ -28,6 +29,7 @@ mod tabs;
 #[cfg(test)]
 mod tests;
 
+pub(crate) use grammar::*;
 pub(crate) use images::*;
 pub(crate) use layout::*;
 pub(crate) use links::*;
@@ -99,6 +101,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
 
         if PANE.get() == 0 && app.settings.spellcheck && app.show_spelling {
             spelling_panel(app, ui, &doc_id, &miss);
+        }
+        if PANE.get() == 0 && app.show_grammar {
+            let issues = grammar_issues(app, ui, &doc_id);
+            grammar_panel(app, ui, &doc_id, &issues);
         }
     }
 
@@ -467,6 +473,35 @@ fn toolbar(
                             .clicked()
                         {
                             app.show_spelling = !app.show_spelling;
+                        }
+                    }
+
+                    if grammar_available(app) {
+                        let label = match (&app.grammar_list, app.show_grammar) {
+                            (Some(list), true) if !list.issues.is_empty() => {
+                                crate::i18n::trf("Grammar · {count}", &[("count", list.issues.len().to_string())])
+                            }
+                            _ => tr("Grammar").to_string(),
+                        };
+                        let color = if app.show_grammar { ACCENT() } else { MUTED() };
+                        let galley = ui.fonts_mut(|fonts| fonts.layout_no_wrap(label, ui_body(), color));
+                        let size = Vec2::new(galley.size().x + 20.0, TOOLBAR_ROW_H);
+                        let (rect, response) = ui.allocate_exact_size(size, Sense::click());
+                        let fill = if app.show_grammar { ACCENT_SOFT() } else { RAISED() };
+                        ui.painter().rect_filled(rect, CornerRadius::same(5), fill);
+                        ui.painter().rect_stroke(
+                            rect,
+                            CornerRadius::same(5),
+                            Stroke::new(1.0, BORDER()),
+                            egui::StrokeKind::Inside,
+                        );
+                        ui.painter().galley(
+                            egui::pos2(rect.center().x - galley.size().x * 0.5, rect.center().y - galley.size().y * 0.5),
+                            galley,
+                            color,
+                        );
+                        if response.on_hover_text(tr("Review grammar and apply suggestions")).clicked() {
+                            app.show_grammar = !app.show_grammar;
                         }
                     }
 

@@ -15,6 +15,7 @@ pub mod rich_text;
 pub mod revision;
 pub mod sample;
 pub mod script;
+pub mod grammar;
 pub mod spell;
 pub mod text;
 

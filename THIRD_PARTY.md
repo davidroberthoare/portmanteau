@@ -12,6 +12,8 @@ The files below are bundled in `assets/` and keep their original licences.
 | `assets/dict/en_GB.aff`, `en_GB.dic` | Hunspell British English dictionary (Aspell-derived, extended by Bartlett, Kelk, Brown and Pinto) from the LibreOffice dictionaries project | LGPL; credits in `assets/dict/README_en_GB.txt` — https://github.com/LibreOffice/dictionaries |
 | `assets/icon/typewriter-source.png`, `icon.png`, `icon-1024.png`, `icon.ico` (and the macOS `.icns` made from it in the release build) | App icon: the "content-typewriter" drawing (`streamline-freehand:content-typewriter`) from the Streamline "Freehand free" icon set by Streamline (webalys). Changes: placed on a soft-white rounded square and resized. Found through Iconify | Creative Commons Attribution 4.0 (CC BY 4.0) — https://creativecommons.org/licenses/by/4.0/ · set: https://github.com/webalys-hq/streamline-vectors · https://icon-sets.iconify.design/streamline-freehand/ |
 
+Grammar checking uses [Harper](https://github.com/Automattic/harper) (`harper-core`, Apache-2.0), which bundles its own English word list and rules.
+
 Rust crate dependencies (egui/eframe, krilla, zip, serde, uuid, minisign-verify, …) are used under
 their own MIT / Apache-2.0 licences, which are compatible with GPL-3.0.
 

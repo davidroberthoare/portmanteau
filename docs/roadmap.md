@@ -252,3 +252,9 @@ PDF footnotes at the foot of the page (`Flow::foot`, `ExportSettings.notes_at`);
 Word and Markdown notes import. Not done: real Word footnotes (DOCX prints
 endnotes), endnotes at the end of the book, notes with formatting (note text is
 plain), notes in scripts, search inside notes. EPUB (and HTML) notes are linked markers with `epub:type` footnote asides, which e-readers open as popups (epubcheck clean).
+
+## Grammar follow-ups
+
+- Underline flagged phrases in the text (a second colour beside the spelling squiggles) and a right-click menu with the fixes.
+- French and Spanish grammar: re-check LingoTweaker (LanguageTool port) and Harper's language plug-ins.
+- Grammar in synopsis, notes and research notes; a per-rule off switch; project names exempted from rules.

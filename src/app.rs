@@ -567,6 +567,13 @@ pub struct PortmanteauApp {
     pub spelling_pick: Option<String>,
     pub spell_list: Option<crate::ui::editor::SpellList>,
     pub spell_suggest: Option<(String, u64, Vec<String>)>,
+    /// The English grammar checker (built the first time the panel opens, as
+    /// building its rules takes a moment) and the Grammar panel's state.
+    pub grammar: Option<portmanteau_core::grammar::GrammarChecker>,
+    pub show_grammar: bool,
+    pub grammar_list: Option<crate::ui::editor::GrammarList>,
+    /// Which issue of the list is under review.
+    pub grammar_index: usize,
 }
 
 /// The project to open at launch. `wanted` is the project the writer left open
@@ -596,6 +603,7 @@ fn startup_workspace(
 impl PortmanteauApp {
     pub fn new(screenshot: Option<PathBuf>) -> Self {
         let open_spelling = screenshot.is_some() && std::env::var("PORTMANTEAU_SPELLING").is_ok();
+        let open_grammar = screenshot.is_some() && std::env::var("PORTMANTEAU_GRAMMAR").is_ok();
         let mut settings = crate::settings::load_settings();
         // Screenshot runs never write the writer's configuration back, and the
         // test suite never reads their theme or language choice.
@@ -843,6 +851,10 @@ impl PortmanteauApp {
             spelling_pick: None,
             spell_list: None,
             spell_suggest: None,
+            grammar: None,
+            show_grammar: open_grammar,
+            grammar_list: None,
+            grammar_index: 0,
         };
         // Development aid: PORTMANTEAU_STATS=overview|charts|documents|style|goals
         // opens the statistics window on that tab.

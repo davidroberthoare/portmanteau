@@ -22,7 +22,7 @@ Everything below works today unless it says otherwise.
 - Screenplay, TV and stage formats, with character-name suggestions drawn from the story database and the script.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.
 - Undo and redo for the open document's text, styles and marks.
-- Offline spell-checking (Canadian, British and American English; Canadian is the default), a personal dictionary, a distraction-free focus mode, adjustable text size, a daily word goal.
+- Offline spell-checking (Canadian, British and American English, French, Spanish; Canadian is the default), offline English grammar checking (Grammar panel), a personal dictionary, a distraction-free focus mode, adjustable text size, a daily word goal.
 - Find and replace in the open document, and across the whole project with options for case, whole words and regular expressions.
 
 ### Plan and keep track
@@ -104,6 +104,7 @@ Portmanteau stands on a lot of open-source work. The main pieces:
 - [Rust](https://www.rust-lang.org/) and [egui / eframe](https://github.com/emilk/egui): the language and the interface toolkit.
 - [krilla](https://github.com/LaurenzV/krilla): writes the PDFs, with embedded fonts.
 - [zip](https://github.com/zip-rs/zip2), [roxmltree](https://github.com/RazrFalcon/roxmltree), [serde](https://serde.rs/), [chrono](https://github.com/chronotope/chrono), [regex](https://github.com/rust-lang/regex): file formats, data and search.
+- [Harper](https://github.com/Automattic/harper) (`harper-core`): English grammar checking.
 - [spellbook](https://github.com/helix-editor/spellbook) (Hunspell-format engine) and the [LibreOffice Hunspell dictionaries](https://github.com/LibreOffice/dictionaries): spell-checking.
 - [Liberation fonts](https://github.com/liberationfonts/liberation-fonts) (SIL Open Font License) and [DejaVu Sans](https://dejavu-fonts.github.io/): the bundled typefaces.
 - [wasm-bindgen](https://github.com/wasm-bindgen/wasm-bindgen) for running in the browser, [rfd](https://github.com/PolyMeilex/rfd) for native file dialogs, [arboard](https://github.com/1Password/arboard) for the clipboard, [ureq](https://github.com/algesten/ureq) for the update check, [minisign](https://jedisct1.github.io/minisign/) (via [minisign-verify](https://github.com/jedisct1/rust-minisign-verify)) for signed updates, and [self-replace](https://github.com/mitsuhiko/self-replace) for installing them.

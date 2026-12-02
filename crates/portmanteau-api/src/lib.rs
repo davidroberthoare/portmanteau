@@ -1393,6 +1393,51 @@ impl Workspace {
                 };
                 ApiResponse::ok(command, "Writing analysis", json!(portmanteau_core::analysis::analyze(&paragraphs)))
             }
+            "grammar.check" => {
+                // Grammar problems in one document (`id`) or in `text`; English only.
+                let language = str_arg(&payload, "language").unwrap_or_else(|| "en_US".into());
+                if !portmanteau_core::grammar::GrammarChecker::supports(&language) {
+                    return ApiResponse::err(command, "Grammar checking covers English only (language en_US, en_GB, en_CA ...)");
+                }
+                let style = payload.get("style").and_then(|v| v.as_bool()).unwrap_or(false);
+                let paragraphs: Vec<String> = match (str_arg(&payload, "id"), str_arg(&payload, "text")) {
+                    (Some(id), _) => match self.project.document(&id) {
+                        Some(doc) => doc.content.paragraphs.iter().map(|p| p.plain_text()).collect(),
+                        None => return ApiResponse::err(command, "Document not found"),
+                    },
+                    (None, Some(text)) => text.split('\n').map(str::to_owned).collect(),
+                    (None, None) => return ApiResponse::err(command, "Give a document id or some text"),
+                };
+                let mut issues = Vec::new();
+                {
+                    static CHECKER: std::sync::OnceLock<std::sync::Mutex<Option<(String, portmanteau_core::grammar::GrammarChecker)>>> =
+                        std::sync::OnceLock::new();
+                    let cell = CHECKER.get_or_init(|| std::sync::Mutex::new(None));
+                    let mut guard = cell.lock().unwrap_or_else(|e| e.into_inner());
+                    if !matches!(&*guard, Some((code, _)) if *code == language) {
+                        *guard = portmanteau_core::grammar::GrammarChecker::for_language(&language).map(|c| (language.clone(), c));
+                    }
+                    let Some((_, checker)) = guard.as_mut() else {
+                        return ApiResponse::err(command, "No grammar rules for that language");
+                    };
+                    checker.set_style(style);
+                    for (paragraph, text) in paragraphs.iter().enumerate() {
+                        for issue in checker.check(text) {
+                            issues.push(json!({
+                                "paragraph": paragraph,
+                                "start": issue.start,
+                                "end": issue.end,
+                                "text": issue.text,
+                                "kind": issue.kind,
+                                "message": issue.message,
+                                "fixes": issue.fixes.iter().map(|f| f.replacement.clone()).collect::<Vec<_>>(),
+                            }));
+                        }
+                    }
+                }
+                let count = issues.len();
+                ApiResponse::ok(command, format!("{count} grammar issues"), json!({"count": count, "issues": issues}))
+            }
             "stats.record" => {
                 // Note work done (the app calls this as the writer types and reads).
                 let hour = match str_arg(&payload, "hour") {
@@ -2686,6 +2731,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("search.replace", "Replace every match, or just those in one document/item (id), one field of it (field) or one match (start); each changed document gets a snapshot first", r#"{"query":"...","replacement":"...","id":"doc-...","field":"Text","start":12}"#),
         ("stats", "Word, page and session statistics", "{}"),
         ("stats.activity", "Writing activity: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges", "{}"),
+        ("grammar.check", "Grammar problems (and, with style, style suggestions) in a document (id) or some text; English only. Ranges are byte offsets within the paragraph; fixes are replacement texts", r#"{"id":"doc-...","style":false,"language":"en_GB"}"#),
         ("stats.analysis", "How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words, echoed words; for one document (id) or the whole manuscript", r#"{"id":"doc-..."}"#),
         ("stats.record", "Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works", r#"{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}"#),
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
@@ -3294,6 +3340,20 @@ mod tests {
         assert!(!ws.execute("document.picture", json!({"id": id, "paragraph": at, "width": 99999})).ok);
         assert!(!ws.execute("document.picture", json!({"id": id, "paragraph": 0, "align": "left"})).ok);
         assert!(!ws.execute("document.picture", json!({"id": id, "paragraph": at, "align": "sideways"})).ok);
+    }
+
+    #[test]
+    fn grammar_check_flags_a_wrong_article_and_refuses_other_languages() {
+        let mut ws = Workspace::demo();
+        let reply = ws.execute("grammar.check", json!({"text": "This is an test.\nAll fine here."}));
+        assert!(reply.ok, "{}", reply.message);
+        let issues = reply.data["issues"].as_array().unwrap();
+        assert_eq!(issues.len(), 1, "{issues:?}");
+        assert_eq!(issues[0]["paragraph"], 0);
+        assert_eq!(issues[0]["fixes"][0], "a");
+        assert!(!ws.execute("grammar.check", json!({"text": "Bonjour", "language": "fr_FR"})).ok);
+        assert!(!ws.execute("grammar.check", json!({})).ok);
+        assert!(!ws.execute("grammar.check", json!({"id": "nope"})).ok);
     }
 
     #[test]
