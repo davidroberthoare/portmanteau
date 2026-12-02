@@ -3,6 +3,18 @@
 The newest section is used as the body of the GitHub release. Start each release
 with a line `## vX.Y.Z` (matching `version` in the top-level `Cargo.toml`).
 
+## v0.5.0
+
+Easier reading while you write, and project files you can read (and diff) by eye.
+
+- **Project files are written differently (breaking).** Rich text in a project folder (`documents/*.rich.json`, `items/`, `snapshots/`) now has one paragraph per line, plain text as a bare string, and empty synopsis and notes left out, so a change to one paragraph is a one-line git diff. Accents and other scripts are stored as themselves, not as `\uXXXX`. **Projects saved by 0.4.0 or earlier still open and are rewritten in the new form on the next save; once saved by 0.5.0 they can no longer be opened by an older version.** Keep a copy (or a `.zip` from File › Pack) of anything you still need in 0.4.
+- **File names keep your letters (breaking).** Files in a project folder, zip and exports are named after titles in every script ("Été à Kyoto" becomes `été-à-kyoto`; Cyrillic, Greek, Chinese and so on are kept instead of being dropped). A document whose title used non-ASCII letters is saved under a new file name; the old file is removed on save.
+- **Read on into the next or previous document.** A faded strip above and below the page shows the end of the previous document and the start of the next one (in compile order, across folders). Click it, press Page Down at the very end or Page Up at the very start, or Ctrl/Cmd+Alt+Down/Up. Switch it off in Settings › Preferences.
+- **Split view in Write.** A second editor beside the first, with its own document and caret.
+- **Script cues.** Accepting a suggested character name moves straight to the dialogue line. The new-character form selects its name and saves on Enter.
+- **The website** has a landing page at the site root, with the browser app under `/app/`.
+- Known: grammar checking is not here yet (next).
+
 ## v0.4.0
 
 A big one: scripts and books both get new ways to write, and the browser version catches up.
