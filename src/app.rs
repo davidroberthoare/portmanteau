@@ -1241,7 +1241,7 @@ impl PortmanteauApp {
     /// attachments, in one file (a backup, or to send to someone).
     #[cfg(not(target_arch = "wasm32"))]
     fn export_project_zip(&mut self) {
-        let name = format!("{}.portmanteau.zip", portmanteau_api::storage::slugify(&self.ws.project.title));
+        let name = format!("{}.portmanteau.zip", portmanteau_core::slugify_or(&self.ws.project.title, "project"));
         let Some(path) = crate::platform::FileDialog::new()
             .set_title(tr("Export project as zip"))
             .set_file_name(name)
@@ -2835,7 +2835,7 @@ impl PortmanteauApp {
 
     /// File › Export project as zip…: download the whole project as one file.
     fn export_project_zip(&mut self) {
-        let name = format!("{}.portmanteau.zip", portmanteau_api::storage::slugify(&self.ws.project.title));
+        let name = format!("{}.portmanteau.zip", portmanteau_core::slugify_or(&self.ws.project.title, "project"));
         match self.ws.zip_bytes() {
             Ok(bytes) => {
                 crate::web::download_file(&name, &bytes, "application/zip");

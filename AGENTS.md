@@ -132,7 +132,7 @@ Repo root is `app/` (own `.git`, branch `master`). The parent folder `myScript/`
 ### Corrections to the original design
 
 - **Visual language is now light**, not dark: warm-gray chrome, soft-white paper (`src/theme.rs`, `docs/ui-style-guidelines.md`). Ignore the "dark ink-and-paper" rule. A dark theme is optional future work on the same tokens.
-- **Persistence is a project folder package** (small files, rich bodies as `.rich.json`, Fountain with `/* @kind */` markers, atomic temp-and-rename save), not a single JSON file (a `.portmanteau` project folder).
+- **Persistence is a project folder package** (small files, rich bodies as `.rich.json` written by `crates/portmanteau-api/src/compact.rs`: one paragraph per line, plain text as bare strings, empty synopsis/notes left out, UTF-8 not escaped; file names from `portmanteau_core::slugify`, which keeps letters of every script; atomic temp-and-rename save), not a single JSON file (a `.portmanteau` project folder).
 - **Content model is `RichDocument`** (styled paragraphs, inline marks, images) shared by prose, scripts and long-form fields; the old text/blocks split is gone. Projects own editable style sheets; program defaults are copied into new projects.
 - Settings is a workspace (global defaults + per-project overrides). Per-format, per-element export styles exist (`Project.formats`, `ElementStyles`); PDF/EPUB/HTML consume them.
 - Compile = one manuscript type per export (Prose/Screenplay/TV/Stage), scope Draft or subtree, optional one file per script. Default paper is US Letter; script geometry scales with paper width/612pt.

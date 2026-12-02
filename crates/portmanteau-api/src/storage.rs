@@ -10,36 +10,7 @@ use std::path::Path;
 
 use portmanteau_core::*;
 
-#[derive(serde::Serialize, serde::Deserialize)]
-struct DocumentBodies {
-    content: RichDocument,
-    synopsis: RichDocument,
-    notes: RichDocument,
-}
-
-/// A readable filename fragment: lowercase ASCII alphanumerics, with runs of
-/// other characters collapsed to a single dash.
-pub fn slugify(text: &str) -> String {
-    let mut out = String::new();
-    let mut dash = false;
-    for ch in text.chars() {
-        if ch.is_ascii_alphanumeric() {
-            out.push(ch.to_ascii_lowercase());
-            dash = false;
-        } else if !dash && !out.is_empty() {
-            out.push('-');
-            dash = true;
-        }
-    }
-    while out.ends_with('-') {
-        out.pop();
-    }
-    if out.is_empty() {
-        "untitled".into()
-    } else {
-        out
-    }
-}
+use crate::compact;
 
 /// A safe single path component derived from an id. Keeps only ASCII
 /// alphanumerics and `-`, so a hostile id such as `../../evil` cannot escape
@@ -60,7 +31,7 @@ fn document_name(doc: &Document) -> String {
     format!(
         "{:02}-{}-{}.rich.json",
         doc.order,
-        slugify(&doc.title),
+        slugify_or(&doc.title, "untitled"),
         safe_component(&doc.id)
     )
 }
@@ -69,13 +40,13 @@ fn item_name(index: usize, item: &DatabaseItem) -> String {
     format!(
         "{:02}-{}-{}.rich.json",
         index,
-        slugify(&item.title),
+        slugify_or(&item.title, "untitled"),
         safe_component(&item.id)
     )
 }
 
 fn snapshot_stem(snap: &Snapshot) -> String {
-    format!("{}-{}", safe_component(&snap.id), slugify(&snap.name))
+    format!("{}-{}", safe_component(&snap.id), slugify_or(&snap.name, "untitled"))
 }
 
 fn write_file(path: &Path, body: impl AsRef<[u8]>) -> Result<(), String> {
@@ -152,25 +123,18 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
     files.push(("project.json".into(), manifest_text.into_bytes()));
 
     for doc in &project.documents {
-        let body = serde_json::to_string_pretty(&DocumentBodies {
-            content: doc.content.clone(),
-            synopsis: doc.synopsis.clone(),
-            notes: doc.notes.clone(),
-        })
-        .map_err(|e| format!("Could not serialise {}: {e}", doc.title))?;
+        let body = compact::document_bodies(&doc.content, &doc.synopsis, &doc.notes);
         files.push((format!("documents/{}", document_name(doc)), body.into_bytes()));
     }
 
     for (index, item) in project.items.iter().enumerate() {
-        let body = serde_json::to_string_pretty(&item.notes)
-            .map_err(|e| format!("Could not serialise item {}: {e}", item.title))?;
+        let body = compact::rich_document(&item.notes);
         files.push((format!("items/{}", item_name(index, item)), body.into_bytes()));
     }
 
     for doc in &project.documents {
         for snap in &doc.snapshots {
-            let body = serde_json::to_string_pretty(&snap.content)
-                .map_err(|e| format!("Could not serialise snapshot {}: {e}", snap.name))?;
+            let body = compact::rich_document(&snap.content);
             files.push((
                 format!("snapshots/{}/{}.rich.json", safe_component(&doc.id), snapshot_stem(snap)),
                 body.into_bytes(),
@@ -315,11 +279,11 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
 
     for doc in &mut project.documents {
         if let Some(body) = read_text(&format!("documents/{}", document_name(doc))) {
-            let bodies: DocumentBodies = serde_json::from_str(&body)
+            let (content, synopsis, notes) = compact::read_document_bodies(&body)
                 .map_err(|e| format!("Could not read rich text for {}: {e}", doc.title))?;
-            doc.content = bodies.content;
-            doc.synopsis = bodies.synopsis;
-            doc.notes = bodies.notes;
+            doc.content = content;
+            doc.synopsis = synopsis;
+            doc.notes = notes;
         }
     }
 
@@ -333,7 +297,7 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
 
     for (index, item) in project.items.iter_mut().enumerate() {
         if let Some(body) = read_text(&format!("items/{}", item_name(index, item))) {
-            item.notes = serde_json::from_str(&body)
+            item.notes = compact::read_rich_document(&body)
                 .map_err(|e| format!("Could not read rich text for item {}: {e}", item.title))?;
         }
     }
@@ -343,7 +307,7 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
         for snap in &mut doc.snapshots {
             let path = format!("snapshots/{stem_dir}/{}.rich.json", snapshot_stem(snap));
             if let Some(body) = read_text(&path) {
-                snap.content = serde_json::from_str(&body)
+                snap.content = compact::read_rich_document(&body)
                     .map_err(|e| format!("Could not read snapshot {}: {e}", snap.name))?;
             }
         }

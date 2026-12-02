@@ -37,7 +37,7 @@ A new novel starts with a **Copyright** page and **Dedication** in Front Matter 
 
 A new film, TV or stage project starts with **Scene One**: an opening transition (`FADE IN:`), a scene heading (`INT. ROOM - DAY`) and an action line (`WE OPEN ON...`) to write over.
 
-A saved project is a **folder** ending in `.portmanteau`. Inside are small readable files: one per document, plus the project's settings and any pictures or research files you attached. You can back it up, copy it or put it in a synced folder like any other folder.
+A saved project is a **folder** ending in `.portmanteau`. Inside are small readable files: one per document, named after its title (in any language) and holding its text one paragraph to a line, so you can open it in any text editor or compare versions with git, plus the project's settings and any pictures or research files you attached. You can back it up, copy it or put it in a synced folder like any other folder.
 
 ## How saving works (please read this one)
 

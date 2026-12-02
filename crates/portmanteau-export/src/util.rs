@@ -9,18 +9,6 @@ pub(crate) fn paragraphs(text: &str) -> Vec<String> {
         .collect()
 }
 
-pub(crate) fn slugify(s: &str) -> String {
-    let mut out = String::new();
-    for c in s.chars() {
-        if c.is_alphanumeric() {
-            out.push(c.to_ascii_lowercase());
-        } else if !out.ends_with('-') {
-            out.push('-');
-        }
-    }
-    out.trim_matches('-').to_string()
-}
-
 /// Text for an XML attribute or element. Characters XML 1.0 cannot carry at
 /// all (most control characters) are dropped.
 pub(crate) fn xml_escape(s: &str) -> String {

@@ -165,9 +165,102 @@ pub fn diff_counts(lines: &[DiffLine]) -> (usize, usize) {
     (added, removed)
 }
 
+/// The longest file-name fragment [`slugify`] returns, in characters. Keeps a
+/// whole path under the 255-byte file-name limit even for scripts that use
+/// three or four bytes a character.
+pub const MAX_SLUG_CHARS: usize = 48;
+
+/// Characters that separate words in a file name: white space, controls,
+/// ASCII punctuation (which includes everything Windows forbids in a name) and
+/// the common punctuation blocks of other scripts. Letters of every script, and
+/// the combining marks that belong to them, are kept.
+fn is_slug_separator(c: char) -> bool {
+    c.is_whitespace()
+        || c.is_control()
+        || c.is_ascii_punctuation()
+        || matches!(c as u32,
+            0x00A1..=0x00BF | 0x00D7 | 0x00F7
+            | 0x2000..=0x206F
+            | 0x2190..=0x2BFF
+            | 0x3000..=0x3004 | 0x3008..=0x3020 | 0x3030
+            | 0xFF01..=0xFF0F | 0xFF1A..=0xFF20 | 0xFF3B..=0xFF40 | 0xFF5B..=0xFF65
+            | 0xFFFD)
+}
+
+/// A readable file-name fragment from a title: lower-case, words joined by
+/// single dashes, at most [`MAX_SLUG_CHARS`] characters, and never a name
+/// Windows reserves (`con`, `nul`, `com1` …). Letters of any script stay
+/// ("Été à Kyoto" gives `été-à-kyoto`, "東京の夜" stays as written). Empty when
+/// the title has no letters or digits; see [`slugify_or`].
+pub fn slugify(text: &str) -> String {
+    let mut out = String::new();
+    let mut chars = 0;
+    let mut dash = false;
+    for ch in text.chars() {
+        if is_slug_separator(ch) {
+            if !dash && !out.is_empty() {
+                out.push('-');
+                dash = true;
+            }
+            continue;
+        }
+        out.extend(ch.to_lowercase());
+        dash = false;
+        chars += 1;
+        if chars >= MAX_SLUG_CHARS {
+            break;
+        }
+    }
+    while out.ends_with('-') {
+        out.pop();
+    }
+    let reserved = matches!(out.as_str(), "con" | "prn" | "aux" | "nul")
+        || ((out.starts_with("com") || out.starts_with("lpt"))
+            && out.len() == 4
+            && out.as_bytes()[3].is_ascii_digit()
+            && out.as_bytes()[3] != b'0');
+    if reserved {
+        out.push_str("-file");
+    }
+    out
+}
+
+/// [`slugify`], or `fallback` when the title gives nothing to use.
+pub fn slugify_or(text: &str, fallback: &str) -> String {
+    let slug = slugify(text);
+    if slug.is_empty() {
+        fallback.to_owned()
+    } else {
+        slug
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn slugs_keep_letters_of_every_script() {
+        assert_eq!(slugify("The Salt Road"), "the-salt-road");
+        assert_eq!(slugify("Été à Kyoto"), "été-à-kyoto");
+        assert_eq!(slugify("東京の夜"), "東京の夜");
+        assert_eq!(slugify("Привет, мир!"), "привет-мир");
+        assert_eq!(slugify("¿Qué pasó?"), "qué-pasó");
+        assert_eq!(slugify("e\u{301}te\u{301}"), "e\u{301}te\u{301}", "combining marks stay with their letter");
+    }
+
+    #[test]
+    fn slugs_are_safe_file_names() {
+        assert_eq!(slugify("a/b\\c:d*e?f\"g<h>i|j"), "a-b-c-d-e-f-g-h-i-j");
+        assert_eq!(slugify("  ...dots...  "), "dots");
+        assert_eq!(slugify("CON"), "con-file");
+        assert_eq!(slugify("com1"), "com1-file");
+        assert_eq!(slugify("com0"), "com0");
+        assert_eq!(slugify("!!!"), "");
+        assert_eq!(slugify_or("!!!", "untitled"), "untitled");
+        let long = slugify(&"é".repeat(200));
+        assert_eq!(long.chars().count(), MAX_SLUG_CHARS);
+    }
 
     #[test]
     fn words_ignore_punctuation() {

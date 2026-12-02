@@ -28,6 +28,7 @@ pub use rich_text::{
 };
 pub use script::ElementKind;
 pub use text::{
-    count_words, diff_counts, diff_lines, reading_minutes, truncate_words, visible_chars,
+    count_words, diff_counts, diff_lines, reading_minutes, slugify, slugify_or, truncate_words,
+    visible_chars,
     DiffKind, DiffLine,
 };

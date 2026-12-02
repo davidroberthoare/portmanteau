@@ -7,6 +7,7 @@
 use std::path::{Path, PathBuf};
 
 pub mod archive;
+mod compact;
 pub mod storage;
 
 use portmanteau_core::*;
@@ -2064,7 +2065,7 @@ pub fn default_save_path(project: &Project) -> PathBuf {
         .unwrap_or_else(|_| ".".into());
     PathBuf::from(home)
         .join("Portmanteau")
-        .join(format!("{}.portmanteau", storage::slugify(&project.title)))
+        .join(format!("{}.portmanteau", slugify_or(&project.title, "untitled")))
 }
 
 /// A search query from a command payload.
@@ -3536,6 +3537,37 @@ mod tests {
             serde_json::to_string(&ws.project).unwrap(),
             serde_json::to_string(&reloaded).unwrap()
         );
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn titles_and_text_in_other_languages_keep_readable_files_and_survive_a_save() {
+        let mut ws = Workspace::demo();
+        let made = ws.execute(
+            "document.create",
+            json!({"title":"Été à Kyoto","kind":"Chapter","medium":"Prose"}),
+        );
+        assert!(made.ok, "{}", made.message);
+        let id = made.data["id"].as_str().expect("id").to_string();
+        let body = "Il faisait beau — «ça va» ? 東京の夜\u{2028}second line";
+        assert!(ws.execute("document.update", json!({"id": id, "text": body})).ok);
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("api-i18n"));
+        ws.save(Some(dir.clone())).expect("save");
+
+        let file = std::fs::read_dir(dir.join("documents"))
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .find(|p| p.to_string_lossy().contains("été-à-kyoto"))
+            .expect("the file name keeps the letters of the title");
+        let text = std::fs::read_to_string(&file).unwrap();
+        assert!(text.contains("東京の夜"), "{text}");
+        assert!(!text.contains('\u{2028}'), "a paragraph never spans two lines");
+        assert!(text.lines().filter(|l| l.contains("style_id")).count() >= 1);
+
+        let reopened = Workspace::open(&dir).expect("open");
+        let doc = reopened.project.documents.iter().find(|d| d.id == id).expect("document");
+        assert_eq!(doc.title, "Été à Kyoto");
+        assert!(doc.content.plain_text().contains("東京の夜"));
         let _ = std::fs::remove_dir_all(dir);
     }
 

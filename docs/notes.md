@@ -1380,3 +1380,11 @@ what is next. Things worth knowing:
 ## Neighbour strips (2026-12-01)
 
 The Write page (Continuous, main pane, not Focus) shows a faded strip with the end of the previous document above the page and the start of the next one below it. Click one, Page Down at the very end / Page Up at the very start, or Ctrl/Cmd+Alt+Down/Up to read on. Order is `Project::neighbour_document` (binder order, crossing folders, skipping research and documents left out of the compile). Switched by `AppSettings.show_neighbours` (Settings > Preferences). The shell tests turn it off because the strips shift the page under fixed-position clicks.
+
+## Readable project files (2026-12-01)
+
+- Rich text on disk (`documents/*.rich.json`, `items/`, `snapshots/`) is written by `portmanteau-api/src/compact.rs`: one paragraph per line, a run with no marks or link as a bare JSON string, a paragraph that is a single such run with that string as its `content`, the document's sections keyed `body`/`synopsis`/`notes`, an empty synopsis/notes left out of the file. Reading accepts this and the old verbose serde form (the field names are unchanged; nothing was shortened). A change to one paragraph is now a one-line git diff. The manifest `project.json` and checkpoints are unchanged.
+- Text is written as UTF-8 (never `\uXXXX`); U+0085, U+2028 and U+2029 are escaped so no editor splits a paragraph over two lines.
+- `portmanteau_core::slugify` (one copy, was two) names files after titles: letters of every script stay ("Été à Kyoto" gives `été-à-kyoto`), words are joined by dashes, 48 characters at most, Windows-reserved names (`con`, `com1` …) get `-file`. Empty gives `slugify_or`'s fallback. It is used for document, item and snapshot files, the default project folder, the zip name and export file names. File names stay derived from titles (never compared across systems), so no Unicode normalisation crate was added.
+- No interface text changed, so no language file or template needed updating; the welcome project is translated before it is saved and uses the same writer.
+
