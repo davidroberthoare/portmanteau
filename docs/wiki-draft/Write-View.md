@@ -61,6 +61,10 @@ Script documents have no "chapters" to scroll through: each scene just continues
 
 The top-bar meter shows today's progress toward your daily goal. Click it for **Writing statistics**: time spent writing, words added, edited and deleted, plus how your prose reads. Goals are set on the [Project page](Project-Page).
 
+## Reading on: the neighbouring documents
+
+Under the page, a faded strip shows the title and first lines of the **next** document (in the order the book compiles, so it carries on into the next folder; research notes and documents left out of the compile are skipped). Above the page, a strip shows the end of the **previous** document. Click a strip to open that document, with the caret at its start (next) or its end (previous). **Page Down** at the very end of the text opens the next document, **Page Up** at the very start opens the previous one, and **Ctrl/Cmd+Alt+Down / Up** do it from anywhere. Turn the strips and keys off with *Show the neighbouring documents beside the editor* in Settings › Preferences. They are not shown in Focus mode, Paged view or the split view.
+
 ## Split view
 
 On the Write page, click **Split view** in the top bar to open a second editor on the right (drag its edge to resize). It starts on the same document as the main editor, with its own scrolling and caret, so you can watch one part of a document while writing another. Use the box at its top to show a different document instead; **Same as the main editor** follows the binder again. Click **Close split view** to put it away. It is off in Focus mode.

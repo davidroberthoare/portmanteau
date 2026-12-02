@@ -25,6 +25,8 @@ fn in_editor_column(rect: Rect) -> bool {
 fn shell_fixture() -> (PortmanteauApp, String, usize) {
     let mut app = PortmanteauApp::new(None);
     app.settings.spellcheck = false;
+    // The neighbour strips shift the page, and these tests click at fixed places.
+    app.settings.show_neighbours = false;
     app.show_spelling = false;
     app.view = View::Write;
     app.write_mode = WriteMode::Continuous;

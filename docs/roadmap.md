@@ -88,7 +88,7 @@ Asked for by the owner, not started:
 3. **Split a document** at the caret (or at a chosen paragraph): a scene becomes
    two documents, the second titled from its own first scene heading or
    "<title> (2)". Command `document.split`, then Edit/right-click entries.
-4. **Reading on:** at the end of a scene (a short script document) there should be
+4. ~~**Reading on**~~ Done 2026-12-01 as neighbour strips (`src/ui/editor/neighbours.rs`, `Project::neighbour_document`, setting `show_neighbours`); not continuous scroll. Original ask: at the end of a scene (a short script document) there should be
    an easy way to keep reading: a "Next scene" / "Previous scene" control and
    Page Down/Up at the end of the text, or a continuous-scroll mode that lays
    the following documents under the current one (the Paged view already knows

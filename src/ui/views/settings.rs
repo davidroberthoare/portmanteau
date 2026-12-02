@@ -121,6 +121,23 @@ fn preferences_tab(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                 .font(ui_small())
                 .color(MUTED()),
             );
+            ui.add_space(8.0);
+            changed |= ui
+                .checkbox(
+                    &mut app.settings.show_neighbours,
+                    RichText::new(tr("Show the neighbouring documents beside the editor"))
+                        .font(ui_body())
+                        .color(MUTED()),
+                )
+                .changed();
+            ui.add_space(2.0);
+            ui.label(
+                RichText::new(tr(
+                    "The end of the previous document shows above the page and the start of the next one below it. Click one, or press Page Down at the end of the text, to read on.",
+                ))
+                .font(ui_small())
+                .color(MUTED()),
+            );
             ui.add_space(10.0);
             hairline(ui);
             ui.add_space(8.0);

@@ -1160,6 +1160,10 @@ pub struct AppSettings {
     /// Show the spelling panel and check words in the editors.
     #[serde(default = "default_true")]
     pub spellcheck: bool,
+    /// Show the end of the previous document above the editor and the start
+    /// of the next one below it, to click or Page Down into.
+    #[serde(default = "default_true")]
+    pub show_neighbours: bool,
     /// The writer's personal dictionary, shared by every project.
     #[serde(default)]
     pub custom_words: Vec<String>,
@@ -1384,6 +1388,7 @@ impl Default for AppSettings {
             styles: styles.clone(),
             style_sheets: StyleSheet::industry_defaults(&styles),
             spellcheck: true,
+            show_neighbours: true,
             custom_words: Vec::new(),
             language: default_language(),
             show_binder: true,
@@ -2617,6 +2622,23 @@ impl Project {
         out
     }
 
+    /// The text document before (`forward` false) or after the given one in
+    /// reading order: the binder's order, skipping folders, research notes and
+    /// documents left out of the compile. Crosses folder boundaries.
+    pub fn neighbour_document(&self, id: &str, forward: bool) -> Option<&Document> {
+        let readable: Vec<&Document> = self
+            .ordered_documents()
+            .into_iter()
+            .filter(|d| d.id == id || (d.include_in_export && !d.kind.is_folder() && !self.in_research(d)))
+            .collect();
+        let at = readable.iter().position(|d| d.id == id)?;
+        if forward {
+            readable.get(at + 1).copied()
+        } else {
+            at.checked_sub(1).and_then(|i| readable.get(i).copied())
+        }
+    }
+
     pub fn manuscript_documents(&self) -> Vec<&Document> {
         self.ordered_documents()
             .into_iter()
@@ -3243,5 +3265,28 @@ mod cue_tests {
         assert_eq!(cue_name("Mr. Hale").as_deref(), Some("Mr. Hale"));
         assert_eq!(cue_name("(V.O.)"), None);
         assert_eq!(cue_name(&"X".repeat(60)), None);
+    }
+}
+
+#[cfg(test)]
+mod neighbour_tests {
+    use super::*;
+
+    #[test]
+    fn neighbours_cross_folders_and_skip_research_and_excluded() {
+        let mut p = Project::new("T", ProjectKind::Novel);
+        let draft = p.folder_id("Draft").unwrap();
+        let research = p.folder_id("Research").unwrap();
+        let part1 = p.add_document(Some(draft.clone()), "One", DocKind::Folder, Medium::Prose);
+        let a = p.add_document(Some(part1), "A", DocKind::Chapter, Medium::Prose);
+        let part2 = p.add_document(Some(draft.clone()), "Two", DocKind::Folder, Medium::Prose);
+        let hidden = p.add_document(Some(part2.clone()), "Hidden", DocKind::Chapter, Medium::Prose);
+        let b = p.add_document(Some(part2), "B", DocKind::Chapter, Medium::Prose);
+        p.add_document(Some(research), "Note", DocKind::Research, Medium::Note);
+        p.document_mut(&hidden).unwrap().include_in_export = false;
+        assert_eq!(p.neighbour_document(&a, true).map(|d| d.id.clone()), Some(b.clone()));
+        assert_eq!(p.neighbour_document(&b, false).map(|d| d.id.clone()), Some(a.clone()));
+        assert!(p.neighbour_document(&b, true).is_none());
+        assert!(p.neighbour_document(&a, false).is_none());
     }
 }

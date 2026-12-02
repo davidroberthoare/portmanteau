@@ -2460,3 +2460,37 @@ fn a_manual_line_break_keeps_the_caret_and_later_characters_in_place() {
     });
     out.drop_without_applying_deltas();
 }
+
+#[test]
+fn page_down_at_the_end_of_a_chapter_opens_the_next_document() {
+    let mut app = PortmanteauApp::new(None);
+    let ids: Vec<String> = app
+        .ws
+        .project
+        .ordered_documents()
+        .into_iter()
+        .filter(|d| d.include_in_export && !d.kind.is_folder() && !app.ws.project.in_research(d))
+        .filter(|d| !d.medium.is_script())
+        .map(|d| d.id.clone())
+        .collect();
+    let first = ids[0].clone();
+    let next = app.ws.project.neighbour_document(&first, true).expect("a next document").id.clone();
+    let last_paragraph = app.ws.project.document(&first).unwrap().content.paragraphs.len() - 1;
+    let end = app.ws.project.document(&first).unwrap().content.paragraphs[last_paragraph].editor_text().chars().count();
+    app.open_doc(first.clone());
+    app.caret_request = Some(crate::app::CaretRequest { doc_id: first.clone(), paragraph: last_paragraph, offset: end, select: 0, focus: true });
+    let mut fixture = click_harness_from(app, first.clone());
+    assert_eq!(fixture.app.borrow().selected.as_deref(), Some(first.as_str()));
+    fixture.harness.key_press(Key::PageDown);
+    fixture.harness.run();
+    assert_eq!(fixture.app.borrow().selected.as_deref(), Some(next.as_str()), "Page Down at the end reads on");
+    // And the setting turns it off.
+    let mut app = PortmanteauApp::new(None);
+    app.settings.show_neighbours = false;
+    app.open_doc(first.clone());
+    app.caret_request = Some(crate::app::CaretRequest { doc_id: first.clone(), paragraph: last_paragraph, offset: end, select: 0, focus: true });
+    let mut fixture = click_harness_from(app, first.clone());
+    fixture.harness.key_press(Key::PageDown);
+    fixture.harness.run();
+    assert_eq!(fixture.app.borrow().selected.as_deref(), Some(first.as_str()));
+}

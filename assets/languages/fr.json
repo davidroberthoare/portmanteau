@@ -1132,7 +1132,11 @@
     "‹ Prev": "‹ Préc.",
     "↳ Replace": "↳ Remplacer",
     "−{count} removed": "−{count} retiré(s)",
-    "▸ Draft": "▸ Brouillon"
+    "▸ Draft": "▸ Brouillon",
+    "Next · {title}": "Suivant · {title}",
+    "Previous · {title}": "Précédent · {title}",
+    "Show the neighbouring documents beside the editor": "Afficher les documents voisins autour de l'éditeur",
+    "The end of the previous document shows above the page and the start of the next one below it. Click one, or press Page Down at the end of the text, to read on.": "La fin du document précédent s'affiche au-dessus de la page et le début du suivant en dessous. Cliquez sur l'un d'eux, ou appuyez sur Page suivante à la fin du texte, pour poursuivre la lecture."
   },
     "Copyright": "Droits d’auteur",
     "Dedication": "Dédicace",

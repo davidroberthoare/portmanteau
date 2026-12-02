@@ -1132,7 +1132,11 @@
     "‹ Prev": "‹ Anterior",
     "↳ Replace": "↳ Reemplazar",
     "−{count} removed": "−{count} eliminadas",
-    "▸ Draft": "▸ Borrador"
+    "▸ Draft": "▸ Borrador",
+    "Next · {title}": "Siguiente · {title}",
+    "Previous · {title}": "Anterior · {title}",
+    "Show the neighbouring documents beside the editor": "Mostrar los documentos vecinos junto al editor",
+    "The end of the previous document shows above the page and the start of the next one below it. Click one, or press Page Down at the end of the text, to read on.": "El final del documento anterior se muestra encima de la página y el principio del siguiente debajo. Haz clic en uno, o pulsa Av Pág al final del texto, para seguir leyendo."
   },
     "Copyright": "Derechos de autor",
     "Dedication": "Dedicatoria",

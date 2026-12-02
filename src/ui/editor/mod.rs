@@ -20,6 +20,7 @@ use crate::ui::views::{content_frame, page_head};
 pub(crate) mod images;
 mod layout;
 mod links;
+mod neighbours;
 mod prose;
 mod script;
 mod spelling;
@@ -106,6 +107,7 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
         return;
     }
     crate::ui::find_bar::show(app, ui, &doc_id);
+    let mut read_on = neighbours::keys(app, ui, &doc_id);
 
     let wide = if app.focus_mode { 860.0 } else { 780.0 };
     let is_script_view = app
@@ -132,6 +134,10 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
             ui.add_space(22.0);
             ui.vertical_centered(|ui| {
                 ui.set_max_width(page_w);
+                if let Some(hit) = neighbours::strip(app, ui, &doc_id, neighbours::Way::Previous) {
+                    read_on = Some(hit);
+                }
+                ui.add_space(10.0);
                 Frame::new()
                     .fill(PAPER())
                     .stroke(Stroke::new(1.0, BORDER()))
@@ -172,12 +178,19 @@ pub fn show(app: &mut PortmanteauApp, ui: &mut egui::Ui) {
                             prose_page(app, ui, &doc_id);
                         }
                     });
+                ui.add_space(10.0);
+                if let Some(hit) = neighbours::strip(app, ui, &doc_id, neighbours::Way::Next) {
+                    read_on = Some(hit);
+                }
             });
             // Room to scroll the caret line up off the window edge, so the
             // cue popup and the clearance below the line fit at the end of
             // the script too.
             ui.add_space(CARET_BOTTOM_CLEARANCE + 80.0);
         });
+    if let Some(hit) = read_on {
+        neighbours::go(app, hit);
+    }
 }
 
 /// Folders are pure containers, so the Write view shows this panel rather than
