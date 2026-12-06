@@ -318,3 +318,7 @@ Paged mode, zoom control.
 
 - Edit now starts with Undo and Redo for the Write page editor (`editor/active.ts` lets the menu reach it). They are greyed outside Write; they are not greyed when there is nothing to undo (the editor's own toolbar buttons are). Checked: the Edit menu lists them (`e2e/menus.mjs`).
 - The egui app has no saved "last view or document", so there is nothing to port there; the last project and the zoom already persist.
+
+## 5.2g Focus button in the editor header
+
+- A "Focus" button sits right of the document title in Write (same as View › Focus mode / F11). Checked in the real window (`e2e/menus.mjs`).

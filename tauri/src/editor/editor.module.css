@@ -27,7 +27,10 @@
 .bar input[type="text"], .bar textarea, .bar select { padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
 .bar textarea { flex: 1; min-width: 220px; resize: vertical; }
 .bar label { display: flex; align-items: center; gap: 4px; }
-.title { width: 100%; box-sizing: border-box; margin-bottom: var(--space-2); padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text); font: 700 var(--text-title) var(--font-ui); }
+.titleRow { display: flex; align-items: baseline; gap: 8px; }
+.focusButton { flex: none; padding: 2px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.focusButton:hover { background: var(--hover); color: var(--text); }
+.title { flex: 1; min-width: 0; width: 100%; box-sizing: border-box; margin-bottom: var(--space-2); padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text); font: 700 var(--text-title) var(--font-ui); }
 .title:hover, .title:focus { border-color: var(--border); background: var(--raised); outline: none; }
 .empty { color: var(--muted); }
 .cue { position: fixed; z-index: 20; min-width: 200px; max-height: 220px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }

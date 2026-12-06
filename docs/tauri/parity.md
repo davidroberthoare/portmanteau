@@ -116,7 +116,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
 - [ ] Split view: second editor beside the first, own document picker (`app.rs` split_writing_pane, split_doc_picker). egui has **no** editor tabs (`editor/tabs.rs` is Tab-key handling); the plan's "editor tabs" item (2.5) is therefore not needed unless the owner wants it
 - [ ] Pinned writing page beside other views (Hide/Show Editor) (`app.rs` pinned_writing)
-- [ ] Focus button in the editor header
+- [x] Focus button in the editor header (5.2g)
 - [ ] Undo/redo of typing per document, merging until a pause (TipTap history instead of `history.rs`)
 - [x] Tab and Shift+Tab insert/remove a tab in prose fields (`editor/tabs.rs`)
 

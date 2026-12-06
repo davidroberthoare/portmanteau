@@ -243,7 +243,10 @@ function Surface({ loaded }: { loaded: Loaded }) {
       }}
     >
       <style>{loaded.css}</style>
-      <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      <div className={css.titleRow}>
+        <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+        <button type="button" className={css.focusButton} title={tr("Focus mode (F11)")} onClick={() => useUi.getState().setFocus(true)}>{tr("Focus")}</button>
+      </div>
       <Toolbar editor={editor} sheet={sheet} notes={!isScript} grammar={language.startsWith("en_")} />
       {find && <FindBar editor={editor} docId={doc.id} flush={autosave.flush} replace={find.replace} onClose={() => setFind(null)} />}
       {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
