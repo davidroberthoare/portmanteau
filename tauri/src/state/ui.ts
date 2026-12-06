@@ -27,6 +27,9 @@ interface UiState {
   say: (text: string, error?: boolean, action?: { label: string; run: () => void }) => void;
   /** Grammar marks in the editor (English only); spelling marks are always on. */
   grammar: boolean;
+  /** Focus mode: only the writing, no side panels. */
+  focus: boolean;
+  setFocus: (on: boolean) => void;
   /** The statistics window. */
   statsOpen: boolean;
   importOpen: boolean;
@@ -65,6 +68,8 @@ export const useUi = create<UiState>((set, get) => ({
   message: null,
   grammar: false,
   statsOpen: false,
+  focus: false,
+  setFocus: (focus) => set({ focus }),
   importOpen: false,
   setImportOpen: (importOpen) => set({ importOpen }),
   setStatsOpen: (statsOpen) => set({ statsOpen }),

@@ -65,6 +65,7 @@ export interface AppInfo {
   save_draft: string;
   welcome: boolean;
   notice: string | null;
+  version: string;
   /** Development aids from the environment (PORTMANTEAU_VIEW, _DOC, _THEME). */
   options: { view: string | null; doc: string | null; theme: string | null };
 }

@@ -132,6 +132,8 @@ pub struct AppInfo {
     pub welcome: bool,
     /// A one-time message, e.g. the last project could not be reopened.
     pub notice: Option<String>,
+    /// The program's version, for the About window.
+    pub version: &'static str,
     /// Development aids from the environment, as in the egui `--screenshot` mode.
     pub options: StartOptions,
 }
@@ -167,6 +169,7 @@ pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String>
         save_draft: portmanteau_config::default_save_draft(&title),
         welcome,
         notice,
+        version: env!("CARGO_PKG_VERSION"),
         options: StartOptions::from_env(),
     })
 }

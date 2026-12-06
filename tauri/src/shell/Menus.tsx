@@ -1,0 +1,111 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { api } from "../api";
+import { openWebAddress } from "../api/dialogs";
+import { tr, trf } from "../i18n";
+import { useSettings } from "../state/settings";
+import { useUi, VIEWS, type View } from "../state/ui";
+import { viewLabel } from "./Rail";
+import css from "./Shell.module.css";
+
+export const WIKI_URL = "https://github.com/davidroberthoare/portmanteau/wiki";
+
+/** A top-bar menu: a button that opens a list; Escape or a click elsewhere closes it. */
+function Dropdown({ title, children }: { title: string; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", away);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", away);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    <div className={css.menuBox} ref={box}>
+      <button className={css.menuButton} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{title}</button>
+      {open && <div role="menu" className={css.menu}>{children(() => setOpen(false))}</div>}
+    </div>
+  );
+}
+
+function Item({ label, hint, check, disabled, run, close }: { label: string; hint?: string; check?: boolean; disabled?: boolean; run: () => void; close: () => void }) {
+  return (
+    <button role={check === undefined ? "menuitem" : "menuitemcheckbox"} aria-checked={check} disabled={disabled} className={css.menuItem} onClick={() => { close(); run(); }}>
+      <span>{check === undefined ? label : `${check ? "✓ " : "   "}${label}`}</span>
+      {hint && <span className={css.rowWords}>{hint}</span>}
+    </button>
+  );
+}
+
+const Rule = () => <div className={css.menuRule} />;
+
+/** Edit: search, snapshot, move the selected document. */
+export function EditMenu({ selectedId }: { selectedId: string | null }) {
+  const say = useUi((s) => s.say);
+  const setView = useUi((s) => s.setView);
+  const fail = (e: Error) => say(e.message, true);
+  return (
+    <Dropdown title={tr("Edit")}>
+      {(close) => (
+        <>
+          <Item close={close} label={tr("Search project…")} hint="Ctrl+Shift+F" run={() => setView("search")} />
+          <Rule />
+          <Item close={close} label={tr("Take snapshot")} disabled={!selectedId} run={() => selectedId && void api.documentSnapshot({ id: selectedId, name: tr("Snapshot") }).then(() => say(tr("Snapshot taken")), fail)} />
+          <Item close={close} label={tr("Move document up")} disabled={!selectedId} run={() => selectedId && void api.documentMove({ id: selectedId, direction: "up" }).catch(fail)} />
+          <Item close={close} label={tr("Move document down")} disabled={!selectedId} run={() => selectedId && void api.documentMove({ id: selectedId, direction: "down" }).catch(fail)} />
+        </>
+      )}
+    </Dropdown>
+  );
+}
+
+/** View: statistics, panels, focus mode and the page switchers. */
+export function ViewMenu() {
+  const { settings, update } = useSettings();
+  const { setView, setStatsOpen, focus, setFocus } = useUi();
+  const say = useUi((s) => s.say);
+  const set = (patch: Parameters<typeof update>[0]) => void update(patch).catch((e: Error) => say(e.message, true));
+  return (
+    <Dropdown title={tr("View")}>
+      {(close) => (
+        <>
+          <Item close={close} label={tr("Writing statistics…")} run={() => setStatsOpen(true)} />
+          <Rule />
+          <Item close={close} label={tr("Show binder")} check={settings?.show_binder !== false} run={() => set({ show_binder: settings?.show_binder === false })} />
+          <Item close={close} label={tr("Show inspector")} check={settings?.show_inspector !== false} run={() => set({ show_inspector: settings?.show_inspector === false })} />
+          <Item close={close} label={tr("Focus mode")} hint="F11" check={focus} run={() => setFocus(!focus)} />
+          <Rule />
+          {VIEWS.map((v: View) => <Item key={v} close={close} label={viewLabel(v)} run={() => setView(v)} />)}
+        </>
+      )}
+    </Dropdown>
+  );
+}
+
+/** Help: the guides on the web and the About window. */
+export function HelpMenu({ version }: { version: string }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const say = useUi((s) => s.say);
+  return (
+    <>
+      <Dropdown title={tr("Help")}>
+        {(close) => (
+          <>
+            <Item close={close} label={tr("Help and guides…")} run={() => void openWebAddress(WIKI_URL).catch((e: Error) => say(e.message, true))} />
+            <Item close={close} label={tr("About Portmanteau")} run={() => ref.current?.showModal()} />
+          </>
+        )}
+      </Dropdown>
+      <dialog ref={ref} className={css.dialog} aria-label={tr("About Portmanteau")}>
+        <h2 style={{ marginTop: 0 }}>Portmanteau</h2>
+        <p>{trf("Version {version}", { version })}</p>
+        <p>{tr("A writing studio for novelists, playwrights and screenwriters. It works on your computer and keeps your writing in your own files.")}</p>
+        <button type="button" onClick={() => ref.current?.close()}>{tr("Close")}</button>
+      </dialog>
+    </>
+  );
+}

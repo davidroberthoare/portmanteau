@@ -18,41 +18,41 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## A. Shell: window, menus, shortcuts (`app.rs`)
 
 ### Layout and chrome
-- [ ] Top bar: app title, project title, daily-goal meter (`app.rs` top_bar, `ui/stats_window.rs`)
-- [ ] Top bar search field; Enter hands the text to the Search page (`app.rs`)
+- [x] Top bar: app title, project title, daily-goal meter (`app.rs` top_bar, `ui/stats_window.rs`)
+- [x] Top bar search field; Enter hands the text to the Search page (`app.rs`)
 - [ ] Top bar "Compile {format} again with its last settings" button (`app.rs` top_bar)
 - [ ] Top bar Split view / Close split view toggle; Hide/Show Editor (pinned) toggle (`app.rs`)
-- [ ] Left rail with the ten views, active state, hover names (`app.rs` rail, `icons.rs`). **Better:** lucide icons
-- [ ] Binder panel (left), show/hide via View menu, Settings and a stub when hidden (`app.rs` binder, binder_stub)
-- [ ] Inspector panel (right), show/hide likewise (`app.rs` inspector, inspector_stub)
-- [ ] Panels resize by dragging and remember width (`app.rs`, `settings.rs`)
+- [x] Left rail with the ten views, active state, hover names (`app.rs` rail, `icons.rs`). **Better:** lucide icons
+- [x] Binder panel (left), show/hide via View menu, Settings and a stub when hidden (`app.rs` binder, binder_stub)
+- [x] Inspector panel (right), show/hide likewise (`app.rs` inspector, inspector_stub)
+- [x] Panels resize by dragging and remember width (`app.rs`, `settings.rs`)
 - [ ] Status bar: "Unsaved changes / All changes saved", project kind note (demo / welcome / browser), words in project (`app.rs` status_bar)
-- [ ] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
+- [x] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
 - [ ] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
-- [ ] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
+- [x] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
 - [ ] Window title shows project name and unsaved mark (`app.rs`)
 
 ### Menus. **Better:** native OS menus built with the JS menu API
 - [~] File › New project…, Save project, Save project as…, Open project… (done in 1.5, in-window File menu); still open: Open project zip…, Export project as zip…
 - [x] File › Open recent (list of paths)
-- [ ] File › Import Fountain, FDX, DOCX or Text… (opens import review, §H)
-- [ ] File › Save checkpoint; Compile & export…; Quit
+- [x] File › Import Fountain, FDX, DOCX or Text… (opens import review, §H)
+- [x] File › Save checkpoint; Compile & export…; Quit
 - [ ] Edit › Undo / Redo (enabled state, shortcuts shown)
-- [ ] Edit › Search project… (⌘⇧F)
-- [ ] Edit › Take snapshot; Move document up / down
+- [x] Edit › Search project… (⌘⇧F)
+- [x] Edit › Take snapshot; Move document up / down
 - [ ] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)
-- [ ] View › Writing statistics…; Show binder; Show inspector; Focus mode (F11); view switchers
+- [x] View › Writing statistics…; Show binder; Show inspector; Focus mode (F11); view switchers
 - [ ] Insert › Footnote (⌘⌥F), Image…, New chapter, New research note, New character
-- [ ] Help › About Portmanteau; Help and guides… (opens wiki); Check for Updates… (Tauri updater)
+- [x] Help › About Portmanteau; Help and guides… (opens wiki); Check for Updates… (Tauri updater)
 
 ### Keyboard shortcuts (`app.rs` handle_shortcuts, undo_redo_shortcuts)
-- [ ] ⌘S save, ⌘⇧S save as, ⌘O open, ⌘⇧E compile & export, F11 focus mode
+- [x] ⌘S save, ⌘⇧S save as, ⌘O open, ⌘⇧E compile & export, F11 focus mode
 - [ ] ⌘Z undo, ⌘⇧Z / ⌘Y redo (rich fields use document history; plain fields keep the field's own undo)
 - [ ] ⌘⇧F Search page; ⌘F find bar; ⌘H find with Replace
 - [ ] ⌘⌥F footnote at the caret
 - [ ] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
 - [x] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
-- [ ] Esc closes dialogs, find bar, popups
+- [x] Esc closes dialogs, find bar, popups
 - [ ] Enter confirms single-field dialogs (new character, path)
 
 ### Modals and dialogs (`app.rs`)

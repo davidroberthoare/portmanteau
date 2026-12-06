@@ -10,6 +10,8 @@ export interface FileMenuProps {
   onSave: () => void;
   onSaveAs: () => void;
   onImport: () => void;
+  onCheckpoint: () => void;
+  onCompile: () => void;
 }
 
 /** The last two parts of a path, e.g. "Portmanteau/book.portmanteau". */
@@ -55,6 +57,9 @@ export function FileMenu(p: FileMenuProps) {
           <div className={css.menuRule} />
           {item(tr("Save"), p.onSave, "Ctrl+S")}
           {item(tr("Save as…"), p.onSaveAs, "Ctrl+Shift+S")}
+          {item(tr("Save checkpoint"), p.onCheckpoint)}
+          <div className={css.menuRule} />
+          {item(tr("Compile and export…"), p.onCompile, "Ctrl+Shift+E")}
         </div>
       )}
     </div>

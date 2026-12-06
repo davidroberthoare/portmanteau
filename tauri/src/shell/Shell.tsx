@@ -21,6 +21,7 @@ import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
+import { EditMenu, HelpMenu, ViewMenu } from "./Menus";
 import { ImportDialog } from "./ImportDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Rail, viewLabel } from "./Rail";
@@ -46,7 +47,7 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
 }
 
 export function Shell() {
-  const { view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView } = useUi();
+  const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
@@ -68,12 +69,21 @@ export function Shell() {
       else if (k === "o") void actions.openFolder();
       else if (k === "n") setNewOpen(true);
       else if (k === "f" && e.shiftKey) setView("search");
+      else if (k === "e" && e.shiftKey) setView("compile");
       else return;
       e.preventDefault();
     };
+    const focusKey = (e: KeyboardEvent) => {
+      if (e.key === "F11") { e.preventDefault(); setFocus(!useUi.getState().focus); }
+      else if (e.key === "Escape" && useUi.getState().focus) setFocus(false);
+    };
     window.addEventListener("keydown", keys);
-    return () => window.removeEventListener("keydown", keys);
-  }, [actions]);
+    window.addEventListener("keydown", focusKey);
+    return () => {
+      window.removeEventListener("keydown", keys);
+      window.removeEventListener("keydown", focusKey);
+    };
+  }, [actions, setView, setFocus]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   // Development aids from the environment (the screenshot tool uses them), applied once.
   const applied = useRef(false);
@@ -114,7 +124,12 @@ export function Shell() {
           onSave={() => void actions.save()}
           onSaveAs={() => void actions.saveAs()}
           onImport={() => useUi.getState().setImportOpen(true)}
+          onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
+          onCompile={() => setView("compile")}
         />
+        <EditMenu selectedId={selectedId} />
+        <ViewMenu />
+        <HelpMenu version={app?.version ?? ""} />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
         {view === "write" && (
           <button type="button" className={css.pagedToggle} aria-pressed={prefs?.paged_view === true} onClick={() => void useSettings.getState().update({ paged_view: !prefs?.paged_view })}>
@@ -126,7 +141,7 @@ export function Shell() {
       </header>
       <div className={css.body}>
         <Rail />
-        {prefs?.show_binder !== false && (
+        {!focus && prefs?.show_binder !== false && (
           <>
             <aside className={`${css.panel} ${css.binder}`} style={{ width: binderWidth }}>
               <Binder rows={rows} />
@@ -135,6 +150,12 @@ export function Shell() {
           </>
         )}
         <main className={css.centre}>
+          {focus && (
+            <div className={css.focusBar}>
+              <button type="button" onClick={() => setFocus(false)}>{tr("Exit focus")}</button>
+              <span>{trf("{title} · {count} words", { title: selected?.title || info?.title || "", count: selected?.words ?? 0 })}</span>
+            </div>
+          )}
           {error && <div className={css.error}>{error}</div>}
           {view === "write" && selected && selected.kind !== "Folder" ? (
             prefs?.paged_view ? (
@@ -175,7 +196,7 @@ export function Shell() {
             </section>
           )}
         </main>
-        {prefs?.show_inspector !== false && (
+        {!focus && prefs?.show_inspector !== false && (
           <>
             <Grip panel="inspector" side={-1} />
             <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>

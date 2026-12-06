@@ -260,3 +260,10 @@ Paged mode, zoom control.
 - A "Paged" button in the top bar (Write page only) swaps the editor for the document's pages as the compile lays them out (`preview/PagedDocument.tsx`, `export.layout` with `document`), read-only, refreshed half a second after a change. Clicking a line returns to Continuous with the caret at that place (`ui.caretAt`, handled in `ProseEditor`). The choice is remembered in `paged_view` of the settings.
 - Check: `e2e/paged.mjs`, `shots/tauri/paged-write.png`.
 - **Not done:** more than 80 pages of one document, page numbers beside pages, page preview inside Settings.
+
+## 5.2 Menus and shortcuts (first part)
+
+- In-window menus (File, Edit, View, Help; `shell/Menus.tsx`, `FileMenu.tsx`) rather than native OS menus: they are testable in the real window and look the same everywhere. File gains Save checkpoint and Compile and export…; Edit has Search project, Take snapshot, Move document up/down; View has Statistics, Show binder/inspector, Focus mode and the page switchers; Help has the wiki link and About (with the version from `app_info`).
+- Shortcuts: Ctrl/Cmd+N/O/S/Shift+S, Shift+F (search), Shift+E (compile), F11 focus mode, Esc leaves it. Focus mode hides both side panels and shows an "Exit focus · title · words" bar.
+- Check: `e2e/menus.mjs`.
+- **Not done:** Insert menu, Edit › Undo/Redo entries (the editor handles Ctrl+Z itself), Check for Updates (needs the updater plugin, step 5.5), Open/Export project zip, "Compile again with last settings", split view, quit and replace-project questions, crash recovery (5.4), first-launch language question (with translations).
