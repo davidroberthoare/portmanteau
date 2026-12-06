@@ -47,6 +47,10 @@ pub fn config_path() -> PathBuf {
 /// Screenshot runs must never rewrite the writer's real configuration.
 static READ_ONLY: AtomicBool = AtomicBool::new(false);
 
+pub fn is_read_only() -> bool {
+    READ_ONLY.load(Ordering::Relaxed)
+}
+
 pub fn set_read_only(read_only: bool) {
     READ_ONLY.store(read_only, Ordering::Relaxed);
 }

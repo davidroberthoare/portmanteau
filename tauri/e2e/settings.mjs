@@ -44,6 +44,9 @@ try {
   await (await b.$("//button[text()='Apply defaults to this project']")).click();
   await sleep(800);
   check((await b.execute(() => document.body.innerText)).includes("Defaults applied"), "Apply defaults answers 'Defaults applied'");
+  await (await b.$("//button[@role='tab'][text()='Appearance']")).click();
+  check((await b.$$("//button[text()='Duplicate']")).length === 1 && (await b.$$("//button[text()='Import…']")).length === 1, "Appearance offers Duplicate and Import");
+  await b.saveScreenshot(resolve(here, "../../shots/tauri/settings-appearance.png"));
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

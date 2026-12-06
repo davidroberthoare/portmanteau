@@ -328,3 +328,9 @@ Paged mode, zoom control.
 - Window commands `style_defaults_get` / `style_defaults_save` (bridge.rs; unit-tested). Settings › Styles has Save as defaults, Apply defaults to this project, Reset defaults; every new project applies the saved defaults after it is created.
 - Only the per-element styles are carried (what the Styles tab edits); the egui app's named style-sheet entries are not edited in the new window yet. Saving defaults rebuilds the sheets from the element styles.
 - Checked in the real window (`e2e/settings.mjs`); screenshot mode never writes the config, so that run only proves the buttons answer.
+
+## 5.2i Theme editor
+
+- Settings › Appearance: Duplicate, Import…, Export…, Delete (own themes only) and, for the writer's own themes, a name field and a colour picker for every colour (text field for the see-through ones). Colours repaint the window at once and are written to the theme's file after a 0.4 s pause. Built-in themes are edited by duplicating them.
+- Window commands `theme_save/delete/import/export` (bridge.rs, unit-tested). Screenshot runs write nothing, so the e2e only proves the buttons exist; the file round trip is covered by the Rust test.
+- Not ported: the egui hue/saturation/lightness sliders and the preview card.

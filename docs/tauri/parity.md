@@ -223,7 +223,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
 - [~] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
 - [~] Styles: edit this project's element styles; Save as defaults, Apply defaults to this project, Reset defaults (5.2h). Style-sheet entries (named paragraph styles) and the live preview are still open
-- [~] Appearance: themes (Light, user themes), duplicate, import, export, delete, colour editor (hue, saturation, lightness sliders, per-colour), reset sliders, preview
+- [x] Appearance: themes, duplicate, import, export, delete, per-colour editor (5.2i). The egui hue/saturation/lightness sliders and live preview card are not ported (colour pickers instead)
 - [ ] Language files: import, export template, export this language, export welcome template/text; folder shown
 - [x] Settings saved to the same `config.json` (§5.9)
 

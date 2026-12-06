@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { AppSettings, ElementStyles } from "../api";
 import type { ElementStyle } from "../api/types/ElementStyle";
 import { tr, trf } from "../i18n";
+import { pickFile, pickSavePath } from "../api/dialogs";
+import { applyTheme } from "../theme/themes";
 import { useSettings } from "../state/settings";
 import { useUi } from "../state/ui";
 import css from "./views.module.css";
@@ -74,16 +76,44 @@ function Preferences() {
   );
 }
 
+const COLOR_LABEL = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
+const isSolid = (c: string) => /^#[0-9a-f]{6}$/i.test(c);
+
 function Appearance() {
-  const { settings, themes, update } = useSettings();
+  const { settings, themes, update, load } = useSettings();
   const say = useUi((s) => s.say);
-  if (!settings) return null;
+  const [name, setName] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const current = themes.find((t) => t.id === settings?.theme) ?? themes[0];
+  useEffect(() => setName(current?.name ?? ""), [current?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!settings || !current) return null;
+  const fail = (e: unknown) => say(e instanceof Error ? e.message : String(e), true);
+  const reload = async (id?: string) => {
+    await load();
+    if (id) await update({ theme: id });
+  };
+  const duplicate = () => void api.themeSave(null, trf("{name} copy", { name: current.name }), current.colors).then(reload, fail);
+  const importFile = async () => {
+    const path = await pickFile(tr("Choose a theme file"));
+    if (path) void api.themeImport(path).then(reload, fail);
+  };
+  const exportFile = async () => {
+    const path = await pickSavePath(tr("Save the theme as"), `${current.id}.json`);
+    if (path) void api.themeExport(current.name, current.colors, path).then(() => say(tr("Theme exported")), fail);
+  };
+  const remove = () => void api.themeDelete(current.id).then(() => update({ theme: "light" })).then(() => load()).catch(fail);
+  /** Colours change on screen at once and are written after a short pause. */
+  const recolour = (colors: Record<string, string>, nextName = current.name) => {
+    applyTheme({ ...current, colors });
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => void api.themeSave(current.id, nextName, colors).then(() => load()).catch(fail), 400);
+  };
   return (
     <div className={css.settingsCard}>
       <h2 className={css.group}>{tr("Theme")}</h2>
       <div className={css.themes} role="radiogroup" aria-label={tr("Theme")}>
         {themes.map((t) => (
-          <button key={t.id} type="button" role="radio" aria-checked={settings.theme === t.id} className={css.theme} onClick={() => void update({ theme: t.id }).catch((e: Error) => say(e.message, true))}>
+          <button key={t.id} type="button" role="radio" aria-checked={settings.theme === t.id} className={css.theme} onClick={() => void update({ theme: t.id }).catch(fail)}>
             <span className={css.swatches} aria-hidden>
               {["bg", "panel", "accent", "paper", "text"].map((k) => <i key={k} style={{ background: t.colors[k] }} />)}
             </span>
@@ -91,6 +121,34 @@ function Appearance() {
           </button>
         ))}
       </div>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" onClick={duplicate}>{tr("Duplicate")}</button>
+        <button type="button" onClick={() => void importFile()}>{tr("Import…")}</button>
+        <button type="button" onClick={() => void exportFile()}>{tr("Export…")}</button>
+        {!current.builtin && <button type="button" onClick={remove}>{tr("Delete")}</button>}
+      </div>
+      {current.builtin ? (
+        <p className={css.muted}>{tr("Duplicate a theme to change its colours.")}</p>
+      ) : (
+        <>
+          <label className={css.formRow}>
+            <span>{tr("Name")}</span>
+            <input type="text" aria-label={tr("Name")} value={name} onChange={(e) => { setName(e.target.value); recolour(current.colors, e.target.value); }} />
+          </label>
+          <div className={css.styleGrid}>
+            {Object.entries(current.colors).map(([key, value]) => (
+              <label key={key}>
+                {COLOR_LABEL(key)}
+                {isSolid(value) ? (
+                  <input type="color" aria-label={COLOR_LABEL(key)} value={value} onChange={(e) => recolour({ ...current.colors, [key]: e.target.value }, name)} />
+                ) : (
+                  <input type="text" aria-label={COLOR_LABEL(key)} defaultValue={value} onBlur={(e) => /^#[0-9a-f]{6,8}$/i.test(e.target.value) ? recolour({ ...current.colors, [key]: e.target.value }, name) : (e.target.value = value)} />
+                )}
+              </label>
+            ))}
+          </div>
+        </>
+      )}
       <p className={css.muted}>{tr("Your own themes are the .json files in the themes folder beside the settings.")}</p>
     </div>
   );

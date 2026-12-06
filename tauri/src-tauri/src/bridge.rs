@@ -240,6 +240,84 @@ pub fn settings_update(state: tauri::State<'_, State>, patch: serde_json::Value)
     settings_patch(&state.config, patch)
 }
 
+fn themes_dir(config: &Path) -> PathBuf {
+    config.parent().map(Path::to_path_buf).unwrap_or_default().join("themes")
+}
+
+/// Keep a theme as `<themes folder>/<id>.json`. `id` None makes a new file named after the theme.
+/// Returns the id. Does nothing (but answers) in screenshot runs, which never write the writer's files.
+pub fn theme_write(config: &Path, id: Option<&str>, name: &str, colors: &serde_json::Value) -> Result<String, String> {
+    let colours = colors.as_object().ok_or("the colours must be an object")?;
+    if colours.values().any(|v| !v.as_str().is_some_and(|c| c.starts_with('#'))) {
+        return Err("every colour must be a #hex text".into());
+    }
+    let dir = themes_dir(config);
+    let id = match id {
+        Some(id) => portmanteau_core::slugify(id),
+        None => {
+            let base = portmanteau_core::slugify(name);
+            let base = if base.is_empty() { "theme".to_string() } else { base };
+            let mut candidate = base.clone();
+            let mut n = 2;
+            while dir.join(format!("{candidate}.json")).exists() || candidate == "light" || candidate == "dark" {
+                candidate = format!("{base}-{n}");
+                n += 1;
+            }
+            candidate
+        }
+    };
+    if portmanteau_config::is_read_only() {
+        return Ok(id);
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let text = serde_json::to_string_pretty(&serde_json::json!({"name": name, "colors": colors})).map_err(|e| e.to_string())?;
+    std::fs::write(dir.join(format!("{id}.json")), text).map_err(|e| e.to_string())?;
+    Ok(id)
+}
+
+pub fn theme_remove(config: &Path, id: &str) -> Result<(), String> {
+    if portmanteau_config::is_read_only() {
+        return Ok(());
+    }
+    let file = themes_dir(config).join(format!("{}.json", portmanteau_core::slugify(id)));
+    match std::fs::remove_file(file) {
+        Ok(()) => Ok(()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(e) => Err(e.to_string()),
+    }
+}
+
+/// Read a theme file from anywhere (File › Import) and keep it as one of the writer's themes.
+pub fn theme_import_file(config: &Path, path: &Path) -> Result<String, String> {
+    let value: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(path).map_err(|e| e.to_string())?)
+        .map_err(|e| format!("not a theme file: {e}"))?;
+    let name = value.get("name").and_then(|n| n.as_str()).ok_or("not a theme file: no name")?;
+    let colors = value.get("colors").ok_or("not a theme file: no colours")?;
+    theme_write(config, None, name, colors)
+}
+
+#[tauri::command]
+pub fn theme_save(state: tauri::State<'_, State>, id: Option<String>, name: String, colors: serde_json::Value) -> Result<String, String> {
+    theme_write(&state.config, id.as_deref(), &name, &colors)
+}
+
+#[tauri::command]
+pub fn theme_delete(state: tauri::State<'_, State>, id: String) -> Result<(), String> {
+    theme_remove(&state.config, &id)
+}
+
+#[tauri::command]
+pub fn theme_import(state: tauri::State<'_, State>, path: String) -> Result<String, String> {
+    theme_import_file(&state.config, Path::new(&path))
+}
+
+/// Write a theme (name and colours) to a file of the writer's choosing.
+#[tauri::command]
+pub fn theme_export(name: String, colors: serde_json::Value, path: String) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(&serde_json::json!({"name": name, "colors": colors})).map_err(|e| e.to_string())?;
+    std::fs::write(path, text).map_err(|e| e.to_string())
+}
+
 /// The element styles a new project starts with (the writer's saved defaults, else the built-in ones).
 pub fn style_defaults(config: &Path) -> serde_json::Value {
     let settings = portmanteau_config::load_settings_from(config);
@@ -355,6 +433,30 @@ pub fn asset_response(ws: &Workspace, request_path: &str) -> (u16, &'static str,
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn themes_are_kept_renamed_imported_and_removed() {
+        let dir = std::env::temp_dir().join(format!("pm-themes-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let config = dir.join("config.json");
+        let colors = serde_json::json!({"bg": "#101010", "text": "#eeeeee"});
+        let id = theme_write(&config, None, "My look", &colors).unwrap();
+        assert_eq!(id, "my-look");
+        assert_eq!(theme_write(&config, None, "My look", &colors).unwrap(), "my-look-2");
+        assert_eq!(user_themes(&config).len(), 2);
+        theme_write(&config, Some("my-look"), "Renamed", &colors).unwrap();
+        let all = user_themes(&config);
+        let mine = all.iter().find(|t| t["id"] == "my-look").unwrap();
+        assert_eq!(mine["json"]["name"], "Renamed");
+        assert!(theme_write(&config, None, "x", &serde_json::json!({"bg": "red"})).is_err());
+        let out = dir.join("out.json");
+        std::fs::write(&out, r##"{"name":"Imported","colors":{"bg":"#ffffff"}}"##).unwrap();
+        assert_eq!(theme_import_file(&config, &out).unwrap(), "imported");
+        assert!(theme_import_file(&config, &dir.join("missing.json")).is_err());
+        theme_remove(&config, "my-look").unwrap();
+        theme_remove(&config, "my-look").unwrap();
+        assert_eq!(user_themes(&config).len(), 2);
+    }
 
     #[test]
     fn new_project_style_defaults_can_be_saved_and_reset() {
