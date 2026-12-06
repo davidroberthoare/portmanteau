@@ -12,7 +12,7 @@ import { PagedDocument } from "../preview/PagedDocument";
 import { useSettings } from "../state/settings";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
-import { confirm, pickProjectFolder, pickSavePath } from "../api/dialogs";
+import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSavePath, pickZip, setWindowTitle } from "../api/dialogs";
 import { trf, tr } from "../i18n";
 import { useUi, VIEWS } from "../state/ui";
 import { ProseEditor } from "../editor/ProseEditor";
@@ -58,6 +58,7 @@ export function Shell() {
     () => projectActions({
       info: () => live.info, app: () => live.app,
       projectNew: api.projectNew, projectOpen: api.projectOpen, projectSave: api.projectSave,
+      projectPack: api.projectPack, projectOpenZip: api.projectOpenZip, pickZip,
       pickFolder: pickProjectFolder, pickSavePath, confirm, say, refresh,
     }),
     [live, say, refresh],
@@ -85,6 +86,19 @@ export function Shell() {
       window.removeEventListener("keydown", focusKey);
     };
   }, [actions, setView, setFocus]);
+  // The window's title follows the project; closing with unsaved work asks first.
+  useEffect(() => {
+    if (info) setWindowTitle(`${info.dirty ? "• " : ""}${info.title || tr("Untitled")} — Portmanteau`);
+  }, [info?.title, info?.dirty]);
+  useEffect(() => {
+    const stop = onCloseRequested(async () => {
+      if (!live.info?.dirty) return true;
+      const answer = await askSaveBeforeQuit(tr("The project has unsaved changes."), { save: tr("Save"), discard: tr("Don't save"), cancel: tr("Cancel") }, tr("Unsaved changes"));
+      if (answer === "save") { await actions.save(); return !useUi.getState().message?.error; }
+      return answer === "discard";
+    });
+    return () => void stop.then((f) => f());
+  }, [actions, live]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   // Development aids from the environment (the screenshot tool uses them), applied once.
   const applied = useRef(false);
@@ -125,6 +139,8 @@ export function Shell() {
           onSave={() => void actions.save()}
           onSaveAs={() => void actions.saveAs()}
           onImport={() => useUi.getState().setImportOpen(true)}
+          onOpenZip={() => void actions.openZip()}
+          onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
           onCompile={() => setView("compile")}
         />

@@ -286,3 +286,9 @@ Paged mode, zoom control.
 
 - `README.md` has a short section on the `tauri` branch (how to build and run it). The wiki drafts in `docs/wiki-draft/` describe the finished product and stay as they are: they are published only at switch-over, and the screens are being matched to them.
 - Known differences from those drafts today: menus are in the window (File, Edit, View, Help; no Insert menu yet); the Paged switch is a top-bar button; Settings has Preferences, Appearance and Styles tabs (no new-project defaults, theme editor or language files yet); no split view, pinned editor, neighbouring-document strips or Compile-again button yet. Each is listed under its step above and in `docs/tauri/parity.md`.
+
+## 5.2b Zip, window title, close guard
+
+- File › Open project zip… and Export project as zip… (`project.open_zip`, `project.pack`; unit-tested in `projectActions.test.ts`).
+- The window title follows the project (a bullet while unsaved). Closing the window with unsaved changes asks Save / Don't save / Cancel (`api/dialogs.ts`, `onCloseRequested`); Save that fails keeps the window open.
+- **Not verified in the real window:** the native close question and the zip pickers are system dialogs the e2e driver cannot click; they are covered by unit tests with fake dialogs only. The close guard needs a look by hand once.

@@ -30,7 +30,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
 - [ ] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
 - [x] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
-- [ ] Window title shows project name and unsaved mark (`app.rs`)
+- [~] Window title shows project name and unsaved mark (`app.rs`)
 
 ### Menus. **Better:** native OS menus built with the JS menu API
 - [~] File › New project…, Save project, Save project as…, Open project… (done in 1.5, in-window File menu); still open: Open project zip…, Export project as zip…
@@ -58,14 +58,14 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ### Modals and dialogs (`app.rs`)
 - [~] New project: working title, kind (done in 1.5); starter matter (`starter_matter`) still open
 - [ ] Choose your language (first launch; system language detected)
-- [ ] About window (feature list, version, licence, support/GitHub links)
+- [~] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
 - [ ] Footnote window: text, remove, "printed at the end of the chapter"
 - [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
 - [ ] Compare version / diff window (see §J)
 - [ ] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
-- [ ] Replace-project question when there are unsaved changes (`replace_dialog`)
-- [ ] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
+- [x] Replace-project question when there are unsaved changes (`replace_dialog`)
+- [~] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
 - [x] Crash recovery question: Bring it back / Discard it / Decide later (`recovery_dialog`, `recovery.rs`); safety copy refreshed every 2 minutes while unsaved
 - [ ] Software update dialog: check, install and restart, skip this version, release page (`update.rs`). Replaced by `tauri-plugin-updater` (§5.10); keep: GitHub only, can be switched off, never installs without a yes
 - [ ] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
@@ -75,7 +75,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
 - [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
 - [ ] Open project from path argument / file association (`main.rs`)
-- [ ] Project zip export and open (`export_project_zip`, `open_project_zip`)
+- [~] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [ ] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [ ] Dirty tracking: unsaved indicator, `has_unsaved_work`
 - [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)

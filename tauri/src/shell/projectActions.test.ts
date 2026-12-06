@@ -19,6 +19,9 @@ function setup(over: { dirty?: boolean; path?: string | null; answer?: boolean; 
     confirm: async () => over.answer ?? false,
     say,
     refresh: () => calls.push("refresh"),
+    projectPack: async (a) => void calls.push(`pack ${a.path}`),
+    projectOpenZip: async (a) => void calls.push(`unzip ${a.path} -> ${a.folder}`),
+    pickZip: async () => "/in/book.zip",
   };
   return { actions: projectActions(deps), calls, say };
 }
@@ -58,4 +61,16 @@ test("a failure is shown as an error and nothing refreshes", async () => {
   await actions.openPath("/bad");
   expect(calls).toEqual([]);
   expect(say).toHaveBeenCalledWith("not a project", true);
+});
+
+test("a project can be exported to a zip and opened from one", async () => {
+  const out = setup({ picked: "/out/book.zip" });
+  await out.actions.packZip();
+  expect(out.calls).toEqual(["pack /out/book.zip", "refresh"]);
+  const into = setup({ picked: "/new/folder" });
+  await into.actions.openZip();
+  expect(into.calls).toEqual(["unzip /in/book.zip -> /new/folder", "refresh"]);
+  const cancelled = setup({ picked: null });
+  await cancelled.actions.openZip();
+  expect(cancelled.calls).toEqual([]);
 });

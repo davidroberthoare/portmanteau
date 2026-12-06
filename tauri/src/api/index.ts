@@ -120,6 +120,8 @@ export const api = {
   projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
   /** Without a path it saves to the project's own folder. */
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
+  projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
+  projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentCreate: (args: { parent?: string; title?: string; kind?: string; medium?: string }) => ok(execute<{ id: string }>("document.create", args)),

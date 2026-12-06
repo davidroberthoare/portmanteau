@@ -13,6 +13,9 @@ export interface Deps {
   confirm: (message: string, yes: string, no: string, title: string) => Promise<boolean>;
   /** Shows a short message in the status bar; `error` colours it. */
   say: (message: string, error?: boolean) => void;
+  projectPack?: (a: { path: string }) => Promise<unknown>;
+  projectOpenZip?: (a: { path: string; folder: string }) => Promise<unknown>;
+  pickZip?: (title: string) => Promise<string | null>;
   refresh: () => void;
 }
 
@@ -49,6 +52,21 @@ export function projectActions(d: Deps) {
       const start = d.app()?.save_draft ?? "";
       const path = await d.pickSavePath(tr("Save the project"), start);
       if (path) await attempt(() => d.projectSave({ path }), tr("Project saved"));
+    },
+    /** File › Export project as zip…: one file with the project and its attachments. */
+    async packZip() {
+      const info = d.info();
+      const start = `${(info?.title || tr("Untitled")).replace(/[\\/:*?"<>|]/g, "-")}.portmanteau.zip`;
+      const path = await d.pickSavePath(tr("Export the project as a zip file"), start);
+      if (path && d.projectPack) await attempt(() => d.projectPack!({ path }), tr("Project exported"));
+    },
+    /** File › Open project zip…: unpacks into a new folder, which then opens. */
+    async openZip() {
+      if (!(await mayReplace()) || !d.pickZip || !d.projectOpenZip) return;
+      const zip = await d.pickZip(tr("Open a project zip file"));
+      if (!zip) return;
+      const folder = await d.pickSavePath(tr("Unpack the project into a new folder"), zip.replace(/\.zip$/i, ""));
+      if (folder) await attempt(() => d.projectOpenZip!({ path: zip, folder }), tr("Project opened"));
     },
     async save() {
       if (d.info()?.path) await attempt(() => d.projectSave(), tr("Project saved"));
