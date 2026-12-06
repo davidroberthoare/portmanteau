@@ -161,12 +161,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Highlights matches (`paint_matches`). **Better:** works in every editor mode
 
 ## D. Inspector (`ui/inspector.rs`)
-- [ ] Tabs: Document, Notes, Versions
-- [ ] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
-- [ ] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
-- [ ] Picture controls and list (see §C)
-- [ ] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
-- [ ] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
+- [~] Tabs: Document, Notes, Versions
+- [~] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
+- [~] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
+- [~] Picture controls and list (see §C)
+- [~] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
+- [~] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
 
 ## E. Corkboard (`views/corkboard.rs`)
 - [ ] Cards grouped by part; synopsis editable on the card; kind caption (Scene · screenplay/stage/TV)

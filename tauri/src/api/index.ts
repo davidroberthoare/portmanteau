@@ -77,8 +77,24 @@ export const api = {
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
-  documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument; synopsis?: string | RichDocument; notes?: string | RichDocument }) =>
-    ok(execute<Document>("document.update", args)),
+  documentUpdate: (args: {
+    id: string;
+    title?: string;
+    text?: string;
+    content?: RichDocument;
+    synopsis?: string | RichDocument;
+    notes?: string | RichDocument;
+    status?: string;
+    label?: string;
+    include_in_export?: boolean;
+    show_title?: boolean;
+    list_in_contents?: boolean;
+    word_target?: number;
+  }) => ok(execute<Document>("document.update", args)),
+  documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
+  snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
+  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string }) =>
+    ok(execute<unknown>("project.update", args)),
   /** Copies a PNG/JPEG into the (saved) project; the returned picture is placed by the editor. */
   imageAdd: (args: { path: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
     ok(execute<{ image: ImageObject }>("image.add", args)),

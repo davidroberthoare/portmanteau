@@ -156,3 +156,8 @@ Paged mode, zoom control.
 - The editor: red wavy underline for spelling, blue double underline for grammar, as ProseMirror decorations kept in plugin state (`editor/checks.ts`) so they follow edits; checked once on opening and then only the changed paragraphs after 0.6 s (`useChecks.ts`; answers for text typed meanwhile are dropped and redone). Clicking a mark opens a popover (suggestions or the grammar message and its fixes, Ignore, Add to dictionary). A Grammar button in the toolbar (English only, off at start; scripts check only action and dialogue).
 - Checked in the real window (`e2e/spelling.mjs`): mark appears, popover suggests "garden", choosing it replaces the word and the mark goes.
 - **Not done:** the step-through strips, "Style suggestions", a settings switch for spell-check, the spelling language choice (command exists, no UI until Settings in 4.3), grammar marks were not looked at in the real window.
+
+## 2.6 Inspector: Document, Notes, Versions
+
+- `shell/Inspector.tsx` with the three tabs. Document: status, label, rich synopsis (`editor/RichField.tsx`, the main editor's schema, autosaved), include/list/show-title switches, word target, words/pages/read time, created and edited dates. Notes: rich author's notes and the project's **Logline** (the old "Project compass" name is dropped here). Versions: take a named snapshot, list with Restore (latest marked). Looked at in a screenshot (`npm run shots write`): layout reads well.
+- **Not done:** Compare (needs the diff view, step 3.8), Format (script/stage), picture list, "Research mentioned here" (needs the Research view), "Detailed statistics…" (3.9), spelling marks in these small fields, "1 pages" wording.

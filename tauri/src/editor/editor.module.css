@@ -40,3 +40,7 @@
 .popoverMessage { margin: 2px 8px 4px; color: var(--muted); font-size: var(--text-small); }
 .paper :global(.pm-spell) { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
 .paper :global(.pm-grammar) { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }
+.field { min-height: 5em; padding: 6px 8px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font: 13px var(--font-ui); }
+.field :global(.ProseMirror) { outline: none; min-height: 4.5em; white-space: pre-wrap; }
+.field :global(.ProseMirror p) { margin: 0 0 0.5em; }
+.field :global(.ProseMirror[data-placeholder] p:only-child:has(> br:only-child))::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }

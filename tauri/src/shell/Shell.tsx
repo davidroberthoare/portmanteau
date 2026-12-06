@@ -6,6 +6,7 @@ import { useUi, VIEWS } from "../state/ui";
 import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
 import { FileMenu } from "./FileMenu";
+import { Inspector } from "./Inspector";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
 import { Rail, viewLabel } from "./Rail";
@@ -112,15 +113,7 @@ export function Shell() {
         </main>
         <Grip panel="inspector" side={-1} />
         <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>
-          {selected ? (
-            <>
-              <p className={css.fact}><span className={css.factLabel}>{tr("Title")}</span>{selected.title || tr("Untitled")}</p>
-              <p className={css.fact}><span className={css.factLabel}>{tr("Words")}</span>{selected.words}</p>
-              <p className={css.fact}><span className={css.factLabel}>{tr("Status")}</span>{selected.status || "—"}</p>
-            </>
-          ) : (
-            <p className={css.muted}>{tr("Select a document to see its details.")}</p>
-          )}
+          <Inspector row={selected ?? undefined} info={info} pages={pages} />
         </aside>
       </div>
       <footer className={css.status}>
