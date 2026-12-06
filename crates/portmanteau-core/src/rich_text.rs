@@ -11,6 +11,7 @@ use crate::{ElementKind, ElementStyle, ElementStyles, Medium};
 
 /// A named paragraph style. `semantic_kind` is an interchange hint for
 /// screenplay formats; prose styles leave it unset.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct ParagraphStyle {
     pub id: String,
@@ -23,6 +24,7 @@ pub struct ParagraphStyle {
 }
 
 /// Page margins in points (72 per inch) for a script format.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Debug)]
 pub struct PageMargins {
     pub left: f32,
@@ -44,6 +46,7 @@ impl Default for PageMargins {
 }
 
 /// A project-owned set of paragraph styles for one writing mode.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct StyleSheet {
     #[serde(default)]
@@ -379,12 +382,14 @@ fn default_next_style(kind: ElementKind) -> Option<&'static str> {
 
 /// One ordered writing flow. Paragraph boundaries carry style, not separate
 /// document identity or editor focus.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct RichDocument {
     pub paragraphs: Vec<RichParagraph>,
 }
 
 /// A paragraph styled by a project stylesheet.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct RichParagraph {
     pub style_id: String,
@@ -461,6 +466,7 @@ pub const LINE_BREAK: char = '\u{2028}';
 /// Inline content is shared by prose, scripts, notes, synopsis and research
 /// text. A standalone image is represented by a paragraph containing an image
 /// object; an inline image can sit among text runs.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum InlineContent {
@@ -477,6 +483,7 @@ pub const NOTE_MARK: char = '\u{E000}';
 
 /// A footnote or endnote. Its number is not stored: it is the marker's place
 /// in the document (see `RichDocument::notes`).
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct NoteObject {
     pub content: RichDocument,
@@ -502,6 +509,7 @@ pub struct NoteRef {
     pub number: usize,
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct TextRun {
     pub text: String,
@@ -536,6 +544,7 @@ pub const NOTE_LINK: &str = "note:";
 
 /// Inline character formatting. Paragraph-level appearance belongs to the
 /// paragraph's stylesheet entry.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(
     Serialize, Deserialize, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug,
 )]
@@ -548,6 +557,7 @@ pub enum InlineMark {
 }
 
 /// Where a picture sits across the page.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum PictureAlign {
@@ -568,6 +578,7 @@ fn is_default_padding(value: &f32) -> bool {
     (*value - DEFAULT_PICTURE_PADDING).abs() < f32::EPSILON
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct ImageObject {
     /// Project-relative asset identifier, not an arbitrary filesystem path.

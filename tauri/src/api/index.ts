@@ -1,7 +1,14 @@
 // The only module that knows about Tauri (tauri-migration.md §5.11).
+// Types in ./types are generated from Rust (`UPDATE_TS_BINDINGS=1 cargo test
+// -p portmanteau-api --features ts --test ts_bindings`); never edit them.
 import { invoke } from "@tauri-apps/api/core";
+import type { Document } from "./types/Document";
+import type { DocumentRow } from "./types/DocumentRow";
+import type { ElementStyles } from "./types/ElementStyles";
+import type { RichDocument } from "./types/RichDocument";
 
-export interface ApiResponse<T = unknown> {
+/** What every command answers; `data` is typed per command by the wrappers below. */
+export interface Reply<T> {
   ok: boolean;
   command: string;
   message: string;
@@ -9,10 +16,25 @@ export interface ApiResponse<T = unknown> {
 }
 
 /** The one door to the Rust core. Views never call `invoke` themselves. */
-export function execute<T = unknown>(command: string, payload: object = {}): Promise<ApiResponse<T>> {
-  return invoke<ApiResponse<T>>("execute", { command, payload });
+export function execute<T = unknown>(command: string, payload: object = {}): Promise<Reply<T>> {
+  return invoke<Reply<T>>("execute", { command, payload });
+}
+
+/** A failed reply becomes an exception, so views handle one path. */
+async function ok<T>(pending: Promise<Reply<T>>): Promise<T> {
+  const reply = await pending;
+  if (!reply.ok) throw new Error(reply.message);
+  return reply.data;
 }
 
 export const api = {
-  projectInfo: () => execute<Record<string, unknown>>("project.info"),
+  projectInfo: () => ok(execute<Record<string, unknown>>("project.info")),
+  documentList: () => ok(execute<DocumentRow[]>("document.list")),
+  documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),
+  /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
+  documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument }) =>
+    ok(execute<Document>("document.update", args)),
+  styleGet: () => ok(execute<ElementStyles>("style.get")),
 };
+
+export type { Document, DocumentRow, ElementStyles, RichDocument };

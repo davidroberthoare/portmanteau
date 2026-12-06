@@ -88,6 +88,7 @@ impl ProjectKind {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Medium {
     Prose,
@@ -141,6 +142,7 @@ impl Medium {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum DocKind {
     Folder,
@@ -171,6 +173,7 @@ impl DocKind {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Block {
     pub kind: ElementKind,
@@ -191,6 +194,7 @@ impl Block {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Document {
     pub id: String,
@@ -420,6 +424,7 @@ impl Document {
     }
 }
 
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct Snapshot {
     pub id: String,
@@ -439,6 +444,7 @@ impl Snapshot {
 }
 
 /// The kind of record held in the story database.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum ItemKind {
     Character,
@@ -471,6 +477,7 @@ impl ItemKind {
 }
 
 /// A story-database record: a character, place, event, prop or custom item.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct DatabaseItem {
     pub id: String,
@@ -495,6 +502,7 @@ impl DatabaseItem {
 }
 
 /// One place a database item is named or linked in the writing.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Clone, Debug, PartialEq)]
 pub struct Appearance {
     pub doc_id: String,
@@ -560,6 +568,7 @@ fn excerpt_around(text: &[char], at: usize) -> String {
 
 /// What makes a binder document a research note: a category, where it came
 /// from, and the files kept with it. The note's text is the document's own.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct ResearchMeta {
     /// "Note", "Interview", "Data", "Archive", "Image" or "Place" (see
@@ -784,6 +793,7 @@ impl PaperSize {
 /// Horizontal alignment for a paragraph, modelled after a word processor's
 /// paragraph dialog. Serialises as `"Left"`, `"Center"`, `"Right"` or
 /// `"Justify"`.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 #[derive(Default)]
 pub enum Alignment {
@@ -817,6 +827,7 @@ impl Alignment {
 
 /// Type for one kind of manuscript element. Every output format starts from
 /// the project's element styles when it has no saved settings of its own.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct ElementStyle {
     pub font: String,     // family name ("" means inherit/unset)
@@ -887,6 +898,7 @@ fn base_element(font: &str, size: f32, leading: f32) -> ElementStyle {
 /// A writer-defined element type stored beside the built-in ones. The name is
 /// shown in the style editor and the preview picker; the style is the same
 /// structure every built-in element uses.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct CustomStyle {
     pub name: String,
@@ -896,6 +908,7 @@ pub struct CustomStyle {
 /// The project-wide base type for every kind of manuscript element. Formats
 /// that have no saved settings of their own are seeded from `body` (prose) or
 /// `action` (script).
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 pub struct ElementStyles {
     pub title_page_title: ElementStyle,

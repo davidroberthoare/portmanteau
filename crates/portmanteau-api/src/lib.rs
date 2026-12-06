@@ -15,7 +15,26 @@ use portmanteau_import::{detect as import_detect, ImportFormat, ImportOptions, S
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
+/// One row of `document.list`: a binder entry without its text.
 #[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+pub struct DocumentRow {
+    pub id: String,
+    pub parent: Option<String>,
+    pub title: String,
+    pub kind: portmanteau_core::DocKind,
+    pub medium: portmanteau_core::Medium,
+    pub words: u32,
+    pub pages: Option<usize>,
+    pub status: String,
+    pub label: String,
+    pub include_in_export: bool,
+    pub show_title: bool,
+    pub list_in_contents: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct ApiResponse {
     pub ok: bool,
     pub command: String,
@@ -414,28 +433,26 @@ impl Workspace {
             }
             "document.list" => {
                 let counts = portmanteau_export::page_counts(&self.project);
-                let list: Vec<Value> = self
+                let list: Vec<DocumentRow> = self
                     .project
                     .ordered_documents()
                     .into_iter()
-                    .map(|d| {
-                        json!({
-                            "id": d.id,
-                            "parent": d.parent,
-                            "title": d.title,
-                            "kind": d.kind,
-                            "medium": d.medium,
-                            "words": d.words(),
-                            "pages": counts.by_doc.get(&d.id),
-                            "status": d.status,
-                            "label": d.label,
-                            "include_in_export": d.include_in_export,
-                            "show_title": d.show_title,
-                            "list_in_contents": d.list_in_contents,
-                        })
+                    .map(|d| DocumentRow {
+                        id: d.id.clone(),
+                        parent: d.parent.clone(),
+                        title: d.title.clone(),
+                        kind: d.kind,
+                        medium: d.medium,
+                        words: d.words(),
+                        pages: counts.by_doc.get(&d.id).copied(),
+                        status: d.status.clone(),
+                        label: d.label.clone(),
+                        include_in_export: d.include_in_export,
+                        show_title: d.show_title,
+                        list_in_contents: d.list_in_contents,
                     })
                     .collect();
-                ApiResponse::ok(command, "Documents", Value::Array(list))
+                ApiResponse::ok(command, "Documents", serde_json::to_value(list).unwrap_or(Value::Null))
             }
             "document.get" => {
                 let Some(id) = str_arg(&payload, "id") else {

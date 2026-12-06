@@ -12,6 +12,10 @@ serde_json = "1"
 base64 = "0.22"
 chrono = { version = "0.4", features = ["serde"] }
 zip = { version = "2.4", default-features = false, features = ["deflate"] }
+ts-rs = { version = "12", optional = true, features = ["serde-json-impl"] }
+
+[features]
+ts = ["dep:ts-rs", "portmanteau-core/ts"]
 
 [dev-dependencies]
 zip = { version = "2.4", default-features = false, features = ["deflate"] }

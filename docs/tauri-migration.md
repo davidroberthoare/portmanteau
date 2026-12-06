@@ -293,6 +293,7 @@ Run before every commit:
 ```sh
 cargo build --workspace
 cargo test --workspace
+cargo test -p portmanteau-api --features ts   # types in tauri/src/api/types are current
 cd tauri && npm run typecheck && npm test && npm run build
 npm run tauri build -- --debug --no-bundle
 npm run shots          # once §8 step 1.6 exists

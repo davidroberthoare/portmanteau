@@ -11,6 +11,11 @@ serde_json = "1"
 spellbook = "0.4"
 regex = "1"
 harper-core = "3.2.0"
+ts-rs = { version = "12", optional = true, features = ["serde-json-impl", "chrono-impl", "uuid-impl"] }
+
+[features]
+# TypeScript types for the Tauri app (docs/tauri-migration.md §5.2).
+ts = ["dep:ts-rs"]
 
 # In a browser (WebAssembly) there is no operating system to ask for random
 # numbers or the local time; these features use the browser's own.

@@ -32,3 +32,17 @@ Not verified: the window itself was not opened (no dev server by rule; `npm run 
 `npm test` has no tests yet; `tauri build --debug --no-bundle` not run (same compile as the cargo build);
 `tauri-driver` not installed yet (needed at 1.6). Dependencies: react/react-dom (UI), zustand (view state),
 vite + plugin-react (build), vitest (tests), @tauri-apps/api and cli (shell), all named in the plan.
+
+**1.2** Shared types. `ts-rs` 12 is an optional dependency behind a cargo feature `ts` in `portmanteau-core`
+and `portmanteau-api`. Derived `TS` on `RichDocument` and its parts, `Document` and its parts, `StyleSheet`,
+`ParagraphStyle`, `ElementStyle(s)`, `ElementKind`, `ApiResponse`, and a new named struct `DocumentRow` (the
+rows of `document.list`, which were an ad-hoc `json!`). Large integers are written as `number`. The test
+`crates/portmanteau-api/tests/ts_bindings.rs` regenerates the types in a temporary folder and fails if
+`tauri/src/api/types/` differs; `UPDATE_TS_BINDINGS=1` rewrites them. `tauri/src/api/index.ts` now has typed
+wrappers (`documentList/Get/Update`, `styleGet`, `projectInfo`) that raise an error on a failed reply;
+Vitest covers the bridge with a mocked `invoke`.
+Verified: `cargo build --workspace`, `cargo test --workspace`, `cargo test -p portmanteau-api --features ts`
+(includes the staleness test), `npm run typecheck`, `npm test`, `npm run build`.
+Not verified: the window itself; only a few commands are wrapped so far (more are added as views need them);
+types for the remaining model structs (Project, ExportSettings, …) come with the views that use them.
+Dependency note: `ts-rs` generates TypeScript from Rust types so the two cannot drift.
