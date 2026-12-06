@@ -38,6 +38,12 @@ try {
   const now = await b.execute(() => document.querySelector("input[type=number][aria-label='Size']").value);
   check(now === "13.5", `the body size is saved (${now})`);
   await b.saveScreenshot(resolve(here, "../../shots/tauri/settings-styles.png"));
+  await (await b.$("//button[text()='Save as defaults']")).click();
+  await sleep(500);
+  check((await b.execute(() => document.body.innerText)).includes("Defaults saved"), "Save as defaults answers 'Defaults saved'");
+  await (await b.$("//button[text()='Apply defaults to this project']")).click();
+  await sleep(800);
+  check((await b.execute(() => document.body.innerText)).includes("Defaults applied"), "Apply defaults answers 'Defaults applied'");
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

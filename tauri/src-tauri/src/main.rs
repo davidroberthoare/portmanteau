@@ -15,7 +15,9 @@ fn main() {
             };
             tauri::http::Response::builder().status(status).header("Content-Type", media).body(bytes).unwrap()
         })
-        .invoke_handler(tauri::generate_handler![bridge::execute, bridge::app_info, bridge::settings_get, bridge::settings_update, bridge::themes_user, bridge::recovery_info, bridge::recovery_keep, bridge::recovery_answer])
+        .invoke_handler(tauri::generate_handler![bridge::execute, bridge::app_info, bridge::settings_get, bridge::settings_update, bridge::style_defaults_get,
+            bridge::style_defaults_save,
+            bridge::themes_user, bridge::recovery_info, bridge::recovery_keep, bridge::recovery_answer])
         .run(tauri::generate_context!())
         .expect("error while running Portmanteau");
 }

@@ -14,6 +14,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
 import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSavePath, pickZip, setWindowTitle } from "../api/dialogs";
 import { trf, tr } from "../i18n";
+import { withoutCustom } from "../views/Settings";
 import { useUi, VIEWS } from "../state/ui";
 import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
@@ -57,7 +58,11 @@ export function Shell() {
   const actions = useMemo(
     () => projectActions({
       info: () => live.info, app: () => live.app,
-      projectNew: api.projectNew, projectOpen: api.projectOpen, projectSave: api.projectSave,
+      projectNew: async (a) => {
+        await api.projectNew(a);
+        // A new project starts with the writer's saved style defaults.
+        await api.styleDefaultsGet().then((d) => api.styleUpdate(withoutCustom(d))).catch(() => {});
+      }, projectOpen: api.projectOpen, projectSave: api.projectSave,
       projectPack: api.projectPack, projectOpenZip: api.projectOpenZip, pickZip,
       pickFolder: pickProjectFolder, pickSavePath, confirm, say, refresh,
     }),

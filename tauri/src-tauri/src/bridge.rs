@@ -240,6 +240,39 @@ pub fn settings_update(state: tauri::State<'_, State>, patch: serde_json::Value)
     settings_patch(&state.config, patch)
 }
 
+/// The element styles a new project starts with (the writer's saved defaults, else the built-in ones).
+pub fn style_defaults(config: &Path) -> serde_json::Value {
+    let settings = portmanteau_config::load_settings_from(config);
+    serde_json::to_value(settings.element_styles_for_new_project()).unwrap_or_default()
+}
+
+/// Keep `styles` (an ElementStyles object) as the defaults for new projects; `None` restores the built-in ones.
+pub fn style_defaults_set(config: &Path, styles: Option<serde_json::Value>) -> Result<(), String> {
+    let mut settings = portmanteau_config::load_settings_from(config);
+    match styles {
+        Some(v) => {
+            settings.styles = serde_json::from_value(v).map_err(|e| format!("not valid styles: {e}"))?;
+            settings.style_sheets = Vec::new();
+        }
+        None => {
+            settings.styles = Default::default();
+            settings.style_sheets = Vec::new();
+        }
+    }
+    settings.ensure_style_sheets();
+    portmanteau_config::save_settings_to(config, &settings)
+}
+
+#[tauri::command]
+pub fn style_defaults_get(state: tauri::State<'_, State>) -> serde_json::Value {
+    style_defaults(&state.config)
+}
+
+#[tauri::command]
+pub fn style_defaults_save(state: tauri::State<'_, State>, styles: Option<serde_json::Value>) -> Result<(), String> {
+    style_defaults_set(&state.config, styles)
+}
+
 #[tauri::command]
 pub fn themes_user(state: tauri::State<'_, State>) -> Vec<serde_json::Value> {
     user_themes(&state.config)
@@ -322,6 +355,21 @@ pub fn asset_response(ws: &Workspace, request_path: &str) -> (u16, &'static str,
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn new_project_style_defaults_can_be_saved_and_reset() {
+        let dir = std::env::temp_dir().join(format!("pm-styles-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let config = dir.join("settings.json");
+        let builtin = style_defaults(&config);
+        let mut changed = builtin.clone();
+        changed["body"]["size"] = serde_json::json!(17.0);
+        style_defaults_set(&config, Some(changed)).unwrap();
+        assert_eq!(style_defaults(&config)["body"]["size"], 17.0);
+        style_defaults_set(&config, None).unwrap();
+        assert_eq!(style_defaults(&config), builtin);
+        assert!(style_defaults_set(&config, Some(serde_json::json!({"body": 3}))).is_err());
+    }
 
     #[test]
     fn settings_can_be_changed_by_name_and_stay_valid() {

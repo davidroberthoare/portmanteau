@@ -222,7 +222,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## M. Settings (`views/settings.rs`, `appearance.rs`)
 - [~] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
 - [~] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
-- [~] Style sheets editor with live manuscript preview; Save defaults, Apply to current project, Reset defaults
+- [~] Styles: edit this project's element styles; Save as defaults, Apply defaults to this project, Reset defaults (5.2h). Style-sheet entries (named paragraph styles) and the live preview are still open
 - [~] Appearance: themes (Light, user themes), duplicate, import, export, delete, colour editor (hue, saturation, lightness sliders, per-colour), reset sliders, preview
 - [ ] Language files: import, export template, export this language, export welcome template/text; folder shown
 - [x] Settings saved to the same `config.json` (§5.9)

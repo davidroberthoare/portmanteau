@@ -106,6 +106,8 @@ const NUMBER_LABEL: Record<(typeof NUMBERS)[number], () => string> = {
 const FLAG_LABEL: Record<(typeof FLAGS)[number], () => string> = {
   uppercase: () => tr("Capitals"), bold: () => tr("Bold"), italic: () => tr("Italic"), underline: () => tr("Underline"), strikethrough: () => tr("Strikethrough"),
 };
+/** The per-element part of a style set (what `style.update` takes). */
+export const withoutCustom = (s: ElementStyles) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "custom")) as Record<string, Partial<ElementStyle>>;
 const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 /** The open project's own element styles: type, spacing and alignment for every kind of paragraph. */
@@ -115,6 +117,7 @@ function Styles() {
   const [key, setKey] = useState("body");
   const load = () => void api.styleGet().then(setStyles, (e: Error) => say(e.message, true));
   useEffect(load, []);
+  const fail = (e: Error) => say(e.message, true);
   if (!styles) return <p className={css.muted}>{tr("Loading…")}</p>;
   const keys = Object.keys(styles).filter((k) => k !== "custom");
   const style = (styles as unknown as Record<string, ElementStyle>)[key];
@@ -149,6 +152,13 @@ function Styles() {
       </div>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
         {FLAGS.map((f) => <Switch key={f} label={FLAG_LABEL[f]()} value={style[f]} on={(v) => save({ [f]: v })} />)}
+      </div>
+      <h2 className={css.group}>{tr("Defaults for new projects")}</h2>
+      <p className={css.muted}>{tr("Keep these styles as the starting point of every new project, or bring the saved defaults into this project.")}</p>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button type="button" onClick={() => void api.styleDefaultsSave(styles).then(() => say(tr("Defaults saved")), fail)}>{tr("Save as defaults")}</button>
+        <button type="button" onClick={() => void api.styleDefaultsGet().then((d) => api.styleUpdate(withoutCustom(d))).then(() => { load(); say(tr("Defaults applied")); }, fail)}>{tr("Apply defaults to this project")}</button>
+        <button type="button" onClick={() => void api.styleDefaultsSave(null).then(() => say(tr("Defaults reset")), fail)}>{tr("Reset defaults")}</button>
       </div>
     </div>
   );

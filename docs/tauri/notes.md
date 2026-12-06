@@ -322,3 +322,9 @@ Paged mode, zoom control.
 ## 5.2g Focus button in the editor header
 
 - A "Focus" button sits right of the document title in Write (same as View › Focus mode / F11). Checked in the real window (`e2e/menus.mjs`).
+
+## 5.2h Defaults for new projects
+
+- Window commands `style_defaults_get` / `style_defaults_save` (bridge.rs; unit-tested). Settings › Styles has Save as defaults, Apply defaults to this project, Reset defaults; every new project applies the saved defaults after it is created.
+- Only the per-element styles are carried (what the Styles tab edits); the egui app's named style-sheet entries are not edited in the new window yet. Saving defaults rebuilds the sheets from the element styles.
+- Checked in the real window (`e2e/settings.mjs`); screenshot mode never writes the config, so that run only proves the buttons answer.
