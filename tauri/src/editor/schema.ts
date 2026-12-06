@@ -18,6 +18,19 @@ export interface SchemaOptions {
   defaultStyle: string;
   /** The style that follows `styleId` when Enter is pressed at the end of a paragraph. */
   nextStyle: (styleId: string) => string | undefined;
+  /** Present in scripts: Tab and Ctrl+1…8 change the style; the cue popup takes keys first. */
+  script?: {
+    cycle: (current: string, direction: 1 | -1) => string;
+    byNumber: (number: number) => string | undefined;
+    cue: () => CueKeys | null;
+  };
+}
+
+/** What the cue popup does with keys while it is open. */
+export interface CueKeys {
+  move: (by: 1 | -1) => void;
+  accept: () => void;
+  dismiss: () => void;
 }
 
 const Para = (o: SchemaOptions) =>
@@ -98,6 +111,62 @@ const NextStyle = (o: SchemaOptions) =>
     },
   });
 
+/** Sets the style of every paragraph the selection touches. */
+function setStyle(editor: import("@tiptap/core").Editor, styleId: string): boolean {
+  const { state, view } = editor;
+  const tr = state.tr;
+  state.doc.nodesBetween(state.selection.from, state.selection.to, (node, pos) => {
+    if (node.type.name === "paragraph") tr.setNodeMarkup(pos, undefined, { ...node.attrs, styleId });
+    return false;
+  });
+  view.dispatch(tr);
+  return true;
+}
+
+/** Tab, Shift+Tab and Ctrl+digit; in prose Tab writes a tab as the egui editor does. */
+const Keys = (o: SchemaOptions) =>
+  Extension.create({
+    name: "pmKeys",
+    priority: 1100,
+    addKeyboardShortcuts() {
+      const s = o.script;
+      const current = (e: import("@tiptap/core").Editor) => (e.state.selection.$from.parent.attrs.styleId as string) ?? o.defaultStyle;
+      const keys: Record<string, (a: { editor: import("@tiptap/core").Editor }) => boolean> = {};
+      if (s) {
+        keys.Tab = ({ editor }) => setStyle(editor, s.cycle(current(editor), 1));
+        keys["Shift-Tab"] = ({ editor }) => setStyle(editor, s.cycle(current(editor), -1));
+        for (let n = 1; n <= 8; n++) {
+          keys[`Mod-${n}`] = ({ editor }) => {
+            const id = s.byNumber(n);
+            return id ? setStyle(editor, id) : false;
+          };
+        }
+        const cue = (f: (c: CueKeys) => void) => () => {
+          const c = s.cue();
+          if (!c) return false;
+          f(c);
+          return true;
+        };
+        keys.ArrowDown = cue((c) => c.move(1));
+        keys.ArrowUp = cue((c) => c.move(-1));
+        keys.Enter = cue((c) => c.accept());
+        keys.Escape = cue((c) => c.dismiss());
+      } else {
+        keys.Tab = ({ editor }) => editor.commands.insertContent("\t");
+        keys["Shift-Tab"] = ({ editor }) => {
+          // Take one tab, or up to four spaces, off the start of the paragraph.
+          const { $from } = editor.state.selection;
+          const start = $from.start();
+          const lead = /^(\t| {1,4})/.exec($from.parent.textContent)?.[0];
+          if (!lead) return true;
+          editor.view.dispatch(editor.state.tr.delete(start, start + lead.length));
+          return true;
+        };
+      }
+      return keys;
+    },
+  });
+
 export function extensions(o: SchemaOptions): AnyExtension[] {
   return [
     Document,
@@ -114,5 +183,6 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Picture,
     Note,
     NextStyle(o),
+    Keys(o),
   ];
 }

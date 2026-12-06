@@ -1,5 +1,5 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
 import type { Document, StyleSheet } from "../api";
 import { tr } from "../i18n";
@@ -7,7 +7,10 @@ import { useProject } from "../state/project";
 import { useUi } from "../state/ui";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import { extensions } from "./schema";
+import { CuePopup } from "./CuePopup";
 import css from "./editor.module.css";
+import { cycleStyle, styleByNumber } from "./script";
+import type { CueKeys } from "./schema";
 import { Toolbar } from "./Toolbar";
 import { useAutosave } from "./useAutosave";
 
@@ -59,13 +62,27 @@ function Surface({ loaded }: { loaded: Loaded }) {
     }
   });
 
+  const isScript = doc.medium === "Screenplay" || doc.medium === "StagePlay" || doc.medium === "TvScript";
+  const cueKeys = useRef<CueKeys | null>(null);
+  const [cast, setCast] = useState<string[]>([]);
+  const loadCast = useCallback(() => {
+    if (isScript) api.itemList({ kind: "Character" }).then((r) => setCast(r.items.map((i) => i.title).filter(Boolean)), () => {});
+  }, [isScript]);
+  useEffect(loadCast, [loadCast]);
+  const addCharacter = useCallback(
+    (name: string) => void api.itemAdd({ kind: "Character", title: name }).then(loadCast, (e: Error) => say(e.message, true)),
+    [loadCast, say],
+  );
   const exts = useMemo(
     () =>
       extensions({
         defaultStyle: sheet.default_style,
         nextStyle: (id) => sheet.styles.find((s) => s.id === id)?.next_style ?? undefined,
+        script: isScript
+          ? { cycle: (cur, dir) => cycleStyle(sheet, cur, dir), byNumber: (n) => styleByNumber(sheet, n), cue: () => cueKeys.current }
+          : undefined,
       }),
-    [sheet],
+    [sheet, isScript],
   );
   const editor = useEditor({
     extensions: exts,
@@ -112,6 +129,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
       <style>{loaded.css}</style>
       <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
       <Toolbar editor={editor} sheet={sheet} />
+      {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
       <div className={css.scroller} ref={scroller}>
         <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
       </div>

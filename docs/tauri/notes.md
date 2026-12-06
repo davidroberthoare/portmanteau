@@ -133,3 +133,10 @@ Paged mode, zoom control.
 
 - Deleted `experiments/tauri-shell/` (everything it proved now lives in `tauri/`).
 - Owner report: the page visibly shrank ~100 px for half a second whenever a document opened. Cause: the fit-to-window zoom started at 1 and was corrected after the first paint. Now it is measured before the first paint (`useLayoutEffect`) and the scroller keeps its scrollbar gutter so the width cannot change when the scrollbar appears. Not re-checked by eye by me; please tell me if it still moves.
+
+## 2.1 Script editing
+
+- New command `item.list` (kind optional; MCP `list_items`; AGENTS.md row; test) and TS types `DatabaseItem`/`ItemKind`.
+- Scripts: Tab/Shift+Tab cycle the style through the sheet, Ctrl+1…8 pick one of the first eight, Enter at the end of a paragraph starts its next style (1.6), a "Dual" toggle shows on cue paragraphs (the model holds dual dialogue as the `dual-character` style, nothing more). In prose Tab writes a tab and Shift+Tab removes one tab or up to four spaces.
+- Character-name popup (`editor/CuePopup.tsx`, logic ported to `editor/script.ts` with tests): opens while typing in a cue or in a fresh empty cue; ↑ ↓ Enter Esc; the other half of the exchange comes first; Enter moves on to dialogue. An unknown name offers "+ New character", which adds it to the database directly with the typed name (egui opens a name-and-role dialog; **not done**: that dialog).
+- Checked in the real window: `npm run e2e` now also runs `e2e/script.mjs` (Tab, Ctrl+3, popup, Enter). Passed.

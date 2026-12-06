@@ -18,3 +18,6 @@
 .title { width: 100%; box-sizing: border-box; margin-bottom: var(--space-2); padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text); font: 700 var(--text-title) var(--font-ui); }
 .title:hover, .title:focus { border-color: var(--border); background: var(--raised); outline: none; }
 .empty { color: var(--muted); }
+.cue { position: fixed; z-index: 20; min-width: 200px; max-height: 220px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
+.cue li { padding: 4px 8px; border-radius: var(--radius); cursor: pointer; }
+.cueOn { background: var(--accent-soft); color: var(--accent); }

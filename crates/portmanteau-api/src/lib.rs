@@ -1186,6 +1186,14 @@ impl Workspace {
                 self.touch();
                 ApiResponse::ok(command, "Item added", json!({"id": id}))
             }
+            "item.list" => {
+                let kind = match parse_arg(&payload, "kind", "item kind", parse_item_kind) {
+                    Ok(kind) => kind,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
+                let items: Vec<&DatabaseItem> = self.project.items.iter().filter(|i| kind.is_none_or(|k| i.kind == k)).collect();
+                ApiResponse::ok(command, format!("{} item(s)", items.len()), json!({"items": items}))
+            }
             "item.from_cues" => {
                 // Optional: only the script documents with these ids.
                 let scope: Option<Vec<String>> = payload
@@ -2803,6 +2811,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("snapshot.diff", "Compare a snapshot with the current document, paragraph by paragraph; each changed run carries a change number (hunk)", r#"{"document_id":"...","id":"snap-..."}"#),
         ("snapshot.revert", "Undo chosen changes (by number, from snapshot.diff) so those paragraphs read as in the snapshot, leaving the other changes; the current text is snapshotted first", r#"{"document_id":"...","id":"snap-...","changes":[0,2]}"#),
         ("item.add", "Add a story-database item", r#"{"kind":"Character","title":"...","notes":"...","tags":["..."]}"#),
+        ("item.list", "List the story-database items (characters, places, events, props), optionally only one kind", r#"{"kind":"Character"}"#),
         ("item.from_cues", "Add a Character to the story database for every name that speaks in the scripts' character cues and is not there yet (documents optionally limits it to some script documents; preview just lists the names and how often each speaks)", r#"{"preview":true}"#),
         ("item.update", "Change a story-database item", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
         ("document.picture", "Change a picture's size, alignment (left/center/right), text wrapping, padding, caption or description, or remove it (\"remove\":true)", r#"{"id":"doc-...","paragraph":3,"width":200,"align":"right","wrap":true,"padding":12,"caption":"..."}"#),

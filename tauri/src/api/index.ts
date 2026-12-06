@@ -3,7 +3,9 @@
 // -p portmanteau-api --features ts --test ts_bindings`); never edit them.
 import { invoke } from "@tauri-apps/api/core";
 import { useProject } from "../state/project";
+import type { DatabaseItem } from "./types/DatabaseItem";
 import type { Document } from "./types/Document";
+import type { ItemKind } from "./types/ItemKind";
 import type { DocumentRow } from "./types/DocumentRow";
 import type { ElementStyles } from "./types/ElementStyles";
 import type { ImageObject } from "./types/ImageObject";
@@ -77,6 +79,8 @@ export const api = {
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
   documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument; synopsis?: string | RichDocument; notes?: string | RichDocument }) =>
     ok(execute<Document>("document.update", args)),
+  itemList: (args: { kind?: ItemKind } = {}) => ok(execute<{ items: DatabaseItem[] }>("item.list", args)),
+  itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
   stats: () => ok(execute<{ words: number; pages: number }>("stats")),
   /** The document's style sheet and the CSS the editor wears (see `style.css`). */
   styleCss: (args: { id: string }) => ok(execute<{ css: string; sheet: StyleSheet }>("style.css", args)),
@@ -85,4 +89,4 @@ export const api = {
 
 export { onProjectChanged } from "./events";
 export type { ProjectChanged } from "./events";
-export type { Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };
+export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };

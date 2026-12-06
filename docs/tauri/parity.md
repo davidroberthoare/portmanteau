@@ -51,7 +51,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] ⌘⇧F Search page; ⌘F find bar; ⌘H find with Replace
 - [ ] ⌘⌥F footnote at the caret
 - [ ] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
-- [ ] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
+- [x] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
 - [ ] Esc closes dialogs, find bar, popups
 - [ ] Enter confirms single-field dialogs (new character, path)
 
@@ -118,13 +118,13 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Pinned writing page beside other views (Hide/Show Editor) (`app.rs` pinned_writing)
 - [ ] Focus button in the editor header
 - [ ] Undo/redo of typing per document, merging until a pause (TipTap history instead of `history.rs`)
-- [ ] Tab and Shift+Tab insert/remove a tab in prose fields (`editor/tabs.rs`)
+- [x] Tab and Shift+Tab insert/remove a tab in prose fields (`editor/tabs.rs`)
 
 ### Script editor (`script.rs`)
 - [ ] Element styles per medium (screenplay, TV, stage) with the project's sheet
-- [ ] Style dropdown "Style" in the toolbar; "Dual" dual-dialogue marker
-- [ ] Tab / Shift+Tab cycle the element style; ⌘1…8 pick directly; next-style on Enter
-- [ ] Character-cue completion popup (↑ ↓ Enter Esc) and "+ New character…"
+- [x] Style dropdown "Style" in the toolbar; "Dual" dual-dialogue marker
+- [x] Tab / Shift+Tab cycle the element style; ⌘1…8 pick directly; next-style on Enter
+- [~] Character-cue completion popup (↑ ↓ Enter Esc) and "+ New character…"
 - [ ] Script text is plain typed blocks parsed from text (`document.update` text)
 
 ### Formatting toolbar (`rich_toolbar.rs`, `editor/links.rs`)

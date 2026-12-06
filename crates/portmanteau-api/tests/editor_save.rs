@@ -72,3 +72,17 @@ fn editor_fixtures_are_current() {
     }
     assert_eq!(std::fs::read_to_string(&file).unwrap_or_default(), text, "stale fixtures: run with UPDATE_TS_FIXTURES=1");
 }
+
+#[test]
+fn item_list_returns_the_cast_and_filters_by_kind() {
+    let mut ws = Workspace::demo();
+    let all = ws.execute("item.list", json!({}));
+    assert!(all.ok, "{}", all.message);
+    let n = all.data["items"].as_array().unwrap().len();
+    assert!(n > 0);
+    let characters = ws.execute("item.list", json!({"kind": "Character"}));
+    let list = characters.data["items"].as_array().unwrap();
+    assert!(!list.is_empty() && list.len() <= n);
+    assert!(list.iter().all(|i| i["kind"] == "Character"));
+    assert!(!ws.execute("item.list", json!({"kind": "Nonsense"})).ok);
+}

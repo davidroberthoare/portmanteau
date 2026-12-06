@@ -6,7 +6,7 @@
 #![cfg(feature = "ts")]
 
 use portmanteau_api::{ApiResponse, DocumentRow};
-use portmanteau_core::{Document, ElementStyle, ElementStyles, RichDocument, StyleSheet};
+use portmanteau_core::{DatabaseItem, Document, ElementStyle, ElementStyles, RichDocument, StyleSheet};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,6 +43,7 @@ fn committed_typescript_types_are_current() {
     ApiResponse::export_all(&cfg).unwrap();
     DocumentRow::export_all(&cfg).unwrap();
     Document::export_all(&cfg).unwrap();
+    DatabaseItem::export_all(&cfg).unwrap();
     RichDocument::export_all(&cfg).unwrap();
     StyleSheet::export_all(&cfg).unwrap();
     ElementStyle::export_all(&cfg).unwrap();

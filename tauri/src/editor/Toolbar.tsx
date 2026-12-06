@@ -4,6 +4,7 @@ import type { StyleSheet } from "../api";
 import { tr } from "../i18n";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
+import { DUAL_CHARACTER } from "./script";
 
 /** Only web addresses are linked; a bare "example.com" gets https://. */
 export function normaliseUrl(input: string): string | null {
@@ -56,6 +57,18 @@ export function Toolbar({ editor, sheet }: { editor: Editor; sheet: StyleSheet }
           <option key={st.id} value={st.id}>{st.name}</option>
         ))}
       </select>
+      {sheet.styles.some((st) => st.id === DUAL_CHARACTER) && (s.style === "character" || s.style === DUAL_CHARACTER) && (
+        <button
+          type="button"
+          className={css.tool}
+          aria-pressed={s.style === DUAL_CHARACTER}
+          title={tr("Dual dialogue: this speaker talks at the same time as the one above, side by side on the page")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => editor.chain().focus().updateAttributes("paragraph", { styleId: s.style === DUAL_CHARACTER ? "character" : DUAL_CHARACTER }).run()}
+        >
+          {tr("Dual")}
+        </button>
+      )}
       {toggle(tr("Bold"), s.bold, () => editor.chain().focus().toggleBold().run(), "B")}
       {toggle(tr("Italic"), s.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
       {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), "U")}
