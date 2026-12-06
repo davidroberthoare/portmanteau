@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { Versions } from "../views/Versions";
 import { Project } from "../views/Project";
 import { Search } from "../views/Search";
 import { Database } from "../views/Database";
@@ -119,6 +120,8 @@ export function Shell() {
             <ProseEditor docId={selected.id} />
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />
+          ) : view === "history" ? (
+            <Versions />
           ) : view === "project" ? (
             <Project info={info} />
           ) : view === "search" ? (

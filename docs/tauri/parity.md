@@ -200,10 +200,10 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Replace: Replace all, in one document, just this one; snapshots first
 
 ## J. Versions (`views/history.rs`, diff modal in `app.rs`)
-- [ ] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast
-- [ ] Snapshots: per-document list, compare, restore
-- [ ] Fourteen-day words chart
-- [ ] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
+- [~] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast
+- [~] Snapshots: per-document list, compare, restore
+- [~] Fourteen-day words chart
+- [~] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
 
 ## K. Project page (`views/project.rs`)
 - [~] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"

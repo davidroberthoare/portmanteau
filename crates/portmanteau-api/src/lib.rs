@@ -531,6 +531,15 @@ impl Workspace {
                     ApiResponse::err(command, "Checkpoint not found")
                 }
             }
+            "project.checkpoints" => {
+                let list: Vec<Value> = self
+                    .project
+                    .checkpoints
+                    .iter()
+                    .map(|c| json!({"id": c.id, "label": c.label, "created": c.created, "kind": c.kind, "words": c.words}))
+                    .collect();
+                ApiResponse::ok(command, format!("{} checkpoints", list.len()), Value::Array(list))
+            }
             "project.snapshots" => {
                 let mut list = Vec::new();
                 for doc in &self.project.documents {
@@ -2974,6 +2983,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.set_cover", "Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image", r#"{"path":"/path/to/cover.jpg"}"#),
         ("project.checkpoint", "Save a full version checkpoint", r#"{"label":"..."}"#),
         ("project.restore_checkpoint", "Restore a checkpoint", r#"{"id":"cp-..."}"#),
+        ("project.checkpoints", "List the project's version checkpoints, newest first (id, label, created, kind, words)", "{}"),
         ("project.snapshots", "List document snapshots", "{}"),
         ("document.list", "List every binder document", "{}"),
         ("document.get", "Read one document", r#"{"id":"doc-..."}"#),

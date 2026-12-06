@@ -20,6 +20,7 @@ const SHOTS = [
   { name: "outline", env: { PORTMANTEAU_VIEW: "outline" } },
   { name: "research", env: { PORTMANTEAU_VIEW: "research" } },
   { name: "database", env: { PORTMANTEAU_VIEW: "database" } },
+  { name: "history", env: { PORTMANTEAU_VIEW: "history" } },
   { name: "welcome", env: { PORTMANTEAU_PROJECT: "welcome" } },
 ];
 const only = process.argv[2];

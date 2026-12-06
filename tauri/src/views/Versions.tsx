@@ -1,0 +1,99 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, onProjectChanged } from "../api";
+import type { Checkpoint, SnapshotDiff, SnapshotRow } from "../api";
+import { confirm } from "../api/dialogs";
+import { tr, trf } from "../i18n";
+import { useUi } from "../state/ui";
+import css from "./views.module.css";
+
+/** Checkpoints of the whole project, snapshots of single documents, the comparison with per-change undo, and the last fourteen days. */
+export function Versions() {
+  const say = useUi((s) => s.say);
+  const [checkpoints, setCheckpoints] = useState<Checkpoint[]>([]);
+  const [snapshots, setSnapshots] = useState<SnapshotRow[]>([]);
+  const [days, setDays] = useState<{ date: string; added: number }[]>([]);
+  const [label, setLabel] = useState("");
+  const [diff, setDiff] = useState<SnapshotDiff | null>(null);
+  const fail = (e: Error) => say(e.message, true);
+  const load = useCallback(() => {
+    void api.checkpoints().then(setCheckpoints, fail);
+    void api.snapshots().then(setSnapshots, fail);
+    void api.activity().then((a) => setDays(a.days.slice(-14).map((d) => ({ date: d.date, added: d.totals.added }))), () => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    load();
+    const stop = onProjectChanged(load);
+    return () => void stop.then((f) => f());
+  }, [load]);
+  const compare = (s: { document_id: string; id: string }) => void api.snapshotDiff(s).then(setDiff, fail);
+  const saveCheckpoint = () => void api.checkpointSave({ label: label.trim() || undefined }).then(() => { setLabel(""); say(tr("Checkpoint saved")); }, fail);
+  const restoreCheckpoint = async (c: Checkpoint) => {
+    if (!(await confirm(trf("Restore the whole project to “{label}”? Your current state is kept as a checkpoint first.", { label: c.label }), tr("Restore"), tr("Cancel"), tr("Restore")))) return;
+    void api.checkpointRestore({ id: c.id }).then(() => say(tr("Project restored")), fail);
+  };
+  const restoreSnapshot = (d: SnapshotDiff) =>
+    void api.snapshotRestore({ document_id: d.document_id, id: d.snapshot_id }).then(() => { say(tr("Version restored")); setDiff(null); }, fail);
+  const revert = (d: SnapshotDiff, hunk: number) =>
+    void api.snapshotRevert({ document_id: d.document_id, id: d.snapshot_id, changes: [hunk] }).then(() => api.snapshotDiff({ document_id: d.document_id, id: d.snapshot_id })).then(setDiff, fail);
+  const peak = Math.max(1, ...days.map((d) => d.added));
+
+  return (
+    <section className={css.page}>
+      <div className={css.head}>
+        <h1>{tr("Versions")}</h1>
+        <p>{tr("Checkpoints keep the whole project; snapshots keep one document. Nothing is ever lost by restoring.")}</p>
+      </div>
+      <h2 className={css.group}>{tr("Words added, last 14 days")}</h2>
+      <div className={css.chart} role="img" aria-label={tr("Words added, last 14 days")}>
+        {days.map((d) => (
+          <div key={d.date} title={`${d.date}: ${d.added}`} className={css.bar} style={{ height: `${Math.max(2, (d.added / peak) * 100)}%` }} />
+        ))}
+      </div>
+      <h2 className={css.group}>{tr("Checkpoints")}</h2>
+      <div className={css.tools} style={{ marginLeft: 0 }}>
+        <input value={label} placeholder={tr("Label (optional)")} aria-label={tr("Checkpoint label")} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCheckpoint()} style={{ padding: 5, minWidth: 240 }} />
+        <button type="button" className={css.primary} onClick={saveCheckpoint}>{tr("Save checkpoint")}</button>
+      </div>
+      <ul className={css.list}>
+        {checkpoints.map((c) => (
+          <li key={c.id}>
+            <button type="button" style={{ cursor: "default" }}><strong>{c.label}</strong><span>{[c.created, c.kind, trf("{n} words", { n: c.words })].join(" · ")}</span></button>
+            <button type="button" className={css.linkButton} onClick={() => void restoreCheckpoint(c)}>{tr("Restore")}</button>
+          </li>
+        ))}
+        {checkpoints.length === 0 && <li className={css.muted}>{tr("No checkpoints yet")}</li>}
+      </ul>
+      <h2 className={css.group}>{tr("Snapshots")}</h2>
+      <ul className={css.list}>
+        {snapshots.map((s) => (
+          <li key={s.id}>
+            <button type="button" style={{ cursor: "default" }}><strong>{s.document} · {s.name}</strong><span>{[s.created, trf("{n} words", { n: s.words })].join(" · ")}</span></button>
+            <button type="button" className={css.linkButton} onClick={() => compare(s)}>{tr("Compare")}</button>
+          </li>
+        ))}
+        {snapshots.length === 0 && <li className={css.muted}>{tr("No snapshots yet. Take one from the binder or the inspector.")}</li>}
+      </ul>
+      {diff && (
+        <dialog open className={css.diff} aria-label={tr("Compare version")}>
+          <div className={css.head}>
+            <h2 style={{ margin: 0 }}>{diff.document} · {diff.snapshot}</h2>
+            <span className={css.muted}>{trf("{a} added · {r} removed", { a: diff.added, r: diff.removed })}</span>
+            <div className={css.tools}>
+              <button type="button" onClick={() => restoreSnapshot(diff)}>{tr("Restore this version")}</button>
+              <button type="button" onClick={() => setDiff(null)}>{tr("Close")}</button>
+            </div>
+          </div>
+          <div className={css.diffBody}>
+            {diff.lines.map((l, i) => (
+              <p key={i} className={l.kind === "add" ? css.add : l.kind === "remove" ? css.remove : undefined}>
+                {l.kind === "add" ? "+ " : l.kind === "remove" ? "− " : "  "}{l.text || " "}
+                {l.hunk !== undefined && l.kind === "remove" && <button type="button" className={css.linkButton} onClick={() => revert(diff, l.hunk!)}>{tr("Undo this change")}</button>}
+              </p>
+            ))}
+            {diff.lines.length === 0 && <p className={css.muted}>{tr("No differences")}</p>}
+          </div>
+        </dialog>
+      )}
+    </section>
+  );
+}

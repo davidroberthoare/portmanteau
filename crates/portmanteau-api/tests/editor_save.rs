@@ -103,6 +103,17 @@ fn an_item_is_read_with_its_appearances_and_can_be_deleted() {
 }
 
 #[test]
+fn checkpoints_are_listed_newest_first() {
+    let mut ws = Workspace::demo();
+    let n = ws.execute("project.checkpoints", json!({})).data.as_array().unwrap().len();
+    assert!(ws.execute("project.checkpoint", json!({"label": "Before the rewrite"})).ok);
+    let list = ws.execute("project.checkpoints", json!({}));
+    let rows = list.data.as_array().unwrap();
+    assert_eq!(rows.len(), n + 1);
+    assert_eq!(rows[0]["label"], "Before the rewrite");
+}
+
+#[test]
 fn a_picture_is_stored_in_the_project_and_described() {
     let dir = std::env::temp_dir().join(format!("pm-image-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

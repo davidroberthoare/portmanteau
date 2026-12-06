@@ -71,6 +71,13 @@ export interface AppInfo {
 export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";
 export const PROJECT_KINDS: ProjectKind[] = ["Novel", "Film", "Television", "Theatre", "Mixed"];
 
+export interface Checkpoint { id: string; label: string; created: string; kind: string; words: number }
+export interface SnapshotRow { id: string; document_id: string; document: string; name: string; note: string; created: string; words: number }
+export interface SnapshotDiff {
+  document_id: string; document: string; snapshot_id: string; snapshot: string; created: string;
+  words_before: number; words_after: number; added: number; removed: number; changes: number;
+  lines: { kind: "same" | "add" | "remove"; text: string; hunk?: number }[];
+}
 export interface ItemDetail {
   item: DatabaseItem;
   appearances: { doc_id: string; title: string; excerpt: string; by_link: boolean; in_research: boolean; paragraph: number | null; offset: number | null }[];
@@ -109,6 +116,13 @@ export const api = {
     word_target?: number;
   }) => ok(execute<Document>("document.update", args)),
   documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
+  checkpoints: () => ok(execute<Checkpoint[]>("project.checkpoints")),
+  checkpointSave: (args: { label?: string }) => ok(execute<{ id: string }>("project.checkpoint", args)),
+  checkpointRestore: (args: { id: string }) => ok(execute<unknown>("project.restore_checkpoint", args)),
+  snapshots: () => ok(execute<SnapshotRow[]>("project.snapshots")),
+  snapshotDiff: (args: { document_id: string; id: string }) => ok(execute<SnapshotDiff>("snapshot.diff", args)),
+  snapshotRevert: (args: { document_id: string; id: string; changes: number[] }) => ok(execute<unknown>("snapshot.revert", args)),
+  activity: () => ok(execute<{ days: { date: string; totals: { added: number } }[] }>("stats.activity")),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: { daily_words?: number } }) =>
     ok(execute<unknown>("project.update", args)),

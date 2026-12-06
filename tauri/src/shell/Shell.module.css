@@ -1,9 +1,9 @@
-.shell { display: grid; grid-template-rows: 44px 1fr 27px; height: 100%; }
+.shell { display: grid; grid-template-rows: 44px minmax(0, 1fr) 27px; grid-template-columns: minmax(0, 1fr); height: 100%; overflow: hidden; }
 .topbar { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); background: var(--panel); border-bottom: 1px solid var(--border); }
 .brand { font-weight: 700; }
 .projectTitle { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .search { margin-left: auto; width: 240px; padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
-.body { display: flex; min-height: 0; }
+.body { display: flex; min-height: 0; min-width: 0; }
 .rail { width: 64px; flex: none; display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) 4px; background: var(--bg); border-right: 1px solid var(--border); overflow-y: auto; }
 .railButton { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); font-size: 10.5px; cursor: pointer; }
 .railButton:hover { background: var(--hover); }

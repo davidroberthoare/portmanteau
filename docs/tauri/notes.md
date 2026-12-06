@@ -201,3 +201,9 @@ Paged mode, zoom control.
 
 - `views/Project.tsx`: title, subtitle, author, genre, logline, contact, draft name and date (+ "Use today's date"), cover picture (Choose… / Remove through `project.set_cover`), words per day. Everything saves on leaving a field through `project.update`; `project.info` now types `contact`, `draft_label`, `draft_date`, `goals`. Real-window check `e2e/project.mjs` and a screenshot.
 - **Not done:** the cover preview, "More goals and statistics…" (3.9), the Choose… dialog was not clicked.
+
+## 3.8 Versions
+
+- `views/Versions.tsx`: fourteen-day words chart, checkpoints (save with label, list, restore), snapshots of all documents with Compare (paragraph diff, per-change revert, restore). New command `project.checkpoints` (+ MCP `list_checkpoints`, AGENTS.md row, test).
+- **Layout glitch fixed:** the shell's grid column sized itself to its content, so the whole window briefly grew ~66 px wider than the screen, then settled ("slowly contracts"). `.shell` now has `minmax(0, 1fr)` columns and `.body` `min-width: 0`. `e2e/resize.mjs` samples widths for 1.5 s and now shows no change.
+- **Not done:** no real-window click test of save/restore/compare (screenshot only).
