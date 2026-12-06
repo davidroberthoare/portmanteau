@@ -22,6 +22,9 @@ interface UiState {
   collapsed: Set<string>;
   binderWidth: number;
   inspectorWidth: number;
+  /** A short message in the status bar (project saved, a failure, …). */
+  message: { text: string; error: boolean } | null;
+  say: (text: string, error?: boolean) => void;
   setView: (v: View) => void;
   select: (id: string | null) => void;
   toggleCollapsed: (id: string) => void;
@@ -37,6 +40,8 @@ export const useUi = create<UiState>((set, get) => ({
     const w = loadWidths();
     return { binderWidth: w.binder, inspectorWidth: w.inspector };
   })(),
+  message: null,
+  say: (text, error = false) => set({ message: { text, error } }),
   setView: (view) => set({ view }),
   select: (selectedId) => set({ selectedId }),
   toggleCollapsed: (id) =>

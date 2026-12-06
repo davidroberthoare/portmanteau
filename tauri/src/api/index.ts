@@ -38,13 +38,30 @@ export interface ProjectInfo {
   author: string;
   genre: string;
   logline: string;
+  kind: string;
   words: number;
   today_words: number;
   dirty: boolean;
   path: string | null;
 }
 
+/** What the window needs besides the project (the Tauri command `app_info`). */
+export interface AppInfo {
+  recent: string[];
+  save_draft: string;
+  welcome: boolean;
+  notice: string | null;
+}
+
+export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";
+export const PROJECT_KINDS: ProjectKind[] = ["Novel", "Film", "Television", "Theatre", "Mixed"];
+
 export const api = {
+  appInfo: () => invoke<AppInfo>("app_info"),
+  projectNew: (args: { title: string; kind: ProjectKind }) => ok(execute<ProjectInfo>("project.new", args)),
+  projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
+  /** Without a path it saves to the project's own folder. */
+  projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),

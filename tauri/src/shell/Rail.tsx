@@ -1,21 +1,21 @@
-import { BookOpen, Command, Database, FolderKanban, History, LayoutGrid, ListTree, Printer, Search, Settings, StickyNote } from "lucide-react";
+import * as Icon from "./icons";
 import type { ReactNode } from "react";
 import { tr } from "../i18n";
 import { useUi, VIEWS, type View } from "../state/ui";
 import css from "./Shell.module.css";
 
 const ICONS: Record<View, ReactNode> = {
-  write: <BookOpen size={20} />,
-  corkboard: <LayoutGrid size={20} />,
-  outline: <ListTree size={20} />,
-  research: <StickyNote size={20} />,
-  search: <Search size={20} />,
-  database: <Database size={20} />,
-  history: <History size={20} />,
-  project: <FolderKanban size={20} />,
-  compile: <Printer size={20} />,
-  agent: <Command size={20} />,
-  settings: <Settings size={20} />,
+  write: <Icon.Write size={22} />,
+  corkboard: <Icon.Corkboard size={22} />,
+  outline: <Icon.Outline size={22} />,
+  research: <Icon.Research size={22} />,
+  search: <Icon.Search size={22} />,
+  database: <Icon.Database size={22} />,
+  history: <Icon.History size={22} />,
+  project: <Icon.Project size={22} />,
+  compile: <Icon.Compile size={22} />,
+  agent: <Icon.Agent size={22} />,
+  settings: <Icon.Settings size={22} />,
 };
 
 export function viewLabel(v: View): string {

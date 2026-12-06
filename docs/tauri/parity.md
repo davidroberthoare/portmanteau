@@ -33,8 +33,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Window title shows project name and unsaved mark (`app.rs`)
 
 ### Menus. **Better:** native OS menus built with the JS menu API
-- [ ] File › New project…, Save project, Save project as…, Open project…, Open project zip…, Export project as zip…
-- [ ] File › Open recent (list of paths)
+- [~] File › New project…, Save project, Save project as…, Open project… (done in 1.5, in-window File menu); still open: Open project zip…, Export project as zip…
+- [x] File › Open recent (list of paths)
 - [ ] File › Import Fountain, FDX, DOCX or Text… (opens import review, §H)
 - [ ] File › Save checkpoint; Compile & export…; Quit
 - [ ] Edit › Undo / Redo (enabled state, shortcuts shown)
@@ -56,7 +56,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Enter confirms single-field dialogs (new character, path)
 
 ### Modals and dialogs (`app.rs`)
-- [ ] New project: working title, kind (Novel, Film, Television, Theatre, Mixed), starter matter (`starter_matter`)
+- [~] New project: working title, kind (done in 1.5); starter matter (`starter_matter`) still open
 - [ ] Choose your language (first launch; system language detected)
 - [ ] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
@@ -71,9 +71,9 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
 
 ### Start-up, sessions, projects
-- [ ] First launch opens the welcome project (translated through `sample::welcome_with`)
+- [~] First launch opens the welcome project (English only so far; translation with the language step)
 - [ ] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
-- [ ] Recent projects list (`settings.rs`)
+- [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
 - [ ] Open project from path argument / file association (`main.rs`)
 - [ ] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [ ] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels

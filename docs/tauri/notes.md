@@ -73,3 +73,27 @@ New dependency: `lucide-react` (icons, named in the plan).
 Verified: `npm run typecheck`, `npm test` (8 tests: tree building, panel widths, tr/trf, bridge, store),
 `npm run build`. Not verified: how it looks (no window opened, no screenshot until step 1.6), the
 inspector label "Logline" is not needed yet.
+
+**1.4 follow-up** The owner asked for the Solar "bold duotone" icon set, so `lucide-react` was removed and
+`@solar-icons/react` (MIT package; the icons are by 480 Design, **CC BY 4.0, so the About text and README must
+credit them** before release) is used. All icons are named once in `tauri/src/shell/icons.ts`. The binder hides
+the top-level "Research" folder as egui does.
+
+**1.5** Projects: new, open, save, save as, recent, welcome. New crate `portmanteau-config` holds the
+`config.json` handling (path, load, save, recent projects, Save-As suggestion) that used to live in
+`src/settings.rs`; the egui shell now uses it on desktop (the browser build keeps its own storage code), so both
+shells read and write one file. The Tauri bridge opens the last project at launch, or the welcome project on a
+first launch or when it has gone missing (`PORTMANTEAU_PROJECT=<path>|welcome|demo` overrides, as in egui); a
+successful `project.open`, `project.open_zip` or `project.save` remembers the folder as last/recent. A second
+Tauri command `app_info` gives the window the recent list, the Save-As suggestion, the "welcome project is
+untouched" flag and a one-time notice. Native dialogs come from `tauri-plugin-dialog` (folder picker, save
+dialog, the "discard unsaved changes?" question), wrapped in `src/api/dialogs.ts`. In the window: an in-window
+**File** menu (New project…, Open project…, Open recent, Save, Save as…), Ctrl+N/O/S/Shift+S, a New project
+dialog (title and kind) on the browser's own `<dialog>`, and a status bar showing the project path or
+"Welcome project · in memory, not saved yet" plus short messages (saved, errors). Native OS menus (plan §5.7)
+come later; the in-window menu is the stand-in and uses the same actions.
+Verified: `cargo build --workspace` and `cargo test --workspace` (new: config round trip, bridge remembers
+only open/save, startup choices), `npm run typecheck`, `npm test` (13), `npm run build`.
+Not verified: the dialogs and menu in a real window (needs a human click-through: File › Save as…, reopen from
+Open recent, New project). Not done yet: open/export project zip, starter matter for a new novel, translated
+welcome project, first-launch language question, closing the window with unsaved changes.

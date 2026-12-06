@@ -1,7 +1,12 @@
-import type { PointerEvent } from "react";
+import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { api } from "../api";
+import { confirm, pickProjectFolder, pickSavePath } from "../api/dialogs";
 import { trf, tr } from "../i18n";
 import { useUi } from "../state/ui";
 import { Binder } from "./Binder";
+import { FileMenu } from "./FileMenu";
+import { NewProjectDialog } from "./NewProjectDialog";
+import { projectActions } from "./projectActions";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
 import { useProjectData } from "./useProjectData";
@@ -25,13 +30,44 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
 }
 
 export function Shell() {
-  const { view, selectedId, binderWidth, inspectorWidth } = useUi();
-  const { info, rows, pages, error } = useProjectData();
+  const { view, selectedId, binderWidth, inspectorWidth, message, say } = useUi();
+  const { info, rows, pages, app, error, refresh } = useProjectData();
+  const [newOpen, setNewOpen] = useState(false);
+  const live = useMemo(() => ({ info, app }), [info, app]);
+  const actions = useMemo(
+    () => projectActions({
+      info: () => live.info, app: () => live.app,
+      projectNew: api.projectNew, projectOpen: api.projectOpen, projectSave: api.projectSave,
+      pickFolder: pickProjectFolder, pickSavePath, confirm, say, refresh,
+    }),
+    [live, say, refresh],
+  );
+  useEffect(() => {
+    const keys = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === "s") void (e.shiftKey ? actions.saveAs() : actions.save());
+      else if (k === "o") void actions.openFolder();
+      else if (k === "n") setNewOpen(true);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [actions]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
   return (
     <div className={css.shell}>
       <header className={css.topbar}>
         <span className={css.brand}>Portmanteau</span>
+        <FileMenu
+          recent={app?.recent ?? []}
+          onNew={() => setNewOpen(true)}
+          onOpen={() => void actions.openFolder()}
+          onOpenRecent={(p) => void actions.openPath(p)}
+          onSave={() => void actions.save()}
+          onSaveAs={() => void actions.saveAs()}
+        />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
         <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} />
       </header>
@@ -64,10 +100,15 @@ export function Shell() {
       <footer className={css.status}>
         <span className={css.dot} style={{ background: info?.dirty ? "var(--accent)" : "var(--success)" }} />
         <span>{info?.dirty ? tr("Unsaved changes") : tr("All changes saved")}</span>
+        <span title={info?.path ?? undefined}>
+          {info?.path ?? (app?.welcome ? tr("Welcome project · in memory, not saved yet") : tr("Not saved yet"))}
+        </span>
         <span className={css.spacer} />
+        {message && <span className={message.error ? css.messageError : undefined}>{message.text}</span>}
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{trf("{n} pages", { n: pages })}</span>}
       </footer>
+      {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>
   );
 }

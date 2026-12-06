@@ -5,15 +5,48 @@
 
 use portmanteau_api::{ApiResponse, Workspace};
 use serde::Serialize;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use tauri::Emitter;
 
-pub struct State(pub Arc<Mutex<Workspace>>);
+pub struct State {
+    pub ws: Arc<Mutex<Workspace>>,
+    /// The settings file shared with the egui shell.
+    pub config: PathBuf,
+    /// Said once to the window: why the last project could not be reopened.
+    pub notice: Mutex<Option<String>>,
+}
 
 impl State {
+    /// Opens what the writer left open; a first launch (or a project that has
+    /// gone missing) shows the welcome project. `PORTMANTEAU_PROJECT` names a
+    /// project to open, or `welcome` / `demo`, as in the egui shell.
     pub fn new() -> Self {
-        State(Arc::new(Mutex::new(Workspace::demo())))
+        let config = portmanteau_config::config_path();
+        let settings = portmanteau_config::load_settings_from(&config);
+        let wanted = std::env::var("PORTMANTEAU_PROJECT").ok().or(settings.last_project);
+        let (ws, notice) = startup_workspace(wanted.as_deref());
+        State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice) }
     }
+}
+
+/// The project to open at launch, and a notice if the wanted one failed.
+pub fn startup_workspace(wanted: Option<&str>) -> (Workspace, Option<String>) {
+    match wanted {
+        Some("demo") => (Workspace::demo(), None),
+        Some("welcome") | None => (Workspace::welcome(), None),
+        Some(path) => match Workspace::open(Path::new(path)) {
+            Ok(ws) => (ws, None),
+            Err(error) => (Workspace::welcome(), Some(format!("Could not reopen {path}: {error}"))),
+        },
+    }
+}
+
+/// Remember the project's folder as the last and a recent one (File › Open recent).
+fn remember(config: &Path, project: &str) {
+    let mut settings = portmanteau_config::load_settings_from(config);
+    settings.remember_project(project);
+    let _ = portmanteau_config::save_settings_to(config, &settings);
 }
 
 /// What the web view receives for every command: the API's answer plus the
@@ -33,9 +66,19 @@ pub struct ProjectChanged {
 }
 
 /// Run one command; returns the reply and, if the revision moved, the event to send.
-pub fn run(ws: &mut Workspace, command: &str, payload: serde_json::Value) -> (Reply, Option<ProjectChanged>) {
+pub fn run(
+    ws: &mut Workspace,
+    command: &str,
+    payload: serde_json::Value,
+    remember_project: &dyn Fn(&str),
+) -> (Reply, Option<ProjectChanged>) {
     let before = ws.revision;
     let response = ws.execute(command, payload);
+    if response.ok && matches!(command, "project.open" | "project.open_zip" | "project.save") {
+        if let Some(path) = &ws.path {
+            remember_project(&path.display().to_string());
+        }
+    }
     let revision = ws.revision;
     let event = (revision != before).then(|| ProjectChanged { revision, command: command.to_string() });
     (Reply { response, revision }, event)
@@ -48,10 +91,11 @@ pub async fn execute(
     command: String,
     payload: serde_json::Value,
 ) -> Result<Reply, String> {
-    let workspace = Arc::clone(&state.0);
+    let workspace = Arc::clone(&state.ws);
+    let config = state.config.clone();
     let (reply, event) = tauri::async_runtime::spawn_blocking(move || {
         let mut ws = workspace.lock().map_err(|_| "the project is unavailable".to_string())?;
-        Ok::<_, String>(run(&mut ws, &command, payload))
+        Ok::<_, String>(run(&mut ws, &command, payload, &|path| remember(&config, path)))
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -59,6 +103,37 @@ pub async fn execute(
         let _ = app.emit("project-changed", event);
     }
     Ok(reply)
+}
+
+/// What the window needs besides the project itself.
+#[derive(Serialize)]
+pub struct AppInfo {
+    /// Recently opened project folders, newest first.
+    pub recent: Vec<String>,
+    /// Where Save As should start for the open project.
+    pub save_draft: String,
+    /// The untouched welcome project is open.
+    pub welcome: bool,
+    /// A one-time message, e.g. the last project could not be reopened.
+    pub notice: Option<String>,
+}
+
+#[tauri::command]
+pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String> {
+    let workspace = Arc::clone(&state.ws);
+    let (title, welcome) = {
+        let ws = workspace.lock().map_err(|_| "the project is unavailable".to_string())?;
+        let welcome = ws.path.is_none() && !ws.dirty && ws.log.first().is_some_and(|l| l == "Opened the welcome project");
+        (ws.project.title.clone(), welcome)
+    };
+    let settings = portmanteau_config::load_settings_from(&state.config);
+    let notice = state.notice.lock().map_err(|_| "unavailable".to_string())?.take();
+    Ok(AppInfo {
+        recent: settings.recent_projects,
+        save_draft: portmanteau_config::default_save_draft(&title),
+        welcome,
+        notice,
+    })
 }
 
 #[cfg(test)]
@@ -69,11 +144,11 @@ mod tests {
     #[test]
     fn a_change_sends_an_event_and_a_read_does_not() {
         let mut ws = Workspace::demo();
-        let (read, event) = run(&mut ws, "document.list", json!({}));
+        let (read, event) = run(&mut ws, "document.list", json!({}), &|_| {});
         assert!(read.response.ok);
         assert!(event.is_none());
 
-        let (changed, event) = run(&mut ws, "project.update", json!({"author": "New Name"}));
+        let (changed, event) = run(&mut ws, "project.update", json!({"author": "New Name"}), &|_| {});
         let event = event.expect("a change must be announced");
         assert_eq!(event.command, "project.update");
         assert_eq!(event.revision, changed.revision);
@@ -83,8 +158,36 @@ mod tests {
     #[test]
     fn the_reply_carries_the_revision_next_to_the_api_fields() {
         let mut ws = Workspace::demo();
-        let (reply, _) = run(&mut ws, "project.info", json!({}));
+        let (reply, _) = run(&mut ws, "project.info", json!({}), &|_| {});
         let value = serde_json::to_value(&reply).unwrap();
         assert!(value["ok"].is_boolean() && value["revision"].is_u64() && value["data"].is_object());
+    }
+
+    #[test]
+    fn saving_and_opening_remember_the_project_but_other_commands_do_not() {
+        let dir = std::env::temp_dir().join(format!("pm-bridge-{}", std::process::id()));
+        let folder = dir.join("book.portmanteau");
+        let seen = std::cell::RefCell::new(Vec::<String>::new());
+        let note = |p: &str| seen.borrow_mut().push(p.to_string());
+        let mut ws = Workspace::demo();
+        run(&mut ws, "project.update", json!({"author": "A"}), &note);
+        assert!(seen.borrow().is_empty());
+        let (saved, _) = run(&mut ws, "project.save", json!({"path": folder.display().to_string()}), &note);
+        assert!(saved.response.ok, "{}", saved.response.message);
+        let (opened, _) = run(&mut ws, "project.open", json!({"path": folder.display().to_string()}), &note);
+        assert!(opened.response.ok);
+        assert_eq!(seen.borrow().len(), 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn startup_opens_the_welcome_project_unless_a_project_can_be_reopened() {
+        let (ws, notice) = startup_workspace(None);
+        assert_eq!(ws.log.first().map(String::as_str), Some("Opened the welcome project"));
+        assert!(notice.is_none());
+        let (ws, notice) = startup_workspace(Some("/no/such/project"));
+        assert!(ws.path.is_none());
+        assert!(notice.unwrap().contains("/no/such/project"));
+        assert!(startup_workspace(Some("demo")).0.log[0].contains("demonstration"));
     }
 }

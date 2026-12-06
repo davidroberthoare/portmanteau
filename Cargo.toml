@@ -7,6 +7,7 @@ members = [
     "crates/portmanteau-mcp",
     "crates/portmanteau-cli",
     "crates/portmanteau-update",
+    "crates/portmanteau-config",
     "tauri/src-tauri",
 ]
 resolver = "2"
@@ -53,6 +54,7 @@ arboard = "3"
 rfd = "0.17"
 sys-locale = "0.3"
 portmanteau-update = { path = "crates/portmanteau-update" }
+portmanteau-config = { path = "crates/portmanteau-config" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 wasm-bindgen = "0.2"

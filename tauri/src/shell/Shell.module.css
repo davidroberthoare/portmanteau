@@ -29,3 +29,20 @@
 .fact { margin: 0 0 var(--space-3); }
 .factLabel { display: block; color: var(--muted); font-size: var(--text-small); }
 .error { color: var(--danger); padding: var(--space-3); }
+.menuBox { position: relative; }
+.menuButton { padding: 4px 10px; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer; }
+.menuButton:hover, .menuButton[aria-expanded="true"] { background: var(--hover); }
+.menu { position: absolute; top: 100%; left: 0; z-index: 10; min-width: 240px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
+.menuItem { display: flex; justify-content: space-between; gap: var(--space-4); width: 100%; box-sizing: border-box; padding: 5px 10px; border: 0; border-radius: var(--radius); background: transparent; text-align: left; cursor: pointer; }
+.menuItem:hover { background: var(--hover); }
+.menuHeading { padding: 6px 10px 2px; color: var(--muted); font-size: var(--text-small); }
+.menuRule { height: 1px; margin: 4px 0; background: var(--border); }
+.dialog { min-width: 340px; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--panel); color: var(--text); }
+.dialog::backdrop { background: rgba(0, 0, 0, 0.25); }
+.form { display: flex; flex-direction: column; gap: var(--space-3); }
+.field { display: flex; flex-direction: column; gap: 2px; }
+.field input, .field select { padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+.buttons { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.buttons button { padding: 5px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); cursor: pointer; }
+.buttons .primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.messageError { color: var(--danger); }

@@ -7,13 +7,13 @@ export interface TreeNode {
 
 /**
  * Turns the flat `document.list` rows (already in binder order) into a tree.
- * Research notes live in their own page, so they and their children are left out,
+ * The Research folder and research notes live on their own page, so they and their children are left out,
  * as in the egui binder.
  */
 export function buildTree(rows: DocumentRow[]): TreeNode[] {
   const hidden = new Set<string>();
   for (const r of rows) {
-    if (r.kind === "Research" || (r.parent !== null && hidden.has(r.parent))) hidden.add(r.id);
+    if (r.kind === "Research" || (r.parent === null && r.kind === "Folder" && r.title === "Research") || (r.parent !== null && hidden.has(r.parent))) hidden.add(r.id);
   }
   const nodes = new Map<string, TreeNode>();
   for (const r of rows) if (!hidden.has(r.id)) nodes.set(r.id, { row: r, children: [] });

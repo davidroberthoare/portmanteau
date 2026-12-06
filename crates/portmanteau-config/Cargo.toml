@@ -1,0 +1,10 @@
+[package]
+name = "portmanteau-config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+portmanteau-core = { path = "../portmanteau-core" }
+serde_json = "1"

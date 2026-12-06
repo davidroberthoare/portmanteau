@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronRight, FileText, Folder } from "lucide-react";
+import * as Icon from "./icons";
 import { useMemo } from "react";
 import { buildTree, flatten } from "../binder/tree";
 import type { DocumentRow } from "../api";
@@ -19,10 +19,10 @@ export function Binder({ rows }: { rows: DocumentRow[] }) {
           <button key={row.id} role="treeitem" aria-selected={selectedId === row.id} className={css.row} style={{ paddingLeft: 8 + depth * 16 }} onClick={() => select(row.id)}>
             {isFolder ? (
               <span onClick={(e) => { e.stopPropagation(); toggleCollapsed(row.id); }} aria-label={collapsed.has(row.id) ? tr("Expand") : tr("Collapse")}>
-                {collapsed.has(row.id) ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                {collapsed.has(row.id) ? <Icon.ChevronRight size={14} /> : <Icon.ChevronDown size={14} />}
               </span>
             ) : null}
-            {isFolder ? <Folder size={15} className={css.folderIcon} /> : <FileText size={15} className={css.rowWords} />}
+            {isFolder ? <Icon.Folder size={16} className={css.folderIcon} /> : <Icon.Document size={16} className={css.rowWords} />}
             <span className={css.rowTitle}>{row.title || tr("Untitled")}</span>
             {!isFolder && <span className={css.rowWords}>{row.words}</span>}
           </button>
