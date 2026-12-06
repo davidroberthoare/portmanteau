@@ -79,6 +79,9 @@ export const api = {
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
   documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument; synopsis?: string | RichDocument; notes?: string | RichDocument }) =>
     ok(execute<Document>("document.update", args)),
+  /** Copies a PNG/JPEG into the (saved) project; the returned picture is placed by the editor. */
+  imageAdd: (args: { path: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
+    ok(execute<{ image: ImageObject }>("image.add", args)),
   itemList: (args: { kind?: ItemKind } = {}) => ok(execute<{ items: DatabaseItem[] }>("item.list", args)),
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
   stats: () => ok(execute<{ words: number; pages: number }>("stats")),

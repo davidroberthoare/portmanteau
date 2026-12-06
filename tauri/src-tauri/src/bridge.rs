@@ -161,6 +161,18 @@ pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String>
     })
 }
 
+/// What the `pm-asset` scheme answers for a request path such as `/images/img-1.png`
+/// (migration plan §5.4): the picture's bytes and type, or a 404. The web view never reads
+/// files; every picture goes through the export crate's checked loader.
+pub fn asset_response(ws: &Workspace, request_path: &str) -> (u16, &'static str, Vec<u8>) {
+    let asset_id = request_path.trim_start_matches('/');
+    let found = ws.path.as_deref().and_then(|root| portmanteau_export::read_picture(root, asset_id));
+    match found {
+        Some(picture) => (200, picture.media, picture.bytes.clone()),
+        None => (404, "text/plain", b"not found".to_vec()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -202,6 +214,23 @@ mod tests {
         let (opened, _) = run(&mut ws, "project.open", json!({"path": folder.display().to_string()}), &note);
         assert!(opened.response.ok);
         assert_eq!(seen.borrow().len(), 2);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn pictures_are_served_from_the_project_and_nothing_else() {
+        let dir = std::env::temp_dir().join(format!("pm-asset-{}", std::process::id()));
+        let folder = dir.join("book.portmanteau");
+        let mut ws = Workspace::demo();
+        assert!(run(&mut ws, "project.save", json!({"path": folder.display().to_string()}), &|_| {}).0.response.ok);
+        std::fs::create_dir_all(folder.join("assets/images")).unwrap();
+        let png = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0, 0, 13, b'I', b'H', b'D', b'R', 0, 0, 0, 2, 0, 0, 0, 1];
+        std::fs::write(folder.join("assets/images/a.png"), png).unwrap();
+        assert_eq!(asset_response(&ws, "/images/a.png").0, 200);
+        assert_eq!(asset_response(&ws, "/images/a.png").1, "image/png");
+        assert_eq!(asset_response(&ws, "/images/missing.png").0, 404);
+        assert_eq!(asset_response(&ws, "/../project.json").0, 404);
+        assert_eq!(asset_response(&ws, "//etc/passwd").0, 404);
         let _ = std::fs::remove_dir_all(dir);
     }
 

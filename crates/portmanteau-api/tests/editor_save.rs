@@ -86,3 +86,32 @@ fn item_list_returns_the_cast_and_filters_by_kind() {
     assert!(list.iter().all(|i| i["kind"] == "Character"));
     assert!(!ws.execute("item.list", json!({"kind": "Nonsense"})).ok);
 }
+
+#[test]
+fn a_picture_is_stored_in_the_project_and_described() {
+    let dir = std::env::temp_dir().join(format!("pm-image-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // A 2x1 PNG.
+    let png: &[u8] = &[
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 2, 0, 0, 0, 1, 8, 6, 0, 0, 0, 0x72, 0xb6, 0x0d, 0x24, 0, 0, 0, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0, 0x05, 0x00, 0x01, 0xff, 0x89, 0x99, 0x3d, 0x1d, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60,
+    ];
+    let source = dir.join("dot.png");
+    std::fs::write(&source, png).unwrap();
+    let mut ws = Workspace::demo();
+    let unsaved = ws.execute("image.add", json!({"path": source.display().to_string()}));
+    assert!(!unsaved.ok, "an unsaved project has nowhere to keep the picture");
+    assert!(ws.execute("project.save", json!({"path": dir.join("book.portmanteau").display().to_string()})).ok);
+    let added = ws.execute("image.add", json!({"path": source.display().to_string(), "width": 100, "alt_text": " dot "}));
+    assert!(added.ok, "{}", added.message);
+    let image = &added.data["image"];
+    assert!(image["asset_id"].as_str().unwrap().starts_with("images/img-"));
+    assert_eq!(image["alt_text"], "dot");
+    assert_eq!(image["width"].as_f64().unwrap().round(), 100.0);
+    assert_eq!(image["height"].as_f64().unwrap().round(), 50.0);
+    let text = dir.join("notes.txt");
+    std::fs::write(&text, "not a picture").unwrap();
+    let bad = ws.execute("image.add", json!({"path": text.display().to_string()}));
+    assert!(!bad.ok);
+    let _ = std::fs::remove_dir_all(dir);
+}

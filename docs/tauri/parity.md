@@ -61,7 +61,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
 - [ ] Footnote window: text, remove, "printed at the end of the chapter"
-- [ ] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
+- [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
 - [ ] Compare version / diff window (see §J)
 - [ ] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
 - [ ] Replace-project question when there are unsaved changes (`replace_dialog`)
@@ -129,20 +129,20 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Formatting toolbar (`rich_toolbar.rs`, `editor/links.rs`)
 - [~] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
-- [ ] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
-- [ ] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
+- [~] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
+- [~] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
 - [ ] Pasting text links addresses in it
 - [ ] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
 
 ### Pictures (`editor/images.rs`, `app.rs`)
-- [ ] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
-- [ ] Pictures stored in `assets/images`; need a saved project
-- [ ] Picture controls (right-click and Inspector): width, fit width, align left/center/right, text wrap, padding, caption, description, remove (`document.picture`)
+- [~] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
+- [x] Pictures stored in `assets/images`; need a saved project
+- [~] Picture controls (right-click and Inspector): width, fit width, align left/center/right, text wrap, padding, caption, description, remove (`document.picture`)
 - [ ] "Pictures in this document" list in the inspector
-- [ ] Picture shown through `pm-asset://` (§5.4)
+- [x] Picture shown through `pm-asset://` (§5.4)
 
 ### Footnotes / endnotes
-- [ ] Insert footnote at caret (⌘⌥F), edit text, remove; numbered; "Printed at the end of the chapter" (`note.*` commands)
+- [~] Insert footnote at caret (⌘⌥F), edit text, remove; numbered; "Printed at the end of the chapter" (`note.*` commands)
 
 ### Spelling (`editor/spelling.rs`, `spellcheck.rs`)
 - [ ] Spell-check every prose field (toggle in Settings), languages incl. system language

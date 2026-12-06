@@ -7,6 +7,8 @@ import { useProject } from "../state/project";
 import { useUi } from "../state/ui";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import { extensions } from "./schema";
+import { ObjectBar } from "./ObjectBar";
+import { openWebAddress } from "../api/dialogs";
 import { CuePopup } from "./CuePopup";
 import css from "./editor.module.css";
 import { cycleStyle, styleByNumber } from "./script";
@@ -87,7 +89,18 @@ function Surface({ loaded }: { loaded: Loaded }) {
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
-    editorProps: { attributes: { spellcheck: "false", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" } },
+    editorProps: {
+      // Ctrl/Cmd+click follows a link: a web address opens in the browser, `note:<id>` opens that document.
+      handleClick: (_view, _pos, event) => {
+        if (!(event.ctrlKey || event.metaKey)) return false;
+        const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
+        if (!href) return false;
+        if (href.startsWith("note:")) useUi.getState().select(href.slice(5));
+        else void openWebAddress(href).catch((e: Error) => say(e.message, true));
+        return true;
+      },
+      attributes: { spellcheck: "false", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
+    },
     onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
     onBlur: () => void autosave.flush(),
   });
@@ -128,7 +141,8 @@ function Surface({ loaded }: { loaded: Loaded }) {
     <div className={css.wrap}>
       <style>{loaded.css}</style>
       <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-      <Toolbar editor={editor} sheet={sheet} />
+      <Toolbar editor={editor} sheet={sheet} notes={!isScript} />
+      <ObjectBar editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
       <div className={css.scroller} ref={scroller}>
         <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />

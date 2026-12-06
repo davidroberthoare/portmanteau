@@ -1,0 +1,95 @@
+import { NodeSelection } from "@tiptap/pm/state";
+import { useEditorState, type Editor } from "@tiptap/react";
+import { tr } from "../i18n";
+import css from "./editor.module.css";
+
+export const PICTURE_WIDTHS: [string, number][] = [
+  ["Small", 144],
+  ["Medium", 324],
+  ["Large", 432],
+  ["Full width", 468],
+];
+
+interface Picked {
+  kind: "image" | "note" | null;
+  attrs: Record<string, unknown>;
+  key: string;
+}
+
+/** The note's text as the editor shows it: one line per paragraph. */
+export function noteText(content: unknown): string {
+  const paras = (content as { paragraphs?: { content: { type: string; text?: string }[] }[] } | undefined)?.paragraphs ?? [];
+  return paras.map((p) => p.content.map((c) => (c.type === "text" ? c.text : "")).join("")).join("\n");
+}
+
+/** The note a writer typed: paragraphs of the body style, like the `note.update` command. */
+export function noteContent(text: string) {
+  return { paragraphs: text.split("\n").map((line) => ({ style_id: "body", content: line ? [{ type: "text" as const, text: line, marks: [] }] : [] })) };
+}
+
+/**
+ * Shown while a picture or a note is selected: the picture's size, side, wrapping, caption and
+ * description (what `document.picture` offers), or the note's text. Changes apply on leaving a field.
+ */
+export function ObjectBar({ editor }: { editor: Editor }) {
+  const picked = useEditorState({
+    editor,
+    selector: ({ editor: e }): Picked => {
+      const sel = e.state.selection;
+      if (sel instanceof NodeSelection && (sel.node.type.name === "image" || sel.node.type.name === "note")) {
+        return { kind: sel.node.type.name as "image" | "note", attrs: sel.node.attrs, key: `${sel.from}` };
+      }
+      return { kind: null, attrs: {}, key: "" };
+    },
+    equalityFn: (a, b) => !!a && !!b && a.kind === b.kind && a.attrs === b.attrs,
+  });
+  if (picked.kind === "note") {
+    return (
+      <div className={css.bar} role="group" aria-label={tr("Note")}>
+        <label>
+          {tr("Note")}
+          <textarea
+            key={picked.key}
+            autoFocus
+            rows={2}
+            defaultValue={noteText(picked.attrs.content)}
+            onBlur={(e) => editor.chain().updateAttributes("note", { content: noteContent(e.target.value) }).run()}
+          />
+        </label>
+        <button type="button" onClick={() => editor.chain().focus().deleteSelection().run()}>{tr("Remove note")}</button>
+      </div>
+    );
+  }
+  if (picked.kind !== "image") return null;
+  const a = picked.attrs as { width: number | null; height: number | null; align: string; wrap: boolean; altText: string; caption: string };
+  const set = (attrs: Record<string, unknown>) => editor.chain().updateAttributes("image", attrs).run();
+  const resize = (width: number) => set({ width, height: a.width && a.height ? (width * a.height) / a.width : null });
+  const nearest = PICTURE_WIDTHS.reduce((best, w) => (Math.abs(w[1] - (a.width ?? 0)) < Math.abs(best[1] - (a.width ?? 0)) ? w : best));
+  return (
+    <div className={css.bar} role="group" aria-label={tr("Picture")}>
+      <label>
+        {tr("Size")}
+        <select value={nearest[1]} onChange={(e) => resize(Number(e.target.value))}>
+          {PICTURE_WIDTHS.map(([name, w]) => (
+            <option key={w} value={w}>{tr(name)}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        {tr("Side")}
+        <select value={a.align} onChange={(e) => set({ align: e.target.value })}>
+          <option value="left">{tr("Left")}</option>
+          <option value="center">{tr("Centre")}</option>
+          <option value="right">{tr("Right")}</option>
+        </select>
+      </label>
+      <label>
+        <input type="checkbox" checked={a.wrap} disabled={a.align === "center"} onChange={(e) => set({ wrap: e.target.checked })} />
+        {tr("Text wraps around it")}
+      </label>
+      <input type="text" key={`c${picked.key}`} defaultValue={a.caption} placeholder={tr("Caption")} aria-label={tr("Caption")} onBlur={(e) => set({ caption: e.target.value })} />
+      <input type="text" key={`a${picked.key}`} defaultValue={a.altText} placeholder={tr("Description")} aria-label={tr("Description")} onBlur={(e) => set({ altText: e.target.value })} />
+      <button type="button" onClick={() => editor.chain().focus().deleteSelection().run()}>{tr("Remove picture")}</button>
+    </div>
+  );
+}

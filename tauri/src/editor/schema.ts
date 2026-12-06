@@ -69,7 +69,13 @@ const Picture = Node.create({
     return []; // pasted <img> is dropped: pictures come in through Insert › Image
   },
   renderHTML({ node }) {
-    return ["span", { class: "pm-picture", "data-asset": node.attrs.assetId }, `▣ ${node.attrs.altText || node.attrs.caption || "Picture"}`];
+    const a = node.attrs;
+    // Sizes are in points; --pt is the editor's pixels per point (zoom included).
+    const size = `${a.width ? `width:calc(${a.width}*var(--pt));` : ""}${a.height ? `height:calc(${a.height}*var(--pt));` : ""}--pad:calc(${a.padding}*var(--pt));`;
+    return [
+      "img",
+      { class: "pm-picture", src: `pm-asset://localhost/${a.assetId}`, alt: a.altText || a.caption || "", title: a.caption || "", "data-align": a.align, "data-wrap": String(a.wrap), style: size, draggable: "false" },
+    ];
   },
 });
 
@@ -87,7 +93,7 @@ const Note = Node.create({
     return [];
   },
   renderHTML() {
-    return ["sup", { class: "pm-note" }, "note"];
+    return ["sup", { class: "pm-note", title: "Note" }];
   },
 });
 
@@ -163,6 +169,7 @@ const Keys = (o: SchemaOptions) =>
           return true;
         };
       }
+      keys["Mod-k"] = ({ editor }) => editor.view.dom.dispatchEvent(new CustomEvent("pm-link")) || true;
       return keys;
     },
   });

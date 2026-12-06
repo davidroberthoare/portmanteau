@@ -772,6 +772,43 @@ impl Workspace {
                 self.touch();
                 ApiResponse::ok(command, "Document updated", json!({"id": id}))
             }
+            "image.add" => {
+                // Copy a picture file into the project and describe it; the caller places the
+                // returned ImageObject in a document (`document.update` with `content`).
+                let Some(path) = str_arg(&payload, "path") else {
+                    return ApiResponse::err(command, "A picture file path is required");
+                };
+                let source = PathBuf::from(path.trim());
+                if !source.is_file() {
+                    return ApiResponse::err(command, "Choose an existing picture file");
+                }
+                let stored = match self.store_project_image(&source, &portmanteau_core::new_id("img")) {
+                    Ok(stored) => stored,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
+                let asset_id = stored.trim_start_matches("assets/").to_string();
+                let root = self.path.clone().unwrap_or_default();
+                let Some(loaded) = portmanteau_export::read_picture(&root, &asset_id) else {
+                    let _ = std::fs::remove_file(root.join(&stored));
+                    return ApiResponse::err(command, "Only PNG and JPEG pictures can be placed in a document");
+                };
+                let standalone = payload.get("standalone").and_then(|v| v.as_bool()).unwrap_or(true);
+                let width = payload.get("width").and_then(|v| v.as_f64()).unwrap_or(324.0) as f32;
+                let (pw, ph) = (loaded.px.0.max(1) as f32, loaded.px.1.max(1) as f32);
+                // A standalone picture is as wide as asked (but not taller than 1.4 times that);
+                // an inline one is a 20 pt glyph-sized mark.
+                let scale = if standalone { (width / pw).min(width * 1.4 / ph) } else { 20.0 / pw.max(ph) };
+                let image = portmanteau_core::ImageObject {
+                    asset_id,
+                    alt_text: str_arg(&payload, "alt_text").unwrap_or_default().trim().to_string(),
+                    caption: str_arg(&payload, "caption").unwrap_or_default().trim().to_string(),
+                    width: Some(pw * scale),
+                    height: Some(ph * scale),
+                    ..Default::default()
+                };
+                self.touch();
+                ApiResponse::ok(command, "Picture stored", json!({"image": image}))
+            }
             "document.picture" => {
                 // Change one picture's size, alignment, wrapping, padding, caption or
                 // description. `paragraph` is the 0-based paragraph that holds it.
@@ -2811,6 +2848,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("snapshot.diff", "Compare a snapshot with the current document, paragraph by paragraph; each changed run carries a change number (hunk)", r#"{"document_id":"...","id":"snap-..."}"#),
         ("snapshot.revert", "Undo chosen changes (by number, from snapshot.diff) so those paragraphs read as in the snapshot, leaving the other changes; the current text is snapshotted first", r#"{"document_id":"...","id":"snap-...","changes":[0,2]}"#),
         ("item.add", "Add a story-database item", r#"{"kind":"Character","title":"...","notes":"...","tags":["..."]}"#),
+        ("image.add", "Copy a PNG or JPEG into the project (it must be saved) and return the ImageObject to place in a document", r#"{"path":"/path/to/picture.png","standalone":true,"width":324,"alt_text":"...","caption":"..."}"#),
         ("item.list", "List the story-database items (characters, places, events, props), optionally only one kind", r#"{"kind":"Character"}"#),
         ("item.from_cues", "Add a Character to the story database for every name that speaks in the scripts' character cues and is not there yet (documents optionally limits it to some script documents; preview just lists the names and how often each speaks)", r#"{"preview":true}"#),
         ("item.update", "Change a story-database item", r#"{"id":"item-...","title":"...","tags":["..."]}"#),

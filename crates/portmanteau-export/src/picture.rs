@@ -71,6 +71,12 @@ pub(crate) fn load_picture(asset_root: Option<&Path>, asset_id: &str) -> Option<
     Some(Arc::new(LoadedPicture { bytes, ext, media, px }))
 }
 
+/// A picture of the project (`asset_id` as stored in an `ImageObject`), checked as for export:
+/// PNG or JPEG, inside `assets/`, no links on the way. The editor's `pm-asset` scheme uses this.
+pub fn read_picture(project_root: &Path, asset_id: &str) -> Option<Arc<LoadedPicture>> {
+    load_picture(Some(project_root), asset_id)
+}
+
 /// Whether a picture's pixel size is one worth decoding: not empty, not huge.
 fn sane_px(px: (u32, u32)) -> bool {
     px.0 != 0 && px.1 != 0 && px.0 <= 12_000 && px.1 <= 12_000 && u64::from(px.0) * u64::from(px.1) <= 60_000_000

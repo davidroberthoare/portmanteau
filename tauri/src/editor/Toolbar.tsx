@@ -1,9 +1,10 @@
 import { useEditorState, type Editor } from "@tiptap/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { StyleSheet } from "../api";
 import { tr } from "../i18n";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
+import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
 
 /** Only web addresses are linked; a bare "example.com" gets https://. */
@@ -14,7 +15,8 @@ export function normaliseUrl(input: string): string | null {
   return /^https?:\/\/[^\s]+$/i.test(withScheme) ? withScheme : null;
 }
 
-export function Toolbar({ editor, sheet }: { editor: Editor; sheet: StyleSheet }) {
+export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: StyleSheet; notes: boolean }) {
+  const [imageOpen, setImageOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
   const s = useEditorState({
@@ -39,6 +41,11 @@ export function Toolbar({ editor, sheet }: { editor: Editor; sheet: StyleSheet }
     setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
     setLinkOpen(true);
   };
+  useEffect(() => {
+    const dom = editor.view.dom;
+    dom.addEventListener("pm-link", openLink);
+    return () => dom.removeEventListener("pm-link", openLink);
+  });
   const applyLink = () => {
     const href = normaliseUrl(url);
     if (href) editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
@@ -74,9 +81,26 @@ export function Toolbar({ editor, sheet }: { editor: Editor; sheet: StyleSheet }
       {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), "U")}
       {toggle(tr("Strikethrough"), s.strike, () => editor.chain().focus().toggleStrike().run(), "S")}
       {toggle(tr("Link"), s.link, openLink, "🔗")}
+      <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>🖼</button>
+      {notes && (
+        <button
+          type="button"
+          className={css.tool}
+          title={tr("Insert note")}
+          aria-label={tr("Insert note")}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            editor.chain().focus().insertContent({ type: "note", attrs: { content: { paragraphs: [] } } }).run();
+            editor.commands.setNodeSelection(editor.state.selection.from - 1);
+          }}
+        >
+          ✎
+        </button>
+      )}
       <span className={css.gap} />
       <button type="button" className={css.tool} disabled={!s.canUndo} title={tr("Undo")} aria-label={tr("Undo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}>↶</button>
       <button type="button" className={css.tool} disabled={!s.canRedo} title={tr("Redo")} aria-label={tr("Redo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}>↷</button>
+      {imageOpen && <InsertImage editor={editor} sheet={sheet} onClose={() => setImageOpen(false)} />}
       {linkOpen && (
         <Dialog title={tr("Link")} onClose={() => setLinkOpen(false)}>
           <form onSubmit={(e) => { e.preventDefault(); applyLink(); }} className={css.linkForm}>

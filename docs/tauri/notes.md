@@ -140,3 +140,11 @@ Paged mode, zoom control.
 - Scripts: Tab/Shift+Tab cycle the style through the sheet, Ctrl+1…8 pick one of the first eight, Enter at the end of a paragraph starts its next style (1.6), a "Dual" toggle shows on cue paragraphs (the model holds dual dialogue as the `dual-character` style, nothing more). In prose Tab writes a tab and Shift+Tab removes one tab or up to four spaces.
 - Character-name popup (`editor/CuePopup.tsx`, logic ported to `editor/script.ts` with tests): opens while typing in a cue or in a fresh empty cue; ↑ ↓ Enter Esc; the other half of the exchange comes first; Enter moves on to dialogue. An unknown name offers "+ New character", which adds it to the database directly with the typed name (egui opens a name-and-role dialog; **not done**: that dialog).
 - Checked in the real window: `npm run e2e` now also runs `e2e/script.mjs` (Tab, Ctrl+3, popup, Enter). Passed.
+
+## 2.2 Links, pictures, notes
+
+- New command `image.add` (copies a PNG/JPEG into the saved project, returns the `ImageObject`; MCP `store_image`; test). `portmanteau_export::read_picture` is the one checked reader of project pictures.
+- `pm-asset://localhost/<asset id>` is a Tauri URI scheme answered by `bridge::asset_response` (404 for anything but a checked PNG/JPEG below `assets/`, tested). The editor draws pictures as `<img>` sized in points (`calc(N * var(--pt))`), aligned/wrapped by attributes. Checked in the real window (`npm run e2e` → `e2e/picture.mjs`: the browser decoded the image, selecting it shows its bar).
+- Insert image… dialog (Browse, description, caption, own paragraph, size) and a bar for a selected picture (size, side, wrap, caption, description, remove). Notes (prose only): ✎ inserts one, a selected note shows a text box; numbering by CSS counter.
+- Links: Ctrl/Cmd+K opens the link dialog; Ctrl/Cmd+click follows (http/https through `tauri-plugin-opener`, validated in `api/dialogs.ts`; `note:<id>` selects that document).
+- **Not done:** pasting/dropping pictures, padding control, the "pictures in this document" list, ⌘⌥F, project-link choice in the link dialog, Edit/Open link menu, the New character dialog, notes with several styles (a note is plain text lines, as `note.update`). Link following and the Insert dialog's Browse button were not clicked by me.

@@ -14,7 +14,7 @@ use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipWriter};
 
 mod pdf;
-pub use picture::LoadedPicture;
+pub use picture::{read_picture, LoadedPicture};
 pub use pdf::{
     PdfImage,
     page_counts, pdf_layout, pdf_manuscript, pdf_page_count, PageCounts, PdfSource, text_width, Face, Family, PdfLayout,
