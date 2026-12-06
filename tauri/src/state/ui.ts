@@ -29,6 +29,8 @@ interface UiState {
   grammar: boolean;
   /** The statistics window. */
   statsOpen: boolean;
+  importOpen: boolean;
+  setImportOpen: (open: boolean) => void;
   setStatsOpen: (open: boolean) => void;
   toggleGrammar: () => void;
   /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
@@ -58,6 +60,8 @@ export const useUi = create<UiState>((set, get) => ({
   message: null,
   grammar: false,
   statsOpen: false,
+  importOpen: false,
+  setImportOpen: (importOpen) => set({ importOpen }),
   setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
   say: (text, error = false, action) => set({ message: { text, error, action } }),

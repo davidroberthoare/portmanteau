@@ -239,3 +239,10 @@ Paged mode, zoom control.
 - `views/CommandDesk.tsx`: searchable list of all commands (`commands`), command box, JSON payload editor, Fill example, Run (the whole reply, ok or not, as formatted JSON; a bad payload says so), Clear. Uses a new `api.raw`.
 - Real-window check `e2e/desk.mjs` (search narrows, Run shows the reply, Clear empties) and `shots/tauri/desk.png`.
 - **Not done:** history of earlier runs; copy-reply button.
+
+## 4.4 Import review
+
+- `shell/ImportDialog.tsx`: File › Import… opens a review window. Pick a file (path box), choose how to read it, split option; it calls `document.import_preview` and lists the documents to be created (titles editable), found details and warnings, then "Add N documents" runs `document.import`. Check `e2e/import.mjs`.
+- Bug found on the way: the binder's right-click menu and the File menu shared one CSS class, so the File menu drew at the bottom of the window. The context menu now has its own class.
+- The binder e2e now uses Move up (a new document is last in its folder, so Move down cannot move it).
+- **Not done:** remembering choices in `AppSettings.import`, target folder, add-cues option, style-mapping editor, native file filters.

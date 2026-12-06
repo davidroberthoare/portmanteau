@@ -18,6 +18,7 @@ import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
+import { ImportDialog } from "./ImportDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
@@ -107,6 +108,7 @@ export function Shell() {
           onOpenRecent={(p) => void actions.openPath(p)}
           onSave={() => void actions.save()}
           onSaveAs={() => void actions.saveAs()}
+          onImport={() => useUi.getState().setImportOpen(true)}
         />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
         <GoalMeter />
@@ -153,6 +155,7 @@ export function Shell() {
         </aside>
       </div>
       <StatsWindow />
+      <ImportDialog />
       <footer className={css.status}>
         <span className={css.dot} style={{ background: info?.dirty ? "var(--accent)" : "var(--success)" }} />
         <span>{info?.dirty ? tr("Unsaved changes") : tr("All changes saved")}</span>

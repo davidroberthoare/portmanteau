@@ -137,6 +137,12 @@ export const api = {
     if (reply.ok) useProject.getState().sawOwn(reply.revision);
     return reply;
   },
+  importPreview: (a: ImportOptions) => ok(execute<ImportPreview>("document.import_preview", { ...a, format: a.format || undefined })),
+  importRun: (a: ImportOptions & { documents: { include: boolean; title: string }[]; add_characters: boolean; fill_details: boolean }) =>
+    ok(execute<{ documents: { id: string }[]; message: string; warnings: string[] }>("document.import", {
+      path: a.path, format: a.format || undefined, split: a.split, style_map: a.style_map, documents: a.documents, add_characters: a.add_characters,
+      ...(a.fill_details ? {} : { details: {} }),
+    })),
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>
@@ -252,3 +258,11 @@ export interface LayoutLine {
 }
 export interface LayoutPage { index: number; items: LayoutLine[]; images: { x: number; y: number; width: number; height: number; src: string }[]; jumps: { x: number; y: number; width: number; height: number; page: number }[] }
 export interface PageLayout { width: number; height: number; total_pages: number; first: number; count: number; pages: LayoutPage[]; sections: { label: string; doc_id: string | null; start_page: number; page_count: number }[] }
+
+export interface ImportPreview {
+  format: string; format_key: string; medium: string; title: string; author: string; contact: string; draft_date: string;
+  documents: { index: number; title: string; kind: string; words: number; paragraphs: number; excerpt: string }[];
+  styles: { name: string; count: number; default: string; target: string }[];
+  warnings: string[];
+}
+export interface ImportOptions { path: string; format?: string; split: boolean; style_map: Record<string, string> }

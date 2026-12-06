@@ -237,8 +237,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Searchable command list, payload editor, "Fill example", Run, response pane, Clear
 
 ## P. Import (`ui/import_review.rs`)
-- [ ] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
-- [ ] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
+- [~] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
+- [~] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
 - [ ] Remembers choices in the config (`AppSettings.import`)
 - [ ] Import button count text; success/failure toasts
 

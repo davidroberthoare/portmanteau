@@ -26,10 +26,10 @@ try {
     const r = el.getBoundingClientRect();
     el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + 20, clientY: r.top + 5 }));
   }, at);
-  await (await b.$("//button[@role='menuitem'][text()='Move down']")).click();
+  await (await b.$("//button[@role='menuitem'][text()='Move up']")).click();
   await sleep(800);
   const now = await selectedAt();
-  check(now === at + 1, `Move down moved the row (${at} -> ${now})`);
+  check(now === at - 1, `Move up moved the row (${at} -> ${now})`);
   await b.deleteSession();
 } finally {
   driver.kill();

@@ -9,6 +9,7 @@ export interface FileMenuProps {
   onOpenRecent: (path: string) => void;
   onSave: () => void;
   onSaveAs: () => void;
+  onImport: () => void;
 }
 
 /** The last two parts of a path, e.g. "Portmanteau/book.portmanteau". */
@@ -49,6 +50,8 @@ export function FileMenu(p: FileMenuProps) {
               {shortName(path)}
             </button>
           ))}
+          <div className={css.menuRule} />
+          {item(tr("Import…"), p.onImport)}
           <div className={css.menuRule} />
           {item(tr("Save"), p.onSave, "Ctrl+S")}
           {item(tr("Save as…"), p.onSaveAs, "Ctrl+Shift+S")}

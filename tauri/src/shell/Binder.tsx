@@ -118,7 +118,7 @@ export function Binder({ rows }: { rows: DocumentRow[] }) {
         })}
       </div>
       {menu && (
-        <div className={css.menu} role="menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
+        <div className={css.contextMenu} role="menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
           {menu.row.kind !== "Folder" && item(tr("Open"), () => setView("write"))}
           {item(tr("New document"), () => create(false, menu.row))}
           {item(tr("New folder"), () => create(true, menu.row))}
