@@ -2,6 +2,7 @@
 // Types in ./types are generated from Rust (`UPDATE_TS_BINDINGS=1 cargo test
 // -p portmanteau-api --features ts --test ts_bindings`); never edit them.
 import { invoke } from "@tauri-apps/api/core";
+import { useProject } from "../state/project";
 import type { Document } from "./types/Document";
 import type { DocumentRow } from "./types/DocumentRow";
 import type { ElementStyles } from "./types/ElementStyles";
@@ -9,6 +10,8 @@ import type { RichDocument } from "./types/RichDocument";
 
 /** What every command answers; `data` is typed per command by the wrappers below. */
 export interface Reply<T> {
+  /** The project's revision after this command; an editor remembers the one its own save produced. */
+  revision: number;
   ok: boolean;
   command: string;
   message: string;
@@ -24,6 +27,7 @@ export function execute<T = unknown>(command: string, payload: object = {}): Pro
 async function ok<T>(pending: Promise<Reply<T>>): Promise<T> {
   const reply = await pending;
   if (!reply.ok) throw new Error(reply.message);
+  useProject.getState().sawOwn(reply.revision);
   return reply.data;
 }
 
@@ -37,4 +41,6 @@ export const api = {
   styleGet: () => ok(execute<ElementStyles>("style.get")),
 };
 
+export { onProjectChanged } from "./events";
+export type { ProjectChanged } from "./events";
 export type { Document, DocumentRow, ElementStyles, RichDocument };

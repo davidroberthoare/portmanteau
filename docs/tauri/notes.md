@@ -46,3 +46,15 @@ Verified: `cargo build --workspace`, `cargo test --workspace`, `cargo test -p po
 Not verified: the window itself; only a few commands are wrapped so far (more are added as views need them);
 types for the remaining model structs (Project, ExportSettings, …) come with the views that use them.
 Dependency note: `ts-rs` generates TypeScript from Rust types so the two cannot drift.
+
+**1.3** Change notifications (§5.3). `Workspace.revision` (a counter) goes up through `touch()` on every
+change in `portmanteau-api` (32 former `dirty = true` sites) and on save; project new/open/open_zip keep
+counting instead of resetting. The bridge reply now carries `revision`, and when a command moved it the
+bridge emits the Tauri event `project-changed {revision, command}`. On the web side `api/events.ts` listens,
+and the Zustand store `state/project.ts` remembers the revisions this window caused itself, so a view can
+tell its own changes from others (an agent or the CLI) and only reload for the latter.
+Verified: `cargo build --workspace`, `cargo test --workspace` (new: `tests/revision.rs` 3 tests, two bridge
+unit tests for event-on-change and no-event-on-read), `cargo test -p portmanteau-api --features ts`,
+`npm run typecheck`, `npm test` (4), `npm run build`.
+Not verified: the window itself; no view uses the listener yet (the shell layout in 1.4 will).
+egui's own `dirty = true` sites in `src/` are untouched on purpose (egui does not use revisions).

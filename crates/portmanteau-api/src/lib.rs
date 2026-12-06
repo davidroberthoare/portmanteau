@@ -71,6 +71,9 @@ pub struct Workspace {
     /// Files under `assets/` held in memory, for a project with no folder (the
     /// browser version). Kept so a zip opened and saved again loses nothing.
     pub memory_assets: storage::PackageFiles,
+    /// Counts every change to the project (or to what is saved); a front end
+    /// compares it to know when to look again. See `touch`.
+    pub revision: u64,
 }
 
 impl Default for Workspace {
@@ -89,6 +92,7 @@ impl Workspace {
             last_export: None,
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
+            revision: 0,
         }
     }
 
@@ -108,6 +112,7 @@ impl Workspace {
             last_export: None,
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
+            revision: 0,
         }
     }
 
@@ -121,6 +126,7 @@ impl Workspace {
             last_export: None,
             last_message: "New project".into(),
             memory_assets: Vec::new(),
+            revision: 0,
         }
     }
 
@@ -139,6 +145,7 @@ impl Workspace {
             last_export: None,
             last_message: "Project opened".into(),
             memory_assets: Vec::new(),
+            revision: 0,
         })
     }
 
@@ -188,6 +195,7 @@ impl Workspace {
             last_export: None,
             last_message: "Project opened".into(),
             memory_assets: unpacked.assets,
+            revision: 0,
         })
     }
 
@@ -266,9 +274,25 @@ impl Workspace {
         self.path = Some(target.clone());
         self.project.asset_root = Some(target.clone());
         self.dirty = false;
+        self.revision += 1;
         let msg = format!("Saved {}", target.display());
         self.log.push(msg.clone());
         Ok(msg)
+    }
+
+    /// Record that the project changed: it now has unsaved work and a new
+    /// revision. Every command that changes anything calls this (never set
+    /// `dirty` by hand in this crate).
+    pub fn touch(&mut self) {
+        self.dirty = true;
+        self.revision += 1;
+    }
+
+    /// Swap in another project (new, open) but keep counting revisions.
+    fn replace_with(&mut self, other: Workspace) {
+        let revision = self.revision + 1;
+        *self = other;
+        self.revision = revision;
     }
 
     pub fn execute(&mut self, command: &str, payload: Value) -> ApiResponse {
@@ -281,7 +305,7 @@ impl Workspace {
                     .and_then(|v| v.as_str())
                     .and_then(parse_project_kind)
                     .unwrap_or(ProjectKind::Novel);
-                *self = Workspace::new_project(&title, kind);
+                self.replace_with(Workspace::new_project(&title, kind));
                 ApiResponse::ok(command, "Project created", self.project_summary())
             }
             "project.open" => {
@@ -290,7 +314,7 @@ impl Workspace {
                 };
                 match Workspace::open(Path::new(&path)) {
                     Ok(ws) => {
-                        *self = ws;
+                        self.replace_with(ws);
                         ApiResponse::ok(command, "Project opened", self.project_summary())
                     }
                     Err(e) => ApiResponse::err(command, e),
@@ -318,7 +342,7 @@ impl Workspace {
                 };
                 match Workspace::open_zip(Path::new(&path), Path::new(&folder)) {
                     Ok(ws) => {
-                        *self = ws;
+                        self.replace_with(ws);
                         ApiResponse::ok(command, "Project opened from the zip", self.project_summary())
                     }
                     Err(e) => ApiResponse::err(command, e),
@@ -360,7 +384,7 @@ impl Workspace {
                     if let Some(v) = goals.get("encouragement").and_then(|v| v.as_bool()) { g.encouragement = v; }
                 }
                 self.project.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Project details updated", json!({"updated": true}))
             }
             "project.set_cover" => {
@@ -369,7 +393,7 @@ impl Workspace {
                 if raw.is_empty() {
                     self.project.cover_image.clear();
                     self.project.touch();
-                    self.dirty = true;
+                    self.touch();
                     return ApiResponse::ok(command, "Cover removed", json!({"cover_image": ""}));
                 }
                 let source = PathBuf::from(raw);
@@ -394,13 +418,13 @@ impl Workspace {
                 };
                 self.project.cover_image = stored.clone();
                 self.project.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Cover set", json!({"cover_image": stored}))
             }
             "project.checkpoint" => {
                 let label = str_arg(&payload, "label").unwrap_or_else(|| "Manual checkpoint".into());
                 let id = self.project.checkpoint(label, "manual");
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Checkpoint saved", json!({"id": id}))
             }
             "project.restore_checkpoint" => {
@@ -408,7 +432,7 @@ impl Workspace {
                     return ApiResponse::err(command, "A checkpoint id is required");
                 };
                 if self.project.restore_checkpoint(&id) {
-                    self.dirty = true;
+                    self.touch();
                     ApiResponse::ok(command, "Project restored", self.project_summary())
                 } else {
                     ApiResponse::err(command, "Checkpoint not found")
@@ -485,7 +509,7 @@ impl Workspace {
                 let id = self
                     .project
                     .add_document(parent, &title, kind, medium);
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Document created", json!({"id": id}))
             }
             "document.import_preview" => {
@@ -636,7 +660,7 @@ impl Workspace {
                         payload.get("replace_details").and_then(|v| v.as_bool()).unwrap_or(false),
                     ),
                 };
-                self.dirty = true;
+                self.touch();
 
                 let paragraphs = imported.paragraph_count();
                 let mut message = format!(
@@ -728,7 +752,7 @@ impl Workspace {
                     doc.convert_medium(m);
                 }
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Document updated", json!({"id": id}))
             }
             "document.picture" => {
@@ -764,7 +788,7 @@ impl Workspace {
                         doc.content.paragraphs.remove(at);
                     }
                     doc.touch();
-                    self.dirty = true;
+                    self.touch();
                     return ApiResponse::ok(command, "Picture removed", json!({"id": id, "paragraph": index}));
                 }
                 let Some(image) = doc
@@ -835,7 +859,7 @@ impl Workspace {
                     "padding": image.padding,
                 });
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Picture updated", result)
             }
             "note.list" => {
@@ -877,7 +901,7 @@ impl Workspace {
                 let at = at.unwrap_or_else(|| doc.content.char_count());
                 let (number, _) = doc.content.insert_note(at..at, &text, &sheet);
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Note added", json!({"id": id, "number": number}))
             }
             "note.update" => {
@@ -893,7 +917,7 @@ impl Workspace {
                     return ApiResponse::err(command, "There is no such note");
                 }
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Note updated", json!({"id": id, "number": number}))
             }
             "note.remove" => {
@@ -908,7 +932,7 @@ impl Workspace {
                     return ApiResponse::err(command, "There is no such note");
                 }
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Note removed", json!({"id": id, "number": number}))
             }
             "document.delete" => {
@@ -943,7 +967,7 @@ impl Workspace {
                 for note in &notes {
                     self.remove_research_files(note);
                 }
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Document deleted", json!({"id": id, "removed": removed}))
             }
             "document.restore" => {
@@ -956,7 +980,7 @@ impl Workspace {
                 if restored.is_empty() {
                     return ApiResponse::err(command, "Nothing to restore (those documents are already there)");
                 }
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Documents restored", json!({"ids": restored}))
             }
             "document.move" => {
@@ -1025,7 +1049,7 @@ impl Workspace {
                     self.project.move_document(&id, direction)
                 };
                 if moved {
-                    self.dirty = true;
+                    self.touch();
                     ApiResponse::ok(command, "Document moved", json!({"id": id}))
                 } else {
                     ApiResponse::err(command, "The document cannot move there")
@@ -1040,7 +1064,7 @@ impl Workspace {
                 match self.project.document_mut(&id) {
                     Some(doc) => {
                         doc.snapshot(name.clone(), note);
-                        self.dirty = true;
+                        self.touch();
                         ApiResponse::ok(
                             command,
                             format!("Snapshot “{name}” saved"),
@@ -1058,7 +1082,7 @@ impl Workspace {
                 match self.project.document_mut(&doc_id) {
                     Some(doc) => {
                         if doc.restore_snapshot(&snap_id) {
-                            self.dirty = true;
+                            self.touch();
                             ApiResponse::ok(command, "Snapshot restored", json!({"id": doc_id}))
                         } else {
                             ApiResponse::err(command, "Snapshot not found")
@@ -1090,7 +1114,7 @@ impl Workspace {
                 doc.snapshot(format!("Before undoing changes from “{}”", snap.name), "Taken before undoing changes");
                 doc.content = portmanteau_core::revision::revert_hunks(&snap.content, &doc.content, &wanted);
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, format!("{} change(s) undone", wanted.len()), json!({"id": doc_id, "undone": wanted}))
             }
             "snapshot.diff" => {
@@ -1142,7 +1166,7 @@ impl Workspace {
                 }
                 let id = item.id.clone();
                 self.project.items.push(item);
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Item added", json!({"id": id}))
             }
             "item.from_cues" => {
@@ -1159,7 +1183,7 @@ impl Workspace {
                 }
                 let added = self.project.add_cue_characters(scope.as_deref());
                 if !added.is_empty() {
-                    self.dirty = true;
+                    self.touch();
                 }
                 ApiResponse::ok(
                     command,
@@ -1193,7 +1217,7 @@ impl Workspace {
                 if let Some(v) = payload.get("color").and_then(|v| v.as_u64()) {
                     item.color = v as u8;
                 }
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Item updated", json!({"id": id}))
             }
             "research.add" => {
@@ -1226,7 +1250,7 @@ impl Workspace {
                     meta.kind = research_kind.to_string();
                     meta.source = str_arg(&payload, "source").unwrap_or_default();
                 }
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Research note added", json!({"id": id}))
             }
             "research.list" => {
@@ -1279,7 +1303,7 @@ impl Workspace {
                     doc.research_meta().source = v;
                 }
                 doc.touch();
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(command, "Research note updated", json!({"id": id}))
             }
             "research.attach" => {
@@ -1288,7 +1312,7 @@ impl Workspace {
                 };
                 match self.attach_to_research(&id, Path::new(&path)) {
                     Ok(name) => {
-                        self.dirty = true;
+                        self.touch();
                         ApiResponse::ok(command, format!("Attached {name}"), json!({"id": id, "name": name}))
                     }
                     Err(error) => ApiResponse::err(command, error),
@@ -1300,7 +1324,7 @@ impl Workspace {
                 };
                 match self.delete_research(&id) {
                     Ok(()) => {
-                        self.dirty = true;
+                        self.touch();
                         ApiResponse::ok(command, "Research note deleted", json!({"id": id}))
                     }
                     Err(error) => ApiResponse::err(command, error),
@@ -1312,7 +1336,7 @@ impl Workspace {
                 };
                 match self.detach_from_research(&id, &name) {
                     Ok(()) => {
-                        self.dirty = true;
+                        self.touch();
                         ApiResponse::ok(command, format!("Removed {name}"), json!({"id": id, "name": name}))
                     }
                     Err(error) => ApiResponse::err(command, error),
@@ -1383,7 +1407,7 @@ impl Workspace {
                     match self.project.replace_matches(&query, replacement, &scope) {
                         Ok(count) => {
                             if count > 0 {
-                                self.dirty = true;
+                                self.touch();
                             }
                             ApiResponse::ok(command, format!("Replaced {count}"), json!({"replaced": count}))
                         }
@@ -1474,7 +1498,7 @@ impl Workspace {
                 let worth_saving = delta.typing_secs + delta.added + delta.edited + delta.deleted > 0;
                 self.project.record_activity(&hour, &doc, delta);
                 if worth_saving {
-                    self.dirty = true;
+                    self.touch();
                 }
                 ApiResponse::ok(command, "Activity recorded", json!({"today_words": self.project.today_words()}))
             }
@@ -1567,7 +1591,7 @@ impl Workspace {
                 }
                 self.project.set_settings(settings.clone());
                 self.project.export = settings.clone();
-                self.dirty = true;
+                self.touch();
                 // Not saved with the settings: lets a project-relative cover be found.
                 settings.asset_root = self.path.clone();
                 let target = if settings.output_path.trim().is_empty() {
@@ -1625,7 +1649,7 @@ impl Workspace {
                     return ApiResponse::err(command, e);
                 }
                 self.project.set_settings(settings.clone());
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(
                     command,
                     "Export settings updated",
@@ -1645,7 +1669,7 @@ impl Workspace {
                     return ApiResponse::err(command, e);
                 }
                 self.project.styles = styles;
-                self.dirty = true;
+                self.touch();
                 ApiResponse::ok(
                     command,
                     "Project style updated",
