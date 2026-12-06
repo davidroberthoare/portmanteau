@@ -88,6 +88,21 @@ fn item_list_returns_the_cast_and_filters_by_kind() {
 }
 
 #[test]
+fn an_item_is_read_with_its_appearances_and_can_be_deleted() {
+    let mut ws = Workspace::demo();
+    let first = ws.execute("item.list", json!({})).data["items"][0]["id"].as_str().unwrap().to_string();
+    let got = ws.execute("item.get", json!({"id": first}));
+    assert!(got.ok, "{}", got.message);
+    assert!(got.data["appearances"].is_array() && got.data["linked_from"].is_array());
+    let doc = ws.execute("document.list", json!({})).data[0]["id"].clone();
+    let rich = ws.execute("document.get", json!({"id": doc})).data["notes"].clone();
+    assert!(ws.execute("item.update", json!({"id": first, "notes": rich})).ok);
+    assert!(ws.execute("item.delete", json!({"id": first})).ok);
+    assert!(!ws.execute("item.get", json!({"id": first})).ok);
+    assert!(!ws.execute("item.delete", json!({"id": first})).ok);
+}
+
+#[test]
 fn a_picture_is_stored_in_the_project_and_described() {
     let dir = std::env::temp_dir().join(format!("pm-image-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);

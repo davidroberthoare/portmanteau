@@ -67,6 +67,12 @@ export interface AppInfo {
 export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";
 export const PROJECT_KINDS: ProjectKind[] = ["Novel", "Film", "Television", "Theatre", "Mixed"];
 
+export interface ItemDetail {
+  item: DatabaseItem;
+  appearances: { doc_id: string; title: string; excerpt: string; by_link: boolean; in_research: boolean; paragraph: number | null; offset: number | null }[];
+  linked_from: { id: string; title: string }[];
+}
+export const ITEM_KINDS: ItemKind[] = ["Character", "Place", "Event", "Prop", "Custom"];
 export interface ResearchNote { id: string; title: string; kind: string; source: string; words: number; attachments: string[] }
 export const RESEARCH_KINDS = ["Note", "Interview", "Data", "Archive", "Image", "Place"];
 
@@ -109,6 +115,10 @@ export const api = {
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
   spellCheck: (args: { id: string; paragraphs?: number[]; language?: string }) =>
     ok(execute<{ count: number; issues: { paragraph: number; start: number; end: number; word: string }[] }>("spell.check", args)),
+  itemGet: (args: { id: string }) => ok(execute<ItemDetail>("item.get", args)),
+  itemUpdate: (args: { id: string; kind?: ItemKind; title?: string; notes?: RichDocument; tags?: string[]; color?: number }) => ok(execute<unknown>("item.update", args)),
+  itemDelete: (args: { id: string }) => ok(execute<unknown>("item.delete", args)),
+  itemFromCues: (args: { preview?: boolean } = {}) => ok(execute<{ added?: string[]; characters?: { name: string; speeches: number }[] }>("item.from_cues", args)),
   researchList: () => ok(execute<ResearchNote[]>("research.list")),
   researchAdd: (args: { title?: string; kind?: string; source?: string; body?: string }) => ok(execute<{ id: string }>("research.add", args)),
   researchUpdate: (args: { id: string; title?: string; kind?: string; source?: string }) => ok(execute<unknown>("research.update", args)),

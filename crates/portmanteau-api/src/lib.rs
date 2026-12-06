@@ -1347,6 +1347,45 @@ impl Workspace {
                     json!({"added": added, "found": found.len()}),
                 )
             }
+            "item.get" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "An item id is required");
+                };
+                let Some(item) = self.project.items.iter().find(|i| i.id == id) else {
+                    return ApiResponse::err(command, "Item not found");
+                };
+                let appearances: Vec<Value> = self
+                    .project
+                    .appearances_of(item)
+                    .into_iter()
+                    .map(|a| {
+                        json!({
+                            "doc_id": a.doc_id, "title": a.title, "excerpt": a.excerpt, "by_link": a.by_link,
+                            "in_research": a.in_research,
+                            "paragraph": a.place.map(|p| p.0), "offset": a.place.map(|p| p.1),
+                        })
+                    })
+                    .collect();
+                let linked_from: Vec<Value> = self
+                    .project
+                    .items_linking_to(item)
+                    .into_iter()
+                    .map(|o| json!({"id": o.id, "title": o.title}))
+                    .collect();
+                ApiResponse::ok(command, "Item", json!({"item": item, "appearances": appearances, "linked_from": linked_from}))
+            }
+            "item.delete" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "An item id is required");
+                };
+                let before = self.project.items.len();
+                self.project.items.retain(|i| i.id != id);
+                if self.project.items.len() == before {
+                    return ApiResponse::err(command, "Item not found");
+                }
+                self.touch();
+                ApiResponse::ok(command, "Item deleted", json!({"id": id}))
+            }
             "item.update" => {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "An item id is required");
@@ -1364,8 +1403,13 @@ impl Workspace {
                 if let Some(v) = payload.get("title").and_then(|v| v.as_str()) {
                     item.title = v.into();
                 }
-                if let Some(v) = payload.get("notes").and_then(|v| v.as_str()) {
-                    item.notes.set_plain_text(v, "body");
+                match payload.get("notes") {
+                    Some(Value::String(v)) => item.notes.set_plain_text(v, "body"),
+                    Some(v @ Value::Object(_)) => match rich_document_arg(v) {
+                        Ok(rich) => item.notes = rich,
+                        Err(e) => return ApiResponse::err(command, format!("notes: {e}")),
+                    },
+                    _ => {}
                 }
                 if let Some(Value::Array(tags)) = payload.get("tags") {
                     item.tags = string_list(tags);
@@ -2952,7 +2996,9 @@ pub fn command_catalogue() -> Vec<Value> {
         ("image.add", "Copy a PNG or JPEG into the project (it must be saved) and return the ImageObject to place in a document", r#"{"path":"/path/to/picture.png","standalone":true,"width":324,"alt_text":"...","caption":"..."}"#),
         ("item.list", "List the story-database items (characters, places, events, props), optionally only one kind", r#"{"kind":"Character"}"#),
         ("item.from_cues", "Add a Character to the story database for every name that speaks in the scripts' character cues and is not there yet (documents optionally limits it to some script documents; preview just lists the names and how often each speaks)", r#"{"preview":true}"#),
-        ("item.update", "Change a story-database item", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
+        ("item.update", "Change a story-database item (notes take plain text or a whole RichDocument)", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
+        ("item.get", "Read one story-database item with where it appears in the writing and which items link to it", r#"{"id":"item-..."}"#),
+        ("item.delete", "Delete a story-database item", r#"{"id":"item-..."}"#),
         ("document.picture", "Change a picture's size, alignment (left/center/right), text wrapping, padding, caption or description, or remove it (\"remove\":true)", r#"{"id":"doc-...","paragraph":3,"width":200,"align":"right","wrap":true,"padding":12,"caption":"..."}"#),
         ("research.add", "Add a research note", r#"{"title":"...","body":"...","kind":"Interview","source":"..."}"#),
         ("research.list", "List research notes with their kind, source and attachments", "{}"),

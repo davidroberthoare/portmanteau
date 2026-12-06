@@ -68,6 +68,8 @@ pub fn tool_definitions() -> Value {
         t("add_to_dictionary", "Add a word to the personal dictionary.", json!({"type":"object","properties":{"word":{"type":"string"}},"required":["word"]})),
         t("list_items", "List the story-database items (characters, places, events, props) with their notes and tags, optionally only one kind.", json!({"type":"object","properties":{"kind":{"type":"string","enum":["Character","Place","Event","Prop","Custom"]}}})),
         t("update_item", "Change a story-database item: kind, title, notes, tags or colour.", json!({"type":"object","properties":{"id":{"type":"string"},"kind":{"type":"string","enum":["Character","Place","Event","Prop","Custom"]},"title":{"type":"string"},"notes":{"type":"string"},"tags":{"type":"array","items":{"type":"string"}},"color":{"type":"integer"}},"required":["id"]})),
+        t("get_item", "Read one story-database item, where it appears in the writing and which items link to it.", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
+        t("delete_item", "Delete a story-database item.", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
         t("delete_research_note", "Delete a research note and its attached files.", json!({"type":"object","properties":{"id":{"type":"string"}},"required":["id"]})),
         t("detach_research_file", "Remove one attached file from a research note.", json!({"type":"object","properties":{"id":{"type":"string"},"name":{"type":"string"}},"required":["id","name"]})),
         t("list_commands", "List every raw API command (for building new clients).", json!({"type":"object","properties":{}}))
@@ -131,6 +133,8 @@ pub fn call_tool(ws: &mut Workspace, name: &str, args: &Value) -> ApiResponse {
         "add_to_dictionary" => ("spell.add", args.clone()),
         "list_items" => ("item.list", args.clone()),
         "update_item" => ("item.update", args.clone()),
+        "get_item" => ("item.get", args.clone()),
+        "delete_item" => ("item.delete", args.clone()),
         "delete_research_note" => ("research.delete", args.clone()),
         "detach_research_file" => ("research.detach", args.clone()),
         "list_commands" => ("commands", json!({})),

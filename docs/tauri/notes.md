@@ -185,3 +185,9 @@ Paged mode, zoom control.
 - `views/Research.tsx`: search, kind chips with counts, "{shown} of {total}", + New note, kind and source fields, the note body in the ordinary editor (so toolbar, spelling and find all work), attachments (Add file… through `research.attach`, × through `research.detach`), Delete note with confirmation. Checked in the real window (`e2e/research.mjs`: add, opens in editor, source saved) and a screenshot.
 - Fixed on the way: the shell used to drop a just-created document's selection because the document list had not arrived yet; it now waits 0.6 s before falling back to the first chapter.
 - **Not done:** the kinds Audio/Video/PDF/Document/Web page/File with their own field labels (the command knows six kinds), Paste clipping, open / show-in-folder for attachments, dropped files, "Mentioned in", `@` mentions. The Add file… dialog was not clicked by me.
+
+## 3.5 Database
+
+- New commands `item.get` (the item plus `appearances` and `linked_from`) and `item.delete`; `item.update` notes now also take a whole RichDocument. Catalogue, MCP (`get_item`, `delete_item`), AGENTS.md rows and a test added.
+- `views/Database.tsx`: kind filter, tag chips, search over names and tags, + New item, Characters from scripts (`item.from_cues`, a status message), title, kind, eight colours, tags (comma separated), rich notes, Linked from, Appearances (click opens the document in Write), Delete with confirmation. Real-window check `e2e/database.mjs` (add, tags saved) and a screenshot.
+- **Not done:** opening an appearance at its first place (needs the caret request; it opens the document), "used elsewhere" tag suggestions, the fixed formatting toolbar on item notes, `@` links, the preview step of Characters from scripts.

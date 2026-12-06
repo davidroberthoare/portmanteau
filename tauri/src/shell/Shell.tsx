@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { Database } from "../views/Database";
 import { Research } from "../views/Research";
 import { Outline } from "../views/Outline";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
@@ -115,6 +116,8 @@ export function Shell() {
             <ProseEditor docId={selected.id} />
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />
+          ) : view === "database" ? (
+            <Database />
           ) : view === "research" ? (
             <Research />
           ) : view === "outline" ? (
