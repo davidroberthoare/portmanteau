@@ -28,6 +28,11 @@ interface UiState {
   /** Grammar marks in the editor (English only); spelling marks are always on. */
   grammar: boolean;
   toggleGrammar: () => void;
+  /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
+  searchText: string;
+  setSearchText: (t: string) => void;
+  reveal: { docId: string; start: number; end: number } | null;
+  setReveal: (r: { docId: string; start: number; end: number } | null) => void;
   setView: (v: View) => void;
   select: (id: string | null) => void;
   toggleCollapsed: (id: string) => void;
@@ -37,6 +42,10 @@ interface UiState {
 
 export const useUi = create<UiState>((set, get) => ({
   view: "write",
+  searchText: "",
+  setSearchText: (searchText) => set({ searchText }),
+  reveal: null,
+  setReveal: (reveal) => set({ reveal }),
   selectedId: null,
   collapsed: new Set(),
   ...(() => {

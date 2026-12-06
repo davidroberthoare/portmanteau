@@ -191,3 +191,8 @@ Paged mode, zoom control.
 - New commands `item.get` (the item plus `appearances` and `linked_from`) and `item.delete`; `item.update` notes now also take a whole RichDocument. Catalogue, MCP (`get_item`, `delete_item`), AGENTS.md rows and a test added.
 - `views/Database.tsx`: kind filter, tag chips, search over names and tags, + New item, Characters from scripts (`item.from_cues`, a status message), title, kind, eight colours, tags (comma separated), rich notes, Linked from, Appearances (click opens the document in Write), Delete with confirmation. Real-window check `e2e/database.mjs` (add, tags saved) and a screenshot.
 - **Not done:** opening an appearance at its first place (needs the caret request; it opens the document), "used elsewhere" tag suggestions, the fixed formatting toolbar on item notes, `@` links, the preview step of Characters from scripts.
+
+## 3.6 Search page
+
+- `views/Search.tsx`: query with Case / Whole word / Regex, group chips (Manuscript, Front & back matter, Research, Database), part chips (Text, Synopsis, Notes), results grouped by document with "{total} results in {n} places", Replace all, Replace in this one, Replace on a single match (`search.replace` with `id`/`field`/`start`; the engine snapshots first). Clicking a result opens the document with the match selected (`ui.reveal`, consumed by the editor once its text has loaded). The top-bar field fills the page and Enter opens it; Ctrl/Cmd+Shift+F opens it. Real-window check `e2e/search.mjs`.
+- **Not done:** results from research and the database open the page but do not select the match; "Replace" buttons were not clicked by a test; no results limit notice beyond the 1000 cap.

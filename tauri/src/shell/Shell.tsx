@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { Search } from "../views/Search";
 import { Database } from "../views/Database";
 import { Research } from "../views/Research";
 import { Outline } from "../views/Outline";
@@ -36,7 +37,7 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
 }
 
 export function Shell() {
-  const { view, selectedId, binderWidth, inspectorWidth, message, say } = useUi();
+  const { view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const live = useMemo(() => ({ info, app }), [info, app]);
@@ -55,6 +56,7 @@ export function Shell() {
       if (k === "s") void (e.shiftKey ? actions.saveAs() : actions.save());
       else if (k === "o") void actions.openFolder();
       else if (k === "n") setNewOpen(true);
+      else if (k === "f" && e.shiftKey) setView("search");
       else return;
       e.preventDefault();
     };
@@ -102,7 +104,7 @@ export function Shell() {
           onSaveAs={() => void actions.saveAs()}
         />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
-        <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} />
+        <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setView("search"); }} />
       </header>
       <div className={css.body}>
         <Rail />
@@ -116,6 +118,8 @@ export function Shell() {
             <ProseEditor docId={selected.id} />
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />
+          ) : view === "search" ? (
+            <Search />
           ) : view === "database" ? (
             <Database />
           ) : view === "research" ? (

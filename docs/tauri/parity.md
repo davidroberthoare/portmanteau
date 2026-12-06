@@ -195,9 +195,9 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Empty state "Nothing catalogued yet"
 
 ## I. Search (`views/search.rs`, top-bar field)
-- [ ] ⌘⇧F page; query, options (case, whole word, regex), groups (Manuscript, Front & back matter, Research, Database), parts (text, synopsis, notes)
-- [ ] Results grouped by document with counts "{total} results in {n} places"; click opens with the match selected
-- [ ] Replace: Replace all, in one document, just this one; snapshots first
+- [x] ⌘⇧F page; query, options (case, whole word, regex), groups (Manuscript, Front & back matter, Research, Database), parts (text, synopsis, notes)
+- [x] Results grouped by document with counts "{total} results in {n} places"; click opens with the match selected
+- [x] Replace: Replace all, in one document, just this one; snapshots first
 
 ## J. Versions (`views/history.rs`, diff modal in `app.rs`)
 - [ ] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast

@@ -38,3 +38,5 @@
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; }
 .swatch { width: 18px; height: 18px; margin: 0 2px; padding: 0 !important; border-radius: 50% !important; border: 1px solid var(--border); cursor: pointer; }
 .swatch[aria-pressed="true"] { outline: 2px solid var(--accent); }
+.linkButton { border: 0 !important; background: transparent !important; color: var(--accent) !important; cursor: pointer; font: inherit; font-size: var(--text-small); text-transform: none; margin-left: 8px; width: auto !important; }
+.list li { display: flex; align-items: center; }

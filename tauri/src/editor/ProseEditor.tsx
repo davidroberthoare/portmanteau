@@ -5,6 +5,8 @@ import type { Document, StyleSheet } from "../api";
 import { tr } from "../i18n";
 import { useProject } from "../state/project";
 import { useUi } from "../state/ui";
+import { TextSelection } from "@tiptap/pm/state";
+import { docCharToPmPos } from "./positions";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import { extensions } from "./schema";
 import { ObjectBar } from "./ObjectBar";
@@ -123,6 +125,17 @@ function Surface({ loaded }: { loaded: Loaded }) {
     onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
     onBlur: () => void autosave.flush(),
   });
+
+  // A search result asked for this document: select the match once the editor holds the text.
+  const reveal = useUi((s) => s.reveal);
+  useEffect(() => {
+    if (!editor || !reveal || reveal.docId !== doc.id) return;
+    const from = docCharToPmPos(editor.state.doc, reveal.start);
+    const to = docCharToPmPos(editor.state.doc, reveal.end);
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, from, to)).scrollIntoView());
+    editor.view.focus();
+    useUi.getState().setReveal(null);
+  }, [editor, reveal, doc.id]);
 
   useChecks(editor, {
     docId: doc.id,
