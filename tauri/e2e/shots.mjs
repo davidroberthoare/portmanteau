@@ -18,6 +18,7 @@ const SHOTS = [
   { name: "write-script", env: { PORTMANTEAU_VIEW: "write", PORTMANTEAU_DOC: "Cold Harbor" } },
   { name: "corkboard", env: { PORTMANTEAU_VIEW: "corkboard" } },
   { name: "outline", env: { PORTMANTEAU_VIEW: "outline" } },
+  { name: "research", env: { PORTMANTEAU_VIEW: "research" } },
   { name: "welcome", env: { PORTMANTEAU_PROJECT: "welcome" } },
 ];
 const only = process.argv[2];

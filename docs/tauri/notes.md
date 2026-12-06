@@ -179,3 +179,9 @@ Paged mode, zoom control.
 - `document.list` rows now carry the plain-text `synopsis` (bindings regenerated). `views/manuscript.ts` picks the Draft's chapters/scenes/texts in binder order with their part name.
 - Corkboard (`views/Corkboard.tsx`): cards grouped by part, title and synopsis edited in place (saved on leaving the field), kind/status/words footer, + New card, smaller/larger cards, drag a card onto another to place it before it (`document.move before`), click selects, double-click opens. Outline (`views/Outline.tsx`): Section / Label / Status / Length / Compile, filter Everything / Prose / Script, total words, row click selects, double-click opens. Both looked at in screenshots (`npm run shots corkboard|outline`).
 - **Not done:** drag to reorder in the Outline, synopsis editing is plain text (rich formatting in a synopsis is flattened if edited on a card), card drag was not driven by a test (same WebKit limit as the binder).
+
+## 3.4 Research
+
+- `views/Research.tsx`: search, kind chips with counts, "{shown} of {total}", + New note, kind and source fields, the note body in the ordinary editor (so toolbar, spelling and find all work), attachments (Add file… through `research.attach`, × through `research.detach`), Delete note with confirmation. Checked in the real window (`e2e/research.mjs`: add, opens in editor, source saved) and a screenshot.
+- Fixed on the way: the shell used to drop a just-created document's selection because the document list had not arrived yet; it now waits 0.6 s before falling back to the first chapter.
+- **Not done:** the kinds Audio/Video/PDF/Document/Web page/File with their own field labels (the command knows six kinds), Paste clipping, open / show-in-folder for attachments, dropped files, "Mentioned in", `@` mentions. The Add file… dialog was not clicked by me.

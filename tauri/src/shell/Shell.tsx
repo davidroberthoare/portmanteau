@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { Research } from "../views/Research";
 import { Outline } from "../views/Outline";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
@@ -76,10 +77,16 @@ export function Shell() {
   const select = useUi((s) => s.select);
   useEffect(() => {
     // Read the store, not the render's value: the aids above may have chosen a document just now.
-    if (useUi.getState().selectedId && rows.some((r) => r.id === useUi.getState().selectedId)) return;
     if (!app || rows.length === 0) return;
-    const first = rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? rows.find((r) => r.kind !== "Folder");
-    if (first) select(first.id);
+    const pick = () => {
+      if (useUi.getState().selectedId && rows.some((r) => r.id === useUi.getState().selectedId)) return;
+      const first = rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? rows.find((r) => r.kind !== "Folder");
+      if (first) select(first.id);
+    };
+    if (!useUi.getState().selectedId) return pick();
+    // A just-created document is selected a moment before the list that holds it arrives: wait before giving up on it.
+    const t = setTimeout(pick, 600);
+    return () => clearTimeout(t);
   }, [app, rows, select, selectedId]);
   return (
     <div className={css.shell}>
@@ -108,6 +115,8 @@ export function Shell() {
             <ProseEditor docId={selected.id} />
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />
+          ) : view === "research" ? (
+            <Research />
           ) : view === "outline" ? (
             <Outline rows={rows} />
           ) : (

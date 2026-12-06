@@ -179,10 +179,10 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Inline edit of label, status, include flag. **Better:** drag rows to reorder
 
 ## G. Research (`views/research.rs`)
-- [ ] Sourcebook list: search titles/sources/text, kind filter chips with counts, sort, "{shown} of {total}"
+- [x] Sourcebook list: search titles/sources/text, kind filter chips with counts, sort, "{shown} of {total}"
 - [ ] Kinds: Note, Interview, Data, Archive, Image, Place, Audio, Video, PDF, Document, Web page, File, with kind-specific field labels (Who and when, Dataset, Credit, Where…)
 - [ ] "+ New note", "Paste clipping" (text or image from the clipboard)
-- [ ] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
+- [x] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
 - [ ] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
 - [ ] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
 - [ ] Empty state; dropped files attach

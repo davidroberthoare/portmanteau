@@ -10,7 +10,7 @@
     "test": "vitest run",
     "tauri": "tauri",
     "shots": "node e2e/shots.mjs",
-    "e2e": "node e2e/typing.mjs && node e2e/script.mjs && node e2e/picture.mjs && node e2e/spelling.mjs && node e2e/find.mjs && node e2e/binder.mjs"
+    "e2e": "node e2e/typing.mjs && node e2e/script.mjs && node e2e/picture.mjs && node e2e/spelling.mjs && node e2e/find.mjs && node e2e/binder.mjs && node e2e/research.mjs"
   },
   "dependencies": {
     "@solar-icons/react": "^2.8.0",

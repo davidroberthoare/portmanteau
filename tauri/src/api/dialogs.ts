@@ -30,3 +30,9 @@ export async function openWebAddress(url: string): Promise<boolean> {
   await openUrl(url);
   return true;
 }
+
+/** Choose any file to attach; null when cancelled. */
+export async function pickFile(title: string): Promise<string | null> {
+  const picked = await open({ multiple: false, title });
+  return typeof picked === "string" ? picked : null;
+}
