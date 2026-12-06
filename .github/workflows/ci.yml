@@ -58,3 +58,31 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
       - run: cargo check --target wasm32-unknown-unknown --workspace --exclude portmanteau-cli --exclude portmanteau-mcp --exclude portmanteau-update
       - run: cargo check --target wasm32-unknown-unknown --bin portmanteau
+
+  tauri:
+    name: Tauri app (typecheck, tests, build)
+    # The Tauri shell on the `tauri` branch (docs/tauri-migration.md). It does not replace
+    # the egui jobs above until the switch-over.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev poppler-utils
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tauri/package-lock.json
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Web part
+        working-directory: tauri
+        run: |
+          npm ci
+          npm run build
+          npm test
+      - name: Rust part
+        run: cargo test -p portmanteau-desktop -p portmanteau-api -p portmanteau-mcp

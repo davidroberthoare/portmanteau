@@ -1,0 +1,56 @@
+name: Release (Tauri)
+
+# Builds the installers of the Tauri app and attaches them to a DRAFT release for the owner
+# to check and publish. Runs only on tags `tauri-vX.Y.Z` until the switch-over, so the
+# releases of the egui app (release.yml, tags `vX.Y.Z`) are untouched. See docs/releasing.md.
+# Every third-party action is pinned to a full commit SHA; release builds use no cache.
+
+on:
+  push:
+    tags:
+      - 'tauri-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Installers (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux, os: ubuntu-22.04, args: "" }
+          - { name: Windows, os: windows-latest, args: "" }
+          - { name: macOS (Apple silicon), os: macos-latest, args: "--target aarch64-apple-darwin" }
+          - { name: macOS (Intel), os: macos-latest, args: "--target x86_64-apple-darwin" }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - name: Install system packages (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev \
+            librsvg2-dev libxdo-dev libssl-dev
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: Install the web part
+        working-directory: tauri
+        run: npm ci
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # action-v1.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: tauri
+          tagName: ${{ github.ref_name }}
+          releaseName: "Portmanteau ${{ github.ref_name }}"
+          releaseDraft: true
+          prerelease: false
+          args: ${{ matrix.args }} --config '{"bundle":{"active":true}}'

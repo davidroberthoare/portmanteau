@@ -97,3 +97,18 @@ version), only the publishing job may write to the repository, and release build
 use no cache. Pins don't update themselves; now and then refresh them with
 `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha` (for example
 `actions/checkout` and `v4`), after checking the action's release notes.
+
+---
+
+## The Tauri app (branch `tauri`, until the switch-over)
+
+The new desktop shell (`tauri/`) has its own workflow, `.github/workflows/release-tauri.yml`, so the releases above are not touched.
+
+1. Keep `version` in `tauri/src-tauri/tauri.conf.json` equal to the workspace version in `Cargo.toml`.
+2. Tag and push: `git tag tauri-v0.6.0 && git push origin tauri-v0.6.0`.
+3. The workflow builds the installers on Linux (`.deb`, AppImage), Windows (NSIS setup), and macOS (Apple silicon and Intel `.dmg`) with `tauri-action`, and attaches them to a **draft** release. Check the draft, then publish it by hand.
+4. The `tauri` job in `ci.yml` runs on every push: web typecheck, build and tests, and the Rust tests of the desktop crate, the API and MCP.
+
+**Not done yet (needs the owner):** in-app updates with `tauri-plugin-updater`. The owner generates a key pair (`cd tauri && npm run tauri signer generate`), keeps the private key as the GitHub secret `TAURI_SIGNING_PRIVATE_KEY` (and its password as `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), and gives the public key; then the plugin, `createUpdaterArtifacts`, the `endpoints` pointing at GitHub releases and a "Check for updates" menu item are added. The rules stay: GitHub only, nothing about the writer sent, can be switched off in Settings (`updates.auto_check`), never installs without a yes. The installers are not code-signed with Apple or Microsoft certificates, so the first-launch warnings described above apply.
+
+The workflows have not been run on GitHub; the first tag will show anything missing.

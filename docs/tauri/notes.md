@@ -274,3 +274,10 @@ Paged mode, zoom control.
 - `shell/RecoveryDialog.tsx` asks at start-up: Bring it back / Discard it / Decide later (Esc = later). Restoring replaces the open project and tells every view (`project-changed`).
 - Check: `e2e/recovery.mjs` (type, copy, kill the app, restart with the copy found, restore). `PORTMANTEAU_RECOVERY=1` lets a screenshot run look for copies; `XDG_CONFIG_HOME` points the test at a scratch settings folder.
 - **Not done:** the quit and replace-project questions (closing the window with unsaved changes does not ask yet; the safety copy is the net), the copy written at quit.
+
+## 5.5 Packaging (first part)
+
+- Full icon set generated from `assets/icon/icon-1024.png` (`tauri icon`), bundle targets (deb, AppImage, NSIS, dmg) set in `tauri.conf.json` (bundling is switched on by the release workflow only; local builds keep `--no-bundle`), version 0.5.0.
+- `.github/workflows/release-tauri.yml` (tags `tauri-v*`, draft release through `tauri-action`, pinned SHAs) and a `tauri` job in `ci.yml`. `docs/releasing.md` has a Tauri section.
+- **Not verified:** neither workflow has run on GitHub; no installer was built locally (that needs AppImage/dpkg tools and was not requested).
+- **Waiting for the owner:** the updater key pair (see `docs/releasing.md`); the in-app update check and install follow once it exists.
