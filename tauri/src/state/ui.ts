@@ -30,6 +30,9 @@ interface UiState {
   /** Focus mode: only the writing, no side panels. */
   focus: boolean;
   setFocus: (on: boolean) => void;
+  /** A database item a link asked for; the Database page selects it once. */
+  itemToOpen: string | null;
+  setItemToOpen: (id: string | null) => void;
   /** The statistics window. */
   statsOpen: boolean;
   importOpen: boolean;
@@ -69,6 +72,8 @@ export const useUi = create<UiState>((set, get) => ({
   grammar: false,
   statsOpen: false,
   focus: false,
+  itemToOpen: null,
+  setItemToOpen: (itemToOpen) => set({ itemToOpen }),
   setFocus: (focus) => set({ focus }),
   importOpen: false,
   setImportOpen: (importOpen) => set({ importOpen }),

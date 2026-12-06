@@ -292,3 +292,9 @@ Paged mode, zoom control.
 - File › Open project zip… and Export project as zip… (`project.open_zip`, `project.pack`; unit-tested in `projectActions.test.ts`).
 - The window title follows the project (a bullet while unsaved). Closing the window with unsaved changes asks Save / Don't save / Cancel (`api/dialogs.ts`, `onCloseRequested`); Save that fails keeps the window open.
 - **Not verified in the real window:** the native close question and the zip pickers are system dialogs the e2e driver cannot click; they are covered by unit tests with fake dialogs only. The close guard needs a look by hand once.
+
+## 2.5b `@` mentions
+
+- `editor/mention.ts` (matching rules, as in the egui `mention.rs`, unit-tested) and `editor/MentionPopup.tsx`: in the main editor and in every rich field (synopsis, notes, research and database notes), `@` plus a name lists database items, research notes and manuscript documents; Up/Down, Enter/Tab choose, Esc closes. The choice becomes a link (`item:<id>` / `note:<id>`) — the link mark now allows those two schemes. Ctrl/Cmd+click on an `item:` link opens it on the Database page (`ui.itemToOpen`).
+- Check: `e2e/mention.mjs`, `shots/tauri/mention.png`.
+- **Not done:** "something that no longer exists" shown for broken links; the Database page's "Appearances"/"Linked from" lists already existed (3.5).

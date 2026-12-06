@@ -13,7 +13,8 @@ const swatch = (n: number) => (n === 0 ? "var(--border)" : `hsl(${(n * 47) % 360
 export function Database() {
   const { select, setView, say } = useUi();
   const [items, setItems] = useState<DatabaseItem[]>([]);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(useUi.getState().itemToOpen);
+  useEffect(() => { if (useUi.getState().itemToOpen) useUi.getState().setItemToOpen(null); }, []);
   const [detail, setDetail] = useState<ItemDetail | null>(null);
   const [kind, setKind] = useState<ItemKind | "">("");
   const [tag, setTag] = useState("");

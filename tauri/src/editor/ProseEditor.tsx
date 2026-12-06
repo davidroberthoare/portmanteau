@@ -18,6 +18,7 @@ import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
 import { FindBar } from "./FindBar";
 import { CuePopup } from "./CuePopup";
+import { MentionPopup } from "./MentionPopup";
 import css from "./editor.module.css";
 import { cycleStyle, styleByNumber } from "./script";
 import type { CueKeys } from "./schema";
@@ -141,6 +142,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
         const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
         if (!href) return false;
         if (href.startsWith("note:")) useUi.getState().select(href.slice(5));
+        else if (href.startsWith("item:")) { useUi.getState().setItemToOpen(href.slice(5)); useUi.getState().setView("database"); }
         else void openWebAddress(href).catch((e: Error) => say(e.message, true));
         return true;
       },
@@ -241,6 +243,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
       {find && <FindBar editor={editor} docId={doc.id} flush={autosave.flush} replace={find.replace} onClose={() => setFind(null)} />}
       {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       <ObjectBar editor={editor} />
+      <MentionPopup editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
       <div className={css.scroller} ref={scroller}>
         <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />

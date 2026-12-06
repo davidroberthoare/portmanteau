@@ -187,7 +187,7 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Underline,
     Strike,
     // Only web addresses are ever followed; clicking is handled by the editor, not the mark.
-    Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https"], defaultProtocol: "https" }),
+    Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https", { scheme: "item" }, { scheme: "note" }], defaultProtocol: "https" }),
     UndoRedo,
     Picture,
     Note,

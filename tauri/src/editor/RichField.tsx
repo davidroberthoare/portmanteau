@@ -6,6 +6,7 @@ import { useProject } from "../state/project";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import css from "./editor.module.css";
 import { extensions } from "./schema";
+import { MentionPopup } from "./MentionPopup";
 import { useAutosave } from "./useAutosave";
 
 /**
@@ -47,5 +48,10 @@ export function RichField({ label, placeholder, value, load, save }: {
     });
     return () => void stop.then((f) => f());
   }, [editor, load, autosave]);
-  return <EditorContent editor={editor} className={`pm-editor ${css.field}`} />;
+  return (
+    <>
+      <EditorContent editor={editor} className={`pm-editor ${css.field}`} />
+      {editor && <MentionPopup editor={editor} />}
+    </>
+  );
 }

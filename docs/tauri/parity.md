@@ -132,7 +132,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
 - [~] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
 - [ ] Pasting text links addresses in it
-- [ ] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
+- [~] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
 
 ### Pictures (`editor/images.rs`, `app.rs`)
 - [~] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
