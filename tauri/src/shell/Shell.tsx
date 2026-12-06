@@ -35,7 +35,7 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
   };
-  return <div className={css.grip} onPointerDown={start} role="separator" aria-orientation="vertical" />;
+  return <div className={`${css.grip} ${panel === "inspector" ? css.inspectorGrip : ""}`} onPointerDown={start} role="separator" aria-orientation="vertical" />;
 }
 
 export function Shell() {

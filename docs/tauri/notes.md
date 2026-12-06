@@ -207,3 +207,9 @@ Paged mode, zoom control.
 - `views/Versions.tsx`: fourteen-day words chart, checkpoints (save with label, list, restore), snapshots of all documents with Compare (paragraph diff, per-change revert, restore). New command `project.checkpoints` (+ MCP `list_checkpoints`, AGENTS.md row, test).
 - **Layout glitch fixed:** the shell's grid column sized itself to its content, so the whole window briefly grew ~66 px wider than the screen, then settled ("slowly contracts"). `.shell` now has `minmax(0, 1fr)` columns and `.body` `min-width: 0`. `e2e/resize.mjs` samples widths for 1.5 s and now shows no change.
 - **Not done:** no real-window click test of save/restore/compare (screenshot only).
+
+## Responsive layout
+
+- Minimum window 900×600 (`tauri.conf.json`). Binder is capped at 30 % of the window (min 160 px), inspector at 28 %; below 1100 px wide the inspector hides, below 960 px the binder tops out at 220 px.
+- `e2e/sizes.mjs` opens every page at 900×600, 1280×800 and 1920×1080 and fails if content is wider than the window or the centre is under 380 px. All pass.
+- **Not done:** no way to bring the inspector back in a narrow window (a toggle button is needed); no check at high-DPI scaling; page-internal layouts (tables, compile settings) are only checked for overflow, not for looking good.

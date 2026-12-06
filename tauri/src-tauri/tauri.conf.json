@@ -10,7 +10,7 @@
     "frontendDist": "../dist"
   },
   "app": {
-    "windows": [{ "title": "Portmanteau", "width": 1440, "height": 930 }],
+    "windows": [{ "title": "Portmanteau", "width": 1440, "height": 930, "minWidth": 900, "minHeight": 600 }],
     "security": { "csp": null }
   },
   "bundle": { "active": false, "icon": ["icons/icon.png"] }
