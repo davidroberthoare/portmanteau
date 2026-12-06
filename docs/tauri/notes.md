@@ -267,3 +267,10 @@ Paged mode, zoom control.
 - Shortcuts: Ctrl/Cmd+N/O/S/Shift+S, Shift+F (search), Shift+E (compile), F11 focus mode, Esc leaves it. Focus mode hides both side panels and shows an "Exit focus · title · words" bar.
 - Check: `e2e/menus.mjs`.
 - **Not done:** Insert menu, Edit › Undo/Redo entries (the editor handles Ctrl+Z itself), Check for Updates (needs the updater plugin, step 5.5), Open/Export project zip, "Compile again with last settings", split view, quit and replace-project questions, crash recovery (5.4), first-launch language question (with translations).
+
+## 5.4 Crash recovery
+
+- `src-tauri/src/recovery.rs` is the egui shell's safety-copy module (same folder and format, with its tests); the Tauri app uses it through three window commands: `recovery_info`, `recovery_keep`, `recovery_answer` (restore / discard / later). The window calls `recovery_keep` every two minutes: it writes the copy while the project has unsaved changes and removes it when it has none; `project.save` also removes it.
+- `shell/RecoveryDialog.tsx` asks at start-up: Bring it back / Discard it / Decide later (Esc = later). Restoring replaces the open project and tells every view (`project-changed`).
+- Check: `e2e/recovery.mjs` (type, copy, kill the app, restart with the copy found, restore). `PORTMANTEAU_RECOVERY=1` lets a screenshot run look for copies; `XDG_CONFIG_HOME` points the test at a scratch settings folder.
+- **Not done:** the quit and replace-project questions (closing the window with unsaved changes does not ask yet; the safety copy is the net), the copy written at quit.

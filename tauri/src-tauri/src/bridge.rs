@@ -15,6 +15,8 @@ pub struct State {
     pub config: PathBuf,
     /// Said once to the window: why the last project could not be reopened.
     pub notice: Mutex<Option<String>>,
+    /// A safety copy from an earlier run that did not end cleanly, waiting for the writer's answer.
+    pub recovery: Mutex<Option<crate::recovery::Found>>,
 }
 
 impl State {
@@ -34,7 +36,8 @@ impl State {
         let (mut ws, notice) = startup_workspace(wanted.as_deref());
         ws.spell.custom = settings.custom_words.clone();
         ws.spell.language = settings.language.clone();
-        State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice) }
+        let found = if shots && std::env::var("PORTMANTEAU_RECOVERY").is_err() { None } else { crate::recovery::find(&crate::recovery::folder()) };
+        State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice), recovery: Mutex::new(found) }
     }
 }
 
@@ -54,6 +57,9 @@ pub fn startup_workspace(wanted: Option<&str>) -> (Workspace, Option<String>) {
 /// folder as the last and a recent one (File › Open recent), the personal dictionary, the
 /// spelling language.
 fn remember(config: &Path, ws: &Workspace, command: &str) {
+    if command == "project.save" {
+        crate::recovery::remove(&crate::recovery::folder(), &ws.project.id);
+    }
     let mut settings = portmanteau_config::load_settings_from(config);
     match command {
         "project.open" | "project.open_zip" | "project.save" => match &ws.path {
@@ -237,6 +243,67 @@ pub fn settings_update(state: tauri::State<'_, State>, patch: serde_json::Value)
 #[tauri::command]
 pub fn themes_user(state: tauri::State<'_, State>) -> Vec<serde_json::Value> {
     user_themes(&state.config)
+}
+
+/// What the recovery question shows.
+#[derive(Serialize)]
+pub struct RecoveryInfo {
+    pub title: String,
+    pub saved: String,
+    /// The folder the project was open from; none for a project never saved.
+    pub original: Option<String>,
+}
+
+#[tauri::command]
+pub fn recovery_info(state: tauri::State<'_, State>) -> Option<RecoveryInfo> {
+    let found = state.recovery.lock().ok()?;
+    found.as_ref().map(|f| RecoveryInfo {
+        title: f.workspace.project.title.clone(),
+        saved: f.saved.clone(),
+        original: f.original.as_ref().map(|p| p.display().to_string()),
+    })
+}
+
+/// Called every couple of minutes by the window: writes the safety copy while the project has
+/// unsaved changes, and removes it when it has none.
+#[tauri::command]
+pub fn recovery_keep(state: tauri::State<'_, State>) -> Result<(), String> {
+    let ws = state.ws.lock().map_err(|_| "the project is unavailable".to_string())?;
+    // A copy waiting for an answer must not be overwritten by a refresh of another project.
+    if state.recovery.lock().map_err(|_| "unavailable".to_string())?.is_some() {
+        return Ok(());
+    }
+    let dir = crate::recovery::folder();
+    if ws.dirty {
+        crate::recovery::write(&dir, &ws)
+    } else {
+        crate::recovery::remove(&dir, &ws.project.id);
+        Ok(())
+    }
+}
+
+/// The writer's answer: "restore", "discard" or "later".
+#[tauri::command]
+pub async fn recovery_answer(app: tauri::AppHandle, state: tauri::State<'_, State>, answer: String) -> Result<(), String> {
+    let found = state.recovery.lock().map_err(|_| "unavailable".to_string())?.take();
+    let Some(found) = found else { return Ok(()) };
+    match answer.as_str() {
+        "restore" => {
+            let mut ws = state.ws.lock().map_err(|_| "the project is unavailable".to_string())?;
+            let revision = ws.revision + 1;
+            let mut restored = found.workspace;
+            restored.spell.custom = ws.spell.custom.clone();
+            restored.spell.language = ws.spell.language.clone();
+            restored.revision = revision;
+            *ws = restored;
+            crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
+            let _ = app.emit("project-changed", ProjectChanged { revision, command: "recovery.restore".into() });
+        }
+        "discard" => crate::recovery::remove(&crate::recovery::folder(), &found.project_id),
+        "later" => crate::recovery::set_aside(&found),
+        other => return Err(format!("unknown answer: {other}")),
+    }
+    Ok(())
 }
 
 /// What the `pm-asset` scheme answers for a request path such as `/images/img-1.png`

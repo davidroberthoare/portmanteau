@@ -66,7 +66,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
 - [ ] Replace-project question when there are unsaved changes (`replace_dialog`)
 - [ ] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
-- [ ] Crash recovery question: Bring it back / Discard it / Decide later (`recovery_dialog`, `recovery.rs`); safety copy refreshed every 2 minutes while unsaved
+- [x] Crash recovery question: Bring it back / Discard it / Decide later (`recovery_dialog`, `recovery.rs`); safety copy refreshed every 2 minutes while unsaved
 - [ ] Software update dialog: check, install and restart, skip this version, release page (`update.rs`). Replaced by `tauri-plugin-updater` (§5.10); keep: GitHub only, can be switched off, never installs without a yes
 - [ ] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
 

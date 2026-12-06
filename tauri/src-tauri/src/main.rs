@@ -1,4 +1,5 @@
 mod bridge;
+mod recovery;
 
 fn main() {
     tauri::Builder::default()
@@ -14,7 +15,7 @@ fn main() {
             };
             tauri::http::Response::builder().status(status).header("Content-Type", media).body(bytes).unwrap()
         })
-        .invoke_handler(tauri::generate_handler![bridge::execute, bridge::app_info, bridge::settings_get, bridge::settings_update, bridge::themes_user])
+        .invoke_handler(tauri::generate_handler![bridge::execute, bridge::app_info, bridge::settings_get, bridge::settings_update, bridge::themes_user, bridge::recovery_info, bridge::recovery_keep, bridge::recovery_answer])
         .run(tauri::generate_context!())
         .expect("error while running Portmanteau");
 }

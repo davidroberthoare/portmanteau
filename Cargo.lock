@@ -6535,8 +6535,10 @@ dependencies = [
 name = "portmanteau-desktop"
 version = "0.5.0"
 dependencies = [
+ "chrono",
  "portmanteau-api",
  "portmanteau-config",
+ "portmanteau-core",
  "portmanteau-export",
  "serde",
  "serde_json",
