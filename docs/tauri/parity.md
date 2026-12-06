@@ -108,7 +108,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ### Common
 - [ ] Paper page with the project's styles; editor zoom out / in (`editor/mod.rs`, `layout.rs`)
 - [ ] Prose editor: placeholder "Begin at the beginning…", words and reading-time line (`prose.rs`)
-- [ ] Headings (chapter heading and any style named "heading") draw bold
+- [x] Headings (chapter heading and any style named "heading") draw bold (styles come from the sheet)
 - [ ] Folder page: name, synopsis, contents list, empty state (`editor/mod.rs`)
 - [ ] Empty state "Nothing open" with "New chapter"
 - [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
@@ -128,7 +128,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Script text is plain typed blocks parsed from text (`document.update` text)
 
 ### Formatting toolbar (`rich_toolbar.rs`, `editor/links.rs`)
-- [ ] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style, pending marks at the caret. **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
+- [~] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
 - [ ] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
 - [ ] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
 - [ ] Pasting text links addresses in it

@@ -558,3 +558,88 @@ pub(crate) fn html_title_page(project: &Project, settings: &ExportSettings) -> S
     out.push_str("</div>\n");
     out
 }
+
+// ---------------------------------------------------------------------------
+// Editor styles (the Tauri editor reads these through the `style.css` command)
+// ---------------------------------------------------------------------------
+
+/// US Letter, the default paper, in points: the editor page is this wide.
+const EDITOR_PAGE_WIDTH_PT: f32 = 612.0;
+
+/// `calc(N * var(--pt))`: every point value scales with the editor's zoom.
+fn pt(value: f32) -> String {
+    format!("calc({value:.1} * var(--pt))")
+}
+
+/// CSS for the editor, from the same style code the HTML writer uses: one rule
+/// per paragraph style, scoped as `.pm-editor p[data-style="<id>"]`. Line
+/// breaking features that would make the page differ from the PDF are off.
+pub fn editor_css(sheet: &StyleSheet) -> String {
+    let m = sheet.margins;
+    let mut css = format!(
+        ".pm-editor {{ width: {w}; box-sizing: border-box; padding: {top} {right} {bottom} {left}; font-kerning: none; font-variant-ligatures: none; }}\n",
+        w = pt(EDITOR_PAGE_WIDTH_PT),
+        top = pt(m.top),
+        right = pt(m.right),
+        bottom = pt(m.bottom),
+        left = pt(m.left),
+    );
+    for style in &sheet.styles {
+        // A style id is stored data and ends up inside a CSS attribute selector.
+        if style.id.is_empty() || !style.id.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_')) {
+            continue;
+        }
+        let f = &style.format;
+        let family = if f.font.trim().is_empty() { "Liberation Serif" } else { f.font.as_str() };
+        let mut rule = format!(
+            "font-family: {}; font-size: {}; line-height: {:.2}; font-weight: {}; text-align: {}; margin: {} {} {} {}; text-indent: {};",
+            css_font_family(family),
+            pt(f.size.max(8.0)),
+            f.leading.max(1.0),
+            if f.bold { "bold" } else { "normal" },
+            css_align(f.align),
+            pt(f.before.max(0.0)),
+            pt(f.right_indent.max(0.0)),
+            pt(f.after.max(0.0)),
+            pt(f.indent.max(0.0)),
+            pt(f.first_line_indent),
+        );
+        if f.uppercase {
+            rule.push_str(" text-transform: uppercase;");
+        }
+        if f.italic {
+            rule.push_str(" font-style: italic;");
+        }
+        match (f.underline, f.strikethrough) {
+            (true, true) => rule.push_str(" text-decoration: underline line-through;"),
+            (true, false) => rule.push_str(" text-decoration: underline;"),
+            (false, true) => rule.push_str(" text-decoration: line-through;"),
+            (false, false) => {}
+        }
+        css.push_str(&format!(".pm-editor p[data-style=\"{}\"] {{ {rule} }}\n", style.id));
+    }
+    css
+}
+
+#[cfg(test)]
+mod editor_css_tests {
+    use super::*;
+
+    #[test]
+    fn every_style_gets_a_scoped_rule_in_zoomable_points() {
+        let sheet = StyleSheet::novel_prose(&ElementStyles::default());
+        let css = editor_css(&sheet);
+        assert!(css.contains(".pm-editor p[data-style=\"body\"]"));
+        assert!(css.contains("calc(612.0 * var(--pt))"));
+        assert!(css.contains("font-kerning: none"));
+        assert!(!css.contains("pt;"), "no bare point values: {css}");
+    }
+
+    #[test]
+    fn a_style_id_that_could_break_out_of_the_selector_is_skipped() {
+        let mut sheet = StyleSheet::novel_prose(&ElementStyles::default());
+        sheet.styles[0].id = "x\"] { } .evil".into();
+        let css = editor_css(&sheet);
+        assert!(!css.contains("evil"));
+    }
+}

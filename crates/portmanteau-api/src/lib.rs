@@ -717,11 +717,28 @@ impl Workspace {
                     }
                     doc.rename(v);
                 }
-                if let Some(v) = payload.get("synopsis").and_then(|v| v.as_str()) {
-                    doc.set_synopsis_text(v);
+                // Synopsis and notes take plain text, or a whole RichDocument (the editor's save).
+                match payload.get("synopsis") {
+                    Some(Value::String(v)) => doc.set_synopsis_text(v.as_str()),
+                    Some(v @ Value::Object(_)) => match rich_document_arg(v) {
+                        Ok(rich) => doc.synopsis = rich,
+                        Err(e) => return ApiResponse::err(command, format!("synopsis: {e}")),
+                    },
+                    _ => {}
                 }
-                if let Some(v) = payload.get("notes").and_then(|v| v.as_str()) {
-                    doc.set_notes_text(v);
+                match payload.get("notes") {
+                    Some(Value::String(v)) => doc.set_notes_text(v.as_str()),
+                    Some(v @ Value::Object(_)) => match rich_document_arg(v) {
+                        Ok(rich) => doc.notes = rich,
+                        Err(e) => return ApiResponse::err(command, format!("notes: {e}")),
+                    },
+                    _ => {}
+                }
+                if let Some(v) = payload.get("content") {
+                    match rich_document_arg(v) {
+                        Ok(rich) => doc.content = rich,
+                        Err(e) => return ApiResponse::err(command, format!("content: {e}")),
+                    }
                 }
                 if let Some(v) = payload.get("text").and_then(|v| v.as_str()) {
                     if doc.medium.is_script() {
@@ -1661,6 +1678,21 @@ impl Workspace {
                 "Project style",
                 serde_json::to_value(&self.project.styles).unwrap_or(Value::Null),
             ),
+            "style.css" => {
+                // CSS for the editor: for a document (`id`) or a named style sheet (`sheet`).
+                let sheet_id = match (str_arg(&payload, "sheet"), str_arg(&payload, "id")) {
+                    (Some(sheet), _) => sheet,
+                    (None, Some(id)) => match self.project.document(&id) {
+                        Some(doc) => doc.style_sheet_id.clone(),
+                        None => return ApiResponse::err(command, "Document not found"),
+                    },
+                    (None, None) => return ApiResponse::err(command, "A document id or a sheet id is required"),
+                };
+                match self.project.style_sheets.iter().find(|s| s.id == sheet_id) {
+                    Some(sheet) => ApiResponse::ok(command, "Editor CSS", json!({"css": portmanteau_export::editor_css(sheet), "sheet": sheet})),
+                    None => ApiResponse::err(command, format!("No style sheet {sheet_id}")),
+                }
+            }
             "style.update" => {
                 // Work on a clone so a rejected numeric value cannot leave the
                 // style half-updated.
@@ -2507,6 +2539,17 @@ fn merge_furniture(furniture: &mut PageFurniture, value: &Value) -> Result<(), S
     Ok(())
 }
 
+/// A whole `RichDocument` sent by a client. An empty list of paragraphs
+/// becomes one empty paragraph, because a document always has one.
+fn rich_document_arg(value: &Value) -> Result<portmanteau_core::RichDocument, String> {
+    let mut rich: portmanteau_core::RichDocument =
+        serde_json::from_value(value.clone()).map_err(|e| format!("not a rich document: {e}"))?;
+    if rich.paragraphs.is_empty() {
+        rich.paragraphs.push(portmanteau_core::RichParagraph::empty("body"));
+    }
+    Ok(rich)
+}
+
 fn parse_project_kind(s: &str) -> Option<ProjectKind> {
     ProjectKind::all()
         .into_iter()
@@ -2746,6 +2789,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.get", "Read one document", r#"{"id":"doc-..."}"#),
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
+        ("style.css", "The style sheet of a document (id) or by name (sheet), with CSS for the editor: one rule per paragraph style, point values as calc(N * var(--pt)). Answers {css, sheet}", r#"{"id":"doc-..."}"#),
         ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
         ("note.list", "List a prose document's footnotes/endnotes with their number, place and text", r#"{"id":"doc-..."}"#),
         ("note.add", "Add a note to a prose document at a character position (at; omitted = the end); it prints as an endnote at the end of its chapter", r#"{"id":"doc-...","at":120,"text":"See the harbour records."}"#),

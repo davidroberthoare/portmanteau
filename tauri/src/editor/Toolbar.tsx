@@ -1,0 +1,77 @@
+import { useEditorState, type Editor } from "@tiptap/react";
+import { useState } from "react";
+import type { StyleSheet } from "../api";
+import { tr } from "../i18n";
+import { Dialog } from "../shell/Dialog";
+import css from "./editor.module.css";
+
+/** Only web addresses are linked; a bare "example.com" gets https://. */
+export function normaliseUrl(input: string): string | null {
+  const text = input.trim();
+  if (!text) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
+  return /^https?:\/\/[^\s]+$/i.test(withScheme) ? withScheme : null;
+}
+
+export function Toolbar({ editor, sheet }: { editor: Editor; sheet: StyleSheet }) {
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  const s = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: e.isActive("bold"),
+      italic: e.isActive("italic"),
+      underline: e.isActive("underline"),
+      strike: e.isActive("strike"),
+      link: e.isActive("link"),
+      style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
+      canUndo: e.can().undo(),
+      canRedo: e.can().redo(),
+    }),
+  });
+  const toggle = (label: string, active: boolean, run: () => void, face: string) => (
+    <button type="button" className={css.tool} aria-pressed={active} title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
+      {face}
+    </button>
+  );
+  const openLink = () => {
+    setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
+    setLinkOpen(true);
+  };
+  const applyLink = () => {
+    const href = normaliseUrl(url);
+    if (href) editor.chain().focus().extendMarkRange("link").setLink({ href }).run();
+    else if (!url.trim()) editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    setLinkOpen(false);
+  };
+  return (
+    <div className={css.toolbar} role="toolbar" aria-label={tr("Formatting")}>
+      <select
+        className={css.styleSelect}
+        aria-label={tr("Paragraph style")}
+        value={s.style}
+        onChange={(e) => editor.chain().focus().updateAttributes("paragraph", { styleId: e.target.value }).run()}
+      >
+        {sheet.styles.map((st) => (
+          <option key={st.id} value={st.id}>{st.name}</option>
+        ))}
+      </select>
+      {toggle(tr("Bold"), s.bold, () => editor.chain().focus().toggleBold().run(), "B")}
+      {toggle(tr("Italic"), s.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
+      {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), "U")}
+      {toggle(tr("Strikethrough"), s.strike, () => editor.chain().focus().toggleStrike().run(), "S")}
+      {toggle(tr("Link"), s.link, openLink, "🔗")}
+      <span className={css.gap} />
+      <button type="button" className={css.tool} disabled={!s.canUndo} title={tr("Undo")} aria-label={tr("Undo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}>↶</button>
+      <button type="button" className={css.tool} disabled={!s.canRedo} title={tr("Redo")} aria-label={tr("Redo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}>↷</button>
+      {linkOpen && (
+        <Dialog title={tr("Link")} onClose={() => setLinkOpen(false)}>
+          <form onSubmit={(e) => { e.preventDefault(); applyLink(); }} className={css.linkForm}>
+            <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" aria-label={tr("Web address")} />
+            <button type="submit">{tr("Apply")}</button>
+          </form>
+        </Dialog>
+      )}
+    </div>
+  );
+}

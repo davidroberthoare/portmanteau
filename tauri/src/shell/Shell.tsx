@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
 import { confirm, pickProjectFolder, pickSavePath } from "../api/dialogs";
 import { trf, tr } from "../i18n";
-import { useUi } from "../state/ui";
+import { useUi, VIEWS } from "../state/ui";
+import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
 import { FileMenu } from "./FileMenu";
 import { NewProjectDialog } from "./NewProjectDialog";
@@ -56,6 +57,27 @@ export function Shell() {
     return () => window.removeEventListener("keydown", keys);
   }, [actions]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
+  // Development aids from the environment (the screenshot tool uses them), applied once.
+  const applied = useRef(false);
+  useEffect(() => {
+    if (applied.current || !app || rows.length === 0) return;
+    applied.current = true;
+    const view = app.options.view?.toLowerCase();
+    const match = VIEWS.find((v) => v === view || viewLabel(v).toLowerCase() === view);
+    if (match) useUi.getState().setView(match);
+    const wanted = app.options.doc?.toLowerCase();
+    const doc = wanted ? rows.find((r) => r.title.toLowerCase().includes(wanted)) : undefined;
+    if (doc) useUi.getState().select(doc.id);
+  }, [app, rows]);
+  // Like egui: open the first chapter (or "Start here") when nothing is selected yet.
+  const select = useUi((s) => s.select);
+  useEffect(() => {
+    // Read the store, not the render's value: the aids above may have chosen a document just now.
+    if (useUi.getState().selectedId && rows.some((r) => r.id === useUi.getState().selectedId)) return;
+    if (!app || rows.length === 0) return;
+    const first = rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? rows.find((r) => r.kind !== "Folder");
+    if (first) select(first.id);
+  }, [app, rows, select, selectedId]);
   return (
     <div className={css.shell}>
       <header className={css.topbar}>
@@ -79,10 +101,14 @@ export function Shell() {
         <Grip panel="binder" side={1} />
         <main className={css.centre}>
           {error && <div className={css.error}>{error}</div>}
-          <section className={css.page}>
-            <h1 className={css.heading}>{view === "write" ? (selected?.title ?? tr("Nothing selected")) : viewLabel(view)}</h1>
-            <p className={css.muted}>{view === "write" ? tr("The editor arrives in a later step.") : tr("This page arrives in a later step.")}</p>
-          </section>
+          {view === "write" && selected && selected.kind !== "Folder" ? (
+            <ProseEditor docId={selected.id} />
+          ) : (
+            <section className={css.page}>
+              <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing selected")) : viewLabel(view)}</h1>
+              <p className={css.muted}>{view === "write" ? tr("Select a chapter or scene in the binder to write.") : tr("This page arrives in a later step.")}</p>
+            </section>
+          )}
         </main>
         <Grip panel="inspector" side={-1} />
         <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>

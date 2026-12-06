@@ -6,7 +6,14 @@ import { useProject } from "../state/project";
 import type { Document } from "./types/Document";
 import type { DocumentRow } from "./types/DocumentRow";
 import type { ElementStyles } from "./types/ElementStyles";
+import type { ImageObject } from "./types/ImageObject";
+import type { InlineContent } from "./types/InlineContent";
+import type { InlineMark } from "./types/InlineMark";
+import type { NoteObject } from "./types/NoteObject";
 import type { RichDocument } from "./types/RichDocument";
+import type { RichParagraph } from "./types/RichParagraph";
+import type { StyleSheet } from "./types/StyleSheet";
+import type { TextRun } from "./types/TextRun";
 
 /** What every command answers; `data` is typed per command by the wrappers below. */
 export interface Reply<T> {
@@ -51,6 +58,8 @@ export interface AppInfo {
   save_draft: string;
   welcome: boolean;
   notice: string | null;
+  /** Development aids from the environment (PORTMANTEAU_VIEW, _DOC, _THEME). */
+  options: { view: string | null; doc: string | null; theme: string | null };
 }
 
 export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";
@@ -66,12 +75,14 @@ export const api = {
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
-  documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument }) =>
+  documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument; synopsis?: string | RichDocument; notes?: string | RichDocument }) =>
     ok(execute<Document>("document.update", args)),
   stats: () => ok(execute<{ words: number; pages: number }>("stats")),
+  /** The document's style sheet and the CSS the editor wears (see `style.css`). */
+  styleCss: (args: { id: string }) => ok(execute<{ css: string; sheet: StyleSheet }>("style.css", args)),
   styleGet: () => ok(execute<ElementStyles>("style.get")),
 };
 
 export { onProjectChanged } from "./events";
 export type { ProjectChanged } from "./events";
-export type { Document, DocumentRow, ElementStyles, RichDocument };
+export type { Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };

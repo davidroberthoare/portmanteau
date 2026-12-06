@@ -97,3 +97,34 @@ only open/save, startup choices), `npm run typecheck`, `npm test` (13), `npm run
 Not verified: the dialogs and menu in a real window (needs a human click-through: File › Save as…, reopen from
 Open recent, New project). Not done yet: open/export project zip, starter matter for a new novel, translated
 welcome project, first-launch language question, closing the window with unsaved changes.
+
+**1.6** The prose editor and the screenshot tool.
+Rust: `document.update` now takes `content` (and `synopsis`/`notes`) as a whole RichDocument, refusing a
+malformed one without changing anything; new command `style.css {id|sheet}` answers `{css, sheet}` where the CSS
+comes from `portmanteau_export::editor_css` (one rule per paragraph style, `.pm-editor p[data-style="…"]`,
+every point value `calc(N * var(--pt))`, kerning and ligatures off, style ids checked before they reach a
+selector). Not added to MCP on purpose (it is a UI helper). `tests/editor_save.rs` also writes/compares
+`tauri/tests/fixtures/rich-documents.json` (`UPDATE_TS_FIXTURES=1` rewrites).
+Web: `editor/schema.ts` (strict TipTap schema: styled paragraphs, bold/italic/underline/strike/link, hard
+break, picture and note atoms, Enter-at-end applies the sheet's next style, only http/https links),
+`editor/convert.ts` (RichDocument <-> ProseMirror JSON; round trip passes for all 90 fixture fields plus a
+hand-made case with every inline kind), `useAutosave` (600 ms after typing stops, at once on blur, document
+switch and leaving), `ProseEditor` (loads document + sheet, remounts per document, reloads when someone else
+changes the project, shrinks the page to fit a narrow window, title box), `Toolbar` (paragraph style, B/I/U/S,
+link dialog, undo/redo). The shell opens the first chapter, or "Start here", like egui.
+Tests: paste of headings/lists/tables/pictures gives only default-style paragraphs; Enter rule; link
+filtering; autosave timing (jsdom; the tests need Node 22, as `.nvmrc` says).
+`npm run shots [name]` (WebdriverIO + `tauri-driver` + WebKitWebDriver) saves PNGs in `shots/tauri/`;
+shots: write, write-script, welcome. It starts the app with `PORTMANTEAU_SHOTS=1` (config read-only, demo
+project) and applies `PORTMANTEAU_VIEW`/`PORTMANTEAU_DOC` through `app_info`. `PORTMANTEAU_THEME` is read
+but there is only the Light theme so far. `npm run e2e` types into the real window and checks the text
+reached the project through autosave (passes). Both need `cargo install tauri-driver` and a debug build:
+`npm run tauri build -- --debug --no-bundle`. Screenshots do not depend on windows covering the app, but the
+keyboard test may if another window steals focus.
+Verified: all of §6 except `tauri build` bundling; looked at the three PNGs (prose and screenplay pages show in
+their own styles, welcome project text is readable).
+Not done in the editor yet (later steps): pictures and notes cannot be inserted yet (they display as
+placeholders), `pm-asset://` pictures, Ctrl+K and Ctrl/Cmd+click on links, Tab cycling in scripts,
+character-name completion, `@` mentions, spelling/grammar underlines, find bar, window-close flush (blur and
+switch already flush), positions module, 100,000-word performance check, rich synopsis/notes editors,
+Paged mode, zoom control.

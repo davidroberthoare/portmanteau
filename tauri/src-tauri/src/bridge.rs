@@ -22,9 +22,15 @@ impl State {
     /// gone missing) shows the welcome project. `PORTMANTEAU_PROJECT` names a
     /// project to open, or `welcome` / `demo`, as in the egui shell.
     pub fn new() -> Self {
+        // Screenshot runs (`npm run shots`) never touch the writer's settings and start from
+        // the demonstration project unless PORTMANTEAU_PROJECT says otherwise.
+        let shots = std::env::var("PORTMANTEAU_SHOTS").is_ok();
+        if shots {
+            portmanteau_config::set_read_only(true);
+        }
         let config = portmanteau_config::config_path();
-        let settings = portmanteau_config::load_settings_from(&config);
-        let wanted = std::env::var("PORTMANTEAU_PROJECT").ok().or(settings.last_project);
+        let settings = if shots { Default::default() } else { portmanteau_config::load_settings_from(&config) };
+        let wanted = std::env::var("PORTMANTEAU_PROJECT").ok().or(settings.last_project).or(shots.then(|| "demo".to_string()));
         let (ws, notice) = startup_workspace(wanted.as_deref());
         State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice) }
     }
@@ -116,6 +122,24 @@ pub struct AppInfo {
     pub welcome: bool,
     /// A one-time message, e.g. the last project could not be reopened.
     pub notice: Option<String>,
+    /// Development aids from the environment, as in the egui `--screenshot` mode.
+    pub options: StartOptions,
+}
+
+/// `PORTMANTEAU_VIEW`, `PORTMANTEAU_DOC` (a part of a title) and `PORTMANTEAU_THEME`,
+/// read once at start-up; the web view applies them.
+#[derive(Serialize, Default)]
+pub struct StartOptions {
+    pub view: Option<String>,
+    pub doc: Option<String>,
+    pub theme: Option<String>,
+}
+
+impl StartOptions {
+    pub fn from_env() -> Self {
+        let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
+        StartOptions { view: var("PORTMANTEAU_VIEW"), doc: var("PORTMANTEAU_DOC"), theme: var("PORTMANTEAU_THEME") }
+    }
 }
 
 #[tauri::command]
@@ -133,6 +157,7 @@ pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String>
         save_draft: portmanteau_config::default_save_draft(&title),
         welcome,
         notice,
+        options: StartOptions::from_env(),
     })
 }
 

@@ -1,0 +1,20 @@
+.wrap { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.toolbar { display: flex; align-items: center; gap: 2px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-2); }
+.tool { min-width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer; font-weight: 700; }
+.tool:hover:not(:disabled) { background: var(--hover); }
+.tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.tool:disabled { opacity: 0.4; cursor: default; }
+.styleSelect { margin-right: var(--space-2); padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+.gap { flex: 1; }
+.linkForm { display: flex; gap: var(--space-2); }
+.linkForm input { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+.scroller { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; }
+.paper { background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); min-height: 60%; align-self: flex-start; flex: none; }
+.paper :global(.ProseMirror) { outline: none; min-height: 40vh; white-space: pre-wrap; }
+.paper :global(.ProseMirror p) { margin-block: 0; }
+.paper a { color: var(--accent); text-decoration: underline; cursor: pointer; }
+.paper :global(.pm-picture) { display: inline-block; padding: 0 4px; border: 1px dashed var(--border); border-radius: 3px; color: var(--muted); font-size: 0.8em; }
+.paper :global(.pm-note) { color: var(--accent); font-size: 0.7em; }
+.title { width: 100%; box-sizing: border-box; margin-bottom: var(--space-2); padding: 4px 8px; border: 1px solid transparent; border-radius: var(--radius); background: transparent; color: var(--text); font: 700 var(--text-title) var(--font-ui); }
+.title:hover, .title:focus { border-color: var(--border); background: var(--raised); outline: none; }
+.empty { color: var(--muted); }

@@ -25,6 +25,7 @@ mod content;
 mod picture;
 mod util;
 mod web;
+pub use web::editor_css;
 mod epub;
 mod docx;
 mod layout;

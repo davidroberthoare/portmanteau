@@ -14,6 +14,7 @@
 .grip { flex: none; width: 5px; margin: 0 -2px; cursor: col-resize; z-index: 1; }
 .grip:hover { background: var(--accent-soft); }
 .centre { flex: 1; min-width: 0; overflow: auto; background: var(--bg); display: flex; justify-content: center; padding: var(--space-4); }
+.centre > .page { align-self: flex-start; }
 .page { width: 100%; max-width: 760px; align-self: flex-start; min-height: 60%; background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); padding: 48px 56px; font-family: var(--font-page); font-size: 15px; box-sizing: border-box; }
 .heading { margin: 0 0 var(--space-3); font-size: var(--text-title); }
 .muted { color: var(--muted); }

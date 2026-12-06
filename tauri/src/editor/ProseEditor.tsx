@@ -1,0 +1,120 @@
+import { EditorContent, useEditor } from "@tiptap/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, onProjectChanged } from "../api";
+import type { Document, StyleSheet } from "../api";
+import { tr } from "../i18n";
+import { useProject } from "../state/project";
+import { useUi } from "../state/ui";
+import { fromTipTap, toTipTap, type PmDoc } from "./convert";
+import { extensions } from "./schema";
+import css from "./editor.module.css";
+import { Toolbar } from "./Toolbar";
+import { useAutosave } from "./useAutosave";
+
+interface Loaded {
+  doc: Document;
+  sheet: StyleSheet;
+  css: string;
+}
+
+/** Loads a document and its style sheet, then hands them to the editor. */
+export function ProseEditor({ docId }: { docId: string }) {
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    setLoaded(null);
+    setFailed(null);
+    Promise.all([api.documentGet({ id: docId }), api.styleCss({ id: docId })]).then(
+      ([doc, style]) => live && setLoaded({ doc, sheet: style.sheet, css: style.css }),
+      (e: Error) => live && setFailed(e.message),
+    );
+    return () => {
+      live = false;
+    };
+  }, [docId]);
+  if (failed) return <p className={css.empty}>{failed}</p>;
+  if (!loaded) return null;
+  // Remounted per document, so each one starts with its own content and history.
+  return <Surface key={docId} loaded={loaded} />;
+}
+
+function Surface({ loaded }: { loaded: Loaded }) {
+  const { doc, sheet } = loaded;
+  const say = useUi((s) => s.say);
+  const lastSaved = useRef(JSON.stringify(doc.content));
+  const [title, setTitle] = useState(doc.title);
+  const savedTitle = useRef(doc.title);
+  const [zoom, setZoom] = useState(1);
+  const scroller = useRef<HTMLDivElement>(null);
+
+  const autosave = useAutosave<ReturnType<typeof fromTipTap>>(async (content) => {
+    const text = JSON.stringify(content);
+    if (text === lastSaved.current) return;
+    try {
+      await api.documentUpdate({ id: doc.id, content });
+      lastSaved.current = text;
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  });
+
+  const exts = useMemo(
+    () =>
+      extensions({
+        defaultStyle: sheet.default_style,
+        nextStyle: (id) => sheet.styles.find((s) => s.id === id)?.next_style ?? undefined,
+      }),
+    [sheet],
+  );
+  const editor = useEditor({
+    extensions: exts,
+    content: toTipTap(doc.content),
+    editorProps: { attributes: { spellcheck: "false", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" } },
+    onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
+    onBlur: () => void autosave.flush(),
+  });
+
+  // Changes made elsewhere (an agent, search and replace, a restore) show up here too.
+  useEffect(() => {
+    const stop = onProjectChanged(({ revision }) => {
+      if (!useProject.getState().sawEvent(revision) || autosave.pending() || !editor) return;
+      void api.documentGet({ id: doc.id }).then((fresh) => {
+        const text = JSON.stringify(fresh.content);
+        if (text === lastSaved.current || autosave.pending()) return;
+        lastSaved.current = text;
+        editor.commands.setContent(toTipTap(fresh.content), { emitUpdate: false });
+      }, () => {});
+    });
+    return () => void stop.then((f) => f());
+  }, [editor, doc.id, autosave]);
+
+  // The page is as wide as the paper; shrink it to fit a narrow window.
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const fit = () => setZoom(Math.max(0.4, Math.min(1.25, (el.clientWidth - 8) / 816)));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const saveTitle = () => {
+    if (title === savedTitle.current) return;
+    savedTitle.current = title;
+    void api.documentUpdate({ id: doc.id, title }).catch((e: Error) => say(e.message, true));
+  };
+
+  if (!editor) return null;
+  return (
+    <div className={css.wrap}>
+      <style>{loaded.css}</style>
+      <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
+      <Toolbar editor={editor} sheet={sheet} />
+      <div className={css.scroller} ref={scroller}>
+        <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
+      </div>
+    </div>
+  );
+}
