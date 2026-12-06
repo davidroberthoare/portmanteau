@@ -33,7 +33,7 @@ interface Loaded {
 }
 
 /** Loads a document and its style sheet, then hands them to the editor. */
-export function ProseEditor({ docId }: { docId: string }) {
+export function ProseEditor({ docId, side = false }: { docId: string; side?: boolean }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
@@ -51,10 +51,10 @@ export function ProseEditor({ docId }: { docId: string }) {
   if (failed) return <p className={css.empty}>{failed}</p>;
   if (!loaded) return null;
   // Remounted per document, so each one starts with its own content and history.
-  return <Surface key={docId} loaded={loaded} />;
+  return <Surface key={docId} loaded={loaded} side={side} />;
 }
 
-function Surface({ loaded }: { loaded: Loaded }) {
+function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
   const { doc, sheet } = loaded;
   const say = useUi((s) => s.say);
   const lastSaved = useRef(JSON.stringify(doc.content));
@@ -159,16 +159,17 @@ function Surface({ loaded }: { loaded: Loaded }) {
     onBlur: () => void autosave.flush(),
   });
   useEffect(() => {
+    if (side) return;
     setMainEditor(editor);
     return () => setMainEditor(null);
-  }, [editor]);
+  }, [editor, side]);
 
   // A search result asked for this document: select the match once the editor holds the text.
   const reveal = useUi((s) => s.reveal);
   useEffect(() => { if (editor) lastWords.current = countWords(editor.getText()); }, [editor]);
   const caretAt = useUi((s) => s.caretAt);
   useEffect(() => {
-    if (!editor || !caretAt || caretAt.docId !== doc.id) return;
+    if (side || !editor || !caretAt || caretAt.docId !== doc.id) return;
     const d = editor.state.doc;
     const index = Math.min(caretAt.paragraph, d.childCount - 1);
     let pos = 0;
@@ -179,7 +180,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
     useUi.getState().setCaretAt(null);
   }, [editor, caretAt, doc.id]);
   useEffect(() => {
-    if (!editor || !reveal || reveal.docId !== doc.id) return;
+    if (side || !editor || !reveal || reveal.docId !== doc.id) return;
     const from = docCharToPmPos(editor.state.doc, reveal.start);
     const to = docCharToPmPos(editor.state.doc, reveal.end);
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, from, to)).scrollIntoView());

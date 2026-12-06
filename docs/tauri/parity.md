@@ -21,7 +21,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Top bar: app title, project title, daily-goal meter (`app.rs` top_bar, `ui/stats_window.rs`)
 - [x] Top bar search field; Enter hands the text to the Search page (`app.rs`)
 - [x] Top bar "Compile {format} again with its last settings" button (5.2e)
-- [ ] Top bar Split view / Close split view toggle; Hide/Show Editor (pinned) toggle (`app.rs`)
+- [x] Top bar Split view / Close split view toggle; Show/Hide Editor (pinned) toggle (5.2j)
 - [x] Left rail with the ten views, active state, hover names (`app.rs` rail, `icons.rs`). **Better:** lucide icons
 - [x] Binder panel (left), show/hide via View menu, Settings and a stub when hidden (`app.rs` binder, binder_stub)
 - [x] Inspector panel (right), show/hide likewise (`app.rs` inspector, inspector_stub)
@@ -114,8 +114,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
 - [ ] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
 - [ ] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
-- [ ] Split view: second editor beside the first, own document picker (`app.rs` split_writing_pane, split_doc_picker). egui has **no** editor tabs (`editor/tabs.rs` is Tab-key handling); the plan's "editor tabs" item (2.5) is therefore not needed unless the owner wants it
-- [ ] Pinned writing page beside other views (Hide/Show Editor) (`app.rs` pinned_writing)
+- [x] Split view: second editor beside the first with its own document picker (5.2j)
+- [x] Pinned writing page beside other views (Show Editor); not beside Research (5.2j)
 - [x] Focus button in the editor header (5.2g)
 - [ ] Undo/redo of typing per document, merging until a pause (TipTap history instead of `history.rs`)
 - [x] Tab and Shift+Tab insert/remove a tab in prose fields (`editor/tabs.rs`)

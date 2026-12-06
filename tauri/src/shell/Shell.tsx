@@ -16,6 +16,7 @@ import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSa
 import { trf, tr } from "../i18n";
 import { withoutCustom } from "../views/Settings";
 import { useUi, VIEWS } from "../state/ui";
+import { SidePane } from "./SidePane";
 import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
 import { FileMenu } from "./FileMenu";
@@ -49,7 +50,7 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
 }
 
 export function Shell() {
-  const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView, compileFormat } = useUi();
+  const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView, compileFormat, split, setSplit, pinned, setPinned } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
@@ -159,6 +160,15 @@ export function Shell() {
             {tr("Paged")}
           </button>
         )}
+        {view === "write" ? (
+          <button type="button" className={css.pagedToggle} aria-pressed={split} title={tr("Open a second editor beside this one, for another document or another part of this one")} onClick={() => setSplit(!split)}>
+            {split ? tr("Close split view") : tr("Split view")}
+          </button>
+        ) : (
+          <button type="button" className={css.pagedToggle} aria-pressed={pinned} title={tr("Keep the writing page open beside this one")} onClick={() => setPinned(!pinned)}>
+            {pinned ? tr("Hide Editor") : tr("Show Editor")}
+          </button>
+        )}
         <button
           type="button"
           className={css.pagedToggle}
@@ -227,6 +237,9 @@ export function Shell() {
             </section>
           )}
         </main>
+        {!focus && selected && selected.kind !== "Folder" && ((view === "write" && split) || (view !== "write" && view !== "research" && pinned)) && (
+          <SidePane rows={rows} mainId={selected.id} split={view === "write"} />
+        )}
         {!focus && prefs?.show_inspector !== false && (
           <>
             <Grip panel="inspector" side={-1} />

@@ -31,6 +31,13 @@ interface UiState {
   /** The format last chosen on the Compile page (the top bar's Compile button repeats it). */
   compileFormat: string;
   setCompileFormat: (f: string) => void;
+  /** Second editor beside the first (Write), its document (null = follow the binder), and the editor kept beside other pages. */
+  split: boolean;
+  splitDoc: string | null;
+  pinned: boolean;
+  setSplit: (on: boolean) => void;
+  setSplitDoc: (id: string | null) => void;
+  setPinned: (on: boolean) => void;
   focus: boolean;
   setFocus: (on: boolean) => void;
   /** A database item a link asked for; the Database page selects it once. */
@@ -78,6 +85,12 @@ export const useUi = create<UiState>((set, get) => ({
   itemToOpen: null,
   setItemToOpen: (itemToOpen) => set({ itemToOpen }),
   setFocus: (focus) => set({ focus }),
+  split: false,
+  splitDoc: null,
+  pinned: false,
+  setSplit: (split) => set({ split }),
+  setSplitDoc: (splitDoc) => set({ splitDoc }),
+  setPinned: (pinned) => set({ pinned }),
   compileFormat: "PDF",
   setCompileFormat: (compileFormat) => set({ compileFormat }),
   importOpen: false,
