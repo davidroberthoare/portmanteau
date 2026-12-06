@@ -80,7 +80,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Dirty tracking: unsaved indicator, `has_unsaved_work`
 - [ ] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
 - [ ] Spelling language follows the interface language and the project (`sync_project_spelling`)
-- [ ] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
+- [x] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
 
 ### Dev aids → `npm run shots` environment (§6)
 - [ ] `PORTMANTEAU_VIEW`, `_DOC`, `_THEME`, `_LANG`, `_LANGUAGE_PICKER`, `_PROJECT`, `_SETTINGS_TAB`, `_COMPILE_SECTION`, `_PAGED`, `_PREVIEW_PAGE`, `_FIND`, `_SEARCH`, `_DIFF`, `_ABOUT`, `_IMPORT`, `_STATS`, `_QUIT_PROMPT`, `_SPELLING`, `_GRAMMAR`, `_FOCUS`, `_PIN`, `_SPLIT`
@@ -145,13 +145,13 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Insert footnote at caret (⌘⌥F), edit text, remove; numbered; "Printed at the end of the chapter" (`note.*` commands)
 
 ### Spelling (`editor/spelling.rs`, `spellcheck.rs`)
-- [ ] Spell-check every prose field (toggle in Settings), languages incl. system language
+- [~] Spell-check every prose field (toggle in Settings), languages incl. system language
 - [ ] Spelling strip: count, step through, suggestions, Ignore, Add to dictionary, "Ignore for this session"
-- [ ] Right-click a word: correct / ignore / add. **Better:** wavy underline in the text with a click popover (§5.6)
+- [~] Right-click a word: correct / ignore / add. **Better:** wavy underline in the text with a click popover (§5.6)
 
 ### Grammar (`editor/grammar.rs`)
-- [ ] English only, offline (Harper); button shown when the spelling language is English
-- [ ] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
+- [x] English only, offline (Harper); button shown when the spelling language is English
+- [~] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
 - [ ] "Style suggestions" option (`AppSettings.grammar_style`)
 - [ ] **Better:** blue double underline in the text with popover; keep the strip
 

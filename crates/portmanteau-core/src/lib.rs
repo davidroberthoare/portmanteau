@@ -17,6 +17,7 @@ pub mod sample;
 pub mod script;
 pub mod grammar;
 pub mod spell;
+pub mod spell_dict;
 pub mod text;
 
 pub use activity::{ActivityRecord, ActivityTotals};

@@ -84,6 +84,15 @@ export const api = {
     ok(execute<{ image: ImageObject }>("image.add", args)),
   itemList: (args: { kind?: ItemKind } = {}) => ok(execute<{ items: DatabaseItem[] }>("item.list", args)),
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
+  spellCheck: (args: { id: string; paragraphs?: number[]; language?: string }) =>
+    ok(execute<{ count: number; issues: { paragraph: number; start: number; end: number; word: string }[] }>("spell.check", args)),
+  spellSuggest: (args: { word: string; limit?: number }) => ok(execute<{ suggestions: string[] }>("spell.suggest", args)),
+  spellAdd: (args: { word: string }) => ok(execute<{ word: string }>("spell.add", args)),
+  spellIgnore: (args: { word: string }) => ok(execute<{ word: string }>("spell.ignore", args)),
+  spellLanguage: (args: { language?: string } = {}) =>
+    ok(execute<{ language: string; languages: { code: string; label: string }[] }>("spell.language", args)),
+  grammarCheck: (args: { id: string; paragraphs?: number[]; style?: boolean; language?: string }) =>
+    ok(execute<{ count: number; issues: { paragraph: number; start: number; end: number; text: string; kind: string; message: string; fixes: string[] }[] }>("grammar.check", args)),
   stats: () => ok(execute<{ words: number; pages: number }>("stats")),
   /** The document's style sheet and the CSS the editor wears (see `style.css`). */
   styleCss: (args: { id: string }) => ok(execute<{ css: string; sheet: StyleSheet }>("style.css", args)),

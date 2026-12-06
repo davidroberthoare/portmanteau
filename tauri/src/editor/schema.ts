@@ -12,6 +12,7 @@ import Strike from "@tiptap/extension-strike";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
 import { UndoRedo } from "@tiptap/extensions";
+import { Checks } from "./checks";
 
 export interface SchemaOptions {
   /** The style a paragraph gets when nothing else says (the sheet's default). */
@@ -191,5 +192,6 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Note,
     NextStyle(o),
     Keys(o),
+    Checks,
   ];
 }

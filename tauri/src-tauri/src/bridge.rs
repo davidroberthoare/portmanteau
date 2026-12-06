@@ -31,7 +31,9 @@ impl State {
         let config = portmanteau_config::config_path();
         let settings = if shots { Default::default() } else { portmanteau_config::load_settings_from(&config) };
         let wanted = std::env::var("PORTMANTEAU_PROJECT").ok().or(settings.last_project).or(shots.then(|| "demo".to_string()));
-        let (ws, notice) = startup_workspace(wanted.as_deref());
+        let (mut ws, notice) = startup_workspace(wanted.as_deref());
+        ws.spell.custom = settings.custom_words.clone();
+        ws.spell.language = settings.language.clone();
         State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice) }
     }
 }
@@ -48,10 +50,20 @@ pub fn startup_workspace(wanted: Option<&str>) -> (Workspace, Option<String>) {
     }
 }
 
-/// Remember the project's folder as the last and a recent one (File › Open recent).
-fn remember(config: &Path, project: &str) {
+/// After a command that changes what the writer keeps in the settings file: the project's
+/// folder as the last and a recent one (File › Open recent), the personal dictionary, the
+/// spelling language.
+fn remember(config: &Path, ws: &Workspace, command: &str) {
     let mut settings = portmanteau_config::load_settings_from(config);
-    settings.remember_project(project);
+    match command {
+        "project.open" | "project.open_zip" | "project.save" => match &ws.path {
+            Some(path) => settings.remember_project(&path.display().to_string()),
+            None => return,
+        },
+        "spell.add" => settings.custom_words = ws.spell.custom.clone(),
+        "spell.language" => settings.language = ws.spell.language.clone(),
+        _ => return,
+    }
     let _ = portmanteau_config::save_settings_to(config, &settings);
 }
 
@@ -76,14 +88,12 @@ pub fn run(
     ws: &mut Workspace,
     command: &str,
     payload: serde_json::Value,
-    remember_project: &dyn Fn(&str),
+    remember: &dyn Fn(&Workspace, &str),
 ) -> (Reply, Option<ProjectChanged>) {
     let before = ws.revision;
     let response = ws.execute(command, payload);
-    if response.ok && matches!(command, "project.open" | "project.open_zip" | "project.save") {
-        if let Some(path) = &ws.path {
-            remember_project(&path.display().to_string());
-        }
+    if response.ok {
+        remember(ws, command);
     }
     let revision = ws.revision;
     let event = (revision != before).then(|| ProjectChanged { revision, command: command.to_string() });
@@ -101,7 +111,7 @@ pub async fn execute(
     let config = state.config.clone();
     let (reply, event) = tauri::async_runtime::spawn_blocking(move || {
         let mut ws = workspace.lock().map_err(|_| "the project is unavailable".to_string())?;
-        Ok::<_, String>(run(&mut ws, &command, payload, &|path| remember(&config, path)))
+        Ok::<_, String>(run(&mut ws, &command, payload, &|ws, command| remember(&config, ws, command)))
     })
     .await
     .map_err(|e| e.to_string())??;
@@ -181,11 +191,11 @@ mod tests {
     #[test]
     fn a_change_sends_an_event_and_a_read_does_not() {
         let mut ws = Workspace::demo();
-        let (read, event) = run(&mut ws, "document.list", json!({}), &|_| {});
+        let (read, event) = run(&mut ws, "document.list", json!({}), &|_, _| {});
         assert!(read.response.ok);
         assert!(event.is_none());
 
-        let (changed, event) = run(&mut ws, "project.update", json!({"author": "New Name"}), &|_| {});
+        let (changed, event) = run(&mut ws, "project.update", json!({"author": "New Name"}), &|_, _| {});
         let event = event.expect("a change must be announced");
         assert_eq!(event.command, "project.update");
         assert_eq!(event.revision, changed.revision);
@@ -195,7 +205,7 @@ mod tests {
     #[test]
     fn the_reply_carries_the_revision_next_to_the_api_fields() {
         let mut ws = Workspace::demo();
-        let (reply, _) = run(&mut ws, "project.info", json!({}), &|_| {});
+        let (reply, _) = run(&mut ws, "project.info", json!({}), &|_, _| {});
         let value = serde_json::to_value(&reply).unwrap();
         assert!(value["ok"].is_boolean() && value["revision"].is_u64() && value["data"].is_object());
     }
@@ -205,7 +215,11 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pm-bridge-{}", std::process::id()));
         let folder = dir.join("book.portmanteau");
         let seen = std::cell::RefCell::new(Vec::<String>::new());
-        let note = |p: &str| seen.borrow_mut().push(p.to_string());
+        let note = |_: &Workspace, c: &str| {
+            if c.starts_with("project.o") || c == "project.save" {
+                seen.borrow_mut().push(c.to_string())
+            }
+        };
         let mut ws = Workspace::demo();
         run(&mut ws, "project.update", json!({"author": "A"}), &note);
         assert!(seen.borrow().is_empty());
@@ -222,7 +236,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pm-asset-{}", std::process::id()));
         let folder = dir.join("book.portmanteau");
         let mut ws = Workspace::demo();
-        assert!(run(&mut ws, "project.save", json!({"path": folder.display().to_string()}), &|_| {}).0.response.ok);
+        assert!(run(&mut ws, "project.save", json!({"path": folder.display().to_string()}), &|_, _| {}).0.response.ok);
         std::fs::create_dir_all(folder.join("assets/images")).unwrap();
         let png = [0x89, b'P', b'N', b'G', 13, 10, 26, 10, 0, 0, 0, 13, b'I', b'H', b'D', b'R', 0, 0, 0, 2, 0, 0, 0, 1];
         std::fs::write(folder.join("assets/images/a.png"), png).unwrap();

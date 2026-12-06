@@ -33,3 +33,10 @@
 .cue { position: fixed; z-index: 20; min-width: 200px; max-height: 220px; overflow: auto; margin: 0; padding: 4px; list-style: none; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
 .cue li { padding: 4px 8px; border-radius: var(--radius); cursor: pointer; }
 .cueOn { background: var(--accent-soft); color: var(--accent); }
+.popover { position: fixed; z-index: 30; display: flex; flex-direction: column; min-width: 180px; max-width: 320px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12); }
+.popover button { padding: 4px 8px; border: 0; border-radius: var(--radius); background: transparent; text-align: left; color: var(--text); font: inherit; cursor: pointer; }
+.popover button:hover { background: var(--hover); }
+.popover hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.popoverMessage { margin: 2px 8px 4px; color: var(--muted); font-size: var(--text-small); }
+.paper :global(.pm-spell) { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
+.paper :global(.pm-grammar) { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }

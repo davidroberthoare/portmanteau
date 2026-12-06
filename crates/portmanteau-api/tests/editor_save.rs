@@ -115,3 +115,25 @@ fn a_picture_is_stored_in_the_project_and_described() {
     assert!(!bad.ok);
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn spelling_is_checked_suggested_and_remembered() {
+    let mut ws = Workspace::demo();
+    let reply = ws.execute("spell.check", json!({"text": "A garden gardn.\nCafé bad-wordz", "language": "en_CA"}));
+    assert!(reply.ok, "{}", reply.message);
+    let issues = reply.data["issues"].as_array().unwrap();
+    assert_eq!(issues[0]["word"], "gardn");
+    assert_eq!((issues[0]["paragraph"].as_u64(), issues[0]["start"].as_u64(), issues[0]["end"].as_u64()), (Some(0), Some(9), Some(14)));
+    // Only the paragraphs asked for are checked.
+    let second = ws.execute("spell.check", json!({"text": "A garden gardn.\nCafé wordzz", "paragraphs": [1]}));
+    assert!(second.data["issues"].as_array().unwrap().iter().all(|i| i["paragraph"] == 1));
+    let suggest = ws.execute("spell.suggest", json!({"word": "gardn"}));
+    assert!(suggest.data["suggestions"].as_array().unwrap().iter().any(|s| s == "garden"));
+    // A word added to the dictionary stops being flagged, and survives opening another project.
+    assert!(ws.execute("spell.add", json!({"word": "Gardn"})).ok);
+    assert!(ws.execute("project.new", json!({"title": "Other"})).ok);
+    let again = ws.execute("spell.check", json!({"text": "gardn"}));
+    assert_eq!(again.data["count"], 0);
+    assert!(ws.execute("spell.language", json!({"language": "xx"})).ok == false);
+    assert_eq!(ws.execute("spell.language", json!({"language": "fr_FR"})).data["language"], "fr_FR");
+}

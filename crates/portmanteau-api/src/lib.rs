@@ -74,6 +74,24 @@ pub struct Workspace {
     /// Counts every change to the project (or to what is saved); a front end
     /// compares it to know when to look again. See `touch`.
     pub revision: u64,
+    /// The spelling language and the writer's own words; they belong to the writer, not to a
+    /// project, so opening another project keeps them (`replace_with`).
+    pub spell: SpellState,
+}
+
+/// What `spell.*` commands know besides the project.
+pub struct SpellState {
+    pub language: String,
+    /// The personal dictionary. The shell loads it from the settings and saves it when it changes.
+    pub custom: Vec<String>,
+    /// Ignored for this session only.
+    pub ignored: Vec<String>,
+}
+
+impl Default for SpellState {
+    fn default() -> Self {
+        SpellState { language: portmanteau_core::spell_dict::DEFAULT_LANGUAGE.into(), custom: Vec::new(), ignored: Vec::new() }
+    }
 }
 
 impl Default for Workspace {
@@ -92,6 +110,7 @@ impl Workspace {
             last_export: None,
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
+            spell: SpellState::default(),
             revision: 0,
         }
     }
@@ -112,6 +131,7 @@ impl Workspace {
             last_export: None,
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
+            spell: SpellState::default(),
             revision: 0,
         }
     }
@@ -126,6 +146,7 @@ impl Workspace {
             last_export: None,
             last_message: "New project".into(),
             memory_assets: Vec::new(),
+            spell: SpellState::default(),
             revision: 0,
         }
     }
@@ -145,6 +166,7 @@ impl Workspace {
             last_export: None,
             last_message: "Project opened".into(),
             memory_assets: Vec::new(),
+            spell: SpellState::default(),
             revision: 0,
         })
     }
@@ -195,6 +217,7 @@ impl Workspace {
             last_export: None,
             last_message: "Project opened".into(),
             memory_assets: unpacked.assets,
+            spell: SpellState::default(),
             revision: 0,
         })
     }
@@ -289,10 +312,78 @@ impl Workspace {
     }
 
     /// Swap in another project (new, open) but keep counting revisions.
+    /// The `spell.*` commands: Hunspell checks, suggestions and the personal dictionary.
+    fn spell_command(&mut self, command: &str, payload: &Value) -> ApiResponse {
+        use portmanteau_core::spell_dict;
+        if command == "spell.language" {
+            if let Some(code) = str_arg(payload, "language") {
+                if !spell_dict::LANGUAGES.iter().any(|(c, _)| *c == code) {
+                    return ApiResponse::err(command, "Unknown spelling language");
+                }
+                self.spell.language = code;
+            }
+            let languages: Vec<Value> = spell_dict::LANGUAGES.iter().map(|(code, label)| json!({"code": code, "label": label})).collect();
+            return ApiResponse::ok(command, "Spelling language", json!({"language": self.spell.language, "languages": languages}));
+        }
+        if matches!(command, "spell.add" | "spell.ignore") {
+            let word = portmanteau_core::spell::normalise(&str_arg(payload, "word").unwrap_or_default());
+            if word.is_empty() {
+                return ApiResponse::err(command, "A word is required");
+            }
+            let list = if command == "spell.add" { &mut self.spell.custom } else { &mut self.spell.ignored };
+            if !list.contains(&word) {
+                list.push(word.clone());
+            }
+            return ApiResponse::ok(command, if command == "spell.add" { "Added to the dictionary" } else { "Ignored" }, json!({"word": word}));
+        }
+        let language = str_arg(payload, "language").unwrap_or_else(|| self.spell.language.clone());
+        static CHECKER: std::sync::OnceLock<std::sync::Mutex<Option<(String, portmanteau_core::spell::SpellChecker)>>> = std::sync::OnceLock::new();
+        let cell = CHECKER.get_or_init(|| std::sync::Mutex::new(None));
+        let mut guard = cell.lock().unwrap_or_else(|e| e.into_inner());
+        if !matches!(&*guard, Some((code, _)) if *code == language) {
+            *guard = Some((language.clone(), spell_dict::load(&language)));
+        }
+        let checker = &mut guard.as_mut().expect("just set").1;
+        checker.set_custom(self.spell.custom.iter().cloned());
+        checker.set_project_words(self.project.items.iter().map(|i| i.title.as_str()));
+        for word in &self.spell.ignored {
+            checker.ignore(word);
+        }
+        if command == "spell.suggest" {
+            let Some(word) = str_arg(payload, "word") else {
+                return ApiResponse::err(command, "A word is required");
+            };
+            let limit = payload.get("limit").and_then(|v| v.as_u64()).unwrap_or(6) as usize;
+            return ApiResponse::ok(command, "Suggestions", json!({"word": word, "suggestions": checker.suggest(&word, limit)}));
+        }
+        let paragraphs: Vec<String> = match (str_arg(payload, "id"), str_arg(payload, "text")) {
+            (Some(id), _) => match self.project.document(&id) {
+                Some(doc) => doc.content.paragraphs.iter().map(|p| p.plain_text()).collect(),
+                None => return ApiResponse::err(command, "Document not found"),
+            },
+            (None, Some(text)) => text.split('\n').map(str::to_owned).collect(),
+            (None, None) => return ApiResponse::err(command, "Give a document id or some text"),
+        };
+        // Only these paragraphs (the ones that changed) when `paragraphs` is given.
+        let only: Option<Vec<usize>> = payload.get("paragraphs").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as usize)).collect());
+        let mut issues = Vec::new();
+        for (index, text) in paragraphs.iter().enumerate() {
+            if only.as_ref().is_some_and(|list| !list.contains(&index)) {
+                continue;
+            }
+            for (start, end) in checker.misspelled_spans(text) {
+                issues.push(json!({"paragraph": index, "start": start, "end": end, "word": &text[start..end]}));
+            }
+        }
+        ApiResponse::ok(command, format!("{} misspelled", issues.len()), json!({"count": issues.len(), "paragraphs": paragraphs.len(), "issues": issues}))
+    }
+
     fn replace_with(&mut self, other: Workspace) {
         let revision = self.revision + 1;
+        let spell = std::mem::take(&mut self.spell);
         *self = other;
         self.revision = revision;
+        self.spell = spell;
     }
 
     pub fn execute(&mut self, command: &str, payload: Value) -> ApiResponse {
@@ -1524,7 +1615,11 @@ impl Workspace {
                         return ApiResponse::err(command, "No grammar rules for that language");
                     };
                     checker.set_style(style);
+                    let only: Option<Vec<usize>> = payload.get("paragraphs").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|v| v.as_u64().map(|n| n as usize)).collect());
                     for (paragraph, text) in paragraphs.iter().enumerate() {
+                        if only.as_ref().is_some_and(|list| !list.contains(&paragraph)) {
+                            continue;
+                        }
                         for issue in checker.check(text) {
                             issues.push(json!({
                                 "paragraph": paragraph,
@@ -1541,6 +1636,7 @@ impl Workspace {
                 let count = issues.len();
                 ApiResponse::ok(command, format!("{count} grammar issues"), json!({"count": count, "issues": issues}))
             }
+            "spell.check" | "spell.suggest" | "spell.add" | "spell.ignore" | "spell.language" => self.spell_command(command, &payload),
             "stats.record" => {
                 // Note work done (the app calls this as the writer types and reads).
                 let hour = match str_arg(&payload, "hour") {
@@ -2865,6 +2961,11 @@ pub fn command_catalogue() -> Vec<Value> {
         ("stats.activity", "Writing activity: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges", "{}"),
         ("grammar.check", "Grammar problems (and, with style, style suggestions) in a document (id) or some text; English only. Ranges are byte offsets within the paragraph; fixes are replacement texts", r#"{"id":"doc-...","style":false,"language":"en_GB"}"#),
         ("stats.analysis", "How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words, echoed words; for one document (id) or the whole manuscript", r#"{"id":"doc-..."}"#),
+        ("spell.check", "Misspelled words (byte ranges within each paragraph's plain text) in a document (id) or some text; `paragraphs` limits it to those paragraph numbers", r#"{"id":"doc-...","language":"en_CA","paragraphs":[0,3]}"#),
+        ("spell.suggest", "Suggested spellings for a word", r#"{"word":"gardn","limit":6}"#),
+        ("spell.add", "Add a word to the personal dictionary (the desktop app keeps it in its settings)", r#"{"word":"Hoverfly"}"#),
+        ("spell.ignore", "Ignore a word until the app is closed", r#"{"word":"Hoverfly"}"#),
+        ("spell.language", "Read or set the spelling language (en_CA, en_US, en_GB, fr_FR, es_ES)", r#"{"language":"en_GB"}"#),
         ("stats.record", "Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works", r#"{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}"#),
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
         ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),

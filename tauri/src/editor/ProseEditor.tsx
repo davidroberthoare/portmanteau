@@ -9,6 +9,9 @@ import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import { extensions } from "./schema";
 import { ObjectBar } from "./ObjectBar";
 import { openWebAddress } from "../api/dialogs";
+import { CheckPopover, type Popup } from "./CheckPopover";
+import { checksKey, issueAt } from "./checks";
+import { useChecks } from "./useChecks";
 import { CuePopup } from "./CuePopup";
 import css from "./editor.module.css";
 import { cycleStyle, styleByNumber } from "./script";
@@ -86,13 +89,27 @@ function Surface({ loaded }: { loaded: Loaded }) {
       }),
     [sheet, isScript],
   );
+  const grammarOn = useUi((s) => s.grammar);
+  const [language, setLanguage] = useState("");
+  const [generation, setGeneration] = useState(0);
+  const [popup, setPopup] = useState<Popup | null>(null);
+  const showPopup = useRef(setPopup);
+  showPopup.current = setPopup;
+  useEffect(() => void api.spellLanguage().then((r) => setLanguage(r.language), () => {}), []);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
     editorProps: {
       // Ctrl/Cmd+click follows a link: a web address opens in the browser, `note:<id>` opens that document.
-      handleClick: (_view, _pos, event) => {
-        if (!(event.ctrlKey || event.metaKey)) return false;
+      handleClick: (view, pos, event) => {
+        if (!(event.ctrlKey || event.metaKey)) {
+          const issue = issueAt(checksKey.getState(view.state) ?? [], pos);
+          if (issue) {
+            const at = view.coordsAtPos(issue.from);
+            showPopup.current({ issue, x: at.left, y: at.bottom + 4 });
+          } else showPopup.current(null);
+          return false;
+        }
         const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
         if (!href) return false;
         if (href.startsWith("note:")) useUi.getState().select(href.slice(5));
@@ -103,6 +120,15 @@ function Surface({ loaded }: { loaded: Loaded }) {
     },
     onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
     onBlur: () => void autosave.flush(),
+  });
+
+  useChecks(editor, {
+    docId: doc.id,
+    flush: autosave.flush,
+    grammar: grammarOn,
+    language,
+    generation,
+    grammarStyles: isScript ? ["action", "dialogue"] : undefined,
   });
 
   // Changes made elsewhere (an agent, search and replace, a restore) show up here too.
@@ -141,7 +167,8 @@ function Surface({ loaded }: { loaded: Loaded }) {
     <div className={css.wrap}>
       <style>{loaded.css}</style>
       <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-      <Toolbar editor={editor} sheet={sheet} notes={!isScript} />
+      <Toolbar editor={editor} sheet={sheet} notes={!isScript} grammar={language.startsWith("en_")} />
+      {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       <ObjectBar editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
       <div className={css.scroller} ref={scroller}>

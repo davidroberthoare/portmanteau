@@ -4,6 +4,7 @@ import type { StyleSheet } from "../api";
 import { tr } from "../i18n";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
+import { useUi } from "../state/ui";
 import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
 
@@ -15,7 +16,9 @@ export function normaliseUrl(input: string): string | null {
   return /^https?:\/\/[^\s]+$/i.test(withScheme) ? withScheme : null;
 }
 
-export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: StyleSheet; notes: boolean }) {
+export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; sheet: StyleSheet; notes: boolean; grammar: boolean }) {
+  const grammarOn = useUi((st) => st.grammar);
+  const toggleGrammar = useUi((st) => st.toggleGrammar);
   const [imageOpen, setImageOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
@@ -95,6 +98,11 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
           }}
         >
           ✎
+        </button>
+      )}
+      {grammar && (
+        <button type="button" className={css.tool} aria-pressed={grammarOn} title={tr("Show grammar problems (English)")} onMouseDown={(e) => e.preventDefault()} onClick={toggleGrammar}>
+          {tr("Grammar")}
         </button>
       )}
       <span className={css.gap} />
