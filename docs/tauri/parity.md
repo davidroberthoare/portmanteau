@@ -206,7 +206,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
 
 ## K. Project page (`views/project.rs`)
-- [ ] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"
+- [~] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"
 
 ## L. Compile (`views/compile.rs`, `ui/preview.rs`)
 - [ ] Format cards for ten formats; Output / Contents / Layout / Styles sections

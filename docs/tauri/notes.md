@@ -196,3 +196,8 @@ Paged mode, zoom control.
 
 - `views/Search.tsx`: query with Case / Whole word / Regex, group chips (Manuscript, Front & back matter, Research, Database), part chips (Text, Synopsis, Notes), results grouped by document with "{total} results in {n} places", Replace all, Replace in this one, Replace on a single match (`search.replace` with `id`/`field`/`start`; the engine snapshots first). Clicking a result opens the document with the match selected (`ui.reveal`, consumed by the editor once its text has loaded). The top-bar field fills the page and Enter opens it; Ctrl/Cmd+Shift+F opens it. Real-window check `e2e/search.mjs`.
 - **Not done:** results from research and the database open the page but do not select the match; "Replace" buttons were not clicked by a test; no results limit notice beyond the 1000 cap.
+
+## 3.7 Project page
+
+- `views/Project.tsx`: title, subtitle, author, genre, logline, contact, draft name and date (+ "Use today's date"), cover picture (Choose… / Remove through `project.set_cover`), words per day. Everything saves on leaving a field through `project.update`; `project.info` now types `contact`, `draft_label`, `draft_date`, `goals`. Real-window check `e2e/project.mjs` and a screenshot.
+- **Not done:** the cover preview, "More goals and statistics…" (3.9), the Choose… dialog was not clicked.

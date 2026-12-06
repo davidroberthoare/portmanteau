@@ -40,3 +40,6 @@
 .swatch[aria-pressed="true"] { outline: 2px solid var(--accent); }
 .linkButton { border: 0 !important; background: transparent !important; color: var(--accent) !important; cursor: pointer; font: inherit; font-size: var(--text-small); text-transform: none; margin-left: 8px; width: auto !important; }
 .list li { display: flex; align-items: center; }
+.formRow { display: flex; gap: 12px; align-items: flex-start; }
+.formRow span { width: 110px; flex: none; padding-top: 5px; color: var(--muted); font-size: var(--text-small); }
+.formRow input, .formRow textarea { flex: 1; min-width: 0; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }

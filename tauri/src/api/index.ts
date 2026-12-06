@@ -47,6 +47,10 @@ export interface ProjectInfo {
   author: string;
   genre: string;
   logline: string;
+  contact: string;
+  draft_label: string;
+  draft_date: string;
+  goals: { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean };
   kind: string;
   words: number;
   today_words: number;
@@ -106,7 +110,7 @@ export const api = {
   }) => ok(execute<Document>("document.update", args)),
   documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
-  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string }) =>
+  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: { daily_words?: number } }) =>
     ok(execute<unknown>("project.update", args)),
   /** Copies a PNG/JPEG into the (saved) project; the returned picture is placed by the editor. */
   imageAdd: (args: { path: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
@@ -127,6 +131,7 @@ export const api = {
   researchDelete: (args: { id: string }) => ok(execute<unknown>("research.delete", args)),
   searchFind: (args: { query: string; case_sensitive?: boolean; whole_word?: boolean; regex?: boolean; groups?: string[]; fields?: string[]; limit?: number }) =>
     ok(execute<{ total: number; hits: { kind: string; id: string; title: string; group: string; field: string; start: number; end: number; paragraph: number; offset: number; excerpt: string }[] }>("search.find", args)),
+  setCover: (args: { path: string }) => ok(execute<unknown>("project.set_cover", args)),
   searchReplace: (args: { query: string; replacement: string; case_sensitive?: boolean; whole_word?: boolean; regex?: boolean; groups?: string[]; fields?: string[]; id?: string; field?: string; start?: number }) =>
     execute<unknown>("search.replace", args).then((r) => { if (!r.ok) throw new Error(r.message); useProject.getState().sawOwn(r.revision); return { message: r.message }; }),
   spellSuggest: (args: { word: string; limit?: number }) => ok(execute<{ suggestions: string[] }>("spell.suggest", args)),
