@@ -130,6 +130,13 @@ export const api = {
   exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
   exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
   exportLayout: (args: { format?: string; document?: string; from?: number; count?: number }) => ok(execute<PageLayout>("export.layout", args)),
+  /** The command desk: any command, with the whole reply (success or not) handed back. */
+  commandList: () => ok(execute<{ name: string; description: string; example: string }[]>("commands")),
+  raw: async (command: string, payload: object): Promise<Reply<unknown>> => {
+    const reply = await execute(command, payload);
+    if (reply.ok) useProject.getState().sawOwn(reply.revision);
+    return reply;
+  },
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>

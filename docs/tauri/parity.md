@@ -234,7 +234,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Goals (words and minutes, day and week), progress meter in the top bar, encouragement and badges
 
 ## O. Command desk (`views/agent.rs`)
-- [ ] Searchable command list, payload editor, "Fill example", Run, response pane, Clear
+- [x] Searchable command list, payload editor, "Fill example", Run, response pane, Clear
 
 ## P. Import (`ui/import_review.rs`)
 - [ ] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder

@@ -52,3 +52,4 @@
 .remove { background: rgba(214, 69, 61, 0.16); }
 .check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .check input[type="checkbox"] { width: auto; flex: none; margin: 0; }
+.split { display: flex; gap: var(--space-4); align-items: flex-start; }

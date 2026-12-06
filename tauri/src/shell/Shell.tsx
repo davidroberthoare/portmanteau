@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { CommandDesk } from "../views/CommandDesk";
 import { Compile } from "../views/Compile";
 import { Versions } from "../views/Versions";
 import { Project } from "../views/Project";
@@ -133,6 +134,8 @@ export function Shell() {
             <Database />
           ) : view === "research" ? (
             <Research />
+          ) : view === "agent" ? (
+            <CommandDesk />
           ) : view === "compile" ? (
             <Compile rows={rows} />
           ) : view === "outline" ? (

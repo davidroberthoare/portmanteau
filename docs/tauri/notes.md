@@ -233,3 +233,9 @@ Paged mode, zoom control.
 - `preview/PagePreview.tsx` draws a page as SVG (`PageView`, optional `onPick` per line with its source). Compile shows a Preview grid (first 6 pages, "Show more"); it follows the layout of the PDF settings, also for DOCX.
 - Real-window check in `e2e/compile.mjs` (pages with text appear) and `shots/tauri/compile-preview.png`.
 - **Not done:** the editor's Paged mode and Settings' style preview still to use `PageView`; clicking a line to open the paragraph is wired in the component but not used yet; text is placed per line (not per glyph), so widths can differ slightly from the PDF; no zoom.
+
+## 4.5 Command desk
+
+- `views/CommandDesk.tsx`: searchable list of all commands (`commands`), command box, JSON payload editor, Fill example, Run (the whole reply, ok or not, as formatted JSON; a bad payload says so), Clear. Uses a new `api.raw`.
+- Real-window check `e2e/desk.mjs` (search narrows, Run shows the reply, Clear empties) and `shots/tauri/desk.png`.
+- **Not done:** history of earlier runs; copy-reply button.
