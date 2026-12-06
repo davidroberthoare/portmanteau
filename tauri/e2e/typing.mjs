@@ -14,14 +14,14 @@ let failed = false;
 try {
   await sleep(1500);
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
-  const editor = await b.$(".ProseMirror");
+  const editor = await b.$(".ProseMirror[data-page]");
   await editor.waitForExist({ timeout: 15000 });
   log("editor found");
   await editor.click();
   log("clicked");
   await b.keys(["Control", "End"]);
   await b.keys(" typed by the test");
-  log("typed; editor now ends with: " + (await b.execute(() => document.querySelector(".ProseMirror").lastElementChild.textContent.slice(-40))));
+  log("typed; editor now ends with: " + (await b.execute(() => document.querySelector(".ProseMirror[data-page]").lastElementChild.textContent.slice(-40))));
   await sleep(1500); // autosave waits 600 ms
   // Ask the Rust side what it holds: start the request, then poll for its answer.
   await b.execute(() => {

@@ -12,6 +12,7 @@ import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
 import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
+import { FindBar } from "./FindBar";
 import { CuePopup } from "./CuePopup";
 import css from "./editor.module.css";
 import { cycleStyle, styleByNumber } from "./script";
@@ -92,6 +93,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
   const grammarOn = useUi((s) => s.grammar);
   const [language, setLanguage] = useState("");
   const [generation, setGeneration] = useState(0);
+  const [find, setFind] = useState<{ replace: boolean } | null>(null);
   const [popup, setPopup] = useState<Popup | null>(null);
   const showPopup = useRef(setPopup);
   showPopup.current = setPopup;
@@ -116,7 +118,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
         else void openWebAddress(href).catch((e: Error) => say(e.message, true));
         return true;
       },
-      attributes: { spellcheck: "false", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
+      attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
     },
     onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
     onBlur: () => void autosave.flush(),
@@ -164,10 +166,21 @@ function Surface({ loaded }: { loaded: Loaded }) {
 
   if (!editor) return null;
   return (
-    <div className={css.wrap}>
+    <div
+      className={css.wrap}
+      onKeyDown={(e) => {
+        if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
+        const k = e.key.toLowerCase();
+        if (k === "f" && !e.shiftKey) setFind({ replace: false });
+        else if (k === "h") setFind({ replace: true });
+        else return;
+        e.preventDefault();
+      }}
+    >
       <style>{loaded.css}</style>
       <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
       <Toolbar editor={editor} sheet={sheet} notes={!isScript} grammar={language.startsWith("en_")} />
+      {find && <FindBar editor={editor} docId={doc.id} flush={autosave.flush} replace={find.replace} onClose={() => setFind(null)} />}
       {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       <ObjectBar editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}

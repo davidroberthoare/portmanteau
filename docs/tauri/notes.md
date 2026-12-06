@@ -161,3 +161,9 @@ Paged mode, zoom control.
 
 - `shell/Inspector.tsx` with the three tabs. Document: status, label, rich synopsis (`editor/RichField.tsx`, the main editor's schema, autosaved), include/list/show-title switches, word target, words/pages/read time, created and edited dates. Notes: rich author's notes and the project's **Logline** (the old "Project compass" name is dropped here). Versions: take a named snapshot, list with Restore (latest marked). Looked at in a screenshot (`npm run shots write`): layout reads well.
 - **Not done:** Compare (needs the diff view, step 3.8), Format (script/stage), picture list, "Research mentioned here" (needs the Research view), "Detailed statistics…" (3.9), spelling marks in these small fields, "1 pages" wording.
+
+## 2.5 Find bar and replace (partly done)
+
+- `search.find` now also returns each hit's document-wide `start`/`end`. `editor/find.ts` holds the matches as decorations (yellow, current one orange; they follow edits); `editor/FindBar.tsx`: Ctrl/Cmd+F, Ctrl/Cmd+H (with Replace), Case / Whole word / Regex, "n of m", Enter / Shift+Enter, Replace and Replace all as editor transactions (so Ctrl+Z undoes them, autosave saves them), Esc closes. Checked in the real window (`e2e/find.mjs`: 2 marks, replace all, saved).
+- The e2e checks now select the page editor by `.ProseMirror[data-page]` (the inspector's small rich fields are also ProseMirror). Run them with Node 22 (`~/.nvm/versions/node/v22*/bin`), after `npm run tauri build -- --debug --no-bundle` (a plain `cargo build` makes a binary that waits for a dev server and shows nothing).
+- **Not done:** `@` mentions, split view, search inside Paged view, "Replace" with regex capture groups (replaced literally), ⌘⇧F Search page (3.7).

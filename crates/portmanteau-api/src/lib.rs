@@ -1517,6 +1517,8 @@ impl Workspace {
                                         "field": hit.field.label(),
                                         "paragraph": hit.paragraph,
                                         "offset": hit.offset,
+                                        "start": hit.start,
+                                        "end": hit.end,
                                         "excerpt": hit.excerpt,
                                     })
                                 })

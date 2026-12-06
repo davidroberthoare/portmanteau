@@ -14,12 +14,12 @@ const check = (ok, what) => { console.log(`${ok ? "ok" : "FAIL"}: ${what}`); if 
 try {
   await sleep(1500);
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
-  const editor = await b.$(".ProseMirror");
+  const editor = await b.$(".ProseMirror[data-page]");
   await editor.waitForExist({ timeout: 15000 });
   await editor.click();
   await b.keys(["Control", "End"]);
   await b.keys("Enter");
-  const last = () => b.execute(() => document.querySelector(".ProseMirror").lastElementChild.getAttribute("data-style"));
+  const last = () => b.execute(() => document.querySelector(".ProseMirror[data-page]").lastElementChild.getAttribute("data-style"));
   const before = await last();
   await b.keys("Tab");
   const after = await last();

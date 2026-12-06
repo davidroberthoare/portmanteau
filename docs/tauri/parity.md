@@ -156,7 +156,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] **Better:** blue double underline in the text with popover; keep the strip
 
 ### Find in the editor (`ui/find_bar.rs`, `find_ui.rs`)
-- [ ] ⌘F find bar, ⌘H replace; options case / whole word / regex; "{n} of {total}"; previous / next (Shift+Enter / Enter)
+- [x] ⌘F find bar, ⌘H replace; options case / whole word / regex; "{n} of {total}"; previous / next (Shift+Enter / Enter)
 - [ ] Replace this match, Replace all (snapshot first); "Search whole project" hand-off
 - [ ] Highlights matches (`paint_matches`). **Better:** works in every editor mode
 

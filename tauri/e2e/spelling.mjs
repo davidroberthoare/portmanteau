@@ -14,7 +14,7 @@ const check = (ok, what) => { console.log(`${ok ? "ok" : "FAIL"}: ${what}`); if 
 try {
   await sleep(1500);
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
-  const editor = await b.$(".ProseMirror");
+  const editor = await b.$(".ProseMirror[data-page]");
   await editor.waitForExist({ timeout: 15000 });
   await editor.click();
   await b.keys(["Control", "End"]);
@@ -28,7 +28,7 @@ try {
   check(options.includes("garden"), `the popover suggests garden (${options.join(",")})`);
   await (await b.$("//button[text()='garden']")).click();
   await sleep(2500);
-  const text = await b.execute(() => document.querySelector(".ProseMirror").lastElementChild.textContent);
+  const text = await b.execute(() => document.querySelector(".ProseMirror[data-page]").lastElementChild.textContent);
   const left = await b.execute(() => document.querySelectorAll(".pm-spell").length);
   check(text.includes("The garden grew."), "the suggestion replaced the word");
   check(left === 0, "the mark is gone");

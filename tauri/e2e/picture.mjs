@@ -19,7 +19,7 @@ const check = (ok, what) => { console.log(`${ok ? "ok" : "FAIL"}: ${what}`); if 
 try {
   await sleep(1500);
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
-  await (await b.$(".ProseMirror")).waitForExist({ timeout: 15000 });
+  await (await b.$(".ProseMirror[data-page]")).waitForExist({ timeout: 15000 });
   await b.execute((folder, file) => {
     window.__answer = null;
     const call = (command, payload) => window.__TAURI_INTERNALS__.invoke("execute", { command, payload });

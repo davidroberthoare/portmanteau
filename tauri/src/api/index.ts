@@ -102,6 +102,8 @@ export const api = {
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
   spellCheck: (args: { id: string; paragraphs?: number[]; language?: string }) =>
     ok(execute<{ count: number; issues: { paragraph: number; start: number; end: number; word: string }[] }>("spell.check", args)),
+  searchFind: (args: { query: string; case_sensitive?: boolean; whole_word?: boolean; regex?: boolean; groups?: string[]; fields?: string[]; limit?: number }) =>
+    ok(execute<{ total: number; hits: { kind: string; id: string; title: string; group: string; field: string; start: number; end: number; paragraph: number; offset: number; excerpt: string }[] }>("search.find", args)),
   spellSuggest: (args: { word: string; limit?: number }) => ok(execute<{ suggestions: string[] }>("spell.suggest", args)),
   spellAdd: (args: { word: string }) => ok(execute<{ word: string }>("spell.add", args)),
   spellIgnore: (args: { word: string }) => ok(execute<{ word: string }>("spell.ignore", args)),
