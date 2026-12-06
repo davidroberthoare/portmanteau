@@ -21,7 +21,7 @@ import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
-import { EditMenu, HelpMenu, ViewMenu } from "./Menus";
+import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
@@ -145,6 +145,7 @@ export function Shell() {
           onCompile={() => setView("compile")}
         />
         <EditMenu selectedId={selectedId} />
+        <InsertMenu />
         <ViewMenu />
         <HelpMenu version={app?.version ?? ""} />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>

@@ -63,6 +63,25 @@ export function EditMenu({ selectedId }: { selectedId: string | null }) {
   );
 }
 
+/** Insert: new things in the project (a chapter, a research note, a character). */
+export function InsertMenu() {
+  const say = useUi((s) => s.say);
+  const select = useUi((s) => s.select);
+  const setView = useUi((s) => s.setView);
+  const fail = (e: Error) => say(e.message, true);
+  return (
+    <Dropdown title={tr("Insert")}>
+      {(close) => (
+        <>
+          <Item close={close} label={tr("New chapter")} run={() => void api.documentCreate({ kind: "Chapter", medium: "Prose" }).then(({ id }) => { setView("write"); select(id); }, fail)} />
+          <Item close={close} label={tr("New research note")} run={() => void api.researchAdd({}).then(() => { setView("research"); say(tr("Research note added")); }, fail)} />
+          <Item close={close} label={tr("New character")} run={() => void api.itemAdd({ kind: "Character", title: tr("New character") }).then(({ id }) => { useUi.getState().setItemToOpen(id); setView("database"); }, fail)} />
+        </>
+      )}
+    </Dropdown>
+  );
+}
+
 /** View: statistics, panels, focus mode and the page switchers. */
 export function ViewMenu() {
   const { settings, update } = useSettings();

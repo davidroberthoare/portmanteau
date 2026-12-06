@@ -42,7 +42,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Edit › Take snapshot; Move document up / down
 - [ ] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)
 - [x] View › Writing statistics…; Show binder; Show inspector; Focus mode (F11); view switchers
-- [ ] Insert › Footnote (⌘⌥F), Image…, New chapter, New research note, New character
+- [~] Insert › New chapter, New research note, New character done (5.2d); Footnote (⌘⌥F) and Image… still open
 - [x] Help › About Portmanteau; Help and guides… (opens wiki); Check for Updates… (Tauri updater)
 
 ### Keyboard shortcuts (`app.rs` handle_shortcuts, undo_redo_shortcuts)

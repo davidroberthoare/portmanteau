@@ -36,6 +36,13 @@ try {
   await (await b.$("//header//button[text()='Edit']")).click();
   const items = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));
   check(items.includes("Take snapshot") && items.includes("Search project…"), `Edit lists its items (${items.length})`);
+  await b.keys(["Escape"]);
+  await (await b.$("//header//button[text()='Insert']")).click();
+  const ins = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));
+  check(ins.includes("New chapter") && ins.includes("New character"), `Insert lists its items (${ins.join(", ")})`);
+  await (await b.$("//button[@role='menuitem'][contains(.,'New character')]")).click();
+  await sleep(800);
+  check((await b.execute(() => document.body.innerText)).includes("New character"), "New character opens it on the Database page");
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

@@ -303,3 +303,9 @@ Paged mode, zoom control.
 
 - `project.new` takes optional `starter_pages` (front, title, text, include); the catalogue, MCP `project_create` schema and AGENTS.md §7 are updated, with an API test. The New Project path in the window (`starterPages()` in `shell/projectActions.ts`) sends the four skeleton pages (Copyright, Dedication, Acknowledgements, About the author) for Novel and Mixed, as the egui app does. The texts go through `tr()`; their translations are part of the final translation step.
 - Note: plain `npx vitest` needs Node 22 (`~/.nvm/versions/node/v22*/bin` first on PATH); under the system Node 18 three jsdom test files fail to load.
+
+## 5.2d Insert menu
+
+- `InsertMenu` in `shell/Menus.tsx`: New chapter (top of the Draft, opens in Write), New research note (opens Research), New character (opens it on the Database page). Checked in the real window by `e2e/menus.mjs`.
+- Not done: Footnote and Image… (they need the editor's caret, so they belong with the editor toolbar work).
+- Reminder for e2e: build with `npm run tauri build -- --debug --no-bundle` (a plain `cargo build` binary shows nothing), use Node 22, and never `pkill -f` inside a command line that mentions the same name (it kills the shell).
