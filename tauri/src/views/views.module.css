@@ -50,3 +50,5 @@
 .diffBody p { margin: 0; padding: 2px 6px; }
 .add { background: rgba(60, 170, 90, 0.18); }
 .remove { background: rgba(214, 69, 61, 0.16); }
+.check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.check input[type="checkbox"] { width: auto; flex: none; margin: 0; }

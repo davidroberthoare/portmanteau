@@ -220,3 +220,9 @@ Paged mode, zoom control.
 - Real-window check `e2e/stats.mjs` (every tab shows, a goal saves) plus screenshot `shots/tauri/stats.png`.
 - **Activity recording:** `editor/activity.ts` (`ActivityTracker`, unit-tested) counts typing seconds (pauses up to 5 s), reading seconds (active within 10 s, not typing), words added (caret at paragraph end), edited and deleted; the editor sends it to `stats.record` every 30 s and when the document closes. Not yet checked in a real window beyond typing still saving; the 30 s send was not waited for.
 - **Not done:** research and database notes are not tracked. Texts are in `tr()` but not yet in the language template (Phase 5).
+
+## 4.1 Compile
+
+- `views/Compile.tsx`: nine format cards (`export.formats`); per format, through `export.settings.get/update`: compile-as type, scope (whole draft or a folder/chapter), "each script as its own file", title page, table of contents (heading, entries), chapter and scene numbers, synopses, notes, hyperlinks (formats that carry them), notes placement (PDF), and for PDF/DOCX paper, font, size, line spacing, book margins, chapters on right-hand pages. Included/left-out document list with words and pages (`export.preview`). Destination folder with Browse, "Compile {format}" through `export.run`, written file paths listed.
+- Real-window check `e2e/compile.mjs`: nine cards, Markdown compile into a chosen folder writes a real file. Screenshot `shots/tauri/compile.png`.
+- **Not done:** header/footer editor, per-element type styles, cover picture, custom margins, custom paper size, body start page, Contents "place after", filename field, "open the file" after compile, subtree scope for a selected binder item (only folders/chapters in a list), the live paged preview (4.2). The PDF/EPUB/DOCX output itself was not inspected this step (the exporters are unchanged and covered by Rust tests).

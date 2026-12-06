@@ -124,6 +124,11 @@ export const api = {
   snapshotRevert: (args: { document_id: string; id: string; changes: number[] }) => ok(execute<unknown>("snapshot.revert", args)),
   activity: () => ok(execute<ActivityReport>("stats.activity")),
   statsRecord: (args: { hour: string; doc?: string; typing_secs?: number; reading_secs?: number; added?: number; edited?: number; deleted?: number }) => ok(execute<unknown>("stats.record", args)),
+  exportFormats: () => ok(execute<ExportFormat[]>("export.formats")),
+  exportSettings: (format: string) => ok(execute<CompileSettings>("export.settings.get", { format })),
+  exportUpdate: (format: string, patch: Record<string, unknown>) => ok(execute<unknown>("export.settings.update", { format, ...patch })),
+  exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
+  exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>
@@ -191,3 +196,43 @@ export interface TextAnalysis {
   avg_paragraph_words: number; dialogue_share: number; ly_words: number; reading_ease: number; grade_level: number; reading_minutes: number;
   top_words: [string, number][]; echoes: [string, number][];
 }
+
+export interface ExportFormat { id: string; extension: string; description: string }
+/** The parts of `ExportSettings` the Compile page edits. */
+export interface CompileSettings {
+  kind: string;
+  paper: string;
+  font: string;
+  font_size: number;
+  line_spacing: number;
+  include_title_page: boolean;
+  include_toc: boolean;
+  toc_title: string;
+  toc_entries: string;
+  toc_page_numbers: boolean;
+  notes_at: string;
+  include_chapter_numbers: boolean;
+  include_scene_numbers: boolean;
+  include_synopsis: boolean;
+  include_notes: boolean;
+  include_hyperlinks: boolean;
+  mirror_margins: boolean;
+  chapters_start_right: boolean;
+  output_path: string;
+  compile_type: string | null;
+  scope: string | { Subtree: string };
+  each_separately: boolean;
+}
+export interface CompilePreview {
+  compile_type: string;
+  sections: { id: string; title: string; medium: string; words: number; pages: number | null }[];
+  skipped: { id: string; title: string; reason: string }[];
+  files: number;
+  words: number;
+  pages: number;
+}
+export interface ExportResult { path: string; bytes: number; words: number; format: string; message: string; files: string[] }
+export const PAPER_SIZES: [string, string][] = [
+  ["Letter", "US Letter"], ["A4", "A4"], ["A5", "A5"], ["Trade5x8", "5 × 8 in"], ["Trade5_25x8", "5.25 × 8 in"],
+  ["Trade5_5x8_5", "5.5 × 8.5 in"], ["Trade6x9", "6 × 9 in"], ["BFormat", "B-format (129 × 198 mm)"],
+];

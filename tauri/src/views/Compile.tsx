@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, onProjectChanged, PAPER_SIZES } from "../api";
+import type { CompilePreview, CompileSettings, DocumentRow, ExportFormat } from "../api";
+import { pickProjectFolder } from "../api/dialogs";
+import { tr, trf } from "../i18n";
+import { useUi } from "../state/ui";
+import css from "./views.module.css";
+
+const LINK_FORMATS = ["PDF", "EPUB", "HTML", "Markdown", "DOCX"];
+const PAGED = ["PDF", "DOCX"];
+
+const TYPES: [string, () => string][] = [
+  ["auto", () => tr("Automatic")],
+  ["prose", () => tr("Prose")],
+  ["screenplay", () => tr("Screenplay")],
+  ["tv", () => tr("TV script")],
+  ["stage", () => tr("Stage play")],
+];
+
+/** Compile: choose a format, set it up, see what goes in, and write the file through `export.run`. */
+export function Compile({ rows }: { rows: DocumentRow[] }) {
+  const say = useUi((s) => s.say);
+  const [formats, setFormats] = useState<ExportFormat[]>([]);
+  const [format, setFormat] = useState("PDF");
+  const [s, setS] = useState<CompileSettings | null>(null);
+  const [preview, setPreview] = useState<CompilePreview | null>(null);
+  const [result, setResult] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fail = (e: Error) => say(e.message, true);
+
+  useEffect(() => void api.exportFormats().then(setFormats, fail), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const load = useCallback(() => {
+    void api.exportSettings(format).then(setS, fail);
+    void api.exportPreview(format).then(setPreview, () => setPreview(null));
+  }, [format]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    load();
+    const stop = onProjectChanged(load);
+    return () => void stop.then((f) => f());
+  }, [load]);
+
+  const set = (patch: Record<string, unknown>) => void api.exportUpdate(format, patch).then(load, fail);
+  const browse = async () => {
+    const dir = await pickProjectFolder(tr("Where should the file go?"));
+    if (dir) set({ output_path: dir });
+  };
+  const compile = () => {
+    if (!s) return;
+    setBusy(true);
+    setResult(null);
+    void api.exportRun(format, s.output_path || undefined).then(
+      (r) => { setResult(r.files.length ? r.files : [r.path]); say(trf("Compiled {format}: {n} words", { format: r.format, n: r.words })); },
+      fail,
+    ).finally(() => setBusy(false));
+  };
+
+  const check = (key: keyof CompileSettings, label: string) => (
+    <label className={css.check} key={key}>
+      <input type="checkbox" checked={Boolean(s?.[key])} onChange={(e) => set({ [key]: e.target.checked })} />
+      {label}
+    </label>
+  );
+  const scopeId = s && typeof s.scope !== "string" ? s.scope.Subtree : "draft";
+  const folders = rows.filter((r) => r.kind === "Folder" || r.kind === "Chapter");
+  const paged = PAGED.includes(format);
+  const script = (s?.compile_type ?? preview?.compile_type ?? "") !== "prose" && preview?.compile_type !== "prose";
+
+  return (
+    <section className={css.page}>
+      <div className={css.head}>
+        <h1>{tr("Compile")}</h1>
+        <p>{tr("Turn the manuscript into a file. Each format keeps its own settings.")}</p>
+      </div>
+      <div className={css.cards} style={{ ["--card" as string]: "150px" }} role="radiogroup" aria-label={tr("Format")}>
+        {formats.map((f) => (
+          <button key={f.id} type="button" role="radio" aria-checked={f.id === format} className={css.card} data-selected={f.id === format} onClick={() => { setFormat(f.id); setResult(null); }} style={{ textAlign: "left", cursor: "pointer", borderColor: f.id === format ? "var(--accent)" : undefined }}>
+            <strong>{f.id}</strong>
+            <span className={css.metaLine}>.{f.extension}</span>
+            <span style={{ fontSize: "var(--text-small)" }}>{f.description}</span>
+          </button>
+        ))}
+      </div>
+
+      {s && (
+        <>
+          <h2 className={css.group}>{tr("What to compile")}</h2>
+          <div className={css.card} style={{ gap: 10 }}>
+            <label className={css.formRow}>
+              <span>{tr("Compile as")}</span>
+              <select value={s.compile_type ?? "auto"} onChange={(e) => set({ compile_type: e.target.value })}>
+                {TYPES.map(([k, l]) => <option key={k} value={k}>{l()}</option>)}
+              </select>
+            </label>
+            <label className={css.formRow}>
+              <span>{tr("Scope")}</span>
+              <select value={scopeId} onChange={(e) => set({ scope: e.target.value })}>
+                <option value="draft">{tr("Whole draft")}</option>
+                {folders.map((r) => <option key={r.id} value={r.id}>{r.title || tr("Untitled")}</option>)}
+              </select>
+            </label>
+            {script && check("each_separately", tr("Write each script as its own file"))}
+          </div>
+
+          <h2 className={css.group}>{tr("Contents and front matter")}</h2>
+          <div className={css.card} style={{ gap: 6 }}>
+            {check("include_title_page", tr("Title page"))}
+            {check("include_toc", tr("Table of contents"))}
+            {s.include_toc && (
+              <>
+                <label className={css.formRow}>
+                  <span>{tr("Heading")}</span>
+                  <input defaultValue={s.toc_title} key={s.toc_title} placeholder={tr("Contents")} onBlur={(e) => e.target.value !== s.toc_title && set({ toc_title: e.target.value })} />
+                </label>
+                <label className={css.formRow}>
+                  <span>{tr("Entries")}</span>
+                  <select value={s.toc_entries} onChange={(e) => set({ toc_entries: e.target.value })}>
+                    <option value="headings">{tr("Headings")}</option>
+                    <option value="titles">{tr("Titles")}</option>
+                    <option value="numbered">{tr("Numbered")}</option>
+                  </select>
+                </label>
+              </>
+            )}
+            {check("include_chapter_numbers", tr("Chapter numbers"))}
+            {check("include_scene_numbers", tr("Scene numbers"))}
+            {check("include_synopsis", tr("Synopses"))}
+            {check("include_notes", tr("Author’s notes"))}
+            {LINK_FORMATS.includes(format) && check("include_hyperlinks", tr("Keep links as links"))}
+            {format === "PDF" && (
+              <label className={css.formRow}>
+                <span>{tr("Notes print")}</span>
+                <select value={s.notes_at} onChange={(e) => set({ notes_at: e.target.value })}>
+                  <option value="end">{tr("At the end of each chapter")}</option>
+                  <option value="foot">{tr("At the foot of the page")}</option>
+                </select>
+              </label>
+            )}
+          </div>
+
+          {paged && (
+            <>
+              <h2 className={css.group}>{tr("Page")}</h2>
+              <div className={css.card} style={{ gap: 10 }}>
+                <label className={css.formRow}>
+                  <span>{tr("Paper")}</span>
+                  <select value={s.paper} onChange={(e) => set({ paper: e.target.value })}>
+                    {PAPER_SIZES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                    {!PAPER_SIZES.some(([k]) => k === s.paper) && <option value={s.paper}>{tr("Custom size")}</option>}
+                  </select>
+                </label>
+                <label className={css.formRow}>
+                  <span>{tr("Font")}</span>
+                  <input defaultValue={s.font} key={s.font} onBlur={(e) => e.target.value !== s.font && set({ font: e.target.value })} />
+                </label>
+                <label className={css.formRow}>
+                  <span>{tr("Size")}</span>
+                  <input type="number" min={4} max={72} step={0.5} defaultValue={s.font_size} key={s.font_size} onBlur={(e) => Number(e.target.value) !== s.font_size && set({ font_size: Number(e.target.value) })} />
+                </label>
+                <label className={css.formRow}>
+                  <span>{tr("Line spacing")}</span>
+                  <input type="number" min={0.5} max={3} step={0.05} defaultValue={s.line_spacing} key={s.line_spacing} onBlur={(e) => Number(e.target.value) !== s.line_spacing && set({ line_spacing: Number(e.target.value) })} />
+                </label>
+                {check("mirror_margins", tr("Book margins (inside and outside)"))}
+                {check("chapters_start_right", tr("Chapters open on right-hand pages"))}
+              </div>
+            </>
+          )}
+
+          <h2 className={css.group}>{tr("Included documents")}</h2>
+          <div className={css.card} style={{ gap: 4 }}>
+            {preview && (
+              <>
+                <p className={css.metaLine}>{trf("{n} documents, {words} words, about {pages} pages", { n: preview.sections.length, words: preview.words, pages: preview.pages })}</p>
+                <ul className={css.list} style={{ margin: 0 }}>
+                  {preview.sections.map((d) => (
+                    <li key={d.id}><button type="button" style={{ cursor: "default" }}><strong>{d.title || tr("Untitled")}</strong><span>{trf("{n} words", { n: d.words })}{d.pages ? ` · ${trf("{n} pages", { n: d.pages })}` : ""}</span></button></li>
+                  ))}
+                </ul>
+                {preview.skipped.length > 0 && (
+                  <>
+                    <h3 className={css.group} style={{ marginTop: 8 }}>{tr("Left out")}</h3>
+                    <ul className={css.list} style={{ margin: 0 }}>
+                      {preview.skipped.map((d) => (
+                        <li key={d.id}><button type="button" style={{ cursor: "default", opacity: 0.7 }}><strong>{d.title || tr("Untitled")}</strong><span>{d.reason}</span></button></li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </>
+            )}
+          </div>
+
+          <h2 className={css.group}>{tr("Destination")}</h2>
+          <div className={css.card} style={{ gap: 10 }}>
+            <div className={css.formRow}>
+              <span>{tr("Folder")}</span>
+              <input defaultValue={s.output_path} key={s.output_path} placeholder={tr("exports")} onBlur={(e) => e.target.value !== s.output_path && set({ output_path: e.target.value })} aria-label={tr("Folder")} />
+              <button type="button" onClick={() => void browse()}>{tr("Browse…")}</button>
+            </div>
+            <div className={css.tools} style={{ marginLeft: 0 }}>
+              <button type="button" className={css.primary} disabled={busy} onClick={compile}>{busy ? tr("Compiling…") : trf("Compile {format}", { format })}</button>
+            </div>
+            {result && (
+              <div role="status">
+                <strong>{tr("Written:")}</strong>
+                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{result.map((f) => <li key={f} style={{ wordBreak: "break-all" }}>{f}</li>)}</ul>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

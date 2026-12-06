@@ -1,4 +1,5 @@
 import { Corkboard } from "../views/Corkboard";
+import { Compile } from "../views/Compile";
 import { Versions } from "../views/Versions";
 import { Project } from "../views/Project";
 import { Search } from "../views/Search";
@@ -132,6 +133,8 @@ export function Shell() {
             <Database />
           ) : view === "research" ? (
             <Research />
+          ) : view === "compile" ? (
+            <Compile rows={rows} />
           ) : view === "outline" ? (
             <Outline rows={rows} />
           ) : (

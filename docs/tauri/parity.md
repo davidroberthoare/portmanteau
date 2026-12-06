@@ -209,15 +209,15 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"
 
 ## L. Compile (`views/compile.rs`, `ui/preview.rs`)
-- [ ] Format cards for ten formats; Output / Contents / Layout / Styles sections
-- [ ] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
-- [ ] Per-format settings: global font, paper (size, width, height), cover (project cover or own), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
-- [ ] Per-element type styles for the format, reset to base
-- [ ] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
-- [ ] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
-- [ ] Included/excluded document list with words and pages
-- [ ] Front matter / body / back matter flags, notes placement, Contents (heading, place after, entries), chapter numbers, hyperlinks switch
-- [ ] Live paged preview of the compile (`pdf_layout`, §4.2)
+- [~] Format cards for ten formats; Output / Contents / Layout / Styles sections
+- [~] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
+- [~] Per-format settings: global font, paper (size, width, height), cover (project cover or own), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
+- [~] Per-element type styles for the format, reset to base
+- [~] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
+- [~] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
+- [~] Included/excluded document list with words and pages
+- [~] Front matter / body / back matter flags, notes placement, Contents (heading, place after, entries), chapter numbers, hyperlinks switch
+- [~] Live paged preview of the compile (`pdf_layout`, §4.2)
 
 ## M. Settings (`views/settings.rs`, `appearance.rs`)
 - [ ] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
