@@ -22,6 +22,7 @@ import { MentionPopup } from "./MentionPopup";
 import css from "./editor.module.css";
 import { cycleStyle, styleByNumber } from "./script";
 import type { CueKeys } from "./schema";
+import { setMainEditor } from "./active";
 import { Toolbar } from "./Toolbar";
 import { useAutosave } from "./useAutosave";
 
@@ -157,6 +158,10 @@ function Surface({ loaded }: { loaded: Loaded }) {
     },
     onBlur: () => void autosave.flush(),
   });
+  useEffect(() => {
+    setMainEditor(editor);
+    return () => setMainEditor(null);
+  }, [editor]);
 
   // A search result asked for this document: select the match once the editor holds the text.
   const reveal = useUi((s) => s.reveal);

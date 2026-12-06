@@ -35,7 +35,7 @@ try {
   await (await b.$("dialog[open] button")).click();
   await (await b.$("//header//button[text()='Edit']")).click();
   const items = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));
-  check(items.includes("Take snapshot") && items.includes("Search project…"), `Edit lists its items (${items.length})`);
+  check(items.includes("Undo") && items.includes("Take snapshot") && items.includes("Search project…"), `Edit lists its items (${items.length})`);
   await b.keys(["Escape"]);
   await (await b.$("//header//button[text()='Insert']")).click();
   const ins = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));

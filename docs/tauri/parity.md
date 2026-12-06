@@ -37,7 +37,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] File › Open recent (list of paths)
 - [x] File › Import Fountain, FDX, DOCX or Text… (opens import review, §H)
 - [x] File › Save checkpoint; Compile & export…; Quit
-- [ ] Edit › Undo / Redo (enabled state, shortcuts shown)
+- [x] Edit › Undo / Redo (shortcuts shown; always enabled in Write, not greyed by history state)
 - [x] Edit › Search project… (⌘⇧F)
 - [x] Edit › Take snapshot; Move document up / down
 - [ ] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)

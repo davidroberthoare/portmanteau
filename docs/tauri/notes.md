@@ -313,3 +313,8 @@ Paged mode, zoom control.
 ## 5.2e Compile again
 
 - A "Compile" button in the top bar repeats the last export with the format chosen on the Compile page (`ui.compileFormat`, kept when you leave the page) and that format's saved settings and folder, then says "Compiled …" in the status bar. Checked in the real window (`e2e/compile.mjs` deletes the file, clicks it, finds the file again).
+
+## 5.2f Edit › Undo / Redo
+
+- Edit now starts with Undo and Redo for the Write page editor (`editor/active.ts` lets the menu reach it). They are greyed outside Write; they are not greyed when there is nothing to undo (the editor's own toolbar buttons are). Checked: the Edit menu lists them (`e2e/menus.mjs`).
+- The egui app has no saved "last view or document", so there is nothing to port there; the last project and the zoom already persist.

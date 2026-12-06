@@ -4,6 +4,7 @@ import { openWebAddress } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useSettings } from "../state/settings";
 import { useUi, VIEWS, type View } from "../state/ui";
+import { mainEditor } from "../editor/active";
 import { viewLabel } from "./Rail";
 import css from "./Shell.module.css";
 
@@ -47,11 +48,15 @@ const Rule = () => <div className={css.menuRule} />;
 export function EditMenu({ selectedId }: { selectedId: string | null }) {
   const say = useUi((s) => s.say);
   const setView = useUi((s) => s.setView);
+  const view = useUi((s) => s.view);
   const fail = (e: Error) => say(e.message, true);
   return (
     <Dropdown title={tr("Edit")}>
       {(close) => (
         <>
+          <Item close={close} label={tr("Undo")} hint="Ctrl+Z" disabled={view !== "write"} run={() => mainEditor()?.chain().focus().undo().run()} />
+          <Item close={close} label={tr("Redo")} hint="Ctrl+Shift+Z" disabled={view !== "write"} run={() => mainEditor()?.chain().focus().redo().run()} />
+          <Rule />
           <Item close={close} label={tr("Search project…")} hint="Ctrl+Shift+F" run={() => setView("search")} />
           <Rule />
           <Item close={close} label={tr("Take snapshot")} disabled={!selectedId} run={() => selectedId && void api.documentSnapshot({ id: selectedId, name: tr("Snapshot") }).then(() => say(tr("Snapshot taken")), fail)} />
