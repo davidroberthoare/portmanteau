@@ -213,3 +213,9 @@ Paged mode, zoom control.
 - Minimum window 900×600 (`tauri.conf.json`). Binder is capped at 30 % of the window (min 160 px), inspector at 28 %; below 1100 px wide the inspector hides, below 960 px the binder tops out at 220 px.
 - `e2e/sizes.mjs` opens every page at 900×600, 1280×800 and 1920×1080 and fails if content is wider than the window or the centre is under 380 px. All pass.
 - **Not done:** no way to bring the inspector back in a narrow window (a toggle button is needed); no check at high-DPI scaling; page-internal layouts (tables, compile settings) are only checked for overflow, not for looking good.
+
+## 3.9 Statistics window
+
+- `shell/StatsWindow.tsx` (+ `stats.module.css`): a modal opened by the **Statistics** button in the top bar (with a small daily-goal meter, hidden when the goal switch is off) or "More goals and statistics…" on the Project page. Tabs: Overview (encouragement, streaks, words per hour, today / week / 30 days / all-time table), Charts (30 days, weeks, hours of the day), Documents (per-document table), Writing style (`stats.analysis`, whole manuscript or one document), Goals & badges (four goals, meter and encouragement switches, progress bars, 14 badges). All from `stats.activity` / `stats.analysis`; goals save through `project.update`.
+- Real-window check `e2e/stats.mjs` (every tab shows, a goal saves) plus screenshot `shots/tauri/stats.png`.
+- **Not done:** the editor does not yet *record* writing activity (`stats.record` for typing/reading seconds and words added/edited/deleted, egui `track_activity`), so a fresh project's charts stay empty; the demo shows sample history. This is the next small step. Texts are in `tr()` but not yet in the language template (Phase 5).

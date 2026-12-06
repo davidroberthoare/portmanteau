@@ -16,6 +16,7 @@ import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
+import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
 import { useProjectData } from "./useProjectData";
@@ -106,6 +107,7 @@ export function Shell() {
           onSaveAs={() => void actions.saveAs()}
         />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
+        <GoalMeter />
         <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setView("search"); }} />
       </header>
       <div className={css.body}>
@@ -144,6 +146,7 @@ export function Shell() {
           <Inspector row={selected ?? undefined} info={info} pages={pages} />
         </aside>
       </div>
+      <StatsWindow />
       <footer className={css.status}>
         <span className={css.dot} style={{ background: info?.dirty ? "var(--accent)" : "var(--success)" }} />
         <span>{info?.dirty ? tr("Unsaved changes") : tr("All changes saved")}</span>

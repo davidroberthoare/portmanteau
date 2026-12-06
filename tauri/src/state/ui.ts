@@ -27,6 +27,9 @@ interface UiState {
   say: (text: string, error?: boolean, action?: { label: string; run: () => void }) => void;
   /** Grammar marks in the editor (English only); spelling marks are always on. */
   grammar: boolean;
+  /** The statistics window. */
+  statsOpen: boolean;
+  setStatsOpen: (open: boolean) => void;
   toggleGrammar: () => void;
   /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
   searchText: string;
@@ -54,6 +57,8 @@ export const useUi = create<UiState>((set, get) => ({
   })(),
   message: null,
   grammar: false,
+  statsOpen: false,
+  setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
   say: (text, error = false, action) => set({ message: { text, error, action } }),
   setView: (view) => set({ view }),

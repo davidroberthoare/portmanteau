@@ -122,9 +122,10 @@ export const api = {
   snapshots: () => ok(execute<SnapshotRow[]>("project.snapshots")),
   snapshotDiff: (args: { document_id: string; id: string }) => ok(execute<SnapshotDiff>("snapshot.diff", args)),
   snapshotRevert: (args: { document_id: string; id: string; changes: number[] }) => ok(execute<unknown>("snapshot.revert", args)),
-  activity: () => ok(execute<{ days: { date: string; totals: { added: number } }[] }>("stats.activity")),
+  activity: () => ok(execute<ActivityReport>("stats.activity")),
+  analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
-  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: { daily_words?: number } }) =>
+  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>
     ok(execute<unknown>("project.update", args)),
   /** Copies a PNG/JPEG into the (saved) project; the returned picture is placed by the editor. */
   imageAdd: (args: { path: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
@@ -164,3 +165,28 @@ export const api = {
 export { onProjectChanged } from "./events";
 export type { ProjectChanged } from "./events";
 export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };
+
+export interface Totals { typing_secs: number; reading_secs: number; added: number; edited: number; deleted: number }
+export interface Goals { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean }
+export interface Progress {
+  today: Totals; week: Totals;
+  daily_words: number | null; weekly_words: number | null; daily_minutes: number | null; weekly_minutes: number | null;
+  streak: number; longest_streak: number;
+}
+export interface ActivityReport {
+  goals: Goals;
+  progress: Progress;
+  totals: { today: Totals; week: Totals; last_30_days: Totals; all_time: Totals };
+  days: { date: string; totals: Totals }[];
+  weeks: { week: string; totals: Totals }[];
+  hours_of_day: Totals[];
+  documents: { id: string; title: string; words: number; totals: Totals }[];
+  badges: { id: string; name: string; description: string; earned: boolean }[];
+  encouragement: string;
+}
+export interface TextAnalysis {
+  words: number; sentences: number; paragraphs: number; unique_words: number; variety: number;
+  avg_sentence_words: number; longest_sentence_words: number; long_sentences: number; sentence_lengths: number[];
+  avg_paragraph_words: number; dialogue_share: number; ly_words: number; reading_ease: number; grade_level: number; reading_minutes: number;
+  top_words: [string, number][]; echoes: [string, number][];
+}

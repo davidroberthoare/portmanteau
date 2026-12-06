@@ -63,6 +63,7 @@ export function Project({ info }: { info: ProjectInfo | null }) {
           <span>{tr("Words per day")}</span>
           <input type="number" min={0} key={info.goals.daily_words} defaultValue={info.goals.daily_words} onBlur={(e) => Number(e.target.value) !== info.goals.daily_words && save({ goals: { daily_words: Math.max(0, Number(e.target.value) || 0) } })} />
         </label>
+        <button type="button" className={css.linkButton} style={{ alignSelf: "flex-start", margin: 0 }} onClick={() => useUi.getState().setStatsOpen(true)}>{tr("More goals and statistics…")}</button>
       </div>
     </section>
   );
