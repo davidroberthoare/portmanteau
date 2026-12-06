@@ -1,0 +1,13 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --radius: 6px;
+  --text: #2b2a28;
+  --muted: #7a766f;
+  --chrome: #efede9;
+  --paper: #fdfcfa;
+}
+html, body, #root { height: 100%; margin: 0; }
+body { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--text); background: var(--chrome); }
