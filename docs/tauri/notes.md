@@ -246,3 +246,11 @@ Paged mode, zoom control.
 - Bug found on the way: the binder's right-click menu and the File menu shared one CSS class, so the File menu drew at the bottom of the window. The context menu now has its own class.
 - The binder e2e now uses Move up (a new document is last in its folder, so Move down cannot move it).
 - **Not done:** remembering choices in `AppSettings.import`, target folder, add-cues option, style-mapping editor, native file filters.
+
+## 4.3 Settings
+
+- New Tauri commands (window-side, not agent commands, since they edit the writer's own `config.json`): `settings_get`, `settings_update` (partial change by key; unknown keys and wrong types are refused), `themes_user` (the writer's `themes` folder). Test in `bridge.rs`.
+- `views/Settings.tsx` with three tabs. **Preferences:** spell-check on/off (the editor honours it), grammar style suggestions, spelling language, show binder / inspector (the panels really hide), interface text size (CSS zoom), automatic update check. **Appearance:** the 11 built-in themes plus the writer's theme files, painted as CSS variables (`state/settings.ts`, `theme/themes.ts`). Built-ins are generated from the egui palette (`DUMP_THEMES=tauri/src/theme/builtin-themes.json cargo test dump_builtin_themes`). **Styles:** the open project's element styles (`style.get` / `style.update`).
+- Screenshot runs never write the config, so a change made there does not persist (the e2e still sees the first change).
+- `e2e/settings.mjs`, shots `settings*.png`.
+- **Not done:** new-project default styles (global) and Apply/Reset, live manuscript preview in Settings, theme colour editor/duplicate/import/export/delete, interface-language chooser and language file import/export (come with the translation step), "Check now" for updates, neighbouring-documents strip (not built yet).

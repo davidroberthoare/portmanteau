@@ -171,6 +171,71 @@ pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String>
     })
 }
 
+/// The writer's preferences (the same `config.json` the egui shell uses), without the
+/// bulky parts the web view has no use for.
+pub fn settings_json(settings: &portmanteau_config::AppSettings) -> serde_json::Value {
+    let mut value = serde_json::to_value(settings).unwrap_or_default();
+    if let Some(map) = value.as_object_mut() {
+        for key in ["styles", "style_sheets", "custom_words", "project_views", "recent_projects"] {
+            map.remove(key);
+        }
+    }
+    value
+}
+
+/// Change some preferences: every key of `patch` that the settings know replaces the
+/// stored one; the file is rewritten. Returns the preferences as they are now.
+pub fn settings_patch(config: &Path, patch: serde_json::Value) -> Result<serde_json::Value, String> {
+    let mut current = serde_json::to_value(portmanteau_config::load_settings_from(config)).map_err(|e| e.to_string())?;
+    let (Some(target), Some(patch)) = (current.as_object_mut(), patch.as_object()) else {
+        return Err("the changes must be an object".into());
+    };
+    for (key, value) in patch {
+        if !target.contains_key(key) {
+            return Err(format!("unknown setting: {key}"));
+        }
+        target.insert(key.clone(), value.clone());
+    }
+    let updated: portmanteau_config::AppSettings =
+        serde_json::from_value(current).map_err(|e| format!("not a valid setting: {e}"))?;
+    portmanteau_config::save_settings_to(config, &updated)?;
+    Ok(settings_json(&updated))
+}
+
+/// The writer's own theme files (`themes` folder beside the settings): `[{id, json}]`.
+/// A file that cannot be read is left out; the web view validates the colours.
+pub fn user_themes(config: &Path) -> Vec<serde_json::Value> {
+    let dir = config.parent().map(Path::to_path_buf).unwrap_or_default().join("themes");
+    let mut files: Vec<_> = std::fs::read_dir(dir)
+        .map(|entries| entries.filter_map(Result::ok).map(|e| e.path()).collect())
+        .unwrap_or_default();
+    files.sort();
+    files
+        .into_iter()
+        .filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("json")))
+        .filter_map(|p| {
+            let id = p.file_stem()?.to_string_lossy().into_owned();
+            let json: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(&p).ok()?).ok()?;
+            Some(serde_json::json!({ "id": id, "json": json }))
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub fn settings_get(state: tauri::State<'_, State>) -> serde_json::Value {
+    settings_json(&portmanteau_config::load_settings_from(&state.config))
+}
+
+#[tauri::command]
+pub fn settings_update(state: tauri::State<'_, State>, patch: serde_json::Value) -> Result<serde_json::Value, String> {
+    settings_patch(&state.config, patch)
+}
+
+#[tauri::command]
+pub fn themes_user(state: tauri::State<'_, State>) -> Vec<serde_json::Value> {
+    user_themes(&state.config)
+}
+
 /// What the `pm-asset` scheme answers for a request path such as `/images/img-1.png`
 /// (migration plan §5.4): the picture's bytes and type, or a 404. The web view never reads
 /// files; every picture goes through the export crate's checked loader.
@@ -187,6 +252,21 @@ pub fn asset_response(ws: &Workspace, request_path: &str) -> (u16, &'static str,
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn settings_can_be_changed_by_name_and_stay_valid() {
+        let dir = std::env::temp_dir().join(format!("pm-settings-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let file = dir.join("config.json");
+        let now = settings_patch(&file, json!({"spellcheck": false, "ui_scale": 1.2})).unwrap();
+        assert_eq!(now["spellcheck"], false);
+        assert!(now.get("custom_words").is_none(), "the dictionary is not sent to the window");
+        assert!(!portmanteau_config::load_settings_from(&file).spellcheck);
+        assert!(settings_patch(&file, json!({"nonsense": 1})).is_err());
+        assert!(settings_patch(&file, json!({"spellcheck": "yes"})).is_err());
+        assert!(!portmanteau_config::load_settings_from(&file).spellcheck, "a refused change leaves the file alone");
+        std::fs::remove_dir_all(&dir).ok();
+    }
 
     #[test]
     fn a_change_sends_an_event_and_a_read_does_not() {

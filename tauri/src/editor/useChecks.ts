@@ -11,6 +11,8 @@ interface Options {
   /** Saves pending typing first, so the checker reads what the editor shows. */
   flush: () => Promise<void>;
   grammar: boolean;
+  /** Spelling marks are switched on in the preferences. */
+  spelling?: boolean;
   /** The spelling language, e.g. `en_CA`; grammar needs English. */
   language: string;
   /** In scripts only these paragraph styles are grammar-checked (action and dialogue). */
@@ -35,7 +37,7 @@ export function useChecks(editor: Editor | null, o: Options) {
     const run = async () => {
       const wanted = pending.current;
       pending.current = new Set();
-      const { docId, flush, grammar, language, grammarStyles } = opts.current;
+      const { docId, flush, grammar, language, grammarStyles, spelling: spellingOn = true } = opts.current;
       await flush();
       const doc = editor.state.doc;
       const paragraphs = wanted === "all" ? undefined : [...wanted];
@@ -46,7 +48,7 @@ export function useChecks(editor: Editor | null, o: Options) {
         return true;
       };
       try {
-        const spelling = await api.spellCheck({ id: docId, paragraphs });
+        const spelling = spellingOn ? await api.spellCheck({ id: docId, paragraphs }) : { issues: [] };
         if (!apply("spelling", toIssues(doc, "spelling", spelling.issues))) return void requeue(wanted);
         if (grammar && language.startsWith("en_")) {
           const g = await api.grammarCheck({ id: docId, paragraphs });
@@ -83,5 +85,5 @@ export function useChecks(editor: Editor | null, o: Options) {
       editor.off("transaction", onTransaction);
       clearTimeout(timer.current);
     };
-  }, [editor, o.docId, o.grammar, o.language, o.generation]);
+  }, [editor, o.docId, o.grammar, o.spelling, o.language, o.generation]);
 }

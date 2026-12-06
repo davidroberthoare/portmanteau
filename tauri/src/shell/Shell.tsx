@@ -7,6 +7,8 @@ import { Search } from "../views/Search";
 import { Database } from "../views/Database";
 import { Research } from "../views/Research";
 import { Outline } from "../views/Outline";
+import { Settings } from "../views/Settings";
+import { useSettings } from "../state/settings";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
 import { confirm, pickProjectFolder, pickSavePath } from "../api/dialogs";
@@ -46,6 +48,8 @@ export function Shell() {
   const { view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
+  const prefs = useSettings((st) => st.settings);
+  useEffect(() => void api.appInfo().then((i) => useSettings.getState().load(i.options.theme), () => {}), []);
   const live = useMemo(() => ({ info, app }), [info, app]);
   const actions = useMemo(
     () => projectActions({
@@ -116,10 +120,14 @@ export function Shell() {
       </header>
       <div className={css.body}>
         <Rail />
-        <aside className={`${css.panel} ${css.binder}`} style={{ width: binderWidth }}>
-          <Binder rows={rows} />
-        </aside>
-        <Grip panel="binder" side={1} />
+        {prefs?.show_binder !== false && (
+          <>
+            <aside className={`${css.panel} ${css.binder}`} style={{ width: binderWidth }}>
+              <Binder rows={rows} />
+            </aside>
+            <Grip panel="binder" side={1} />
+          </>
+        )}
         <main className={css.centre}>
           {error && <div className={css.error}>{error}</div>}
           {view === "write" && selected && selected.kind !== "Folder" ? (
@@ -140,6 +148,8 @@ export function Shell() {
             <CommandDesk />
           ) : view === "compile" ? (
             <Compile rows={rows} />
+          ) : view === "settings" ? (
+            <Settings />
           ) : view === "outline" ? (
             <Outline rows={rows} />
           ) : (
@@ -149,10 +159,14 @@ export function Shell() {
             </section>
           )}
         </main>
-        <Grip panel="inspector" side={-1} />
-        <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>
-          <Inspector row={selected ?? undefined} info={info} pages={pages} />
-        </aside>
+        {prefs?.show_inspector !== false && (
+          <>
+            <Grip panel="inspector" side={-1} />
+            <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>
+              <Inspector row={selected ?? undefined} info={info} pages={pages} />
+            </aside>
+          </>
+        )}
       </div>
       <StatsWindow />
       <ImportDialog />

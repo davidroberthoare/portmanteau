@@ -53,3 +53,16 @@
 .check { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .check input[type="checkbox"] { width: auto; flex: none; margin: 0; }
 .split { display: flex; gap: var(--space-4); align-items: flex-start; }
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: var(--space-3); }
+.tab { padding: 5px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.settingsCard { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 12px; }
+.settingsCard select, .settingsCard input[type="number"] { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
+.theme[aria-checked="true"] { outline: 2px solid var(--accent); }
+.swatches { display: flex; height: 18px; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+.swatches i { flex: 1; }
+.styleGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
+.styleGrid label { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-small); color: var(--muted); }
+.styleGrid input[type="text"], .styleGrid input[type="number"], .styleGrid select { padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }

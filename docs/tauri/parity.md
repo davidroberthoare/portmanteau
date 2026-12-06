@@ -220,12 +220,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Live paged preview of the compile (`pdf_layout`, §4.2)
 
 ## M. Settings (`views/settings.rs`, `appearance.rs`)
-- [ ] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
-- [ ] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
-- [ ] Style sheets editor with live manuscript preview; Save defaults, Apply to current project, Reset defaults
-- [ ] Appearance: themes (Light, user themes), duplicate, import, export, delete, colour editor (hue, saturation, lightness sliders, per-colour), reset sliders, preview
+- [~] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
+- [~] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
+- [~] Style sheets editor with live manuscript preview; Save defaults, Apply to current project, Reset defaults
+- [~] Appearance: themes (Light, user themes), duplicate, import, export, delete, colour editor (hue, saturation, lightness sliders, per-colour), reset sliders, preview
 - [ ] Language files: import, export template, export this language, export welcome template/text; folder shown
-- [ ] Settings saved to the same `config.json` (§5.9)
+- [x] Settings saved to the same `config.json` (§5.9)
 
 ## N. Statistics window (`ui/stats_window.rs`)
 - [~] Tabs: Overview, Charts, Documents, Writing style, Goals & badges

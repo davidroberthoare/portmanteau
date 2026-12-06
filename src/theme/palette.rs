@@ -616,6 +616,18 @@ mod tests {
         assert_eq!(parse_hex("#ééé"), None);
     }
 
+    /// Writes the built-in themes as JSON for the web shell:
+    /// `DUMP_THEMES=tauri/src/theme/builtin-themes.json cargo test dump_builtin_themes`.
+    #[test]
+    fn dump_builtin_themes() {
+        let Ok(path) = std::env::var("DUMP_THEMES") else { return };
+        let mut all = serde_json::Map::new();
+        for theme in builtin_themes() {
+            all.insert(theme.id.clone(), serde_json::from_str(&theme.to_json()).unwrap());
+        }
+        std::fs::write(path, serde_json::to_string_pretty(&all).unwrap() + "\n").unwrap();
+    }
+
     #[test]
     fn every_builtin_survives_a_trip_through_json() {
         for theme in builtin_themes() {

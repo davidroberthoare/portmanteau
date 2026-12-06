@@ -8,6 +8,7 @@ import type { Document } from "./types/Document";
 import type { ItemKind } from "./types/ItemKind";
 import type { DocumentRow } from "./types/DocumentRow";
 import type { ElementStyles } from "./types/ElementStyles";
+import type { ElementStyle } from "./types/ElementStyle";
 import type { ImageObject } from "./types/ImageObject";
 import type { InlineContent } from "./types/InlineContent";
 import type { InlineMark } from "./types/InlineMark";
@@ -87,8 +88,29 @@ export const ITEM_KINDS: ItemKind[] = ["Character", "Place", "Event", "Prop", "C
 export interface ResearchNote { id: string; title: string; kind: string; source: string; words: number; attachments: string[] }
 export const RESEARCH_KINDS = ["Note", "Interview", "Data", "Archive", "Image", "Place"];
 
+/** The writer's preferences (the same `config.json` the egui shell uses); the parts the window needs. */
+export interface AppSettings {
+  spellcheck: boolean;
+  grammar_style: boolean;
+  show_neighbours: boolean;
+  language: string;
+  show_binder: boolean;
+  show_inspector: boolean;
+  ui_scale: number;
+  theme: string;
+  interface_language: string;
+  updates: { auto_check: boolean; last_checked: number | null; skipped_version: string | null };
+}
+export type ThemeColors = Record<string, string>;
+/** A theme file in the writer's `themes` folder. */
+export interface UserTheme { id: string; json: { name?: string; colors?: ThemeColors } }
+
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
+  settingsGet: () => invoke<AppSettings>("settings_get"),
+  settingsUpdate: (patch: Partial<AppSettings>) => invoke<AppSettings>("settings_update", { patch }),
+  themesUser: () => invoke<UserTheme[]>("themes_user"),
+  styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
   projectNew: (args: { title: string; kind: ProjectKind }) => ok(execute<ProjectInfo>("project.new", args)),
   projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
   /** Without a path it saves to the project's own folder. */

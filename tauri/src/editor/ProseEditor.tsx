@@ -15,6 +15,7 @@ import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
 import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
+import { useSettings } from "../state/settings";
 import { FindBar } from "./FindBar";
 import { CuePopup } from "./CuePopup";
 import css from "./editor.module.css";
@@ -167,10 +168,12 @@ function Surface({ loaded }: { loaded: Loaded }) {
     useUi.getState().setReveal(null);
   }, [editor, reveal, doc.id]);
 
+  const spellingOn = useSettings((st) => st.settings?.spellcheck ?? true);
   useChecks(editor, {
     docId: doc.id,
     flush: autosave.flush,
     grammar: grammarOn,
+    spelling: spellingOn,
     language,
     generation,
     grammarStyles: isScript ? ["action", "dialogue"] : undefined,
