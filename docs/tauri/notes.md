@@ -281,3 +281,8 @@ Paged mode, zoom control.
 - `.github/workflows/release-tauri.yml` (tags `tauri-v*`, draft release through `tauri-action`, pinned SHAs) and a `tauri` job in `ci.yml`. `docs/releasing.md` has a Tauri section.
 - **Not verified:** neither workflow has run on GitHub; no installer was built locally (that needs AppImage/dpkg tools and was not requested).
 - **Waiting for the owner:** the updater key pair (see `docs/releasing.md`); the in-app update check and install follow once it exists.
+
+## 5.6 Documentation
+
+- `README.md` has a short section on the `tauri` branch (how to build and run it). The wiki drafts in `docs/wiki-draft/` describe the finished product and stay as they are: they are published only at switch-over, and the screens are being matched to them.
+- Known differences from those drafts today: menus are in the window (File, Edit, View, Help; no Insert menu yet); the Paged switch is a top-bar button; Settings has Preferences, Appearance and Styles tabs (no new-project defaults, theme editor or language files yet); no split view, pinned editor, neighbouring-document strips or Compile-again button yet. Each is listed under its step above and in `docs/tauri/parity.md`.

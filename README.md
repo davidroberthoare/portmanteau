@@ -86,6 +86,19 @@ cargo run -p portmanteau-cli -- commands      # list every command
 cargo run -p portmanteau-cli -- check-updates # ask GitHub for a newer release
 ```
 
+### The new interface (branch `tauri`)
+
+On the `tauri` branch the screens are being rebuilt with Tauri 2 and React, on the same engine (`docs/tauri-migration.md`, progress in `docs/tauri/parity.md`). You need Node.js 22 and the Tauri system libraries:
+
+```sh
+cd tauri
+npm ci
+npm run tauri build -- --debug --no-bundle    # then run target/debug/portmanteau-desktop
+npm test                                       # unit tests of the web part
+```
+
+It reads and writes the same project folders and the same settings file as the version above. Installers are built by the `release-tauri` workflow on tags named `tauri-vX.Y.Z` (`docs/releasing.md`).
+
 ## Known gaps and what's next
 
 - No drag-and-drop in the binder, no tracked changes, no word-level comparison of versions.
