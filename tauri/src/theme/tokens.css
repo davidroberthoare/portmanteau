@@ -1,13 +1,33 @@
+/* Spacing, radius and type scale. Colours below are the built-in Light theme
+   (src/theme/palette.rs); a theme file will overwrite these variables later. */
 :root {
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --space-4: 16px;
   --radius: 6px;
-  --text: #2b2a28;
-  --muted: #7a766f;
-  --chrome: #efede9;
-  --paper: #fdfcfa;
+  --font-ui: "Liberation Sans", "DejaVu Sans", sans-serif;
+  --font-page: "Liberation Serif", "DejaVu Sans", serif;
+  --text-small: 12px;
+  --text-body: 13.5px;
+  --text-title: 16px;
+
+  --bg: rgb(244, 245, 246);
+  --panel: rgb(248, 248, 249);
+  --raised: rgb(240, 241, 243);
+  --hover: rgb(230, 232, 235);
+  --border: rgb(220, 223, 226);
+  --text: rgb(40, 43, 48);
+  --muted: rgb(92, 99, 108);
+  --accent: rgb(54, 104, 98);
+  --accent-soft: rgb(214, 232, 229);
+  --on-accent: rgb(255, 255, 255);
+  --success: rgb(56, 104, 72);
+  --danger: rgb(150, 62, 56);
+  --folder: rgb(184, 142, 66);
+  --paper: rgb(251, 250, 247);
+  --paper-text: rgb(44, 42, 38);
 }
 html, body, #root { height: 100%; margin: 0; }
-body { font-family: "Liberation Sans", "DejaVu Sans", sans-serif; color: var(--text); background: var(--chrome); }
+body { font-family: var(--font-ui); font-size: var(--text-body); color: var(--text); background: var(--bg); overflow: hidden; }
+button { font: inherit; color: inherit; }

@@ -31,13 +31,27 @@ async function ok<T>(pending: Promise<Reply<T>>): Promise<T> {
   return reply.data;
 }
 
+/** The fields of `project.info` the shell uses. */
+export interface ProjectInfo {
+  title: string;
+  subtitle: string;
+  author: string;
+  genre: string;
+  logline: string;
+  words: number;
+  today_words: number;
+  dirty: boolean;
+  path: string | null;
+}
+
 export const api = {
-  projectInfo: () => ok(execute<Record<string, unknown>>("project.info")),
+  projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
   documentUpdate: (args: { id: string; title?: string; text?: string; content?: RichDocument }) =>
     ok(execute<Document>("document.update", args)),
+  stats: () => ok(execute<{ words: number; pages: number }>("stats")),
   styleGet: () => ok(execute<ElementStyles>("style.get")),
 };
 

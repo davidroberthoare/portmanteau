@@ -58,3 +58,18 @@ unit tests for event-on-change and no-event-on-read), `cargo test -p portmanteau
 `npm run typecheck`, `npm test` (4), `npm run build`.
 Not verified: the window itself; no view uses the listener yet (the shell layout in 1.4 will).
 egui's own `dirty = true` sites in `src/` are untouched on purpose (egui does not use revisions).
+
+**1.4** Shell layout. `tauri/src/shell/`: top bar (name, project title, search box that does nothing yet), left
+rail with all eleven pages (lucide icons, labels through `tr()`), read-only binder tree (`binder/tree.ts`
+builds the tree from `document.list`, leaves Research out like egui, folders collapse), centre page placeholder,
+inspector placeholder (title, words, status of the selected document) and status bar (saved/unsaved dot, words,
+pages). Binder and inspector widths drag and are remembered (localStorage for now; moves to the shared config
+in step 1.5+). The shell reloads on every `project-changed`. Theme: Light palette values from
+`src/theme/palette.rs` as CSS variables in `theme/tokens.css`; Liberation Sans/Serif and DejaVu Sans are
+bundled in `tauri/public/fonts` and loaded by `theme/fonts.css`. `i18n/index.ts` has `tr`/`trf` that return the
+English text; reading `assets/languages/*.json` and extending the template generator to scan `tauri/src`
+come with the language step, so the new English texts are not in the template yet.
+New dependency: `lucide-react` (icons, named in the plan).
+Verified: `npm run typecheck`, `npm test` (8 tests: tree building, panel widths, tr/trf, bridge, store),
+`npm run build`. Not verified: how it looks (no window opened, no screenshot until step 1.6), the
+inspector label "Logline" is not needed yet.

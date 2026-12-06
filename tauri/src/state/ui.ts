@@ -1,0 +1,56 @@
+import { create } from "zustand";
+
+/** The pages of the app, in rail order (same as the egui `View`). */
+export const VIEWS = ["write", "corkboard", "outline", "research", "search", "database", "history", "project", "compile", "agent", "settings"] as const;
+export type View = (typeof VIEWS)[number];
+
+const WIDTHS_KEY = "portmanteau.panelWidths";
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+function loadWidths(): { binder: number; inspector: number } {
+  try {
+    const w = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "{}") as { binder?: number; inspector?: number };
+    return { binder: clamp(w.binder ?? 260, 160, 520), inspector: clamp(w.inspector ?? 300, 200, 560) };
+  } catch {
+    return { binder: 260, inspector: 300 };
+  }
+}
+
+interface UiState {
+  view: View;
+  selectedId: string | null;
+  collapsed: Set<string>;
+  binderWidth: number;
+  inspectorWidth: number;
+  setView: (v: View) => void;
+  select: (id: string | null) => void;
+  toggleCollapsed: (id: string) => void;
+  /** Dragging a panel edge; `commit` remembers the width for the next launch. */
+  resize: (panel: "binder" | "inspector", width: number, commit?: boolean) => void;
+}
+
+export const useUi = create<UiState>((set, get) => ({
+  view: "write",
+  selectedId: null,
+  collapsed: new Set(),
+  ...(() => {
+    const w = loadWidths();
+    return { binderWidth: w.binder, inspectorWidth: w.inspector };
+  })(),
+  setView: (view) => set({ view }),
+  select: (selectedId) => set({ selectedId }),
+  toggleCollapsed: (id) =>
+    set((s) => {
+      const next = new Set(s.collapsed);
+      if (!next.delete(id)) next.add(id);
+      return { collapsed: next };
+    }),
+  resize: (panel, width, commit = false) => {
+    const w = panel === "binder" ? clamp(width, 160, 520) : clamp(width, 200, 560);
+    set(panel === "binder" ? { binderWidth: w } : { inspectorWidth: w });
+    if (commit) {
+      const s = get();
+      localStorage.setItem(WIDTHS_KEY, JSON.stringify({ binder: s.binderWidth, inspector: s.inspectorWidth }));
+    }
+  },
+}));

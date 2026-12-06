@@ -1,0 +1,8 @@
+/* Bundled fonts only: system fonts are never used (tauri-migration.md §5.8). */
+@font-face { font-family: "Liberation Sans"; src: url("/fonts/LiberationSans-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Liberation Sans"; src: url("/fonts/LiberationSans-Bold.ttf"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Liberation Sans"; src: url("/fonts/LiberationSans-Italic.ttf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "Liberation Serif"; src: url("/fonts/LiberationSerif-Regular.ttf"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Liberation Serif"; src: url("/fonts/LiberationSerif-Bold.ttf"); font-weight: 700; font-style: normal; }
+@font-face { font-family: "Liberation Serif"; src: url("/fonts/LiberationSerif-Italic.ttf"); font-weight: 400; font-style: italic; }
+@font-face { font-family: "DejaVu Sans"; src: url("/fonts/DejaVuSans.ttf"); font-weight: 400; font-style: normal; }
