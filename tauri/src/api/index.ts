@@ -116,7 +116,7 @@ export const api = {
   recoveryAnswer: (answer: "restore" | "discard" | "later") => invoke<void>("recovery_answer", { answer }),
   themesUser: () => invoke<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
-  projectNew: (args: { title: string; kind: ProjectKind }) => ok(execute<ProjectInfo>("project.new", args)),
+  projectNew: (args: { title: string; kind: ProjectKind; starter_pages?: { front: boolean; title: string; text: string; include: boolean }[] }) => ok(execute<ProjectInfo>("project.new", args)),
   projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
   /** Without a path it saves to the project's own folder. */
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),

@@ -298,3 +298,8 @@ Paged mode, zoom control.
 - `editor/mention.ts` (matching rules, as in the egui `mention.rs`, unit-tested) and `editor/MentionPopup.tsx`: in the main editor and in every rich field (synopsis, notes, research and database notes), `@` plus a name lists database items, research notes and manuscript documents; Up/Down, Enter/Tab choose, Esc closes. The choice becomes a link (`item:<id>` / `note:<id>`) — the link mark now allows those two schemes. Ctrl/Cmd+click on an `item:` link opens it on the Database page (`ui.itemToOpen`).
 - Check: `e2e/mention.mjs`, `shots/tauri/mention.png`.
 - **Not done:** "something that no longer exists" shown for broken links; the Database page's "Appearances"/"Linked from" lists already existed (3.5).
+
+## 5.2c Starter pages for new novels
+
+- `project.new` takes optional `starter_pages` (front, title, text, include); the catalogue, MCP `project_create` schema and AGENTS.md §7 are updated, with an API test. The New Project path in the window (`starterPages()` in `shell/projectActions.ts`) sends the four skeleton pages (Copyright, Dedication, Acknowledgements, About the author) for Novel and Mixed, as the egui app does. The texts go through `tr()`; their translations are part of the final translation step.
+- Note: plain `npx vitest` needs Node 22 (`~/.nvm/versions/node/v22*/bin` first on PATH); under the system Node 18 three jsdom test files fail to load.

@@ -1,11 +1,24 @@
 import type { AppInfo, ProjectInfo, ProjectKind } from "../api";
 import { tr } from "../i18n";
 
+export interface StarterPage { front: boolean; title: string; text: string; include: boolean }
+
+/** The pages a new book starts with in its front and back matter (skeletons to edit). */
+export function starterPages(kind: ProjectKind): StarterPage[] {
+  if (kind !== "Novel" && kind !== "Mixed") return [];
+  return [
+    { front: true, title: tr("Copyright"), text: tr("Copyright © [Year] [Author name]\nAll rights reserved. No part of this book may be reproduced in any form without written permission from the copyright holder, except for brief quotations in a review.\n[Publisher name]\n[Publisher address or website]\nFirst edition: [Month Year]\nISBN: [ISBN]\nCover design: [Name]"), include: true },
+    { front: true, title: tr("Dedication"), text: tr("For [name]"), include: false },
+    { front: false, title: tr("Acknowledgements"), text: tr("With thanks to [names]."), include: false },
+    { front: false, title: tr("About the author"), text: tr("[Author name] is [a short biography]."), include: false },
+  ];
+}
+
 /** Everything the actions need from outside, so they can be tested without a window. */
 export interface Deps {
   info: () => ProjectInfo | null;
   app: () => AppInfo | null;
-  projectNew: (a: { title: string; kind: ProjectKind }) => Promise<unknown>;
+  projectNew: (a: { title: string; kind: ProjectKind; starter_pages?: StarterPage[] }) => Promise<unknown>;
   projectOpen: (a: { path: string }) => Promise<unknown>;
   projectSave: (a?: { path?: string }) => Promise<unknown>;
   pickFolder: (title: string) => Promise<string | null>;
@@ -37,7 +50,7 @@ export function projectActions(d: Deps) {
   return {
     async newProject(title: string, kind: ProjectKind) {
       if (!(await mayReplace())) return;
-      await attempt(() => d.projectNew({ title: title.trim() || tr("Untitled"), kind }), tr("Project created"));
+      await attempt(() => d.projectNew({ title: title.trim() || tr("Untitled"), kind, starter_pages: starterPages(kind) }), tr("Project created"));
     },
     async openFolder() {
       if (!(await mayReplace())) return;

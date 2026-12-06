@@ -8,7 +8,7 @@ function setup(over: { dirty?: boolean; path?: string | null; answer?: boolean; 
   const deps: Deps = {
     info: () => ({ dirty: over.dirty ?? false, path: over.path ?? null }) as ProjectInfo,
     app: () => ({ recent: [], save_draft: "/home/x/Portmanteau/book.portmanteau/", welcome: false, notice: null, version: "0", options: { view: null, doc: null, theme: null } }),
-    projectNew: async (a) => void calls.push(`new ${a.title} ${a.kind}`),
+    projectNew: async (a) => void calls.push(`new ${a.title} ${a.kind} ${a.starter_pages?.length ?? 0}`),
     projectOpen: async (a) => {
       if (over.fail) throw new Error("not a project");
       calls.push(`open ${a.path}`);
@@ -29,7 +29,7 @@ function setup(over: { dirty?: boolean; path?: string | null; answer?: boolean; 
 test("a new project is created with a title and kind", async () => {
   const { actions, calls } = setup();
   await actions.newProject("  My Book ", "Novel");
-  expect(calls).toEqual(["new My Book Novel", "refresh"]);
+  expect(calls).toEqual(["new My Book Novel 4", "refresh"]);
 });
 
 test("unsaved changes are protected until the writer agrees", async () => {
@@ -73,4 +73,10 @@ test("a project can be exported to a zip and opened from one", async () => {
   const cancelled = setup({ picked: null });
   await cancelled.actions.openZip();
   expect(cancelled.calls).toEqual([]);
+});
+
+test("only books get starter pages", async () => {
+  const { actions, calls } = setup();
+  await actions.newProject("Play", "Theatre");
+  expect(calls[0]).toBe("new Play Theatre 0");
 });

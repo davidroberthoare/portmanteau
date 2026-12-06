@@ -56,7 +56,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Enter confirms single-field dialogs (new character, path)
 
 ### Modals and dialogs (`app.rs`)
-- [~] New project: working title, kind (done in 1.5); starter matter (`starter_matter`) still open
+- [x] New project: working title, kind (done in 1.5); starter matter for novels (5.2c)
 - [ ] Choose your language (first launch; system language detected)
 - [~] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
@@ -76,7 +76,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
 - [ ] Open project from path argument / file association (`main.rs`)
 - [~] Project zip export and open (`export_project_zip`, `open_project_zip`)
-- [ ] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
+- [x] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [ ] Dirty tracking: unsaved indicator, `has_unsaved_work`
 - [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
 - [ ] Spelling language follows the interface language and the project (`sync_project_spelling`)

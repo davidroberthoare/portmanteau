@@ -398,7 +398,26 @@ impl Workspace {
                     .and_then(|v| v.as_str())
                     .and_then(parse_project_kind)
                     .unwrap_or(ProjectKind::Novel);
-                self.replace_with(Workspace::new_project(&title, kind));
+                let mut fresh = Workspace::new_project(&title, kind);
+                // Starter pages for the front and back matter (a new novel: copyright, dedication, …).
+                let pages: Vec<portmanteau_core::StarterPage> = payload
+                    .get("starter_pages")
+                    .and_then(|v| v.as_array())
+                    .map(|list| {
+                        list.iter()
+                            .map(|p| portmanteau_core::StarterPage {
+                                front: p.get("front").and_then(|v| v.as_bool()).unwrap_or(true),
+                                title: p.get("title").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                text: p.get("text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                include: p.get("include").and_then(|v| v.as_bool()).unwrap_or(false),
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if !pages.is_empty() {
+                    fresh.project.add_starter_matter(&pages);
+                }
+                self.replace_with(fresh);
                 ApiResponse::ok(command, "Project created", self.project_summary())
             }
             "project.open" => {
@@ -3051,7 +3070,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.info", "Summarise the open project", "{}"),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
-        ("project.new", "Create a project", r#"{"title":"...","kind":"Novel"}"#),
+        ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
         ("project.open", "Open a project folder package", r#"{"path":"..."}"#),
         ("project.save", "Save the project to a folder package", r#"{"path":"..."}"#),
         ("project.pack", "Write the project (and its attachments) to one .zip file, for a backup or to send to someone", r#"{"path":"My Novel.portmanteau.zip"}"#),

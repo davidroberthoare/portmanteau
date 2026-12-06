@@ -180,3 +180,22 @@ fn export_layout_returns_pages_with_sources() {
     assert!(pages.iter().flat_map(|p| p["items"].as_array().unwrap()).any(|i| i["source"]["doc"] == json!(chapter)));
     assert!(!ws.execute("export.layout", json!({"document": "nope"})).ok);
 }
+
+#[test]
+fn a_new_project_can_start_with_front_and_back_matter_pages() {
+    let mut ws = Workspace::demo();
+    let reply = ws.execute(
+        "project.new",
+        json!({"title":"Fresh","kind":"Novel","starter_pages":[
+            {"front":true,"title":"Copyright","text":"Copyright © [Year]","include":true},
+            {"front":false,"title":"About the author","text":"[Author] is…","include":false}
+        ]}),
+    );
+    assert!(reply.ok, "{}", reply.message);
+    let titles: Vec<String> = ws.execute("document.list", json!({})).data.as_array().unwrap().iter().map(|d| d["title"].as_str().unwrap().to_string()).collect();
+    assert!(titles.contains(&"Copyright".to_string()) && titles.contains(&"About the author".to_string()), "{titles:?}");
+    let plain = ws.execute("project.new", json!({"title":"Plain","kind":"Novel"}));
+    assert!(plain.ok);
+    let titles: Vec<String> = ws.execute("document.list", json!({})).data.as_array().unwrap().iter().map(|d| d["title"].as_str().unwrap().to_string()).collect();
+    assert!(!titles.contains(&"Copyright".to_string()), "no starter pages unless asked for");
+}
