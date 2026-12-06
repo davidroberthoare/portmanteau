@@ -123,6 +123,7 @@ export const api = {
   snapshotDiff: (args: { document_id: string; id: string }) => ok(execute<SnapshotDiff>("snapshot.diff", args)),
   snapshotRevert: (args: { document_id: string; id: string; changes: number[] }) => ok(execute<unknown>("snapshot.revert", args)),
   activity: () => ok(execute<ActivityReport>("stats.activity")),
+  statsRecord: (args: { hour: string; doc?: string; typing_secs?: number; reading_secs?: number; added?: number; edited?: number; deleted?: number }) => ok(execute<unknown>("stats.record", args)),
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>

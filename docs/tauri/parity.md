@@ -78,7 +78,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [ ] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [ ] Dirty tracking: unsaved indicator, `has_unsaved_work`
-- [ ] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
+- [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
 - [ ] Spelling language follows the interface language and the project (`sync_project_spelling`)
 - [x] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
 

@@ -1,3 +1,4 @@
+import { ActivityTracker } from "./activity";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
@@ -100,6 +101,28 @@ function Surface({ loaded }: { loaded: Loaded }) {
   const showPopup = useRef(setPopup);
   showPopup.current = setPopup;
   useEffect(() => void api.spellLanguage().then((r) => setLanguage(r.language), () => {}), []);
+  // Writing activity for the statistics: typing and reading time, words added, edited and deleted.
+  const activity = useMemo(() => new ActivityTracker(), []);
+  const lastWords = useRef(0);
+  const record = useCallback(() => {
+    for (const b of activity.drain()) void api.statsRecord({ ...b, doc: doc.id }).catch(() => {});
+  }, [activity, doc.id]);
+  useEffect(() => {
+    const act = () => activity.acted(Date.now());
+    window.addEventListener("pointermove", act);
+    window.addEventListener("wheel", act);
+    window.addEventListener("keydown", act);
+    const tick = setInterval(() => { if (document.hasFocus()) activity.tick(Date.now()); }, 1000);
+    const send = setInterval(record, 30000);
+    return () => {
+      window.removeEventListener("pointermove", act);
+      window.removeEventListener("wheel", act);
+      window.removeEventListener("keydown", act);
+      clearInterval(tick);
+      clearInterval(send);
+      record();
+    };
+  }, [activity, record]);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
@@ -122,12 +145,19 @@ function Surface({ loaded }: { loaded: Loaded }) {
       },
       attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
     },
-    onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
+    onUpdate: ({ editor: e }) => {
+      autosave.change(fromTipTap(e.getJSON() as PmDoc));
+      const words = countWords(e.getText());
+      const { $head } = e.state.selection;
+      activity.typed(Date.now(), words - lastWords.current, $head.parentOffset >= $head.parent.content.size);
+      lastWords.current = words;
+    },
     onBlur: () => void autosave.flush(),
   });
 
   // A search result asked for this document: select the match once the editor holds the text.
   const reveal = useUi((s) => s.reveal);
+  useEffect(() => { if (editor) lastWords.current = countWords(editor.getText()); }, [editor]);
   useEffect(() => {
     if (!editor || !reveal || reveal.docId !== doc.id) return;
     const from = docCharToPmPos(editor.state.doc, reveal.start);
@@ -203,3 +233,5 @@ function Surface({ loaded }: { loaded: Loaded }) {
     </div>
   );
 }
+
+const countWords = (text: string) => (text.match(/\S+/g) ?? []).length;
