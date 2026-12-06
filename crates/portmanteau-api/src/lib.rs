@@ -31,6 +31,8 @@ pub struct DocumentRow {
     pub include_in_export: bool,
     pub show_title: bool,
     pub list_in_contents: bool,
+    /// The synopsis as plain text (the corkboard's card).
+    pub synopsis: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -565,6 +567,7 @@ impl Workspace {
                         include_in_export: d.include_in_export,
                         show_title: d.show_title,
                         list_in_contents: d.list_in_contents,
+                        synopsis: d.synopsis.editor_text(),
                     })
                     .collect();
                 ApiResponse::ok(command, "Documents", serde_json::to_value(list).unwrap_or(Value::Null))

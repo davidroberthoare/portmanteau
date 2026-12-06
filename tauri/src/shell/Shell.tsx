@@ -1,3 +1,5 @@
+import { Corkboard } from "../views/Corkboard";
+import { Outline } from "../views/Outline";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
 import { confirm, pickProjectFolder, pickSavePath } from "../api/dialogs";
@@ -104,6 +106,10 @@ export function Shell() {
           {error && <div className={css.error}>{error}</div>}
           {view === "write" && selected && selected.kind !== "Folder" ? (
             <ProseEditor docId={selected.id} />
+          ) : view === "corkboard" ? (
+            <Corkboard rows={rows} />
+          ) : view === "outline" ? (
+            <Outline rows={rows} />
           ) : (
             <section className={css.page}>
               <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing selected")) : viewLabel(view)}</h1>

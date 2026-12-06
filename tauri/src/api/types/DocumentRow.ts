@@ -5,4 +5,8 @@ import type { Medium } from "./Medium";
 /**
  * One row of `document.list`: a binder entry without its text.
  */
-export type DocumentRow = { id: string, parent: string | null, title: string, kind: DocKind, medium: Medium, words: number, pages: number | null, status: string, label: string, include_in_export: boolean, show_title: boolean, list_in_contents: boolean, };
+export type DocumentRow = { id: string, parent: string | null, title: string, kind: DocKind, medium: Medium, words: number, pages: number | null, status: string, label: string, include_in_export: boolean, show_title: boolean, list_in_contents: boolean, 
+/**
+ * The synopsis as plain text (the corkboard's card).
+ */
+synopsis: string, };

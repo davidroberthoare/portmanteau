@@ -1,0 +1,26 @@
+.page { width: 100%; max-width: 1100px; align-self: flex-start; }
+.head { display: flex; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-3); flex-wrap: wrap; }
+.head h1 { margin: 0; font-size: var(--text-title); }
+.head p { margin: 0; color: var(--muted); flex: 1 1 100%; }
+.tools { margin-left: auto; display: flex; gap: var(--space-2); align-items: center; }
+.tools button, .tools select { padding: 4px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; cursor: pointer; }
+.primary { background: var(--accent) !important; border-color: var(--accent) !important; color: var(--on-accent) !important; }
+.group { margin: var(--space-4) 0 var(--space-2); color: var(--muted); font-size: var(--text-small); text-transform: uppercase; letter-spacing: 0.04em; }
+.cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(var(--card, 230px), 1fr)); }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 10px; background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.card[aria-selected="true"] { outline: 2px solid var(--accent); }
+.card input, .card textarea { width: 100%; box-sizing: border-box; border: 1px solid transparent; background: transparent; color: inherit; font: inherit; border-radius: var(--radius); padding: 2px 4px; }
+.card input { font-weight: 700; }
+.card textarea { min-height: 5em; resize: vertical; }
+.card input:hover, .card textarea:hover, .card input:focus, .card textarea:focus { border-color: var(--border); background: var(--raised); outline: none; }
+.cardFoot { display: flex; justify-content: space-between; color: var(--muted); font-size: var(--text-small); }
+.dropBefore { box-shadow: inset 3px 0 0 var(--accent); }
+.empty { color: var(--muted); text-align: center; padding: 40px 0; }
+.table { width: 100%; border-collapse: collapse; background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); }
+.table th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: var(--text-small); }
+.table td { padding: 4px 10px; border-bottom: 1px solid var(--border); }
+.table tr[aria-selected="true"] { background: var(--accent-soft); }
+.table tbody tr { cursor: pointer; }
+.table select { border: 1px solid transparent; background: transparent; color: inherit; font: inherit; }
+.table select:hover { border-color: var(--border); }
+.num { text-align: right; font-variant-numeric: tabular-nums; }

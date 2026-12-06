@@ -4,7 +4,7 @@ import { buildTree, flatten } from "./tree";
 
 const row = (id: string, parent: string | null, kind: DocumentRow["kind"] = "Chapter"): DocumentRow => ({
   id, parent, title: id === "res" ? "Research" : id, kind, medium: "Prose", words: 0, pages: null, status: "", label: "",
-  include_in_export: true, show_title: true, list_in_contents: true,
+  include_in_export: true, show_title: true, list_in_contents: true, synopsis: "",
 });
 
 test("builds a tree in order and leaves research out", () => {

@@ -169,14 +169,14 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
 
 ## E. Corkboard (`views/corkboard.rs`)
-- [ ] Cards grouped by part; synopsis editable on the card; kind caption (Scene · screenplay/stage/TV)
-- [ ] Zoom in/out card size
-- [ ] "+ New card"; card count; empty state
-- [ ] Click selects, double-click opens; drag to reorder (also onto another card). **Better:** dnd-kit reorder
+- [x] Cards grouped by part; synopsis editable on the card; kind caption (Scene · screenplay/stage/TV)
+- [x] Zoom in/out card size
+- [x] "+ New card"; card count; empty state
+- [x] Click selects, double-click opens; drag to reorder (also onto another card). **Better:** dnd-kit reorder
 
 ## F. Outline (`views/outline.rs`)
-- [ ] Table: section, label, status, length, Compile flag; filter Everything / Prose / Script; click row to write; total words
-- [ ] Inline edit of label, status, include flag. **Better:** drag rows to reorder
+- [x] Table: section, label, status, length, Compile flag; filter Everything / Prose / Script; click row to write; total words
+- [x] Inline edit of label, status, include flag. **Better:** drag rows to reorder
 
 ## G. Research (`views/research.rs`)
 - [ ] Sourcebook list: search titles/sources/text, kind filter chips with counts, sort, "{shown} of {total}"

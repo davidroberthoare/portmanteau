@@ -6,8 +6,8 @@ import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import css from "./Shell.module.css";
 
-const STATUSES = ["To do", "Outline", "Draft", "In progress", "Revised", "Final"];
-const LABELS = ["", "Opening", "Development", "Reveal", "Script", "Stage"];
+export const STATUSES = ["To do", "Outline", "Draft", "In progress", "Revised", "Final"];
+export const LABELS = ["", "Opening", "Development", "Reveal", "Script", "Stage"];
 type Tab = "document" | "notes" | "versions";
 
 /** Reads one document in full and again whenever the project changes. */

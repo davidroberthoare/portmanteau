@@ -16,6 +16,8 @@ mkdirSync(out, { recursive: true });
 const SHOTS = [
   { name: "write", env: { PORTMANTEAU_VIEW: "write", PORTMANTEAU_DOC: "Chapter One" } },
   { name: "write-script", env: { PORTMANTEAU_VIEW: "write", PORTMANTEAU_DOC: "Cold Harbor" } },
+  { name: "corkboard", env: { PORTMANTEAU_VIEW: "corkboard" } },
+  { name: "outline", env: { PORTMANTEAU_VIEW: "outline" } },
   { name: "welcome", env: { PORTMANTEAU_PROJECT: "welcome" } },
 ];
 const only = process.argv[2];
