@@ -75,6 +75,10 @@ export const api = {
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
+  documentCreate: (args: { parent?: string; title?: string; kind?: string; medium?: string }) => ok(execute<{ id: string }>("document.create", args)),
+  documentDelete: (args: { id: string }) => ok(execute<{ id: string; removed: unknown[] }>("document.delete", args)),
+  documentRestore: (args: { documents: unknown[] }) => ok(execute<unknown>("document.restore", args)),
+  documentMove: (args: { id: string; direction?: "up" | "down"; parent?: string | null; index?: number; before?: string }) => ok(execute<unknown>("document.move", args)),
   documentGet: (args: { id: string }) => ok(execute<Document>("document.get", args)),
   /** `content` is a whole RichDocument (§5.4); the other fields are as in the command catalogue. */
   documentUpdate: (args: {

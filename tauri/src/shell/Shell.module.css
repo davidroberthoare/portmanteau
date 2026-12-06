@@ -60,3 +60,16 @@
 .versionName { font-weight: 600; }
 .versions button { align-self: flex-start; }
 .inspector select, .inspector input[type="number"], .inspector input:not([type]) { padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+.link { border: 0; background: transparent; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.binderTools { display: flex; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.binderTools button { flex: 1; padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); cursor: pointer; font: inherit; font-size: var(--text-small); }
+.menu { position: fixed; z-index: 40; min-width: 190px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14); display: flex; flex-direction: column; }
+.menu button { padding: 5px 10px; border: 0; border-radius: var(--radius); background: transparent; color: var(--text); text-align: left; font: inherit; cursor: pointer; }
+.menu button:hover:not(:disabled) { background: var(--hover); }
+.menu button:disabled { color: var(--muted); cursor: default; }
+.menu hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+.dropBefore { box-shadow: inset 0 2px 0 var(--accent); }
+.dropAfter { box-shadow: inset 0 -2px 0 var(--accent); }
+.dropInto { outline: 2px solid var(--accent); outline-offset: -2px; }
+.excluded { opacity: 0.55; }
+.empty { padding: var(--space-4); color: var(--muted); }

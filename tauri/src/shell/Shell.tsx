@@ -124,6 +124,7 @@ export function Shell() {
         </span>
         <span className={css.spacer} />
         {message && <span className={message.error ? css.messageError : undefined}>{message.text}</span>}
+        {message?.action && <button type="button" className={css.link} onClick={() => { const a = message.action; say(""); a?.run(); }}>{message.action.label}</button>}
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{trf("{n} pages", { n: pages })}</span>}
       </footer>

@@ -23,8 +23,8 @@ interface UiState {
   binderWidth: number;
   inspectorWidth: number;
   /** A short message in the status bar (project saved, a failure, …). */
-  message: { text: string; error: boolean } | null;
-  say: (text: string, error?: boolean) => void;
+  message: { text: string; error: boolean; action?: { label: string; run: () => void } } | null;
+  say: (text: string, error?: boolean, action?: { label: string; run: () => void }) => void;
   /** Grammar marks in the editor (English only); spelling marks are always on. */
   grammar: boolean;
   toggleGrammar: () => void;
@@ -46,7 +46,7 @@ export const useUi = create<UiState>((set, get) => ({
   message: null,
   grammar: false,
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
-  say: (text, error = false) => set({ message: { text, error } }),
+  say: (text, error = false, action) => set({ message: { text, error, action } }),
   setView: (view) => set({ view }),
   select: (selectedId) => set({ selectedId }),
   toggleCollapsed: (id) =>
