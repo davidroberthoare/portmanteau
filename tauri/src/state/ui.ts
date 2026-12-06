@@ -28,6 +28,9 @@ interface UiState {
   /** Grammar marks in the editor (English only); spelling marks are always on. */
   grammar: boolean;
   /** Focus mode: only the writing, no side panels. */
+  /** The format last chosen on the Compile page (the top bar's Compile button repeats it). */
+  compileFormat: string;
+  setCompileFormat: (f: string) => void;
   focus: boolean;
   setFocus: (on: boolean) => void;
   /** A database item a link asked for; the Database page selects it once. */
@@ -75,6 +78,8 @@ export const useUi = create<UiState>((set, get) => ({
   itemToOpen: null,
   setItemToOpen: (itemToOpen) => set({ itemToOpen }),
   setFocus: (focus) => set({ focus }),
+  compileFormat: "PDF",
+  setCompileFormat: (compileFormat) => set({ compileFormat }),
   importOpen: false,
   setImportOpen: (importOpen) => set({ importOpen }),
   setStatsOpen: (statsOpen) => set({ statsOpen }),

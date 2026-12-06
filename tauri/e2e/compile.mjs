@@ -43,6 +43,12 @@ try {
   check(written.includes(out), "the written file is listed under the chosen folder");
   const file = written.split("\n").map((l) => l.trim()).find((l) => l.startsWith(out));
   check(Boolean(file) && existsSync(file), `the file exists on disk (${file})`);
+  // The top bar's Compile button repeats it with the same settings.
+  const { unlinkSync } = await import("node:fs");
+  unlinkSync(file);
+  await (await b.$("//header//button[text()='Compile']")).click();
+  await sleep(2500);
+  check(existsSync(file), "the top bar's Compile button writes the file again");
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

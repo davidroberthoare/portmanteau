@@ -309,3 +309,7 @@ Paged mode, zoom control.
 - `InsertMenu` in `shell/Menus.tsx`: New chapter (top of the Draft, opens in Write), New research note (opens Research), New character (opens it on the Database page). Checked in the real window by `e2e/menus.mjs`.
 - Not done: Footnote and Image… (they need the editor's caret, so they belong with the editor toolbar work).
 - Reminder for e2e: build with `npm run tauri build -- --debug --no-bundle` (a plain `cargo build` binary shows nothing), use Node 22, and never `pkill -f` inside a command line that mentions the same name (it kills the shell).
+
+## 5.2e Compile again
+
+- A "Compile" button in the top bar repeats the last export with the format chosen on the Compile page (`ui.compileFormat`, kept when you leave the page) and that format's saved settings and folder, then says "Compiled …" in the status bar. Checked in the real window (`e2e/compile.mjs` deletes the file, clicks it, finds the file again).

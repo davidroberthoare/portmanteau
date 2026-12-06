@@ -48,7 +48,7 @@ function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) 
 }
 
 export function Shell() {
-  const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView } = useUi();
+  const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView, compileFormat } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
@@ -154,6 +154,14 @@ export function Shell() {
             {tr("Paged")}
           </button>
         )}
+        <button
+          type="button"
+          className={css.pagedToggle}
+          title={trf("Compile {format} again with its last settings", { format: compileFormat })}
+          onClick={() => void api.exportSettings(compileFormat).then((c) => api.exportRun(compileFormat, c.output_path || undefined)).then((r) => say(trf("Compiled {format}: {n} words", { format: r.format, n: r.words })), (e: Error) => say(e.message, true))}
+        >
+          {tr("Compile")}
+        </button>
         <GoalMeter />
         <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setView("search"); }} />
       </header>

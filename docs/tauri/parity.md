@@ -20,7 +20,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ### Layout and chrome
 - [x] Top bar: app title, project title, daily-goal meter (`app.rs` top_bar, `ui/stats_window.rs`)
 - [x] Top bar search field; Enter hands the text to the Search page (`app.rs`)
-- [ ] Top bar "Compile {format} again with its last settings" button (`app.rs` top_bar)
+- [x] Top bar "Compile {format} again with its last settings" button (5.2e)
 - [ ] Top bar Split view / Close split view toggle; Hide/Show Editor (pinned) toggle (`app.rs`)
 - [x] Left rail with the ten views, active state, hover names (`app.rs` rail, `icons.rs`). **Better:** lucide icons
 - [x] Binder panel (left), show/hide via View menu, Settings and a stub when hidden (`app.rs` binder, binder_stub)

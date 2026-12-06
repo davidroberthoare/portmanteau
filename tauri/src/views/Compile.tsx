@@ -23,7 +23,8 @@ const TYPES: [string, () => string][] = [
 export function Compile({ rows }: { rows: DocumentRow[] }) {
   const say = useUi((s) => s.say);
   const [formats, setFormats] = useState<ExportFormat[]>([]);
-  const [format, setFormat] = useState("PDF");
+  const format = useUi((u) => u.compileFormat);
+  const setFormat = useUi((u) => u.setCompileFormat);
   const [s, setS] = useState<CompileSettings | null>(null);
   const [preview, setPreview] = useState<CompilePreview | null>(null);
   const [result, setResult] = useState<string[] | null>(null);
