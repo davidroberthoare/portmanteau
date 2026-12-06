@@ -340,3 +340,9 @@ Paged mode, zoom control.
 - Write has a "Split view" button: a second editor (`shell/SidePane.tsx`, `ProseEditor side`) beside the first, with its own document picker (default "Same as the main editor"). Other pages have "Show Editor", which keeps the selected document's editor beside them (not beside Research, where the note itself is the editor). Checked in the real window (`e2e/split.mjs`, `shots/tauri/split.png`, `pinned.png`).
 - Deliberate difference from egui: two web editors on one text would overwrite each other's saves, so when the split shows the same document as the main one it shows read-only pages (click a line to pick another document) instead of a second editor. The side editor ignores "go to this match" requests and does not take over the Edit › Undo target.
 - The pane takes half of the space of the middle; no drag handle yet.
+
+## 5.3 Accessibility pass (keyboard and names)
+
+- A visible focus ring for every control (`:focus-visible` in `theme/tokens.css`).
+- `e2e/a11y.mjs` visits all eleven pages in the real window: every visible button, field, select and tab has an accessible name (label, aria-label, title or text), and Tab walks through 25 distinct controls on the Write page. All passed without further changes.
+- Not covered: screen-reader announcements for live messages (the status bar is `role=status`), the menus' arrow-key movement (Tab and Esc work), and dialogs other than the ones opened by hand. A real screen reader has not been tried.
