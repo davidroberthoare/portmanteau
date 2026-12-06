@@ -1,5 +1,5 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
 import type { Document, StyleSheet } from "../api";
 import { tr } from "../i18n";
@@ -45,7 +45,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
   const lastSaved = useRef(JSON.stringify(doc.content));
   const [title, setTitle] = useState(doc.title);
   const savedTitle = useRef(doc.title);
-  const [zoom, setZoom] = useState(1);
+  const [zoom, setZoom] = useState(0.001); // set before the first paint, so the page never visibly shrinks
   const scroller = useRef<HTMLDivElement>(null);
 
   const autosave = useAutosave<ReturnType<typeof fromTipTap>>(async (content) => {
@@ -90,7 +90,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
   }, [editor, doc.id, autosave]);
 
   // The page is as wide as the paper; shrink it to fit a narrow window.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const fit = () => setZoom(Math.max(0.4, Math.min(1.25, (el.clientWidth - 8) / 816)));
@@ -98,7 +98,7 @@ function Surface({ loaded }: { loaded: Loaded }) {
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [editor]);
 
   const saveTitle = () => {
     if (title === savedTitle.current) return;

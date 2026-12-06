@@ -8,7 +8,7 @@
 .gap { flex: 1; }
 .linkForm { display: flex; gap: var(--space-2); }
 .linkForm input { flex: 1; padding: 5px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
-.scroller { flex: 1; min-height: 0; overflow: auto; display: flex; justify-content: center; }
+.scroller { flex: 1; min-height: 0; overflow: auto; scrollbar-gutter: stable; display: flex; justify-content: center; }
 .paper { background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); min-height: 60%; align-self: flex-start; flex: none; }
 .paper :global(.ProseMirror) { outline: none; min-height: 40vh; white-space: pre-wrap; }
 .paper :global(.ProseMirror p) { margin-block: 0; }

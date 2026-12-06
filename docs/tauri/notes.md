@@ -128,3 +128,8 @@ placeholders), `pm-asset://` pictures, Ctrl+K and Ctrl/Cmd+click on links, Tab c
 character-name completion, `@` mentions, spelling/grammar underlines, find bar, window-close flush (blur and
 switch already flush), positions module, 100,000-word performance check, rich synopsis/notes editors,
 Paged mode, zoom control.
+
+## 1.7 Spike removed, page-fit fix
+
+- Deleted `experiments/tauri-shell/` (everything it proved now lives in `tauri/`).
+- Owner report: the page visibly shrank ~100 px for half a second whenever a document opened. Cause: the fit-to-window zoom started at 1 and was corrected after the first paint. Now it is measured before the first paint (`useLayoutEffect`) and the scroller keeps its scrollbar gutter so the width cannot change when the scrollbar appears. Not re-checked by eye by me; please tell me if it still moves.
