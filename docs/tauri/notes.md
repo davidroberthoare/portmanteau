@@ -254,3 +254,9 @@ Paged mode, zoom control.
 - Screenshot runs never write the config, so a change made there does not persist (the e2e still sees the first change).
 - `e2e/settings.mjs`, shots `settings*.png`.
 - **Not done:** new-project default styles (global) and Apply/Reset, live manuscript preview in Settings, theme colour editor/duplicate/import/export/delete, interface-language chooser and language file import/export (come with the translation step), "Check now" for updates, neighbouring-documents strip (not built yet).
+
+## 4.2b Paged view in Write
+
+- A "Paged" button in the top bar (Write page only) swaps the editor for the document's pages as the compile lays them out (`preview/PagedDocument.tsx`, `export.layout` with `document`), read-only, refreshed half a second after a change. Clicking a line returns to Continuous with the caret at that place (`ui.caretAt`, handled in `ProseEditor`). The choice is remembered in `paged_view` of the settings.
+- Check: `e2e/paged.mjs`, `shots/tauri/paged-write.png`.
+- **Not done:** more than 80 pages of one document, page numbers beside pages, page preview inside Settings.

@@ -159,6 +159,18 @@ function Surface({ loaded }: { loaded: Loaded }) {
   // A search result asked for this document: select the match once the editor holds the text.
   const reveal = useUi((s) => s.reveal);
   useEffect(() => { if (editor) lastWords.current = countWords(editor.getText()); }, [editor]);
+  const caretAt = useUi((s) => s.caretAt);
+  useEffect(() => {
+    if (!editor || !caretAt || caretAt.docId !== doc.id) return;
+    const d = editor.state.doc;
+    const index = Math.min(caretAt.paragraph, d.childCount - 1);
+    let pos = 0;
+    for (let i = 0; i < index; i++) pos += d.child(i).nodeSize;
+    const at = pos + 1 + Math.min(caretAt.offset, d.child(index).content.size);
+    editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(d, at)).scrollIntoView());
+    editor.view.focus();
+    useUi.getState().setCaretAt(null);
+  }, [editor, caretAt, doc.id]);
   useEffect(() => {
     if (!editor || !reveal || reveal.docId !== doc.id) return;
     const from = docCharToPmPos(editor.state.doc, reveal.start);

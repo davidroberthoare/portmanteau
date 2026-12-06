@@ -8,6 +8,7 @@ import { Database } from "../views/Database";
 import { Research } from "../views/Research";
 import { Outline } from "../views/Outline";
 import { Settings } from "../views/Settings";
+import { PagedDocument } from "../preview/PagedDocument";
 import { useSettings } from "../state/settings";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
@@ -115,6 +116,11 @@ export function Shell() {
           onImport={() => useUi.getState().setImportOpen(true)}
         />
         <span className={css.projectTitle}>{info?.title ?? ""}</span>
+        {view === "write" && (
+          <button type="button" className={css.pagedToggle} aria-pressed={prefs?.paged_view === true} onClick={() => void useSettings.getState().update({ paged_view: !prefs?.paged_view })}>
+            {tr("Paged")}
+          </button>
+        )}
         <GoalMeter />
         <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setView("search"); }} />
       </header>
@@ -131,7 +137,17 @@ export function Shell() {
         <main className={css.centre}>
           {error && <div className={css.error}>{error}</div>}
           {view === "write" && selected && selected.kind !== "Folder" ? (
-            <ProseEditor docId={selected.id} />
+            prefs?.paged_view ? (
+              <PagedDocument
+                docId={selected.id}
+                onPick={(paragraph, offset) => {
+                  useUi.getState().setCaretAt({ docId: selected.id, paragraph, offset });
+                  void useSettings.getState().update({ paged_view: false });
+                }}
+              />
+            ) : (
+              <ProseEditor docId={selected.id} />
+            )
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />
           ) : view === "history" ? (

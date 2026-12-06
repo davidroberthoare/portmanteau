@@ -96,6 +96,7 @@ export interface AppSettings {
   language: string;
   show_binder: boolean;
   show_inspector: boolean;
+  paged_view: boolean;
   ui_scale: number;
   theme: string;
   interface_language: string;

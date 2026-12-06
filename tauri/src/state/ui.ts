@@ -38,6 +38,9 @@ interface UiState {
   setSearchText: (t: string) => void;
   reveal: { docId: string; start: number; end: number } | null;
   setReveal: (r: { docId: string; start: number; end: number } | null) => void;
+  /** The editor should put its caret here once the document is open (a click in the Paged view). */
+  caretAt: { docId: string; paragraph: number; offset: number } | null;
+  setCaretAt: (c: { docId: string; paragraph: number; offset: number } | null) => void;
   setView: (v: View) => void;
   select: (id: string | null) => void;
   toggleCollapsed: (id: string) => void;
@@ -51,6 +54,8 @@ export const useUi = create<UiState>((set, get) => ({
   setSearchText: (searchText) => set({ searchText }),
   reveal: null,
   setReveal: (reveal) => set({ reveal }),
+  caretAt: null,
+  setCaretAt: (caretAt) => set({ caretAt }),
   selectedId: null,
   collapsed: new Set(),
   ...(() => {
