@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, onProjectChanged, PAPER_SIZES } from "../api";
-import type { CompilePreview, CompileSettings, DocumentRow, ExportFormat } from "../api";
+import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFormat } from "../api";
 import { pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { PageView } from "../preview/PagePreview";
+import pv from "../preview/preview.module.css";
 import css from "./views.module.css";
 
 const LINK_FORMATS = ["PDF", "EPUB", "HTML", "Markdown", "DOCX"];
@@ -26,12 +28,16 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   const [preview, setPreview] = useState<CompilePreview | null>(null);
   const [result, setResult] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [layout, setLayout] = useState<PageLayout | null>(null);
+  const [shown, setShown] = useState(6);
   const fail = (e: Error) => say(e.message, true);
 
   useEffect(() => void api.exportFormats().then(setFormats, fail), []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(() => {
     void api.exportSettings(format).then(setS, fail);
     void api.exportPreview(format).then(setPreview, () => setPreview(null));
+    if (PAGED.includes(format)) void api.exportLayout({ format: "PDF", from: 0, count: 80 }).then(setLayout, () => setLayout(null));
+    else setLayout(null);
   }, [format]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     load();
@@ -189,6 +195,25 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
               </>
             )}
           </div>
+
+          {layout && (
+            <>
+              <h2 className={css.group}>{tr("Preview")}</h2>
+              <div className={pv.grid}>
+                {layout.pages.slice(0, shown).map((p) => (
+                  <div key={p.index} className={pv.cell}>
+                    <PageView layout={layout} page={p} />
+                    <span>{trf("Page {n}", { n: p.index + 1 })}</span>
+                  </div>
+                ))}
+              </div>
+              {shown < layout.pages.length && (
+                <div className={css.tools} style={{ marginLeft: 0 }}>
+                  <button type="button" onClick={() => setShown(shown + 6)}>{trf("Show more pages ({n} of {total})", { n: shown, total: layout.total_pages })}</button>
+                </div>
+              )}
+            </>
+          )}
 
           <h2 className={css.group}>{tr("Destination")}</h2>
           <div className={css.card} style={{ gap: 10 }}>

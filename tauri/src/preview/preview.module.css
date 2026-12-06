@@ -1,0 +1,4 @@
+.grid { display: flex; flex-wrap: wrap; gap: 16px; }
+.cell { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: var(--text-small); }
+.page { width: 300px; height: auto; background: #fff; border: 1px solid var(--border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1); }
+.more { align-self: center; }

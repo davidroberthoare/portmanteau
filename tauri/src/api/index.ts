@@ -129,6 +129,7 @@ export const api = {
   exportUpdate: (format: string, patch: Record<string, unknown>) => ok(execute<unknown>("export.settings.update", { format, ...patch })),
   exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
   exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
+  exportLayout: (args: { format?: string; document?: string; from?: number; count?: number }) => ok(execute<PageLayout>("export.layout", args)),
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
   projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>
@@ -236,3 +237,11 @@ export const PAPER_SIZES: [string, string][] = [
   ["Letter", "US Letter"], ["A4", "A4"], ["A5", "A5"], ["Trade5x8", "5 × 8 in"], ["Trade5_25x8", "5.25 × 8 in"],
   ["Trade5_5x8_5", "5.5 × 8.5 in"], ["Trade6x9", "6 × 9 in"], ["BFormat", "B-format (129 × 198 mm)"],
 ];
+
+export interface LayoutSegment { text: string; family: "serif" | "sans" | "mono"; bold: boolean; italic: boolean; underline: boolean; strike: boolean }
+export interface LayoutLine {
+  x: number; baseline: number; size: number; segments: LayoutSegment[];
+  source: { doc: string; paragraph: number; offset: number; line: number; lines: number } | null;
+}
+export interface LayoutPage { index: number; items: LayoutLine[]; images: { x: number; y: number; width: number; height: number; src: string }[]; jumps: { x: number; y: number; width: number; height: number; page: number }[] }
+export interface PageLayout { width: number; height: number; total_pages: number; first: number; count: number; pages: LayoutPage[]; sections: { label: string; doc_id: string | null; start_page: number; page_count: number }[] }

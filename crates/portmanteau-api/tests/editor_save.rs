@@ -163,3 +163,20 @@ fn spelling_is_checked_suggested_and_remembered() {
     assert!(ws.execute("spell.language", json!({"language": "xx"})).ok == false);
     assert_eq!(ws.execute("spell.language", json!({"language": "fr_FR"})).data["language"], "fr_FR");
 }
+
+#[test]
+fn export_layout_returns_pages_with_sources() {
+    let mut ws = Workspace::demo();
+    let all = ws.execute("export.layout", json!({"format": "PDF", "count": 3}));
+    assert!(all.ok, "{}", all.message);
+    assert!(all.data["width"].as_f64().unwrap() > 300.0);
+    assert_eq!(all.data["pages"].as_array().unwrap().len(), 3);
+    let docs = ws.execute("document.list", json!({}));
+    let chapter = docs.data.as_array().unwrap().iter().find(|d| d["title"].as_str().unwrap_or("").starts_with("Chapter One")).unwrap()["id"].as_str().unwrap().to_string();
+    let one = ws.execute("export.layout", json!({"document": chapter}));
+    assert!(one.ok, "{}", one.message);
+    let pages = one.data["pages"].as_array().unwrap();
+    assert!(!pages.is_empty());
+    assert!(pages.iter().flat_map(|p| p["items"].as_array().unwrap()).any(|i| i["source"]["doc"] == json!(chapter)));
+    assert!(!ws.execute("export.layout", json!({"document": "nope"})).ok);
+}

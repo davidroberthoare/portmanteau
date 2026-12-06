@@ -1744,6 +1744,82 @@ impl Workspace {
                     .collect();
                 ApiResponse::ok(command, "Export formats", Value::Array(formats))
             }
+            "export.layout" => {
+                use base64::Engine;
+                let kind = match export_kind_arg(&payload) {
+                    Ok(kind) => kind.unwrap_or(ExportKind::Pdf),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
+                let mut settings = self.project.settings_for(kind);
+                if let Err(e) = apply_settings_overrides(&mut settings, &payload) {
+                    return ApiResponse::err(command, e);
+                }
+                // A document id shows that document under its own manuscript type, as the editor's Paged view does.
+                let document = str_arg(&payload, "document");
+                if let Some(id) = &document {
+                    let Some(doc) = self.project.document(id) else {
+                        return ApiResponse::err(command, "Document not found");
+                    };
+                    settings.compile_type = Some(CompileType::from_medium(doc.medium));
+                    settings.scope = CompileScope::Draft;
+                }
+                settings.asset_root = self.path.clone();
+                let layout = portmanteau_export::pdf_layout(&self.project, &settings);
+                let total = layout.pages.len();
+                let (first, count) = match document.as_deref().and_then(|id| layout.sections.iter().find(|s| s.doc_id.as_deref() == Some(id))) {
+                    Some(section) => (section.start_page, section.page_count),
+                    None => (0, total),
+                };
+                let from = payload.get("from").and_then(|v| v.as_u64()).map(|v| v as usize).unwrap_or(first).min(total);
+                let limit = payload.get("count").and_then(|v| v.as_u64()).map(|v| v as usize).unwrap_or(count).min(80);
+                let pages: Vec<Value> = layout
+                    .pages
+                    .iter()
+                    .enumerate()
+                    .skip(from)
+                    .take(limit)
+                    .map(|(index, page)| {
+                        let items: Vec<Value> = page
+                            .items
+                            .iter()
+                            .map(|t| {
+                                json!({
+                                    "x": t.x, "baseline": t.baseline, "size": t.size,
+                                    "segments": t.segments.iter().map(|g| json!({
+                                        "text": g.text,
+                                        "family": match g.face.family { portmanteau_export::Family::Serif => "serif", portmanteau_export::Family::Sans => "sans", portmanteau_export::Family::Mono => "mono" },
+                                        "bold": g.face.bold, "italic": g.face.italic,
+                                        "underline": g.face.underline, "strike": g.face.strike,
+                                    })).collect::<Vec<_>>(),
+                                    "source": t.source.as_ref().map(|s| json!({"doc": &*s.doc_id, "paragraph": s.paragraph, "offset": s.offset, "line": s.line, "lines": s.lines})),
+                                })
+                            })
+                            .collect();
+                        let images: Vec<Value> = page
+                            .images
+                            .iter()
+                            .map(|i| {
+                                json!({
+                                    "x": i.x, "y": i.y, "width": i.width, "height": i.height,
+                                    "src": format!("data:{};base64,{}", i.picture.media, base64::engine::general_purpose::STANDARD.encode(&i.picture.bytes)),
+                                })
+                            })
+                            .collect();
+                        let jumps: Vec<Value> = page.jumps.iter().map(|j| json!({"x": j.x, "y": j.y, "width": j.width, "height": j.height, "page": j.page})).collect();
+                        json!({"index": index, "items": items, "images": images, "jumps": jumps})
+                    })
+                    .collect();
+                let sections: Vec<Value> = layout
+                    .sections
+                    .iter()
+                    .map(|s| json!({"label": s.label, "doc_id": s.doc_id, "start_page": s.start_page, "page_count": s.page_count}))
+                    .collect();
+                ApiResponse::ok(
+                    command,
+                    "Page layout",
+                    json!({"width": layout.width, "height": layout.height, "total_pages": total, "first": first, "count": count, "pages": pages, "sections": sections}),
+                )
+            }
             "export.preview" => {
                 let kind = match export_kind_arg(&payload) {
                     Ok(kind) => kind.unwrap_or(self.project.export.kind),
@@ -3031,6 +3107,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
         ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),
         ("export.formats", "List supported output formats", "{}"),
+        ("export.layout", "The compiled manuscript laid out as pages (positioned text lines with their source paragraph, pictures, page size) for a paged preview; give `document` to see one document's pages, or `from`/`count` for a page range (at most 80)", r#"{"format":"PDF","document":"doc-..."}"#),
         ("export.settings.get", "Read the settings for one output format", r#"{"format":"PDF"}"#),
         ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered, notes_at = end or foot)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
         ("style.get", "Read the project's per-element styles", "{}"),

@@ -19,6 +19,13 @@ try {
   await (await b.$("//h1[text()='Compile']")).waitForExist({ timeout: 15000 });
   await (await b.$("button[role=radio]:nth-child(2)")).waitForExist();
   await b.saveScreenshot(resolve(here, "../../shots/tauri/compile.png"));
+  await b.waitUntil(async () => (await b.$$("svg[role=img]")).length > 0, { timeout: 20000 });
+  const pages = await b.execute(() => [...document.querySelectorAll("svg[role=img]")].map((e) => e.querySelectorAll("text").length));
+  check(pages.length >= 1 && pages.some((n) => n > 3), `page preview shows pages with text (${pages.join(",")})`);
+  await b.execute(() => document.querySelector("svg[role=img]").scrollIntoView({ block: "start" }));
+  await sleep(400);
+  await b.saveScreenshot(resolve(here, "../../shots/tauri/compile-preview.png"));
+  await b.execute(() => document.querySelector("main").scrollTo(0, 0));
   const radios = await b.$$("button[role=radio]");
   check(radios.length === 9, `nine format cards (${radios.length})`);
   const names = await b.execute(() => [...document.querySelectorAll("button[role=radio] strong")].map((e) => e.textContent));
