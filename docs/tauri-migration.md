@@ -39,7 +39,9 @@ and what was not, and keep the app building at every commit.
     working" (§6).
   - "Never start dev servers or watchers" still applies to you. `npm run tauri
     dev` is for the owner. You verify with builds, unit tests and the e2e run,
-    each of which exits.
+    each of which exits. **One exception** (owner, 2026-12-06): a dev server may
+    be run for a single bounded check on the `tauri` branch (a hard timeout of
+    about 30 seconds, stopped by you, never left running, never at handoff).
   - "Every visible text goes through `tr()`" applies to TypeScript (§5.7).
   - "No network": unchanged, except the updater (§5.10).
 - Ask the owner before any `sudo` command or any user-level toolchain install.
