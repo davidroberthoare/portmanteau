@@ -207,7 +207,13 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
         const text = JSON.stringify(fresh.content);
         if (text === lastSaved.current || autosave.pending()) return;
         lastSaved.current = text;
+        // Swapping the whole text would send the caret to the end: put it back where it was.
+        const { from, to } = editor.state.selection;
+        const top = scroller.current?.scrollTop;
         editor.commands.setContent(toTipTap(fresh.content), { emitUpdate: false });
+        const size = editor.state.doc.content.size;
+        try { editor.commands.setTextSelection({ from: Math.min(from, size - 1), to: Math.min(to, size - 1) }); } catch { /* keep the default */ }
+        if (scroller.current && top !== undefined) scroller.current.scrollTop = top;
       }, () => {});
     });
     return () => void stop.then((f) => f());
