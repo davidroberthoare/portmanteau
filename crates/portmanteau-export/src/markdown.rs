@@ -1,3 +1,4 @@
+use crate::{prose_groups, Prose};
 use super::*;
 
 pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
@@ -42,6 +43,17 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
         }
     }
     out
+}
+
+/// A paragraph, or a pair as a two-column table (the nearest Markdown has).
+pub(crate) fn markdown_prose_group(group: &Prose) -> String {
+    match group {
+        Prose::One(paragraph) => markdown_prose_paragraph(paragraph),
+        Prose::Pair(a, b) => {
+            let cell = |p: &ProseParagraph| markdown_runs(p).replace('\n', "<br>").replace('|', "\\|");
+            format!("| | |\n|---|---|\n| {} | {} |", cell(a), cell(b))
+        }
+    }
 }
 
 pub(crate) fn markdown_prose_paragraph(paragraph: &ProseParagraph) -> String {
@@ -94,8 +106,8 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         if !doc.heading_title().is_empty() {
             out.push_str(&format!("## {}\n\n", md_escape(doc.heading_title())));
         }
-        for para in prose_paragraphs(project, doc, settings) {
-            out.push_str(&markdown_prose_paragraph(&para));
+        for group in prose_groups(project, doc, settings) {
+            out.push_str(&markdown_prose_group(&group));
             out.push_str("\n\n");
         }
         if slot == n + 1 {
@@ -115,8 +127,8 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
             if !title.is_empty() {
                 out.push_str(&format!("## {}\n\n", md_escape(&title)));
             }
-            for para in prose_paragraphs(project, section.doc, settings) {
-                out.push_str(&markdown_prose_paragraph(&para));
+            for group in prose_groups(project, section.doc, settings) {
+                out.push_str(&markdown_prose_group(&group));
                 out.push_str("\n\n");
             }
         }
@@ -125,8 +137,8 @@ pub(crate) fn markdown_manuscript(project: &Project, settings: &ExportSettings) 
         if !doc.heading_title().is_empty() {
             out.push_str(&format!("## {}\n\n", md_escape(doc.heading_title())));
         }
-        for para in prose_paragraphs(project, doc, settings) {
-            out.push_str(&markdown_prose_paragraph(&para));
+        for group in prose_groups(project, doc, settings) {
+            out.push_str(&markdown_prose_group(&group));
             out.push_str("\n\n");
         }
     }

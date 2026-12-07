@@ -1,5 +1,5 @@
 import { useEditorState, type Editor } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { StyleSheet } from "../api";
 import { tr } from "../i18n";
 import { Dialog } from "../shell/Dialog";
@@ -7,6 +7,7 @@ import css from "./editor.module.css";
 import { useUi } from "../state/ui";
 import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
+import * as Icon from "../shell/icons";
 
 /** Only web addresses are linked; a bare "example.com" gets https://. */
 export function normaliseUrl(input: string): string | null {
@@ -15,6 +16,8 @@ export function normaliseUrl(input: string): string | null {
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(text) ? text : `https://${text}`;
   return /^https?:\/\/[^\s]+$/i.test(withScheme) ? withScheme : null;
 }
+
+const ICON = 18;
 
 export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; sheet: StyleSheet; notes: boolean; grammar: boolean }) {
   const grammarOn = useUi((st) => st.grammar);
@@ -34,12 +37,13 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       link: e.isActive("link"),
       boxed: e.getAttributes("paragraph").border === true,
       dropCap: e.getAttributes("paragraph").dropCap === true,
+      parallel: e.getAttributes("paragraph").parallel === true,
       style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
     }),
   });
-  const toggle = (label: string, active: boolean, run: () => void, face: string) => (
+  const toggle = (label: string, active: boolean, run: () => void, face: ReactNode) => (
     <button type="button" className={css.tool} aria-pressed={active} title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
       {face}
     </button>
@@ -83,16 +87,19 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
           {tr("Dual")}
         </button>
       )}
-      {toggle(tr("Bold"), s.bold, () => editor.chain().focus().toggleBold().run(), "B")}
-      {toggle(tr("Italic"), s.italic, () => editor.chain().focus().toggleItalic().run(), "I")}
-      {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), "U")}
-      {toggle(tr("Strikethrough"), s.strike, () => editor.chain().focus().toggleStrike().run(), "S")}
-      {toggle(tr("Highlight (Ctrl/Cmd+Shift+H)"), s.highlight, () => editor.chain().focus().toggleMark("highlight").run(), "H")}
-      {toggle(tr("Box around the text"), s.border, () => editor.chain().focus().toggleMark("border").run(), "▢")}
-      {toggle(tr("Box around the paragraph"), s.boxed, () => editor.chain().focus().updateAttributes("paragraph", { border: !s.boxed }).run(), "▣")}
-      {toggle(tr("Drop cap (large first letter)"), s.dropCap, () => editor.chain().focus().updateAttributes("paragraph", { dropCap: !s.dropCap }).run(), "Ꭺ")}
-      {toggle(tr("Link"), s.link, openLink, "🔗")}
-      <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>🖼</button>
+      {toggle(tr("Bold"), s.bold, () => editor.chain().focus().toggleBold().run(), <Icon.FormatBold size={ICON} />)}
+      {toggle(tr("Italic"), s.italic, () => editor.chain().focus().toggleItalic().run(), <Icon.FormatItalic size={ICON} />)}
+      {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), <Icon.FormatUnderline size={ICON} />)}
+      {toggle(tr("Strikethrough"), s.strike, () => editor.chain().focus().toggleStrike().run(), <Icon.FormatStrike size={ICON} />)}
+      {toggle(tr("Highlight (Ctrl/Cmd+Shift+H)"), s.highlight, () => editor.chain().focus().toggleMark("highlight").run(), <Icon.FormatHighlight size={ICON} />)}
+      {toggle(tr("Box around the text"), s.border, () => editor.chain().focus().toggleMark("border").run(), <Icon.FormatBoxText size={ICON} />)}
+      {toggle(tr("Box around the paragraph"), s.boxed, () => editor.chain().focus().updateAttributes("paragraph", { border: !s.boxed }).run(), <Icon.FormatBoxParagraph size={ICON} />)}
+      {toggle(tr("Drop cap (large first letter)"), s.dropCap, () => editor.chain().focus().updateAttributes("paragraph", { dropCap: !s.dropCap }).run(), <Icon.FormatDropCap size={ICON} />)}
+      {toggle(tr("Set beside the paragraph above (two columns)"), s.parallel, () => editor.chain().focus().updateAttributes("paragraph", { parallel: !s.parallel }).run(), <Icon.FormatParallel size={ICON} />)}
+      {toggle(tr("Link"), s.link, openLink, <Icon.FormatLink size={ICON} />)}
+      <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>
+        <Icon.FormatImage size={ICON} />
+      </button>
       {notes && (
         <button
           type="button"
@@ -105,7 +112,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
             editor.commands.setNodeSelection(editor.state.selection.from - 1);
           }}
         >
-          ✎
+          <Icon.FormatNote size={ICON} />
         </button>
       )}
       {grammar && (
@@ -114,8 +121,8 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
         </button>
       )}
       <span className={css.gap} />
-      <button type="button" className={css.tool} disabled={!s.canUndo} title={tr("Undo")} aria-label={tr("Undo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}>↶</button>
-      <button type="button" className={css.tool} disabled={!s.canRedo} title={tr("Redo")} aria-label={tr("Redo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}>↷</button>
+      <button type="button" className={css.tool} disabled={!s.canUndo} title={tr("Undo")} aria-label={tr("Undo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Icon.Undo size={ICON} /></button>
+      <button type="button" className={css.tool} disabled={!s.canRedo} title={tr("Redo")} aria-label={tr("Redo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().redo().run()}><Icon.Redo size={ICON} /></button>
       {imageOpen && <InsertImage editor={editor} sheet={sheet} onClose={() => setImageOpen(false)} />}
       {linkOpen && (
         <Dialog title={tr("Link")} onClose={() => setLinkOpen(false)}>

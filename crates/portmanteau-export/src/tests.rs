@@ -225,21 +225,21 @@ fn styled_prose_project() -> Project {
     let doc = project.document_mut(&doc_id).unwrap();
     doc.content = RichDocument {
         paragraphs: vec![
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Text(TextRun::with_marks(
                     "First paragraph.",
                     vec![],
                 ))],
             },
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "epigraph".into(),
                 content: vec![InlineContent::Text(TextRun::with_marks(
                     "A centred epigraph.",
                     vec![],
                 ))],
             },
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "chapter-heading".into(),
                 content: vec![InlineContent::Text(TextRun::with_marks(
                     "A heading inside the body",
@@ -332,7 +332,7 @@ fn prose_export_keeps_inline_marks_and_paragraph_breaks() {
     let doc = project.document_mut(&doc_id).unwrap();
     doc.content = RichDocument {
         paragraphs: vec![
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![
                     InlineContent::Text(TextRun::with_marks("Bold", vec![InlineMark::Bold])),
@@ -343,7 +343,7 @@ fn prose_export_keeps_inline_marks_and_paragraph_breaks() {
                     )),
                 ],
             },
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Text(TextRun::plain("Second paragraph."))],
             },
@@ -414,7 +414,7 @@ fn fdx_export_keeps_inline_marks_and_image_alt_text() {
             vec![InlineMark::Italic],
         )),
     ];
-    doc.content.paragraphs.push(RichParagraph { drop_cap: false, border: false,
+    doc.content.paragraphs.push(RichParagraph { parallel: false, drop_cap: false, border: false,
         style_id: "action".into(),
         content: vec![InlineContent::Image(ImageObject {
             asset_id: "images/chart.png".into(),
@@ -1244,14 +1244,14 @@ fn picture_project(tag: &str) -> (Project, PathBuf) {
         .unwrap()
         .id
         .clone();
-    let text = |t: &str, style: &str| RichParagraph { drop_cap: false, border: false,
+    let text = |t: &str, style: &str| RichParagraph { parallel: false, drop_cap: false, border: false,
         style_id: style.into(),
         content: vec![InlineContent::Text(TextRun::with_marks(t, vec![]))],
     };
     p.document_mut(&id).unwrap().content = RichDocument {
         paragraphs: vec![
             text("Before the picture.", "body"),
-            RichParagraph { drop_cap: false, border: false,
+            RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Image(ImageObject {
                     asset_id: "images/dot.png".into(),
@@ -1401,7 +1401,7 @@ fn wrapped_picture_project(tag: &str, align: PictureAlign) -> (Project, PathBuf)
                 }
             }
         }
-        doc.content.paragraphs.push(RichParagraph { drop_cap: false, border: false,
+        doc.content.paragraphs.push(RichParagraph { parallel: false, drop_cap: false, border: false,
             style_id: "body".into(),
             content: vec![InlineContent::Text(TextRun::with_marks(long.clone(), vec![]))],
         });
@@ -1704,7 +1704,7 @@ fn a_line_break_inside_a_paragraph_survives_every_prose_writer() {
     use portmanteau_core::{InlineContent, RichParagraph, TextRun};
     let mut p = Project::new("Breaks", ProjectKind::Novel);
     let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
-    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph { drop_cap: false, border: false,
+    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph { parallel: false, drop_cap: false, border: false,
         style_id: "body".into(),
         content: vec![
             InlineContent::Text(TextRun::plain("Roses are red")),
@@ -1744,7 +1744,7 @@ fn a_line_break_survives_the_script_writers() {
     use portmanteau_core::{InlineContent, RichParagraph, TextRun};
     let mut p = Project::new("Breaks", ProjectKind::Film);
     let id = p.add_document(None, "Scene", DocKind::Scene, Medium::Screenplay);
-    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph { drop_cap: false, border: false,
+    p.document_mut(&id).unwrap().content.paragraphs = vec![RichParagraph { parallel: false, drop_cap: false, border: false,
         style_id: "action".into(),
         content: vec![
             InlineContent::Text(TextRun::plain("She waits")),
@@ -2259,4 +2259,39 @@ fn a_drop_cap_is_set_large_in_the_pdf_and_marked_elsewhere() {
     assert!(cap.size > body * 3.0, "{} vs {}", cap.size, body);
     let fourth = items.iter().filter(|t| t.size == body).nth(3).unwrap();
     assert!(first.x > fourth.x + 5.0, "the first lines make room for the letter");
+}
+
+#[test]
+fn parallel_paragraphs_are_set_side_by_side_in_every_format_that_can_show_it() {
+    let mut p = Project::new("Twins", ProjectKind::Novel);
+    let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
+    {
+        let doc = p.document_mut(&id).unwrap();
+        doc.content = RichDocument::from_plain_text("Before.\nLa mer est calme ce soir.\nThe sea is calm tonight.\nAfter.", "body");
+        doc.content.paragraphs[2].parallel = true;
+    }
+    let prose = |kind: ExportKind| {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = false;
+        s
+    };
+    let html = html_manuscript(&p, &prose(ExportKind::Html));
+    assert_eq!(html.matches("class=\"parallel\"").count(), 1, "{html}");
+    let md = markdown_manuscript(&p, &prose(ExportKind::Markdown));
+    assert!(md.contains("| La mer est calme ce soir. | The sea is calm tonight. |"), "{md}");
+    let xml = docx_document_xml(docx_manuscript(&p, &prose(ExportKind::Docx)));
+    assert_eq!(xml.matches("<w:tbl>").count(), 1, "{xml}");
+    let layout = pdf_layout(&p, &prose(ExportKind::Pdf));
+    let items = &layout.pages[0].items;
+    let find = |text: &str| items.iter().find(|t| t.segments.iter().any(|s| s.text.contains(text))).unwrap_or_else(|| panic!("{text}"));
+    let (a, b, after) = (find("La mer"), find("The sea"), find("After"));
+    assert!(b.x > a.x + 100.0, "second column to the right: {} {}", a.x, b.x);
+    assert!((a.baseline - b.baseline).abs() < 0.5, "same line");
+    assert!(after.baseline > a.baseline + 5.0 && after.x < b.x, "the next paragraph is below, full width");
+    if let Ok(dir) = std::env::var("PORTMANTEAU_DUMP") {
+        std::fs::write(format!("{dir}/parallel.pdf"), pdf_manuscript(&p, &prose(ExportKind::Pdf))).unwrap();
+        std::fs::write(format!("{dir}/parallel.docx"), docx_manuscript(&p, &prose(ExportKind::Docx))).unwrap();
+    }
 }

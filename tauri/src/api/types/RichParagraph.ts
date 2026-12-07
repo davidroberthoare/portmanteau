@@ -12,4 +12,9 @@ border?: boolean,
 /**
  * The first letter is set large, sunk into the first lines.
  */
-drop_cap?: boolean, };
+drop_cap?: boolean, 
+/**
+ * Set beside the paragraph before it, in two columns (an original and its
+ * translation, say). Only a pair is made: a third in a row stands alone.
+ */
+parallel?: boolean, };

@@ -38,6 +38,7 @@ test("a boxed paragraph keeps its box, and an ordinary one carries no border fie
     paragraphs: [
       { style_id: "body", content: [{ type: "text", text: "Boxed" }], border: true },
       { style_id: "body", content: [{ type: "text", text: "Plain" }], drop_cap: true },
+      { style_id: "body", content: [{ type: "text", text: "Beside" }], parallel: true },
     ],
   };
   const back = fromTipTap(toTipTap(doc));

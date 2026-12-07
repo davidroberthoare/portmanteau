@@ -1,3 +1,4 @@
+use crate::{prose_groups, Prose};
 use super::*;
 
 pub(crate) fn docx_align(align: Alignment) -> Option<&'static str> {
@@ -116,11 +117,8 @@ pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &s
                     note: None,
                     boxed: paragraph.boxed,
                     drop_cap: false,
+                    parallel: false,
                 };
-                let mut cap_run = first.clone();
-                cap_run.text = letter.to_string();
-                cap_run.link = None;
-                let cap = split(vec![InlineContent::Text(cap_run)]);
                 let mut rest_run = first.clone();
                 rest_run.text = first.text[letter.len_utf8()..].to_string();
                 let mut rest_content = vec![InlineContent::Text(rest_run)];
@@ -423,6 +421,26 @@ struct DocxMedia {
 }
 
 /// A paragraph, or the drawing for one that holds only a picture.
+/// A paragraph, or a pair as a two-cell table with no lines.
+fn docx_prose_group(group: &Prose, settings: &ExportSettings, media: &mut DocxMedia) -> String {
+    match group {
+        Prose::One(paragraph) => docx_prose_or_picture(paragraph, settings, media),
+        Prose::Pair(a, b) => {
+            let cell = |paragraph: &ProseParagraph, media: &mut DocxMedia| {
+                format!(
+                    "<w:tc><w:tcPr><w:tcW w:w=\"2500\" w:type=\"pct\"/></w:tcPr>{}</w:tc>",
+                    docx_prose_or_picture(paragraph, settings, media)
+                )
+            };
+            let left = cell(a, media);
+            let right = cell(b, media);
+            format!(
+                "<w:tbl><w:tblPr><w:tblW w:w=\"5000\" w:type=\"pct\"/><w:tblBorders><w:top w:val=\"nil\"/><w:left w:val=\"nil\"/><w:bottom w:val=\"nil\"/><w:right w:val=\"nil\"/><w:insideH w:val=\"nil\"/><w:insideV w:val=\"nil\"/></w:tblBorders><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4500\"/><w:gridCol w:w=\"4500\"/></w:tblGrid><w:tr>{left}{right}</w:tr></w:tbl><w:p/>"
+            )
+        }
+    }
+}
+
 fn docx_prose_or_picture(paragraph: &ProseParagraph, settings: &ExportSettings, media: &mut DocxMedia) -> String {
     if let Some(image) = paragraph.standalone_image() {
         if let Some(picture) = load_picture(media.asset_root.as_deref(), &image.asset_id) {
@@ -531,8 +549,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         } else {
             docx_page_break(&mut body);
         }
-        for para in prose_paragraphs(project, doc, settings) {
-            body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
+        for group in prose_groups(project, doc, settings) {
+            body.push_str(&docx_prose_group(&group, settings, &mut media));
         }
         if slot == n + 1 {
             write_toc(&mut body);
@@ -600,8 +618,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             } else {
                 docx_page_break(&mut body);
             }
-            for para in prose_paragraphs(project, section.doc, settings) {
-                body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
+            for group in prose_groups(project, section.doc, settings) {
+                body.push_str(&docx_prose_group(&group, settings, &mut media));
             }
         }
     }
@@ -611,8 +629,8 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         } else {
             docx_page_break(&mut body);
         }
-        for para in prose_paragraphs(project, doc, settings) {
-            body.push_str(&docx_prose_or_picture(&para, settings, &mut media));
+        for group in prose_groups(project, doc, settings) {
+            body.push_str(&docx_prose_group(&group, settings, &mut media));
         }
     }
 

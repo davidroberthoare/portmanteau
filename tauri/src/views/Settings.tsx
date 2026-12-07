@@ -168,6 +168,33 @@ const FLAG_LABEL: Record<(typeof FLAGS)[number], () => string> = {
 export const withoutCustom = (s: ElementStyles) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "custom")) as Record<string, Partial<ElementStyle>>;
 const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
+/** A live sample of one element's style: two paragraphs on a sheet of paper, so spacing and indents show. Sizes are points (1pt = 4/3 px). */
+function StylePreview({ style }: { style: ElementStyle }) {
+  const px = (pt: number) => `${(pt * 4) / 3}px`;
+  const text: React.CSSProperties = {
+    fontFamily: style.font.trim() ? `"${style.font}", serif` : "serif",
+    fontSize: px(style.size),
+    lineHeight: style.leading,
+    marginLeft: px(Math.max(0, style.indent)),
+    marginRight: px(Math.max(0, style.right_indent)),
+    textIndent: px(style.first_line_indent),
+    marginTop: px(Math.max(0, style.before)),
+    marginBottom: px(Math.max(0, style.after)),
+    textAlign: style.align === "Justify" ? "justify" : style.align === "Center" ? "center" : style.align === "Right" ? "right" : "left",
+    textTransform: style.uppercase ? "uppercase" : undefined,
+    fontStyle: style.italic ? "italic" : undefined,
+    fontWeight: style.bold ? 700 : undefined,
+    textDecoration: [style.underline && "underline", style.strikethrough && "line-through"].filter(Boolean).join(" ") || undefined,
+  };
+  const sample = tr("The tide had gone out, and nobody came to look for her. She waited on the quay until the lamps were lit, and then a little longer.");
+  return (
+    <div className={css.stylePreview} role="img" aria-label={tr("Preview of this style")}>
+      <p style={text}>{sample}</p>
+      <p style={text}>{sample}</p>
+    </div>
+  );
+}
+
 /** The open project's own element styles: type, spacing and alignment for every kind of paragraph. */
 function Styles() {
   const say = useUi((s) => s.say);
@@ -190,6 +217,8 @@ function Styles() {
           {keys.map((k) => <option key={k} value={k}>{humanise(k)}</option>)}
         </select>
       </label>
+      <h3 className={css.group}>{tr("Preview")}</h3>
+      <StylePreview style={style} />
       <div className={css.styleGrid} key={key + JSON.stringify(style)}>
         <label>
           {tr("Font")}

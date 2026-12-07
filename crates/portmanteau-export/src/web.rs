@@ -11,6 +11,7 @@
 //!   3. one class per script element (`.script-dialogue`, …);
 //!   4. one class per distinct prose paragraph format (`.p1`, `.p2`, …).
 
+use crate::{prose_groups, Prose};
 use super::*;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -317,7 +318,7 @@ pub(crate) fn stylesheet(
     css.push_str(".title-page .contact { margin: 0; font-size: .8em; color: #555; text-align: center; text-indent: 0; }\n");
     }
     css.push_str(".noteref { text-decoration: none; }\n.note p { text-indent: 0; font-size: .9em; }\n.note a { text-decoration: none; }\n");
-    css.push_str("mark { background: #fff0a0; color: inherit; }\n.boxed { border: .06em solid currentColor; padding: 0 .12em; }\n.boxed-paragraph { border: 1px solid currentColor; padding: .4em .6em; }\n.dropcap::first-letter { float: left; font-size: 3.2em; line-height: .85; padding: 0 .08em 0 0; }\n");
+    css.push_str("mark { background: #fff0a0; color: inherit; }\n.boxed { border: .06em solid currentColor; padding: 0 .12em; }\n.boxed-paragraph { border: 1px solid currentColor; padding: .4em .6em; }\n.parallel { display: flex; gap: 1.5em; align-items: flex-start; }\n.parallel > div { flex: 1 1 0; min-width: 0; }\n.dropcap::first-letter { float: left; font-size: 3.2em; line-height: .85; padding: 0 .08em 0 0; }\n");
     css.push_str(".toc a { color: inherit; }\n.cover { text-align: center; margin: 0; padding: 0; }\n.cover img { max-width: 100%; }\n");
 
     // 3. Script elements, one class per kind, straight from the element styles.
@@ -518,10 +519,20 @@ pub(crate) fn html_document_body(
     if doc.medium.is_script() {
         html_script_blocks(project, doc, settings, &mut classes.scenes)
     } else {
-        prose_paragraphs(project, doc, settings)
-            .iter()
-            .map(|paragraph| html_prose_paragraph(paragraph, classes, &settings.font))
-            .collect()
+        let mut out = String::new();
+        for group in prose_groups(project, doc, settings) {
+            match group {
+                Prose::One(paragraph) => out.push_str(&html_prose_paragraph(&paragraph, classes, &settings.font)),
+                Prose::Pair(a, b) => {
+                    out.push_str("<div class=\"parallel\"><div>");
+                    out.push_str(&html_prose_paragraph(&a, classes, &settings.font));
+                    out.push_str("</div><div>");
+                    out.push_str(&html_prose_paragraph(&b, classes, &settings.font));
+                    out.push_str("</div></div>\n");
+                }
+            }
+        }
+        out
     }
 }
 

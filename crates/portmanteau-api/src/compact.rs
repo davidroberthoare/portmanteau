@@ -43,9 +43,10 @@ fn inline(item: &InlineContent) -> String {
 
 fn paragraph(p: &RichParagraph) -> String {
     let border = format!(
-        "{}{}",
+        "{}{}{}",
         if p.border { ", \"border\": true" } else { "" },
-        if p.drop_cap { ", \"drop_cap\": true" } else { "" }
+        if p.drop_cap { ", \"drop_cap\": true" } else { "" },
+        if p.parallel { ", \"parallel\": true" } else { "" }
     );
     if let [InlineContent::Text(run)] = p.content.as_slice() {
         if run.marks.is_empty() && run.link.is_none() {
@@ -157,7 +158,7 @@ mod tests {
     use portmanteau_core::{ImageObject, InlineMark, NoteObject, TextRun};
 
     fn p(items: Vec<InlineContent>) -> RichParagraph {
-        RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content: items }
+        RichParagraph { parallel: false, drop_cap: false, border: false, style_id: "body".into(), content: items }
     }
 
     fn text(s: &str) -> InlineContent {

@@ -44,6 +44,11 @@ const Para = (o: SchemaOptions) =>
           parseHTML: (el: HTMLElement) => el.getAttribute("data-style") ?? o.defaultStyle,
           renderHTML: (attrs: Record<string, unknown>) => ({ "data-style": attrs.styleId as string }),
         },
+        parallel: {
+          default: false,
+          parseHTML: (el: HTMLElement) => el.hasAttribute("data-parallel"),
+          renderHTML: (attrs: Record<string, unknown>) => (attrs.parallel ? { "data-parallel": "true" } : {}),
+        },
         dropCap: {
           default: false,
           parseHTML: (el: HTMLElement) => el.hasAttribute("data-dropcap"),

@@ -3704,7 +3704,7 @@ mod tests {
             .find(|d| d.kind == DocKind::Chapter)
             .map(|d| d.id.clone())
             .unwrap();
-        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph { drop_cap: false, border: false,
+        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),
@@ -3793,7 +3793,7 @@ mod tests {
         let id = ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).map(|d| d.id.clone()).unwrap();
         let doc = ws.project.document_mut(&id).unwrap();
         let before = doc.content.paragraphs.len();
-        doc.content.paragraphs.push(portmanteau_core::RichParagraph { drop_cap: false, border: false,
+        doc.content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),

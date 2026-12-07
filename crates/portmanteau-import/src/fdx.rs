@@ -100,7 +100,7 @@ pub(crate) fn import(
             } else {
                 style_id
             };
-            paragraphs.push(RichParagraph { drop_cap: false, border: false, style_id, content: runs });
+            paragraphs.push(RichParagraph { parallel: false, drop_cap: false, border: false, style_id, content: runs });
         }
     }
     if !unknown.is_empty() {

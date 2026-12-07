@@ -1,7 +1,7 @@
 .wrap { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
 .toolbar { display: flex; align-items: center; gap: 2px; padding: 4px 8px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: var(--space-2); }
-.tool { min-width: 28px; height: 28px; border: 0; border-radius: var(--radius); background: transparent; cursor: pointer; font-weight: 700; }
-.tool:hover:not(:disabled) { background: var(--hover); }
+.tool { min-width: 30px; height: 30px; padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.tool:hover:not(:disabled) { background: var(--hover); color: var(--text); }
 .tool[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .tool:disabled { opacity: 0.4; cursor: default; }
 .styleSelect { margin-right: var(--space-2); padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
@@ -52,4 +52,7 @@
 .paper :global(mark.pm-highlight) { background: #ffeb78; color: inherit; }
 .paper :global(p[data-border]) { border: 1px solid currentColor; padding: 0.3em 0.5em; }
 .paper :global(p[data-dropcap])::first-letter { float: left; font-size: 3.2em; line-height: 0.85; padding: 0 0.08em 0 0; }
+.paper :global(p:has(+ p[data-parallel]):not([data-parallel])) { float: left; width: calc(50% - 0.75em); box-sizing: border-box; }
+.paper :global(p[data-parallel]) { margin-left: calc(50% + 0.75em); }
+.paper :global(p[data-parallel] + p) { clear: both; }
 .paper :global(span.pm-border) { border: 1px solid currentColor; padding: 0 0.12em; }

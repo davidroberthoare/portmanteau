@@ -372,3 +372,15 @@ Paged mode, zoom control.
 - Tests: `a_drop_cap_is_set_large_in_the_pdf_and_marked_elsewhere`; the PDF render was looked at and is right. The Word render here (wordcraft) draws the letter oversized; real Word not checked.
 - Also fixed (reported by the owner): the editor's caret jumped to the end of the text when the document was reloaded after an outside change; the reload now keeps the caret and scroll position. Cause is a best guess and not reproduced.
 - Next: parallel text.
+
+## 6.5 Parallel text
+
+- `RichParagraph.parallel` (optional): the paragraph sits beside the one before it, in two columns. Only a pair is made (`content::prose_groups`); a third in a row, a picture or a paragraph that already has a partner stands alone. Editor: the Columns toolbar button (CSS float, so the caret and typing work as normal). PDF and Paged view: the left column is laid out, the cursor goes back, then the right column; the page continues below the taller one; if the left column runs onto a new page the pair is set one under the other. DOCX: a two-cell table without lines. HTML/EPUB: a flex `div.parallel`. Markdown: a two-column table. Final Draft, Fountain and plain text stack them.
+- Tests: `parallel_paragraphs_are_set_side_by_side_in_every_format_that_can_show_it`; PDF and Word renders looked at. A pair that breaks across a page is the weak spot (not tested).
+- Phase 6 is complete.
+
+## 6.6 Toolbar icons and a style preview (owner requests)
+
+- The formatting toolbar uses the same Solar icon set as the rail (names in `shell/icons.ts`) and the rail's colours (muted, accent when on). Settings > Styles now shows a live preview (two sample paragraphs on paper) above the fields, drawn from the element's font, size, spacing, indents and flags. The named paragraph styles (style-sheet editor) still have no editor, so no preview there either (see parity).
+- `e2e/settings.mjs` failed once on "the body size is saved" and passed on two reruns; looks like a timing flake in typing a number right after the theme change.
+

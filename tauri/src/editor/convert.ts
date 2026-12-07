@@ -63,7 +63,7 @@ export function toTipTap(doc: RichDocument): PmDoc {
     type: "doc",
     content: doc.paragraphs.map((p): PmNode => {
       const content = p.content.map(inlineToPm).filter((n): n is PmNode => n !== null);
-      const attrs = { styleId: p.style_id, ...(p.border ? { border: true } : {}), ...(p.drop_cap ? { dropCap: true } : {}) };
+      const attrs = { styleId: p.style_id, ...(p.border ? { border: true } : {}), ...(p.drop_cap ? { dropCap: true } : {}), ...(p.parallel ? { parallel: true } : {}) };
       return content.length ? { type: "paragraph", attrs, content } : { type: "paragraph", attrs };
     }),
   };
@@ -117,7 +117,7 @@ export function fromTipTap(doc: PmDoc): RichDocument {
       else content.push(item);
     }
     const style_id = String(p.attrs?.styleId ?? "body");
-    return { style_id, content, ...(p.attrs?.border ? { border: true } : {}), ...(p.attrs?.dropCap ? { drop_cap: true } : {}) };
+    return { style_id, content, ...(p.attrs?.border ? { border: true } : {}), ...(p.attrs?.dropCap ? { drop_cap: true } : {}), ...(p.attrs?.parallel ? { parallel: true } : {}) };
   });
   return { paragraphs };
 }

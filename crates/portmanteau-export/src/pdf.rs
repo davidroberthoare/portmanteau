@@ -12,6 +12,7 @@
 //! paragraphs: transitions such as `FADE IN:` are printed only when they are
 //! real blocks in the document.
 
+use crate::{prose_groups, Prose};
 use crate::picture::{cover_picture, load_picture, picture_size_pt, LoadedPicture};
 use portmanteau_core::{ImageObject, PictureAlign};
 use std::path::PathBuf;
@@ -24,7 +25,7 @@ use skrifa::metrics::GlyphMetrics;
 use skrifa::{FontRef, MetadataProvider};
 
 use crate::{
-    back_matter, front_matter, manuscript_sections, page_margins, paper_pt, prose_paragraphs,
+    back_matter, front_matter, manuscript_sections, page_margins, paper_pt,
     script_scale, script_sheet, contents_entries, contents_items, section_title, ProseParagraph, SceneNumbers, script_cover_lines, ascent_pt, ScriptTitleLine, opens_script, TitleRole, starts_new_page, TITLE_PAGE_DROP,
 };
 
@@ -1565,8 +1566,8 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         }
         flow.doc = Some(doc.id.as_str().into());
         flow.note_number = 0;
-        for paragraph in prose_paragraphs(project, doc, settings) {
-            flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
+        for group in prose_groups(project, doc, settings) {
+            flow_prose_group(&mut flow, &group, &body, &settings.font);
         }
         flow.doc = None;
         sections.push(PdfLayoutSection {
@@ -1614,8 +1615,8 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         }
         flow.doc = Some(section.doc.id.as_str().into());
         flow.note_number = 0;
-        for paragraph in prose_paragraphs(project, section.doc, settings) {
-            flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
+        for group in prose_groups(project, section.doc, settings) {
+            flow_prose_group(&mut flow, &group, &body, &settings.font);
         }
         flow.doc = None;
         if settings.include_notes && !section.doc.notes.is_empty() {
@@ -1652,8 +1653,8 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         }
         flow.doc = Some(doc.id.as_str().into());
         flow.note_number = 0;
-        for paragraph in prose_paragraphs(project, doc, settings) {
-            flow_prose_paragraph(&mut flow, &paragraph, &body, &settings.font);
+        for group in prose_groups(project, doc, settings) {
+            flow_prose_group(&mut flow, &group, &body, &settings.font);
         }
         flow.doc = None;
         sections.push(PdfLayoutSection {
@@ -1878,6 +1879,34 @@ fn flow_chapter_heading(
         );
     }
     flow.space(after);
+}
+
+/// A paragraph, or a pair set in two columns side by side.
+fn flow_prose_group(flow: &mut Flow, group: &Prose, body: &ElementStyle, fallback_font: &str) {
+    let (a, b) = match group {
+        Prose::One(a) => return flow_prose_paragraph(flow, a, body, fallback_font),
+        Prose::Pair(a, b) => (a, b),
+    };
+    const GAP: f32 = 18.0;
+    let full = flow.frame;
+    let column = ((full.content_width() - GAP) / 2.0).max(24.0);
+    let page = flow.pages.len();
+    let top = flow.cursor;
+    flow.frame.right = full.right + column + GAP;
+    flow_prose_paragraph(flow, a, body, fallback_font);
+    flow.frame = full;
+    if flow.pages.len() != page {
+        // The left column ran onto another page: keep the pair apart instead.
+        return flow_prose_paragraph(flow, b, body, fallback_font);
+    }
+    let left_end = flow.cursor;
+    flow.cursor = top;
+    flow.frame.left = full.left + column + GAP;
+    flow_prose_paragraph(flow, b, body, fallback_font);
+    flow.frame = full;
+    if flow.pages.len() == page {
+        flow.cursor = flow.cursor.max(left_end);
+    }
 }
 
 fn flow_prose_paragraph(
@@ -2142,6 +2171,7 @@ fn flow_wrapped_text(
         note: None,
         boxed: false,
         drop_cap: false,
+        parallel: false,
     };
     flow_prose_paragraph(flow, &paragraph, format, fallback_font);
 }
@@ -2953,7 +2983,7 @@ mod tests {
         );
         let doc = project.document_mut(&id).unwrap();
         doc.content = portmanteau_core::RichDocument {
-            paragraphs: vec![portmanteau_core::RichParagraph { drop_cap: false, border: false,
+            paragraphs: vec![portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
                 style_id: "action".into(),
                 content: vec![InlineContent::Text(portmanteau_core::TextRun::plain(
                     "A room with no exits.",

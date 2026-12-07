@@ -126,6 +126,34 @@ pub(crate) struct ProseParagraph {
     pub(crate) boxed: bool,
     /// The first letter is set large, sunk into the first lines.
     pub(crate) drop_cap: bool,
+    /// Sits beside the paragraph before it, in a second column.
+    pub(crate) parallel: bool,
+}
+
+/// A paragraph on its own, or two set side by side.
+pub(crate) enum Prose {
+    One(ProseParagraph),
+    Pair(ProseParagraph, ProseParagraph),
+}
+
+/// `prose_paragraphs` with each "beside the previous" paragraph joined to the
+/// one before it. A paragraph with a picture, or one that already has a partner,
+/// stands alone.
+pub(crate) fn prose_groups(project: &Project, doc: &Document, settings: &ExportSettings) -> Vec<Prose> {
+    let mut out: Vec<Prose> = Vec::new();
+    for paragraph in prose_paragraphs(project, doc, settings) {
+        let joins = paragraph.parallel
+            && paragraph.standalone_image().is_none()
+            && matches!(out.last(), Some(Prose::One(a)) if !a.parallel && a.standalone_image().is_none() && !a.float_caption);
+        if joins {
+            if let Some(Prose::One(a)) = out.pop() {
+                out.push(Prose::Pair(a, paragraph));
+            }
+        } else {
+            out.push(Prose::One(paragraph));
+        }
+    }
+    out
 }
 
 impl ProseParagraph {
@@ -271,6 +299,7 @@ fn endnotes(
         note: None,
         boxed: false,
         drop_cap: false,
+        parallel: false,
     };
     paragraphs.push(make(heading, "Notes".into(), false));
     for (number, text) in entries {
@@ -335,6 +364,7 @@ fn prose_paragraphs_without_notes(
                 note: None,
                 boxed: paragraph.border,
                 drop_cap: paragraph.drop_cap,
+                parallel: paragraph.parallel,
             };
             if resolved.is_empty() {
                 return Vec::new();
@@ -365,6 +395,7 @@ fn prose_paragraphs_without_notes(
                     note: None,
                     boxed: false,
                     drop_cap: false,
+                    parallel: false,
                 };
                 out.push(resolved);
                 out.push(caption);

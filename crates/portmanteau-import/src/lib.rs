@@ -279,7 +279,7 @@ fn split_into_scenes(documents: Vec<ImportedDocument>) -> Vec<ImportedDocument> 
             if !document.title.trim().is_empty() {
                 first.content.paragraphs.insert(
                     0,
-                    RichParagraph { drop_cap: false, border: false,
+                    RichParagraph { parallel: false, drop_cap: false, border: false,
                         style_id: script_style_id(ElementKind::Act).into(),
                         content: vec![InlineContent::Text(TextRun::plain(document.title.trim()))],
                     },
