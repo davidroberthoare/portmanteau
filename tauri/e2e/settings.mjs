@@ -61,9 +61,9 @@ try {
   await b.saveScreenshot(resolve(here, "../../shots/tauri/settings-styles.png"));
   // Named paragraph styles: add, rename, choose what Enter moves to, change a margin, remove.
   const options = () => b.execute(() => [...document.querySelectorAll("select[aria-label='Style'] option")].map((o) => o.textContent));
-  await (await b.$("input[aria-label='New style name']")).setValue("Epigraph");
+  await fill(await b.$("input[aria-label='New style name']"), "Epigraph");
   await (await b.$("//button[text()='New style']")).click();
-  await sleep(600);
+  await b.waitUntil(async () => (await options()).includes("Epigraph"), { timeout: 4000 }).catch(() => {});
   check((await options()).includes("Epigraph"), "a new style appears in the Style list");
   const name = await b.$("input[aria-label='Name']");
   await name.waitForExist({ timeout: 5000 });

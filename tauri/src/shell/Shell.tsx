@@ -71,7 +71,8 @@ export function Shell() {
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
-  useEffect(() => void api.appInfo().then((i) => useSettings.getState().load(i.options.theme), () => {}), []);
+  // Loaded once: choosing another language restarts the shell (App keys it) and must not re-read the old file.
+  useEffect(() => { if (!useSettings.getState().settings) void api.appInfo().then((i) => useSettings.getState().load(i.options.theme), () => {}); }, []);
   const live = useMemo(() => ({ info, app }), [info, app]);
   const actions = useMemo(
     () => projectActions({

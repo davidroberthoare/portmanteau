@@ -439,6 +439,24 @@ mod tests {
         }
         let mut keys = Vec::new();
         walk(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut keys);
+        // The Tauri interface (`tauri/src`, TypeScript) uses the same `tr("…")` / `trf("…")` calls.
+        fn walk_ts(dir: &std::path::Path, out: &mut Vec<(String, String)>) {
+            let Ok(entries) = std::fs::read_dir(dir) else { return };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                let name = path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+                if path.is_dir() {
+                    if name != "node_modules" && name != "types" {
+                        walk_ts(&path, out);
+                    }
+                } else if (name.ends_with(".ts") || name.ends_with(".tsx")) && !name.contains(".test.") {
+                    if let Ok(text) = read_source(&path) {
+                        out.extend(extract_keys(&text).into_iter().map(|k| (k, format!("tauri/{name}"))));
+                    }
+                }
+            }
+        }
+        walk_ts(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri/src"), &mut keys);
         // The model crate's `label()` texts, shown through `tr_dyn`.
         // Sentences in progress.rs (badges and encouragement) are shown through `tr_dyn`.
         let progress = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("crates/portmanteau-core/src/progress.rs");

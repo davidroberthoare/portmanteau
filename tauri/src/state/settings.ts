@@ -1,10 +1,13 @@
 import { create } from "zustand";
 import { api, type AppSettings, type UserTheme } from "../api";
+import { allLanguages, matchLocale, setLanguage, userLanguages, type Language } from "../i18n";
 import { allThemes, applyTheme, BUILTIN_THEMES, type Theme } from "../theme/themes";
 
 interface SettingsState {
   settings: AppSettings | null;
   themes: Theme[];
+  /** Built-in and the writer's own interface languages. */
+  languages: Language[];
   /** Reads the preferences and the writer's theme files, and paints the window with them. */
   load: (themeOverride?: string | null) => Promise<void>;
   /** Saves a change and applies it at once. */
@@ -20,15 +23,24 @@ function paint(settings: AppSettings, themes: Theme[]) {
 export const useSettings = create<SettingsState>((set, get) => ({
   settings: null,
   themes: BUILTIN_THEMES,
+  languages: allLanguages([]),
   load: async (themeOverride) => {
-    const [loaded, user] = await Promise.all([api.settingsGet(), api.themesUser().catch((): UserTheme[] => [])]);
-    const settings = themeOverride ? { ...loaded, theme: themeOverride } : loaded;
+    const [loaded, user, files] = await Promise.all([api.settingsGet(), api.themesUser().catch((): UserTheme[] => []), api.languagesUser().catch(() => [])]);
+    let settings = themeOverride ? { ...loaded, theme: themeOverride } : loaded;
+    const languages = allLanguages(userLanguages(files));
+    // First launch: follow the system language when we have it (the writer can change it in Settings).
+    if (!settings.language_chosen && !themeOverride) {
+      const found = matchLocale(languages, navigator.language);
+      settings = await api.settingsUpdate({ language_chosen: true, ...(found ? { interface_language: found.code } : {}) }).catch(() => settings);
+    }
+    setLanguage(languages.find((l) => l.code === settings.interface_language));
     const themes = allThemes(user);
-    set({ settings, themes });
+    set({ settings, themes, languages });
     paint(settings, themes);
   },
   update: async (patch) => {
     const settings = await api.settingsUpdate(patch);
+    if (patch.interface_language !== undefined) setLanguage(get().languages.find((l) => l.code === settings.interface_language));
     set({ settings });
     paint(settings, get().themes);
   },

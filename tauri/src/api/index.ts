@@ -102,6 +102,7 @@ export interface AppSettings {
   ui_scale: number;
   theme: string;
   interface_language: string;
+  language_chosen: boolean;
   updates: { auto_check: boolean; last_checked: number | null; skipped_version: string | null };
 }
 export type ThemeColors = Record<string, string>;
@@ -121,6 +122,9 @@ export const api = {
   themeDelete: (id: string) => invoke<void>("theme_delete", { id }),
   themeImport: (path: string) => invoke<string>("theme_import", { path }),
   themeExport: (name: string, colors: ThemeColors, path: string) => invoke<void>("theme_export", { name, colors, path }),
+  languageImport: (path: string) => invoke<string>("language_import", { path }),
+  languageExport: (text: string, path: string) => invoke<void>("language_export", { text, path }),
+  languagesUser: () => invoke<{ id: string; json: unknown }[]>("languages_user"),
   themesUser: () => invoke<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
   projectNew: (args: { title: string; kind: ProjectKind; starter_pages?: { front: boolean; title: string; text: string; include: boolean }[] }) => ok(execute<ProjectInfo>("project.new", args)),

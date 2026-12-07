@@ -216,7 +216,12 @@ pub fn settings_patch(config: &Path, patch: serde_json::Value) -> Result<serde_j
 /// The writer's own theme files (`themes` folder beside the settings): `[{id, json}]`.
 /// A file that cannot be read is left out; the web view validates the colours.
 pub fn user_themes(config: &Path) -> Vec<serde_json::Value> {
-    let dir = config.parent().map(Path::to_path_buf).unwrap_or_default().join("themes");
+    user_json_files(config, "themes")
+}
+
+/// The `.json` files of a folder beside the settings, as `[{id, json}]`.
+fn user_json_files(config: &Path, folder: &str) -> Vec<serde_json::Value> {
+    let dir = config.parent().map(Path::to_path_buf).unwrap_or_default().join(folder);
     let mut files: Vec<_> = std::fs::read_dir(dir)
         .map(|entries| entries.filter_map(Result::ok).map(|e| e.path()).collect())
         .unwrap_or_default();
@@ -351,6 +356,40 @@ pub fn style_defaults_get(state: tauri::State<'_, State>) -> serde_json::Value {
 #[tauri::command]
 pub fn style_defaults_save(state: tauri::State<'_, State>, styles: Option<serde_json::Value>) -> Result<(), String> {
     style_defaults_set(&state.config, styles)
+}
+
+/// The writer's own language files (`languages` folder beside the settings): `[{id, json}]`.
+#[tauri::command]
+pub fn languages_user(state: tauri::State<'_, State>) -> Vec<serde_json::Value> {
+    user_json_files(&state.config, "languages")
+}
+
+/// Keep a language file from anywhere as `<languages folder>/<code>.json`. Returns the code.
+#[tauri::command]
+pub fn language_import(state: tauri::State<'_, State>, path: String) -> Result<String, String> {
+    let text = std::fs::read_to_string(&path).map_err(|e| e.to_string())?;
+    let value: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("not a language file: {e}"))?;
+    let code = value.get("code").and_then(|c| c.as_str()).filter(|c| !c.trim().is_empty()).ok_or("not a language file: no code")?;
+    value.get("name").and_then(|n| n.as_str()).ok_or("not a language file: no name")?;
+    if !value.get("strings").is_some_and(|s| s.is_object()) {
+        return Err("not a language file: no strings".into());
+    }
+    let file = portmanteau_core::slugify(code);
+    if file.is_empty() {
+        return Err("not a language file: the code has no letters".into());
+    }
+    if !portmanteau_config::is_read_only() {
+        let dir = state.config.parent().map(Path::to_path_buf).unwrap_or_default().join("languages");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        std::fs::write(dir.join(format!("{file}.json")), text).map_err(|e| e.to_string())?;
+    }
+    Ok(code.to_string())
+}
+
+/// Write a language file (or the empty template) to a place the writer chose.
+#[tauri::command]
+pub fn language_export(text: String, path: String) -> Result<(), String> {
+    std::fs::write(path, text).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

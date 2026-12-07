@@ -57,7 +57,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Modals and dialogs (`app.rs`)
 - [x] New project: working title, kind (done in 1.5); starter matter for novels (5.2c)
-- [ ] Choose your language (first launch; system language detected)
+- [x] Choose your language (first launch; system language detected)
 - [~] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
 - [ ] Footnote window: text, remove, "printed at the end of the chapter"
@@ -224,7 +224,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
 - [x] Styles: every named paragraph style of each writing mode (look, add, rename, remove, what Enter moves to), script page margins, live preview; Save as defaults, Apply defaults to this project, Reset defaults (5.2h, 7.1)
 - [x] Appearance: themes, duplicate, import, export, delete, per-colour editor (5.2i). The egui hue/saturation/lightness sliders and live preview card are not ported (colour pickers instead)
-- [ ] Language files: import, export template, export this language, export welcome template/text; folder shown
+- [~] Language files: import, export template, export this language, export welcome template/text; folder shown
 - [x] Settings saved to the same `config.json` (§5.9)
 
 ## N. Statistics window (`ui/stats_window.rs`)
@@ -243,8 +243,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] Import button count text; success/failure toasts
 
 ## Q. Interface language and themes
-- [ ] `tr()` / `trf()` in TypeScript reading `assets/languages/*.json` and the user `languages` folder; French and Spanish built in (§5.7)
-- [ ] Template generator scans `tauri/src/**/*.{ts,tsx}`
+- [x] `tr()` / `trf()` in TypeScript reading `assets/languages/*.json` and the user `languages` folder; French and Spanish built in (§5.7)
+- [x] Template generator scans `tauri/src/**/*.{ts,tsx}`
 - [ ] Theme palettes load from the user `themes` folder unchanged; print previews stay white
 
 ## R. Output and API (shared crates, no UI work, must keep working)

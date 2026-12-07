@@ -415,3 +415,10 @@ Compile gets: an EPUB "Cover picture" switch with Choose cover… / Remove cover
 
 ### 7.9 Neighbouring documents
 A small Previous / Next strip floats at the foot of the page in Write (setting "Previous and next document at the foot of the page", on by default as in egui). Order is the binder's flat order, folders skipped. e2e: `settings.mjs`.
+
+### 7.10 Translations (step 5.1)
+- `tauri/src/i18n/index.ts` now reads the built-in French and Spanish files straight from `assets/languages/` (Vite JSON import) plus the writer's own files from the `languages` folder beside the settings (`languages_user` command). `tr()` looks the English text up; a text with no translation stays English.
+- Settings › Preferences has an Interface language chooser (the whole shell restarts through the `key` on `App`), and Import a language file… / Export this language… / Export the template… (`language_import`, `language_export`; the template is every English text with an empty translation).
+- First launch: when `language_chosen` is false the system language (`navigator.language`) is matched against the available languages and saved, once.
+- The egui template test (`the_template…`) now also scans `tauri/src/**/*.{ts,tsx}`; 300 new texts got French and Spanish, plus notes in `context.json` for every single-word text. After changing a `tr()` text run `UPDATE_LANGUAGE_TEMPLATE=1 cargo test the_template`, then `cargo test i18n`, and add the French/Spanish lines.
+- Not done: the welcome project is not translated in the Tauri app, "export welcome template/text", a language chooser on the very first screen (it follows the system silently), a test that every TS text has a French/Spanish line (gaps stay English). e2e: `language.mjs`.

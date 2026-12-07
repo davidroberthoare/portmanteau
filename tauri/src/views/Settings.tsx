@@ -28,18 +28,46 @@ function Switch({ label, hint, value, on }: { label: string; hint?: string; valu
 }
 
 function Preferences() {
-  const { settings, update } = useSettings();
+  const { settings, update, languages } = useSettings();
   const say = useUi((s) => s.say);
   const [spelling, setSpelling] = useState<{ language: string; languages: { code: string; label: string }[] } | null>(null);
   useEffect(() => void api.spellLanguage().then(setSpelling, () => {}), []);
   if (!settings) return <p className={css.muted}>{tr("Loading…")}</p>;
   const set = (patch: Partial<AppSettings>) => void update(patch).catch((e: Error) => say(e.message, true));
+  const fail = (e: Error) => say(e.message, true);
+  const importLanguage = async () => {
+    const path = await pickFile(tr("Choose a language file"));
+    if (path) void api.languageImport(path).then(() => useSettings.getState().load().then(() => say(tr("Language file added"))), fail);
+  };
+  /** The current language as a file, or (`template`) every English text with an empty translation to fill in. */
+  const exportLanguage = async (template: boolean) => {
+    const current = languages.find((l) => l.code === settings.interface_language);
+    const path = await pickSavePath(tr("Save the language file as"), template ? "language-template.json" : `${current?.code ?? "en"}.json`);
+    if (!path) return;
+    let file: object;
+    if (template) {
+      const all = (await import("../../../assets/languages/template.json")).default as { strings: Record<string, unknown> };
+      file = { code: "xx", name: "Change the code and the name, then fill in the translations", strings: Object.fromEntries(Object.keys(all.strings).map((k) => [k, ""])) };
+    } else file = { code: current?.code ?? "en", name: current?.name ?? "English", strings: current?.strings ?? {} };
+    void api.languageExport(JSON.stringify(file, null, 2), path).then(() => say(tr("Language file saved")), fail);
+  };
   return (
     <>
       <div className={css.settingsCard}>
         <h2 className={css.group}>{tr("Writing")}</h2>
         <Switch label={tr("Spell-checking in editors")} value={settings.spellcheck} on={(v) => set({ spellcheck: v })} />
         <Switch label={tr("Grammar panel also lists style suggestions")} value={settings.grammar_style} on={(v) => set({ grammar_style: v })} />
+        <label className={css.formRow}>
+          <span>{tr("Interface language")}</span>
+          <select value={settings.interface_language} aria-label={tr("Interface language")} onChange={(e) => set({ interface_language: e.target.value })}>
+            {languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
+          </select>
+        </label>
+        <div className={css.tools} style={{ marginLeft: 0 }}>
+          <button type="button" onClick={() => void importLanguage()}>{tr("Import a language file…")}</button>
+          <button type="button" onClick={() => void exportLanguage(false)}>{tr("Export this language…")}</button>
+          <button type="button" onClick={() => void exportLanguage(true)}>{tr("Export the template…")}</button>
+        </div>
         <label className={css.formRow}>
           <span>{tr("Spelling language")}</span>
           <select
