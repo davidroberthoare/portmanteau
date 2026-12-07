@@ -186,7 +186,7 @@ export function Shell() {
         {!focus && prefs?.show_binder !== false && (
           <>
             <aside className={`${css.panel} ${css.binder}`} style={{ width: binderWidth }}>
-              <Binder rows={rows} />
+              <Binder rows={rows} kind={info?.kind} />
             </aside>
             <Grip panel="binder" side={1} />
           </>

@@ -27,6 +27,10 @@ try {
   await b.execute(() => { window.__a = null; window.__TAURI_INTERNALS__.invoke("execute", { command: "research.list", payload: {} }).then((r) => { window.__a = JSON.stringify(r.data); }); });
   await b.waitUntil(async () => (await b.execute(() => window.__a)) !== null, { timeout: 5000 });
   check((await b.execute(() => window.__a)).includes("Hansard"), "the source was saved");
+  await (await b.$("//label[contains(.,'Kind')]//select")).selectByAttribute("value", "Interview");
+  await sleep(800);
+  check(await b.execute(() => [...document.querySelectorAll("label")].some((l) => l.textContent.startsWith("Who, and when"))), "the Source label follows the kind (Interview: Who, and when)");
+  check(await (await b.$("//button[text()='Paste clipping']")).isExisting(), "Paste clipping is offered");
   await b.deleteSession();
 } finally {
   driver.kill();

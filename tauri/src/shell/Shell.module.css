@@ -85,3 +85,6 @@
 .sidePane { flex: 1 1 0; min-width: 340px; display: flex; flex-direction: column; overflow: auto; border-left: 1px solid var(--border); background: var(--bg); padding: var(--space-3); }
 .sideHead { display: flex; gap: 8px; padding-bottom: 6px; }
 .sideHead select { max-width: 100%; padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; }
+
+.binderKind { margin: 10px 8px 4px; font-size: var(--text-small); color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.empty button { margin-top: 6px; }

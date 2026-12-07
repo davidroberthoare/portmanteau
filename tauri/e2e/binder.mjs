@@ -30,6 +30,11 @@ try {
   await sleep(800);
   const now = await selectedAt();
   check(now === at - 1, `Move up moved the row (${at} -> ${now})`);
+  const side = await b.execute(() => document.querySelector("aside")?.innerText ?? "");
+  check(/Novel|Film|Television|Theatre|Mixed media/i.test(side) && /Collections/i.test(side), "the binder names the project kind and lists Collections");
+  await (await b.$("//aside//button[contains(.,'Research notes')]")).click();
+  await sleep(500);
+  check(await b.execute(() => !!document.querySelector("h1") && /Research/.test(document.querySelector("h1").innerText)), "Collections > Research notes opens Research");
   await b.deleteSession();
 } finally {
   driver.kill();

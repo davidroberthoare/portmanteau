@@ -75,3 +75,4 @@
 .optionsColumn { flex: 1 1 0; min-width: 0; }
 .previewColumn { flex: 1 1 0; min-width: 0; position: sticky; top: 0; max-height: calc(100vh - 140px); overflow: auto; }
 .previewColumn .stylePreview { max-height: none; }
+.formRow input:not([type]), .formRow input[type="text"] { flex: 1; min-width: 0; }

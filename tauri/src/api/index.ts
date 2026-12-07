@@ -254,8 +254,22 @@ export interface TextAnalysis {
 
 export interface ExportFormat { id: string; extension: string; description: string }
 /** The parts of `ExportSettings` the Compile page edits. */
+export interface PageFurniture { odd: PageSlots; even: PageSlots; first: PageSlots }
+export interface PageSlots { header: [string, string, string]; footer: [string, string, string] }
+export interface HeaderFooter {
+  page_numbers: boolean;
+  number_format: string;
+  start_number: number;
+  restart_body_numbering: boolean;
+  different_odd_even: boolean;
+  different_first_page: boolean;
+  no_header_on_chapter_openers: boolean;
+  body: PageFurniture;
+}
 export interface CompileSettings {
   kind: string;
+  margins: PageMargins | null;
+  header_footer: HeaderFooter;
   paper: string;
   font: string;
   font_size: number;

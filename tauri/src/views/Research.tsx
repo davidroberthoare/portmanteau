@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, onProjectChanged, RESEARCH_KINDS } from "../api";
 import type { ResearchNote } from "../api";
 import { pickFile } from "../api/dialogs";
@@ -7,6 +8,31 @@ import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import css from "./views.module.css";
+
+/** What the Source field asks for, by kind (the stored kind stays English). */
+function sourceLabel(kind: string): { label: string; hint: string } {
+  switch (kind) {
+    case "Interview": return { label: tr("Who, and when"), hint: tr("Name, role, date and where it was recorded") };
+    case "Data": return { label: tr("Dataset"), hint: tr("Where the figures come from, and the period they cover") };
+    case "Archive": return { label: tr("Archive & reference"), hint: tr("Collection, box, folio or catalogue number") };
+    case "Image": return { label: tr("Credit"), hint: tr("Photographer, collection, licence") };
+    case "Place": return { label: tr("Where"), hint: tr("Address, coordinates or a description of the spot") };
+    default: return { label: tr("Source"), hint: tr("Where it came from") };
+  }
+}
+
+/** A kind's name as shown. */
+function kindName(kind: string): string {
+  switch (kind) {
+    case "Note": return tr("Note");
+    case "Interview": return tr("Interview");
+    case "Data": return tr("Data");
+    case "Archive": return tr("Archive");
+    case "Image": return tr("Image");
+    case "Place": return tr("Place");
+    default: return kind;
+  }
+}
 
 /** The sourcebook: research notes with a kind, a source, a body and attached files. */
 export function Research() {
@@ -29,6 +55,30 @@ export function Research() {
   const counts = (k: string) => notes.filter((n) => n.kind === k).length;
 
   const add = () => void api.researchAdd({ kind: kind || "Note" }).then(({ id }) => select(id), fail);
+  /** A note from the text on the clipboard: its first line (or a web address, if that is all there is) names it. */
+  const paste = async () => {
+    let text = "";
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      return say(tr("No text on the clipboard"), true);
+    }
+    if (!text.trim()) return say(tr("Clipboard is empty. Copy some text first."), true);
+    const first = text.split("\n").map((l) => l.trim()).find(Boolean) ?? tr("Clipping");
+    const source = /^https?:\/\//.test(first) ? first : "";
+    void api.researchAdd({ title: first.slice(0, 70), body: text.trim(), kind: kind || "Note", source }).then(({ id }) => select(id), fail);
+  };
+  // Files dropped on the window become attachments of the open note.
+  const currentId = useRef<string | undefined>(undefined);
+  currentId.current = current?.id;
+  useEffect(() => {
+    const stop = getCurrentWebview().onDragDropEvent((e) => {
+      if (e.payload.type !== "drop" || !currentId.current) return;
+      const id = currentId.current;
+      for (const path of e.payload.paths) void api.researchAttach({ id, path }).catch(fail);
+    });
+    return () => void stop.then((f) => f());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const attach = async () => {
     if (!current) return;
     const path = await pickFile(tr("Attach a file"));
@@ -47,13 +97,14 @@ export function Research() {
           <h1>{tr("Research")}</h1>
           <div className={css.tools}>
             <button type="button" className={css.primary} onClick={add}>{tr("+ New note")}</button>
+            <button type="button" title={tr("Make a note from what is on the clipboard")} onClick={() => void paste()}>{tr("Paste clipping")}</button>
           </div>
         </div>
         <input type="search" value={query} placeholder={tr("Search research")} aria-label={tr("Search research")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%", boxSizing: "border-box", padding: 5 }} />
         <div className={css.chips}>
           <button type="button" aria-pressed={kind === ""} onClick={() => setKind("")}>{trf("All {n}", { n: notes.length })}</button>
           {RESEARCH_KINDS.filter((k) => counts(k) > 0).map((k) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{`${k} ${counts(k)}`}</button>
+            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}>{`${kindName(k)} ${counts(k)}`}</button>
           ))}
         </div>
         <p className={css.muted}>{trf("{shown} of {total}", { shown: shown.length, total: notes.length })}</p>
@@ -63,7 +114,7 @@ export function Research() {
             <li key={n.id}>
               <button type="button" aria-selected={n.id === selectedId} onClick={() => select(n.id)}>
                 <strong>{n.title || tr("Untitled")}</strong>
-                <span>{[n.kind, n.source].filter(Boolean).join(" · ")}</span>
+                <span>{[kindName(n.kind), n.source].filter(Boolean).join(" · ")}</span>
               </button>
             </li>
           ))}
@@ -74,9 +125,9 @@ export function Research() {
           <>
             <div className={css.tools} style={{ marginLeft: 0, marginBottom: 8, flexWrap: "wrap" }}>
               <label>{tr("Kind")} <select value={current.kind} onChange={(e) => void api.researchUpdate({ id: current.id, kind: e.target.value }).catch(fail)}>
-                {RESEARCH_KINDS.map((k) => <option key={k}>{k}</option>)}
+                {RESEARCH_KINDS.map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
               </select></label>
-              <label>{tr("Source")} <input key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
+              <label>{sourceLabel(current.kind).label} <input title={sourceLabel(current.kind).hint} placeholder={sourceLabel(current.kind).hint} key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
               <button type="button" onClick={() => void remove()}>{tr("Delete note")}</button>
             </div>
             <ProseEditor docId={current.id} />

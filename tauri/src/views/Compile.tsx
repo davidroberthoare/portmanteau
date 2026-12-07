@@ -4,6 +4,7 @@ import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFo
 import { pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { CompileAdvanced } from "./CompileAdvanced";
 import { PageView } from "../preview/PagePreview";
 import pv from "../preview/preview.module.css";
 import css from "./views.module.css";
@@ -171,6 +172,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
                 {check("mirror_margins", tr("Book margins (inside and outside)"))}
                 {check("chapters_start_right", tr("Chapters open on right-hand pages"))}
               </div>
+              <CompileAdvanced s={s} set={set} />
             </>
           )}
 

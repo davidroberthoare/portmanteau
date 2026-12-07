@@ -12,8 +12,18 @@ import css from "./Shell.module.css";
 const FIXED = (r: DocumentRow) => r.parent === null && r.kind === "Folder";
 const isScript = (r?: DocumentRow) => r?.medium === "Screenplay" || r?.medium === "StagePlay" || r?.medium === "TvScript";
 
+function kindLabel(kind: string): string {
+  switch (kind) {
+    case "Novel": return tr("Novel");
+    case "Film": return tr("Film");
+    case "Television": return tr("Television");
+    case "Theatre": return tr("Theatre");
+    default: return tr("Mixed media");
+  }
+}
+
 /** The binder: tree, create, move (menu or drag and drop), snapshot, include/exclude, delete with undo. */
-export function Binder({ rows }: { rows: DocumentRow[] }) {
+export function Binder({ rows, kind }: { rows: DocumentRow[]; kind?: string }) {
   const { selectedId, select, collapsed, toggleCollapsed, say, setView } = useUi();
   const visible = useMemo(() => flatten(buildTree(rows), collapsed), [rows, collapsed]);
   const [menu, setMenu] = useState<{ row: DocumentRow; x: number; y: number } | null>(null);
@@ -75,7 +85,13 @@ export function Binder({ rows }: { rows: DocumentRow[] }) {
         <button type="button" onClick={() => create(false)}>{tr("New document")}</button>
         <button type="button" onClick={() => create(true)}>{tr("New folder")}</button>
       </div>
-      {visible.length === 0 && <p className={css.empty}>{tr("Nothing here yet")}</p>}
+      {kind && <p className={css.binderKind}>{kindLabel(kind)}</p>}
+      {visible.length === 0 && (
+        <div className={css.empty}>
+          <p>{tr("Nothing here yet")}</p>
+          <button type="button" onClick={() => create(false)}>{tr("Create the first chapter")}</button>
+        </div>
+      )}
       <div role="tree" aria-label={tr("Binder")}>
         {visible.map(({ node, depth }) => {
           const { row } = node;
@@ -117,6 +133,9 @@ export function Binder({ rows }: { rows: DocumentRow[] }) {
           );
         })}
       </div>
+      <p className={css.binderKind}>{tr("Collections")}</p>
+      <button type="button" className={css.row} onClick={() => setView("corkboard")}><Icon.Corkboard size={16} className={css.rowWords} /><span className={css.rowTitle}>{tr("Corkboard")}</span></button>
+      <button type="button" className={css.row} onClick={() => setView("research")}><Icon.Research size={16} className={css.rowWords} /><span className={css.rowTitle}>{tr("Research notes")}</span></button>
       {menu && (
         <div className={css.contextMenu} role="menu" style={{ left: menu.x, top: menu.y }} onClick={(e) => e.stopPropagation()}>
           {menu.row.kind !== "Folder" && item(tr("Open"), () => setView("write"))}

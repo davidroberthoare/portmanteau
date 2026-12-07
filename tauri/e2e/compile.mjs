@@ -26,6 +26,24 @@ try {
   await sleep(400);
   await b.saveScreenshot(resolve(here, "../../shots/tauri/compile-preview.png"));
   await b.execute(() => document.querySelector("main").scrollTo(0, 0));
+  // Page setup: custom margins and a running head are saved with the format's settings.
+  const fill = (el, v) => b.execute((e, v) => { e.focus(); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); }, el, v);
+  const settingsNow = () => b.execute(() => new Promise((ok) => window.__TAURI_INTERNALS__.invoke("execute", { command: "export.settings.get", payload: { format: "PDF" } }).then((r) => ok(r.data))));
+  await (await b.$("//label[contains(.,'Automatic margins')]//input")).click();
+  const left = await b.$("input[aria-label='Margin: left']");
+  await left.waitForExist({ timeout: 5000 });
+  await fill(left, "99");
+  await b.execute(() => document.activeElement?.blur());
+  await sleep(1200);
+  check((await settingsNow()).margins?.left === 99, "a custom left margin is saved");
+  const head = await b.$("input[aria-label='Every page: Header Centre']");
+  await fill(head, "{title}");
+  await b.execute(() => document.activeElement?.blur());
+  await sleep(1200);
+  check((await settingsNow()).header_footer.body.odd.header[1] === "{title}", "a running head is saved");
+  await (await b.$("//label[contains(.,'Automatic margins')]//input")).click();
+  await sleep(800);
+  check((await settingsNow()).margins === null, "Automatic margins goes back to automatic");
   const radios = await b.$$("button[role=radio]");
   check(radios.length === 9, `nine format cards (${radios.length})`);
   const names = await b.execute(() => [...document.querySelectorAll("button[role=radio] strong")].map((e) => e.textContent));
