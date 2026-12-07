@@ -1808,7 +1808,7 @@ impl Workspace {
                                         "text": g.text,
                                         "family": match g.face.family { portmanteau_export::Family::Serif => "serif", portmanteau_export::Family::Sans => "sans", portmanteau_export::Family::Mono => "mono" },
                                         "bold": g.face.bold, "italic": g.face.italic,
-                                        "underline": g.face.underline, "strike": g.face.strike, "highlight": g.face.highlight,
+                                        "underline": g.face.underline, "strike": g.face.strike, "highlight": g.face.highlight, "border": g.face.border,
                                     })).collect::<Vec<_>>(),
                                     "source": t.source.as_ref().map(|s| json!({"doc": &*s.doc_id, "paragraph": s.paragraph, "offset": s.offset, "line": s.line, "lines": s.lines})),
                                 })

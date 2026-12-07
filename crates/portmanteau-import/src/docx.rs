@@ -331,6 +331,7 @@ impl Toggles {
                 "u" => InlineMark::Underline,
                 "strike" | "dstrike" => InlineMark::Strikethrough,
                 "highlight" => InlineMark::Highlight,
+                "bdr" => InlineMark::Border,
                 _ => continue,
             };
             if enabled {

@@ -91,6 +91,7 @@ pub(crate) fn mark_text(label: &str, mark: InlineMark, color: Color32) -> RichTe
         InlineMark::Underline => text.underline(),
         InlineMark::Strikethrough => text.strikethrough(),
         InlineMark::Highlight => text.background_color(Color32::from_rgb(255, 235, 120)),
+        InlineMark::Border => text.underline(),
     }
 }
 

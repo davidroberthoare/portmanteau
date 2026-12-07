@@ -286,7 +286,7 @@ export const PAPER_SIZES: [string, string][] = [
   ["Trade5_5x8_5", "5.5 × 8.5 in"], ["Trade6x9", "6 × 9 in"], ["BFormat", "B-format (129 × 198 mm)"],
 ];
 
-export interface LayoutSegment { text: string; family: "serif" | "sans" | "mono"; bold: boolean; italic: boolean; underline: boolean; strike: boolean; highlight: boolean }
+export interface LayoutSegment { text: string; family: "serif" | "sans" | "mono"; bold: boolean; italic: boolean; underline: boolean; strike: boolean; highlight: boolean; border: boolean }
 export interface LayoutLine {
   x: number; baseline: number; size: number; segments: LayoutSegment[];
   source: { doc: string; paragraph: number; offset: number; line: number; lines: number } | null;

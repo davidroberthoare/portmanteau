@@ -24,6 +24,9 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
                 if run.marks.contains(&InlineMark::Highlight) {
                     text = format!("<mark>{text}</mark>");
                 }
+                if run.marks.contains(&InlineMark::Border) {
+                    text = format!("<span style=\"border: 1px solid\">{text}</span>");
+                }
                 if let Some(href) = run.link.as_deref().and_then(export_href) {
                     text = format!("[{text}]({href})");
                 }

@@ -30,6 +30,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       underline: e.isActive("underline"),
       strike: e.isActive("strike"),
       highlight: e.isActive("highlight"),
+      border: e.isActive("border"),
       link: e.isActive("link"),
       style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
       canUndo: e.can().undo(),
@@ -85,6 +86,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       {toggle(tr("Underline"), s.underline, () => editor.chain().focus().toggleUnderline().run(), "U")}
       {toggle(tr("Strikethrough"), s.strike, () => editor.chain().focus().toggleStrike().run(), "S")}
       {toggle(tr("Highlight (Ctrl/Cmd+Shift+H)"), s.highlight, () => editor.chain().focus().toggleMark("highlight").run(), "H")}
+      {toggle(tr("Box around the text"), s.border, () => editor.chain().focus().toggleMark("border").run(), "▢")}
       {toggle(tr("Link"), s.link, openLink, "🔗")}
       <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>🖼</button>
       {notes && (

@@ -186,6 +186,13 @@ const Highlight = Mark.create({
   },
 });
 
+/** A thin box round the text. */
+const CharacterBorder = Mark.create({
+  name: "border",
+  parseHTML: () => [{ tag: "span.pm-border" }],
+  renderHTML: () => ["span", { class: "pm-border" }, 0],
+});
+
 export function extensions(o: SchemaOptions): AnyExtension[] {
   return [
     Document,
@@ -197,6 +204,7 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Underline,
     Strike,
     Highlight,
+    CharacterBorder,
     // Only web addresses are ever followed; clicking is handled by the editor, not the mark.
     Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https", { scheme: "item" }, { scheme: "note" }], defaultProtocol: "https" }),
     UndoRedo,

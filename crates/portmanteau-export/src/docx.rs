@@ -41,6 +41,9 @@ pub(crate) fn docx_run_properties(
     if marks.contains(&InlineMark::Highlight) {
         properties.push_str("<w:highlight w:val=\"yellow\"/>");
     }
+    if marks.contains(&InlineMark::Border) {
+        properties.push_str("<w:bdr w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>");
+    }
     let format = &paragraph.format;
     if format.bold || marks.contains(&InlineMark::Bold) {
         properties.push_str("<w:b/>");

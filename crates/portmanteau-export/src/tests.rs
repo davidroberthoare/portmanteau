@@ -2166,6 +2166,7 @@ fn a_highlighted_phrase_is_marked_in_every_format_that_can_show_it() {
         let doc = p.document_mut(&id).unwrap();
         doc.content = RichDocument::from_plain_text("Mind the bright phrase here.", "body");
         assert!(doc.content.toggle_mark(9..22, InlineMark::Highlight));
+        assert!(doc.content.toggle_mark(0..4, InlineMark::Border));
     }
     let prose = |kind: ExportKind| {
         let mut s = p.settings_for(kind);
@@ -2177,9 +2178,11 @@ fn a_highlighted_phrase_is_marked_in_every_format_that_can_show_it() {
     let html = html_manuscript(&p, &prose(ExportKind::Html));
     assert!(html.contains("<mark>bright phrase</mark>"), "{html}");
     assert!(html.contains("mark {"), "the stylesheet colours it");
+    assert!(html.contains(r#"<span class="boxed">Mind</span>"#) && html.contains(".boxed {"), "{html}");
     assert!(markdown_manuscript(&p, &prose(ExportKind::Markdown)).contains("<mark>bright phrase</mark>"));
     let xml = docx_document_xml(docx_manuscript(&p, &prose(ExportKind::Docx)));
     assert!(xml.contains(r#"<w:highlight w:val="yellow"/>"#), "{xml}");
+    assert!(xml.contains("<w:bdr "), "{xml}");
     // The PDF paints a yellow rectangle behind the words: its content stream names the colour.
     let plain = {
         let mut q = p.clone();

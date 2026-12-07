@@ -352,3 +352,9 @@ Paged mode, zoom control.
 - New inline mark `Highlight` (core `InlineMark`), through every layer: editor mark (`editor/schema.ts`, toolbar **H**, Ctrl/Cmd+Shift+H), the Paged view (a yellow stroke under the text; SVG cannot paint a box behind a span), PDF (a yellow rectangle behind the words), DOCX (`w:highlight yellow`, also read on import), HTML/EPUB (`<mark>` with a stylesheet colour), Markdown (`<mark>`). Final Draft, Fountain and plain text have no such thing and leave it out. The egui editor shows it but has no button for it.
 - Tests: `a_highlighted_phrase_is_marked_in_every_format_that_can_show_it` (PDF and DOCX also rendered and looked at), `e2e/highlight.mjs` in the real window.
 - Next in phase 6, in order: inline border, paragraph border, drop cap, parallel text.
+
+## 6.2 Inline border
+
+- Inline mark `Border`: the **▢** toolbar button; PDF draws a thin rectangle round the words, DOCX `w:bdr`, HTML/EPUB `<span class="boxed">`, Markdown an inline-styled span. Final Draft, Fountain and plain text leave it out. The Paged view can only mark it with a line above and below the words (an SVG span cannot have a box); the PDF and Word render of the test document were looked at and show the box.
+- Tests: the same cross-format test as highlight, `e2e/highlight.mjs` (also saved and reopened).
+- Next: paragraph border, drop cap, parallel text.

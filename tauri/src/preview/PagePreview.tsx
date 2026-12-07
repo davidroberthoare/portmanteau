@@ -15,7 +15,7 @@ function Line({ line, onPick }: { line: LayoutLine; onPick?: (doc: string, parag
       onClick={src && onPick ? () => onPick(src.doc, src.paragraph, src.offset) : undefined}
     >
       {line.segments.map((g, i) => (
-        <tspan key={i} fontFamily={FAMILY[g.family]} fontWeight={g.bold ? 700 : 400} fontStyle={g.italic ? "italic" : "normal"} stroke={g.highlight ? "#ffeb78" : undefined} strokeWidth={g.highlight ? line.size * 0.95 : undefined} strokeLinejoin="round" paintOrder="stroke" textDecoration={[g.underline && "underline", g.strike && "line-through"].filter(Boolean).join(" ") || undefined}>
+        <tspan key={i} fontFamily={FAMILY[g.family]} fontWeight={g.bold ? 700 : 400} fontStyle={g.italic ? "italic" : "normal"} stroke={g.highlight ? "#ffeb78" : undefined} strokeWidth={g.highlight ? line.size * 0.95 : undefined} strokeLinejoin="round" paintOrder="stroke" textDecoration={[g.border && "underline overline", g.underline && "underline", g.strike && "line-through"].filter(Boolean).join(" ") || undefined}>
           {g.text}
         </tspan>
       ))}

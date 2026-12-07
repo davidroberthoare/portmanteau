@@ -317,7 +317,7 @@ pub(crate) fn stylesheet(
     css.push_str(".title-page .contact { margin: 0; font-size: .8em; color: #555; text-align: center; text-indent: 0; }\n");
     }
     css.push_str(".noteref { text-decoration: none; }\n.note p { text-indent: 0; font-size: .9em; }\n.note a { text-decoration: none; }\n");
-    css.push_str("mark { background: #fff0a0; color: inherit; }\n");
+    css.push_str("mark { background: #fff0a0; color: inherit; }\n.boxed { border: .06em solid currentColor; padding: 0 .12em; }\n");
     css.push_str(".toc a { color: inherit; }\n.cover { text-align: center; margin: 0; padding: 0; }\n.cover img { max-width: 100%; }\n");
 
     // 3. Script elements, one class per kind, straight from the element styles.
@@ -369,6 +369,9 @@ pub(crate) fn html_runs(paragraph: &ProseParagraph) -> String {
                 }
                 if run.marks.contains(&InlineMark::Highlight) {
                     text = format!("<mark>{text}</mark>");
+                }
+                if run.marks.contains(&InlineMark::Border) {
+                    text = format!("<span class=\"boxed\">{text}</span>");
                 }
                 // A footnote marker: a numbered link to the note's <aside> (EPUB readers
                 // open it as a popup); the note links back.

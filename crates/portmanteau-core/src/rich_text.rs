@@ -556,6 +556,8 @@ pub enum InlineMark {
     Strikethrough,
     /// A marker-pen background behind the text.
     Highlight,
+    /// A thin box drawn round the text.
+    Border,
 }
 
 /// Where a picture sits across the page.

@@ -4,7 +4,7 @@
 import type { ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, TextRun } from "../api";
 
 export interface PmMark {
-  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "link";
+  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "border" | "link";
   attrs?: { href: string };
 }
 export interface PmNode {
@@ -20,9 +20,9 @@ export interface PmDoc {
 }
 
 /** The order a text run lists its marks in (the Rust enum's order). */
-const MARK_ORDER: InlineMark[] = ["bold", "italic", "underline", "strikethrough", "highlight"];
-const TO_PM: Record<InlineMark, PmMark["type"]> = { bold: "bold", italic: "italic", underline: "underline", strikethrough: "strike", highlight: "highlight" };
-const FROM_PM: Record<string, InlineMark | undefined> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough", highlight: "highlight" };
+const MARK_ORDER: InlineMark[] = ["bold", "italic", "underline", "strikethrough", "highlight", "border"];
+const TO_PM: Record<InlineMark, PmMark["type"]> = { bold: "bold", italic: "italic", underline: "underline", strikethrough: "strike", highlight: "highlight", border: "border" };
+const FROM_PM: Record<string, InlineMark | undefined> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough", highlight: "highlight", border: "border" };
 
 const DEFAULT_PADDING = 10;
 

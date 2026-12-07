@@ -20,7 +20,7 @@ test("marks, links, breaks, pictures and notes are carried exactly", () => {
         style_id: "body",
         content: [
           { type: "text", text: "Plain " },
-          { type: "text", text: "all", marks: ["bold", "italic", "underline", "strikethrough", "highlight"] },
+          { type: "text", text: "all", marks: ["bold", "italic", "underline", "strikethrough", "highlight", "border"] },
           { type: "text", text: " site", link: "https://example.com" },
           { type: "hard_break" },
           { type: "image", asset_id: "assets/images/a.png", alt_text: "alt", caption: "cap", width: 120, align: "right", wrap: true, padding: 4 },

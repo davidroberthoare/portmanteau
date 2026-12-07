@@ -33,6 +33,11 @@ try {
   await (await b.$("//button[@title='Highlight (Ctrl/Cmd+Shift+H)']")).click();
   await sleep(500);
   check((await b.$$(".ProseMirror[data-page] mark.pm-highlight")).length > 0, "the toolbar H button highlights too");
+  await page.click();
+  await b.keys(["Control", "a"]);
+  await (await b.$("//button[@title='Box around the text']")).click();
+  await sleep(500);
+  check((await b.$$(".ProseMirror[data-page] span.pm-border")).length > 0, "the box button draws a border round the selection");
   await b.execute(() => document.activeElement && document.activeElement.blur());
   await sleep(1500);
   // Leave the document and come back: the mark was saved.
@@ -41,6 +46,7 @@ try {
   await (await b.$("//aside//*[contains(text(),'Chapter One')]")).click();
   await sleep(1200);
   check((await b.$$(".ProseMirror[data-page] mark.pm-highlight")).length > 0, "the highlight is still there after reopening the document");
+  check((await b.$$(".ProseMirror[data-page] span.pm-border")).length > 0, "the border is still there after reopening the document");
   await (await b.$("//header//button[text()='Paged']")).click();
   await sleep(1500);
   const painted = await b.execute(() => [...document.querySelectorAll("svg tspan")].filter((t) => t.getAttribute("stroke") === "#ffeb78").length);
