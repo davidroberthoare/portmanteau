@@ -346,3 +346,9 @@ Paged mode, zoom control.
 - A visible focus ring for every control (`:focus-visible` in `theme/tokens.css`).
 - `e2e/a11y.mjs` visits all eleven pages in the real window: every visible button, field, select and tab has an accessible name (label, aria-label, title or text), and Tab walks through 25 distinct controls on the Write page. All passed without further changes.
 - Not covered: screen-reader announcements for live messages (the status bar is `role=status`), the menus' arrow-key movement (Tab and Esc work), and dialogs other than the ones opened by hand. A real screen reader has not been tried.
+
+## 6.1 Highlight
+
+- New inline mark `Highlight` (core `InlineMark`), through every layer: editor mark (`editor/schema.ts`, toolbar **H**, Ctrl/Cmd+Shift+H), the Paged view (a yellow stroke under the text; SVG cannot paint a box behind a span), PDF (a yellow rectangle behind the words), DOCX (`w:highlight yellow`, also read on import), HTML/EPUB (`<mark>` with a stylesheet colour), Markdown (`<mark>`). Final Draft, Fountain and plain text have no such thing and leave it out. The egui editor shows it but has no button for it.
+- Tests: `a_highlighted_phrase_is_marked_in_every_format_that_can_show_it` (PDF and DOCX also rendered and looked at), `e2e/highlight.mjs` in the real window.
+- Next in phase 6, in order: inline border, paragraph border, drop cap, parallel text.

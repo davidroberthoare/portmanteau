@@ -554,6 +554,8 @@ pub enum InlineMark {
     Italic,
     Underline,
     Strikethrough,
+    /// A marker-pen background behind the text.
+    Highlight,
 }
 
 /// Where a picture sits across the page.

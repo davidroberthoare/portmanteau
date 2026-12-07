@@ -2157,3 +2157,39 @@ fn a_line_with_a_footnote_moves_to_the_next_page_when_its_note_would_not_fit() {
     let texts: Vec<String> = layout.pages.iter().flat_map(|p| p.items.iter()).filter_map(|i| i.segments.first().map(|s| s.text.clone())).collect();
     assert_eq!(texts.iter().filter(|t| t.contains("a source worth keeping")).count(), 8);
 }
+
+#[test]
+fn a_highlighted_phrase_is_marked_in_every_format_that_can_show_it() {
+    let mut p = Project::new("Marker", ProjectKind::Novel);
+    let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);
+    {
+        let doc = p.document_mut(&id).unwrap();
+        doc.content = RichDocument::from_plain_text("Mind the bright phrase here.", "body");
+        assert!(doc.content.toggle_mark(9..22, InlineMark::Highlight));
+    }
+    let prose = |kind: ExportKind| {
+        let mut s = p.settings_for(kind);
+        s.compile_type = Some(CompileType::Prose);
+        s.include_title_page = false;
+        s.include_toc = false;
+        s
+    };
+    let html = html_manuscript(&p, &prose(ExportKind::Html));
+    assert!(html.contains("<mark>bright phrase</mark>"), "{html}");
+    assert!(html.contains("mark {"), "the stylesheet colours it");
+    assert!(markdown_manuscript(&p, &prose(ExportKind::Markdown)).contains("<mark>bright phrase</mark>"));
+    let xml = docx_document_xml(docx_manuscript(&p, &prose(ExportKind::Docx)));
+    assert!(xml.contains(r#"<w:highlight w:val="yellow"/>"#), "{xml}");
+    // The PDF paints a yellow rectangle behind the words: its content stream names the colour.
+    let plain = {
+        let mut q = p.clone();
+        q.document_mut(&id).unwrap().content = RichDocument::from_plain_text("Mind the bright phrase here.", "body");
+        pdf_manuscript(&q, &prose(ExportKind::Pdf))
+    };
+    let marked = pdf_manuscript(&p, &prose(ExportKind::Pdf));
+    assert!(marked.len() != plain.len(), "the highlighted PDF draws something more");
+    if let Ok(dir) = std::env::var("PORTMANTEAU_DUMP") {
+        std::fs::write(format!("{dir}/highlight.pdf"), &marked).unwrap();
+        std::fs::write(format!("{dir}/highlight.docx"), docx_manuscript(&p, &prose(ExportKind::Docx))).unwrap();
+    }
+}

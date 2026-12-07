@@ -49,3 +49,4 @@
 .field :global(.ProseMirror[data-placeholder] p:only-child:has(> br:only-child))::before { content: attr(data-placeholder); color: var(--muted); pointer-events: none; }
 .paper :global(.pm-find) { background: #ffe58a; color: inherit; }
 .paper :global(.pm-find-current) { background: #ffb340; outline: 1px solid #c9791a; }
+.paper :global(mark.pm-highlight) { background: #ffeb78; color: inherit; }

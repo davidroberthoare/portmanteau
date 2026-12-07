@@ -4,4 +4,4 @@
  * Inline character formatting. Paragraph-level appearance belongs to the
  * paragraph's stylesheet entry.
  */
-export type InlineMark = "bold" | "italic" | "underline" | "strikethrough";
+export type InlineMark = "bold" | "italic" | "underline" | "strikethrough" | "highlight";

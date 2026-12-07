@@ -330,6 +330,7 @@ impl Toggles {
                 "i" => InlineMark::Italic,
                 "u" => InlineMark::Underline,
                 "strike" | "dstrike" => InlineMark::Strikethrough,
+                "highlight" => InlineMark::Highlight,
                 _ => continue,
             };
             if enabled {

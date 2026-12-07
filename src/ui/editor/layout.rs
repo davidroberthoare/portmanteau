@@ -547,6 +547,9 @@ pub(super) fn apply_inline_marks(
     } else {
         Stroke::NONE
     };
+    if marks.contains(&InlineMark::Highlight) {
+        format.background = Color32::from_rgb(255, 235, 120);
+    }
 }
 
 /// Apply an all-caps paragraph style for display without changing the

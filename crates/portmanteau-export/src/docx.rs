@@ -38,6 +38,9 @@ pub(crate) fn docx_run_properties(
     }
     let half_points = (paragraph.format.size.max(8.0) * 2.0).round() as i32;
     properties.push_str(&format!("<w:sz w:val=\"{half_points}\"/>"));
+    if marks.contains(&InlineMark::Highlight) {
+        properties.push_str("<w:highlight w:val=\"yellow\"/>");
+    }
     let format = &paragraph.format;
     if format.bold || marks.contains(&InlineMark::Bold) {
         properties.push_str("<w:b/>");

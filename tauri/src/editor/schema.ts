@@ -1,7 +1,7 @@
 // The editor's schema mirrors RichDocument and allows nothing the model cannot hold
 // (migration plan §5.4): paragraphs with a style id, bold/italic/underline/strike/link
 // marks, hard breaks, pictures and notes. Anything else that is pasted becomes paragraphs.
-import { Extension, Node, type AnyExtension } from "@tiptap/core";
+import { Extension, Mark, Node, type AnyExtension } from "@tiptap/core";
 import Bold from "@tiptap/extension-bold";
 import Document from "@tiptap/extension-document";
 import HardBreak from "@tiptap/extension-hard-break";
@@ -176,6 +176,16 @@ const Keys = (o: SchemaOptions) =>
     },
   });
 
+/** A marker-pen background (exports paint it yellow). */
+const Highlight = Mark.create({
+  name: "highlight",
+  parseHTML: () => [{ tag: "mark" }],
+  renderHTML: () => ["mark", { class: "pm-highlight" }, 0],
+  addKeyboardShortcuts() {
+    return { "Mod-Shift-h": () => this.editor.commands.toggleMark(this.name) };
+  },
+});
+
 export function extensions(o: SchemaOptions): AnyExtension[] {
   return [
     Document,
@@ -186,6 +196,7 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Italic,
     Underline,
     Strike,
+    Highlight,
     // Only web addresses are ever followed; clicking is handled by the editor, not the mark.
     Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https", { scheme: "item" }, { scheme: "note" }], defaultProtocol: "https" }),
     UndoRedo,

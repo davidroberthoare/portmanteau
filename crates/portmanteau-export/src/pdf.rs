@@ -72,6 +72,8 @@ pub struct Face {
     /// Drawn with a line under or through the text.
     pub underline: bool,
     pub strike: bool,
+    /// A marker-pen background behind the text.
+    pub highlight: bool,
     /// A web address the text opens when clicked, as a number from
     /// `link_id` (0 = none). Kept in the face so that text with a different
     /// link is a different segment.
@@ -123,6 +125,7 @@ impl Face {
             fallback: false,
             underline: false,
             strike: false,
+            highlight: false,
             link: 0,
             note: 0,
         }
@@ -135,6 +138,11 @@ impl Face {
     /// The same face, opening `link` (a number from `link_id`) when clicked.
     fn with_link(self, link: u32) -> Self {
         Self { link, ..self }
+    }
+
+    /// The same face on a marker-pen background when `on`.
+    fn with_highlight(self, on: bool) -> Self {
+        Self { highlight: self.highlight || on, ..self }
     }
 
     /// The same face with a line under or through it, or raised/lowered.
@@ -154,6 +162,7 @@ impl Face {
             fallback: true,
             underline: false,
             strike: false,
+            highlight: false,
             link: 0,
             note: 0,
         }
@@ -269,7 +278,7 @@ fn face_for_char(c: char, base: Face) -> Face {
     if measured.has_char(c) {
         base
     } else {
-        Face::fallback().with_decoration(base.underline, base.strike)
+        Face::fallback().with_decoration(base.underline, base.strike).with_highlight(base.highlight)
     }
 }
 
@@ -1886,7 +1895,7 @@ fn flow_prose_paragraph(
                 let face = base.with_marks(bold, italic).with_decoration(
                     format.underline || run.marks.contains(&InlineMark::Underline),
                     format.strikethrough || run.marks.contains(&InlineMark::Strikethrough)
-                );
+                ).with_highlight(run.marks.contains(&InlineMark::Highlight));
                 // A web link is underlined and clickable in the PDF.
                 let face = match run.link.as_deref().and_then(crate::export_href) {
                     Some(url) => face.with_decoration(true, false).with_link(link_id(&url)),
@@ -2459,6 +2468,18 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
                 }
                 let size = item.size;
                 let baseline = item.baseline;
+                if segment.face.highlight {
+                    let width = text_width(&segment.text, segment.face, size);
+                    if let Some(rect) = krilla::geom::Rect::from_xywh(x, baseline - size * 0.82, width, size * 1.05) {
+                        let mut builder = krilla::geom::PathBuilder::new();
+                        builder.push_rect(rect);
+                        if let Some(path) = builder.finish() {
+                            surface.set_fill(Some(Fill { paint: krilla::color::rgb::Color::new(255, 235, 120).into(), ..Fill::default() }));
+                            surface.draw_path(&path);
+                            surface.set_fill(Some(Fill::default()));
+                        }
+                    }
+                }
                 surface.draw_text(
                     Point::from_xy(x, baseline),
                     krilla_font(segment.face),
