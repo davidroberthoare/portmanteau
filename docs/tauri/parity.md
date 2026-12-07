@@ -62,7 +62,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [ ] New character (name, role) and "+ New character…" from a cue popup
 - [ ] Footnote window: text, remove, "printed at the end of the chapter"
 - [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
-- [ ] Compare version / diff window (see §J)
+- [x] Compare version / diff window (see §J)
 - [ ] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
 - [x] Replace-project question when there are unsaved changes (`replace_dialog`)
 - [~] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
@@ -84,7 +84,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Dev aids → `npm run shots` environment (§6)
 - [ ] `PORTMANTEAU_VIEW`, `_DOC`, `_THEME`, `_LANG`, `_LANGUAGE_PICKER`, `_PROJECT`, `_SETTINGS_TAB`, `_COMPILE_SECTION`, `_PAGED`, `_PREVIEW_PAGE`, `_FIND`, `_SEARCH`, `_DIFF`, `_ABOUT`, `_IMPORT`, `_STATS`, `_QUIT_PROMPT`, `_SPELLING`, `_GRAMMAR`, `_FOCUS`, `_PIN`, `_SPLIT`
-- [ ] Test runs never write the writer's config
+- [x] Test runs never write the writer's config
 
 ---
 
@@ -109,10 +109,10 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Paper page with the project's styles; editor zoom out / in (`editor/mod.rs`, `layout.rs`)
 - [x] Prose editor: placeholder "Begin at the beginning…", words and reading-time line (`prose.rs`)
 - [x] Headings (chapter heading and any style named "heading") draw bold (styles come from the sheet)
-- [ ] Folder page: name, synopsis, contents list, empty state (`editor/mod.rs`)
+- [x] Folder page: name, synopsis, contents list, empty state (`editor/mod.rs`)
 - [x] Empty state "Nothing open" with "New chapter"
 - [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
-- [ ] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
+- [x] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
 - [x] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
 - [x] Split view: second editor beside the first with its own document picker (5.2j)
 - [x] Pinned writing page beside other views (Show Editor); not beside Research (5.2j)
@@ -131,7 +131,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
 - [~] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
 - [~] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
-- [ ] Pasting text links addresses in it
+- [~] Pasting text links addresses in it
 - [~] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
 
 ### Pictures (`editor/images.rs`, `app.rs`)
@@ -158,7 +158,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ### Find in the editor (`ui/find_bar.rs`, `find_ui.rs`)
 - [x] ⌘F find bar, ⌘H replace; options case / whole word / regex; "{n} of {total}"; previous / next (Shift+Enter / Enter)
 - [x] Replace this match, Replace all (snapshot first); "Search whole project" hand-off
-- [ ] Highlights matches (`paint_matches`). **Better:** works in every editor mode
+- [x] Highlights matches (`paint_matches`). **Better:** works in every editor mode
 
 ## D. Inspector (`ui/inspector.rs`)
 - [~] Tabs: Document, Notes, Versions
@@ -249,7 +249,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ## R. Output and API (shared crates, no UI work, must keep working)
 - [ ] All `portmanteau-api` commands, CLI and MCP unchanged (new commands: `style.css`, `spell.check`, `spell.suggest`, `export.layout`, `document.update` with `content`)
-- [ ] `project-changed` events (§5.3)
+- [x] `project-changed` events (§5.3)
 
 ---
 

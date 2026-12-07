@@ -30,6 +30,10 @@ try {
   await sleep(800);
   const now = await selectedAt();
   check(now === at - 1, `Move up moved the row (${at} -> ${now})`);
+  // A folder opens its page: what is inside it.
+  await b.execute(() => { const f = [...document.querySelectorAll("[role=treeitem]")].find((e) => e.querySelector("span[aria-label]")); f?.click(); });
+  await sleep(600);
+  check(await b.execute(() => !!document.querySelector("main ul") && document.querySelector("main h1")?.innerText.length > 0), "selecting a folder lists its contents");
   const side = await b.execute(() => document.querySelector("aside")?.innerText ?? "");
   check(/Novel|Film|Television|Theatre|Mixed media/i.test(side) && /Collections/i.test(side), "the binder names the project kind and lists Collections");
   await (await b.$("//aside//button[contains(.,'Research notes')]")).click();

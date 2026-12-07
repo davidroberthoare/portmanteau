@@ -261,7 +261,24 @@ export function Shell() {
           ) : (
             <section className={css.page}>
               <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing open")) : viewLabel(view)}</h1>
-              <p className={css.muted}>{view === "write" ? tr("Select a chapter or scene in the binder to write.") : tr("This page arrives in a later step.")}</p>
+              <p className={css.muted}>{view === "write" ? (selected?.kind === "Folder" ? tr("Contents") : tr("Select a chapter or scene in the binder to write.")) : tr("This page arrives in a later step.")}</p>
+              {view === "write" && selected?.kind === "Folder" && (
+                <>
+                  <p className={css.muted}>{selected.synopsis}</p>
+                  {rows.some((r) => r.parent === selected.id) ? (
+                    <ul className={css.folderList}>
+                      {rows.filter((r) => r.parent === selected.id).map((r) => (
+                        <li key={r.id}>
+                          <button type="button" onClick={() => useUi.getState().select(r.id)}>{r.title || tr("Untitled")}</button>
+                          <span className={css.muted}>{trf("{words} words", { words: r.words })}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className={css.muted}>{tr("Nothing here yet")}</p>
+                  )}
+                </>
+              )}
               {view === "write" && !selected && (
                 <button type="button" onClick={() => void api.documentCreate({ kind: "Chapter", medium: "Prose" }).then((r) => useUi.getState().select(r.id), (e: Error) => say(e.message, true))}>{tr("New chapter")}</button>
               )}

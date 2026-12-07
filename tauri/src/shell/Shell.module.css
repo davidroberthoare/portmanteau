@@ -92,3 +92,7 @@
 .neighbours { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); display: flex; gap: 8px; padding: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 2px 8px rgb(0 0 0 / 12%); }
 .neighbours button { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: var(--muted); font: inherit; cursor: pointer; }
 .neighbours button:disabled { opacity: 0.4; cursor: default; }
+
+.folderList { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.folderList li { display: flex; gap: 12px; align-items: baseline; }
+.folderList button { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-align: left; }
