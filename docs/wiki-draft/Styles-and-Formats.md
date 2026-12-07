@@ -31,3 +31,7 @@ Scripts use **element types** instead: Scene heading, Action, Character, Parenth
 ## Which settings each format uses
 
 PDF, EPUB, HTML and DOCX set the text in a style's own look: font, size, leading, indents, spacing, alignment, bold, italic, underline, strikethrough and all caps. Markdown, plain text, Fountain and Final Draft have no fonts or pages, so in Compile only **All caps** applies to them.
+
+## The sample page
+
+Settings > Styles shows the options on the left and, on the right, one sample page that uses every style of the writing mode, so you see them in context next to each other. The style you are editing is outlined.

@@ -27,3 +27,10 @@ Characters, places, events and props (plus a "Custom" kind of your own), each wi
 - **Notes** is a rich-text field. Type **@** to link to another item or note (for example `@Elias Rook`). **Ctrl+click** a link to jump there.
 - **Linked from** lists the items whose notes link here. **Appearances** lists every document that names or links this item (a character is also found by first name). Click one to open the document at the first place it appears.
 - Characters you add here also appear as suggestions when you type a **Character** line in a script.
+
+## Research notes in the new window
+
+- The Source field changes with the kind of note (an interview asks "Who, and when"; data asks where the figures come from).
+- **Paste clipping** makes a note from the text on your clipboard; a web address becomes its source.
+- Drop files onto the window to attach them to the open note.
+- **Mentioned in** lists the documents that link to the note; click one to open it.

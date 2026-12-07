@@ -35,3 +35,5 @@ On macOS use **Cmd** where this page says **Ctrl**.
 |---|---|
 | **Tab** / **Shift+Tab** | Next / previous element type for the current line |
 | **Ctrl+1, 2, 3…** | Set the line's element type directly |
+
+> Ctrl+Alt+F (⌘⌥F) inserts a footnote; Ctrl+Shift+F opens Search.

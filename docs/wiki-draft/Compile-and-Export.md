@@ -64,3 +64,13 @@ The preview draws the output's actual pages, not an approximation. Use **Prev / 
 - Compile often as you write: it's a quick way to see what your pages really look like.
 - Writing a novel and a script in one project? Compile twice, once "as" each kind.
 - Check **Contents** before sending a manuscript out: that research notes and your author notes are not ticked.
+
+## Setting up a format
+
+Compile shows the options on the left and a live page preview on the right, the way Word's Print page does. For PDF and Word you also get:
+
+- **Margins:** automatic, or your own top, bottom, left and right.
+- **Headers, footers and page numbers:** number style (1, i, I), first number, restart at the body, different left/right and first pages, and three slots (left, centre, right) for header and footer text, with fields such as the page number, title, author and chapter.
+- **Type for this format:** pick an element (body, chapter heading, scene heading, dialogue…) and set its font, size, spacing, indents, alignment, capitals, bold, italic and underline for this format only.
+- **Contents:** its heading, which entries it lists, and where it goes (right after the title page, or after a front-matter page you pick).
+- **Cover picture** (EPUB): switch it on, choose or remove the picture.

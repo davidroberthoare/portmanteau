@@ -80,3 +80,12 @@ When the spelling language is English, the Write toolbar has a **Grammar** butto
 Tick **Style suggestions** (or Settings › Preferences) to include wordiness, repeated words and readability hints as well as mistakes. In a script only action and dialogue are checked. Spelling stays with the Spelling panel, and nothing leaves your computer.
 
 Grammar checking is for English only for now; with another spelling language the panel says so. The same check is available to scripts and agents as `grammar.check` / `check_grammar`.
+
+## Small helpers
+
+- With nothing written yet a page shows "Begin at the beginning…"; with nothing selected you get **New chapter**.
+- **Spelling and grammar:** the toolbar shows "N problems" with Previous and Next buttons that step through them, opening each word's suggestions.
+- **Split view:** drag the handle between the two pages to size them.
+- **Previous / next document:** a small strip at the foot of the page jumps to the neighbouring documents (Settings turns it off).
+- The inspector (right) and the binder (left) appear in Write only; other pages use the whole window.
+- **Insert > Image…** and **Insert > Footnote** (Ctrl+Alt+F) are in the Insert menu. The inspector's Document tab lists the pictures in the document.
