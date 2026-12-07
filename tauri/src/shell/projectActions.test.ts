@@ -7,7 +7,7 @@ function setup(over: { dirty?: boolean; path?: string | null; answer?: boolean; 
   const say = vi.fn();
   const deps: Deps = {
     info: () => ({ dirty: over.dirty ?? false, path: over.path ?? null }) as ProjectInfo,
-    app: () => ({ recent: [], save_draft: "/home/x/Portmanteau/book.portmanteau/", welcome: false, notice: null, version: "0", options: { view: null, doc: null, theme: null } }),
+    app: () => ({ recent: [], save_draft: "/home/x/Portmanteau/book.portmanteau/", welcome: false, notice: null, version: "0", options: { view: null, doc: null, theme: null, shots: true } }),
     projectNew: async (a) => void calls.push(`new ${a.title} ${a.kind} ${a.starter_pages?.length ?? 0}`),
     projectOpen: async (a) => {
       if (over.fail) throw new Error("not a project");

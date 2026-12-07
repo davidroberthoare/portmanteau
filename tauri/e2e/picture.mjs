@@ -37,7 +37,15 @@ try {
   await b.waitUntil(async () => (await b.execute(() => window.__answer)) !== null, { timeout: 10000 });
   const answer = await b.execute(() => window.__answer);
   check(answer === "done", "picture stored and placed (" + answer + ")");
-  await b.waitUntil(async () => b.execute(() => !!document.querySelector("img.pm-picture")), { timeout: 8000 }).catch(() => {});
+  // The write above bypasses the app's own bookkeeping; if its change event was missed, send it again.
+  for (let i = 0; i < 4 && !(await b.execute(() => !!document.querySelector("img.pm-picture"))); i++) {
+    await b.execute(() => {
+      const call = (command, payload) => window.__TAURI_INTERNALS__.invoke("execute", { command, payload });
+      call("document.list", {}).then((rows) => call("document.get", { id: rows.data.find((x) => x.title.startsWith("Chapter One")).id }))
+        .then((d) => call("document.update", { id: d.data.id, content: d.data.content, synopsis: d.data.synopsis + " " }));
+    });
+    await sleep(1500);
+  }
   await sleep(500);
   const loaded = await b.execute(() => { const i = document.querySelector("img.pm-picture"); return i ? i.naturalWidth : -1; });
   check(loaded === 2, `the picture decoded through pm-asset (naturalWidth ${loaded})`);
@@ -45,6 +53,8 @@ try {
   await sleep(300);
   const bar = await b.execute(() => !!document.querySelector("[role=group][aria-label=Picture]"));
   check(bar, "selecting the picture shows its bar");
+  await sleep(800);
+  check(await b.execute(() => document.body.innerText.includes("Pictures in this document") && document.body.innerText.includes("a dot")), "the inspector lists the picture");
   await b.deleteSession();
 } finally {
   driver.kill();

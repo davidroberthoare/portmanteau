@@ -404,3 +404,11 @@ The binder tree now shows only in Write (like the inspector), so other pages use
 
 ### 7.7 Compile: cover, Contents placement, type per format
 Compile gets: an EPUB "Cover picture" switch with Choose cover… / Remove cover (the project cover, same command as the Project page); "Placed" under Table of contents (right after the title page, or after a front-matter document: `toc_after`); and a "Type for this format" card (`CompileStyles.tsx`) editing each element's font, size, spacing, indents, alignment and flags through `export.settings.update {styles}`, for PDF, EPUB, HTML and DOCX. Not built: a per-format cover of its own, "reset to base". e2e: `compile.mjs` saves a body size and a placement. The inspector's "Project compass" label is already "Logline" in the Tauri app.
+
+### 7.8 Research "Mentioned in", placeholder, pictures list, session restore
+- Research notes list the documents that link to them (`note:<id>`), found client-side by reading each document; clicking one opens it in Write. Attachment open / show-in-folder is still missing.
+- An empty page shows "Begin at the beginning…" (TipTap Placeholder, main editor only). With nothing selected, Write says "Nothing open" with a New chapter button.
+- The inspector's Document tab lists the pictures in the document.
+- The last page and document are restored at start (`pm-session` in localStorage; skipped for test/screenshot runs via `StartOptions.shots`, and when PORTMANTEAU_VIEW/DOC are given). The last *project* is not reopened yet.
+- Parity ticks were audited by grepping the source; items ticked [x] without a dedicated e2e: status bar, dirty tracking, hide-binder, Replace this match, style suggestions.
+- picture.mjs re-sends its raw write if the editor missed the change event (the test bypasses the app's bookkeeping).

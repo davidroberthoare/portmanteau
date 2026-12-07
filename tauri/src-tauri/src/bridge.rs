@@ -151,12 +151,14 @@ pub struct StartOptions {
     pub view: Option<String>,
     pub doc: Option<String>,
     pub theme: Option<String>,
+    /// A test or screenshot run: nothing from an earlier session is restored.
+    pub shots: bool,
 }
 
 impl StartOptions {
     pub fn from_env() -> Self {
         let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-        StartOptions { view: var("PORTMANTEAU_VIEW"), doc: var("PORTMANTEAU_DOC"), theme: var("PORTMANTEAU_THEME") }
+        StartOptions { view: var("PORTMANTEAU_VIEW"), doc: var("PORTMANTEAU_DOC"), theme: var("PORTMANTEAU_THEME"), shots: std::env::var("PORTMANTEAU_SHOTS").is_ok() }
     }
 }
 

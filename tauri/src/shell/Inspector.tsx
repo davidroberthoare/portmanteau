@@ -47,6 +47,12 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
   const say = useUi((s) => s.say);
   const update = (args: Parameters<typeof api.documentUpdate>[0]) => api.documentUpdate({ ...args, id: row.id }).then(reload, (e: Error) => say(e.message, true));
   if (!doc) return null;
+  const pictures: string[] = [];
+  for (const para of doc.content.paragraphs) {
+    for (const part of para.content) {
+      if (part.type === "image") pictures.push(part.alt_text || part.caption || trf("Picture {n}", { n: pictures.length + 1 }));
+    }
+  }
   const readMinutes = Math.ceil(row.words / 238);
   if (tab === "document") {
     return (
@@ -88,6 +94,14 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
           <span><b>{row.pages ?? pages ?? "—"}</b> {tr("pages")}</span>
           <span><b>{trf("{n}m", { n: readMinutes })}</b> {tr("read")}</span>
         </div>
+        {pictures.length > 0 && (
+          <div className={css.field}>
+            <span className={css.factLabel}>{tr("Pictures in this document")}</span>
+            <ul className={css.muted} style={{ margin: 0, paddingLeft: 18 }}>
+              {pictures.map((p, i) => <li key={i}>{p}</li>)}
+            </ul>
+          </div>
+        )}
         <p className={css.muted}>{trf("Created {date}", { date: doc.created.slice(0, 10) })} · {trf("Edited {date}", { date: doc.updated.slice(0, 10) })}</p>
       </>
     );

@@ -31,6 +31,8 @@ try {
   await sleep(800);
   check(await b.execute(() => [...document.querySelectorAll("label")].some((l) => l.textContent.startsWith("Who, and when"))), "the Source label follows the kind (Interview: Who, and when)");
   check(await (await b.$("//button[text()='Paste clipping']")).isExisting(), "Paste clipping is offered");
+  await (await b.$("//strong[text()='Mentioned in']")).waitForExist({ timeout: 5000 });
+  check(await b.execute(() => document.body.innerText.includes("Nowhere yet")), "Mentioned in lists where a note is linked (nowhere yet)");
   await b.deleteSession();
 } finally {
   driver.kill();

@@ -68,7 +68,7 @@ export interface AppInfo {
   notice: string | null;
   version: string;
   /** Development aids from the environment (PORTMANTEAU_VIEW, _DOC, _THEME). */
-  options: { view: string | null; doc: string | null; theme: string | null };
+  options: { view: string | null; doc: string | null; theme: string | null; shots: boolean };
 }
 
 export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";

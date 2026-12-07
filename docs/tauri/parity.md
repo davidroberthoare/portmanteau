@@ -26,7 +26,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Binder panel (left), show/hide via View menu, Settings and a stub when hidden (`app.rs` binder, binder_stub)
 - [x] Inspector panel (right), show/hide likewise (`app.rs` inspector, inspector_stub)
 - [x] Panels resize by dragging and remember width (`app.rs`, `settings.rs`)
-- [ ] Status bar: "Unsaved changes / All changes saved", project kind note (demo / welcome / browser), words in project (`app.rs` status_bar)
+- [x] Status bar: "Unsaved changes / All changes saved", project kind note (demo / welcome / browser), words in project (`app.rs` status_bar)
 - [x] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
 - [ ] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
 - [x] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
@@ -72,12 +72,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Start-up, sessions, projects
 - [~] First launch opens the welcome project (English only so far; translation with the language step)
-- [ ] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
+- [~] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
 - [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
 - [ ] Open project from path argument / file association (`main.rs`)
 - [~] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [x] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
-- [ ] Dirty tracking: unsaved indicator, `has_unsaved_work`
+- [x] Dirty tracking: unsaved indicator, `has_unsaved_work`
 - [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
 - [ ] Spelling language follows the interface language and the project (`sync_project_spelling`)
 - [x] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
@@ -100,17 +100,17 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Empty state "Nothing here yet" with "Create the first chapter"
 - [x] Collections: Corkboard, Research notes entries (Research folder itself is hidden)
 - [x] Project kind label (Novel, Film, Television, Theatre, Mixed media)
-- [ ] Hide the binder button
+- [x] Hide the binder button
 - [ ] Virtualised list for big projects (new, §4)
 
 ## C. Write view and editors (`ui/editor/`)
 
 ### Common
-- [ ] Paper page with the project's styles; editor zoom out / in (`editor/mod.rs`, `layout.rs`)
-- [ ] Prose editor: placeholder "Begin at the beginning…", words and reading-time line (`prose.rs`)
+- [x] Paper page with the project's styles; editor zoom out / in (`editor/mod.rs`, `layout.rs`)
+- [x] Prose editor: placeholder "Begin at the beginning…", words and reading-time line (`prose.rs`)
 - [x] Headings (chapter heading and any style named "heading") draw bold (styles come from the sheet)
 - [ ] Folder page: name, synopsis, contents list, empty state (`editor/mod.rs`)
-- [ ] Empty state "Nothing open" with "New chapter"
+- [x] Empty state "Nothing open" with "New chapter"
 - [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
 - [ ] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
 - [ ] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
@@ -138,7 +138,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
 - [x] Pictures stored in `assets/images`; need a saved project
 - [~] Picture controls (right-click and Inspector): width, fit width, align left/center/right, text wrap, padding, caption, description, remove (`document.picture`)
-- [ ] "Pictures in this document" list in the inspector
+- [x] "Pictures in this document" list in the inspector
 - [x] Picture shown through `pm-asset://` (§5.4)
 
 ### Footnotes / endnotes
@@ -152,12 +152,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ### Grammar (`editor/grammar.rs`)
 - [x] English only, offline (Harper); button shown when the spelling language is English
 - [~] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
-- [ ] "Style suggestions" option (`AppSettings.grammar_style`)
+- [x] "Style suggestions" option (`AppSettings.grammar_style`)
 - [ ] **Better:** blue double underline in the text with popover; keep the strip
 
 ### Find in the editor (`ui/find_bar.rs`, `find_ui.rs`)
 - [x] ⌘F find bar, ⌘H replace; options case / whole word / regex; "{n} of {total}"; previous / next (Shift+Enter / Enter)
-- [ ] Replace this match, Replace all (snapshot first); "Search whole project" hand-off
+- [x] Replace this match, Replace all (snapshot first); "Search whole project" hand-off
 - [ ] Highlights matches (`paint_matches`). **Better:** works in every editor mode
 
 ## D. Inspector (`ui/inspector.rs`)
@@ -184,7 +184,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] "+ New note", "Paste clipping" (text or image from the clipboard)
 - [x] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
 - [ ] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
-- [ ] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
+- [~] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
 - [x] Empty state; dropped files attach
 
 ## H. Database (`views/database.rs`)

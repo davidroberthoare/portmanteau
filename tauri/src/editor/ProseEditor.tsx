@@ -1,4 +1,5 @@
 import { ActivityTracker } from "./activity";
+import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
@@ -86,15 +87,17 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     [loadCast, say],
   );
   const exts = useMemo(
-    () =>
-      extensions({
+    () => [
+      ...extensions({
         defaultStyle: sheet.default_style,
         nextStyle: (id) => sheet.styles.find((s) => s.id === id)?.next_style ?? undefined,
         script: isScript
           ? { cycle: (cur, dir) => cycleStyle(sheet, cur, dir), byNumber: (n) => styleByNumber(sheet, n), cue: () => cueKeys.current }
           : undefined,
       }),
-    [sheet, isScript],
+      ...(side ? [] : [Placeholder.configure({ placeholder: tr("Begin at the beginning…") })]),
+    ],
+    [sheet, isScript, side],
   );
   const grammarOn = useUi((s) => s.grammar);
   const [language, setLanguage] = useState("");

@@ -36,7 +36,8 @@ function kindName(kind: string): string {
 
 /** The sourcebook: research notes with a kind, a source, a body and attached files. */
 export function Research() {
-  const { selectedId, select, say } = useUi();
+  const { selectedId, select, say, setView } = useUi();
+  const [mentions, setMentions] = useState<{ id: string; title: string }[]>([]);
   const [notes, setNotes] = useState<ResearchNote[]>([]);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
@@ -52,6 +53,25 @@ export function Research() {
     return notes.filter((n) => (!kind || n.kind === kind) && (!q || `${n.title} ${n.source}`.toLowerCase().includes(q)));
   }, [notes, query, kind]);
   const current = notes.find((n) => n.id === selectedId);
+  const noteId = current?.id;
+  // Documents that link to the open note (`note:<id>`), found by reading each document's text.
+  useEffect(() => {
+    setMentions([]);
+    if (!noteId) return;
+    let live = true;
+    void (async () => {
+      const rows = await api.documentList();
+      const found: { id: string; title: string }[] = [];
+      for (const r of rows) {
+        if (r.id === noteId || r.kind === "Folder") continue;
+        const d = await api.documentGet({ id: r.id }).catch(() => null);
+        if (!live) return;
+        if (d && JSON.stringify([d.content, d.synopsis, d.notes]).includes(`note:${noteId}`)) found.push({ id: r.id, title: r.title });
+      }
+      if (live) setMentions(found);
+    })().catch(() => undefined);
+    return () => { live = false; };
+  }, [noteId]);
   const counts = (k: string) => notes.filter((n) => n.kind === k).length;
 
   const add = () => void api.researchAdd({ kind: kind || "Note" }).then(({ id }) => select(id), fail);
@@ -137,6 +157,13 @@ export function Research() {
               {current.attachments.length === 0 && <span className={css.muted}>{tr("None")}</span>}
               {current.attachments.map((a) => (
                 <span key={a} className={css.chip}>{a} <button type="button" aria-label={trf("Remove {name}", { name: a })} onClick={() => void api.researchDetach({ id: current.id, name: a }).catch(fail)}>×</button></span>
+              ))}
+            </div>
+            <div className={css.attachments}>
+              <strong>{tr("Mentioned in")}</strong>
+              {mentions.length === 0 && <span className={css.muted}>{tr("Nowhere yet")}</span>}
+              {mentions.map((m) => (
+                <button key={m.id} type="button" className={css.chip} onClick={() => { setView("write"); select(m.id); }}>{m.title || tr("Untitled")}</button>
               ))}
             </div>
           </>

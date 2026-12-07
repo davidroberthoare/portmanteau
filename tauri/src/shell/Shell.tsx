@@ -15,7 +15,7 @@ import { api } from "../api";
 import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSavePath, pickZip, setWindowTitle } from "../api/dialogs";
 import { trf, tr } from "../i18n";
 import { withoutCustom } from "../views/Settings";
-import { useUi, VIEWS } from "../state/ui";
+import { savedSession, useUi, VIEWS } from "../state/ui";
 import { SidePane } from "./SidePane";
 import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
@@ -112,6 +112,12 @@ export function Shell() {
   useEffect(() => {
     if (applied.current || !app || rows.length === 0) return;
     applied.current = true;
+    if (!app.options.shots && !app.options.view && !app.options.doc) {
+      const last = savedSession();
+      const known = last.doc ? rows.find((r) => r.id === last.doc) : undefined;
+      if (last.view && VIEWS.includes(last.view)) useUi.getState().setView(last.view);
+      if (known) useUi.getState().select(known.id);
+    }
     const view = app.options.view?.toLowerCase();
     const match = VIEWS.find((v) => v === view || viewLabel(v).toLowerCase() === view);
     if (match) useUi.getState().setView(match);
@@ -233,8 +239,11 @@ export function Shell() {
             <Outline rows={rows} />
           ) : (
             <section className={css.page}>
-              <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing selected")) : viewLabel(view)}</h1>
+              <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing open")) : viewLabel(view)}</h1>
               <p className={css.muted}>{view === "write" ? tr("Select a chapter or scene in the binder to write.") : tr("This page arrives in a later step.")}</p>
+              {view === "write" && !selected && (
+                <button type="button" onClick={() => void api.documentCreate({ kind: "Chapter", medium: "Prose" }).then((r) => useUi.getState().select(r.id), (e: Error) => say(e.message, true))}>{tr("New chapter")}</button>
+              )}
             </section>
           )}
         </main>

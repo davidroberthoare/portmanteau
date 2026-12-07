@@ -66,6 +66,15 @@ interface UiState {
   resize: (panel: "binder" | "inspector" | "split", width: number, commit?: boolean) => void;
 }
 
+const SESSION_KEY = "pm-session";
+/** The last page and document, kept so the next start opens where the writer left off. */
+export function savedSession(): { view?: View; doc?: string | null } {
+  try { return JSON.parse(localStorage.getItem(SESSION_KEY) ?? "{}"); } catch { return {}; }
+}
+function remember(part: { view?: View; doc?: string | null }) {
+  try { localStorage.setItem(SESSION_KEY, JSON.stringify({ ...savedSession(), ...part })); } catch { /* no storage: nothing to remember */ }
+}
+
 export const useUi = create<UiState>((set, get) => ({
   view: "write",
   searchText: "",
@@ -100,8 +109,8 @@ export const useUi = create<UiState>((set, get) => ({
   setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
   say: (text, error = false, action) => set({ message: { text, error, action } }),
-  setView: (view) => set({ view }),
-  select: (selectedId) => set({ selectedId }),
+  setView: (view) => { set({ view }); remember({ view }); },
+  select: (selectedId) => { set({ selectedId }); remember({ doc: selectedId }); },
   toggleCollapsed: (id) =>
     set((s) => {
       const next = new Set(s.collapsed);
