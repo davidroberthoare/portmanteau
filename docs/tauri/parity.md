@@ -190,8 +190,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## H. Database (`views/database.rs`)
 - [x] Kinds characters, places, events, props, custom; list with tags shown; search names/tags/notes; tag filter chips
 - [x] "+ New item", "Characters from scripts" (`item.from_cues`, with preview/result toasts)
-- [~] Item editor: title, colour, tags (comma-separated, "used elsewhere" suggestions), rich notes with toolbar and `@` links, delete
-- [~] "Linked from" and "Appearances" (derived); click opens at the first place (`CaretRequest`)
+- [x] Item editor: title, colour, tags (comma-separated, "used elsewhere" suggestions), rich notes with toolbar and `@` links, delete
+- [x] "Linked from" and "Appearances" (derived); click opens at the first place (`CaretRequest`)
 - [x] Empty state "Nothing catalogued yet"
 
 ## I. Search (`views/search.rs`, top-bar field)

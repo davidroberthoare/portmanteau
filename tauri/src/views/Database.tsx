@@ -44,9 +44,12 @@ export function Database() {
     if (!current || !(await confirm(trf("Delete “{title}”?", { title: current.title }), tr("Delete"), tr("Cancel"), tr("Delete")))) return;
     void api.itemDelete({ id: current.id }).then(() => setChosen(null), fail);
   };
-  const open = (docId: string) => {
-    select(docId);
+  /** Opens the document with the caret where the item is first named. */
+  const open = (a: ItemDetail["appearances"][number]) => {
+    select(a.doc_id);
+    if (a.in_research) return setView("research");
     setView("write");
+    if (a.paragraph !== null && a.offset !== null) useUi.getState().setCaretAt({ docId: a.doc_id, paragraph: a.paragraph, offset: a.offset });
   };
 
   return (
@@ -123,7 +126,7 @@ export function Database() {
             {detail.appearances.length === 0 ? <p className={css.muted}>{tr("Not mentioned in the writing yet")}</p> : (
               <ul className={css.list}>
                 {detail.appearances.map((a) => (
-                  <li key={a.doc_id}><button type="button" onClick={() => open(a.doc_id)}><strong>{a.title}{a.by_link ? " · @" : ""}</strong><span>{a.excerpt}</span></button></li>
+                  <li key={a.doc_id}><button type="button" onClick={() => open(a)}><strong>{a.title}{a.by_link ? " · @" : ""}</strong><span>{a.excerpt}</span></button></li>
                 ))}
               </ul>
             )}
