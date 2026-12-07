@@ -33,7 +33,7 @@ impl State {
         let config = portmanteau_config::config_path();
         let settings = if shots { Default::default() } else { portmanteau_config::load_settings_from(&config) };
         let wanted = std::env::var("PORTMANTEAU_PROJECT").ok().or(settings.last_project).or(shots.then(|| "demo".to_string()));
-        let (mut ws, notice) = startup_workspace(wanted.as_deref());
+        let (mut ws, notice) = startup_workspace(wanted.as_deref(), &settings.interface_language);
         ws.spell.custom = settings.custom_words.clone();
         ws.spell.language = settings.language.clone();
         let found = if shots && std::env::var("PORTMANTEAU_RECOVERY").is_err() { None } else { crate::recovery::find(&crate::recovery::folder()) };
@@ -42,13 +42,13 @@ impl State {
 }
 
 /// The project to open at launch, and a notice if the wanted one failed.
-pub fn startup_workspace(wanted: Option<&str>) -> (Workspace, Option<String>) {
+pub fn startup_workspace(wanted: Option<&str>, language: &str) -> (Workspace, Option<String>) {
     match wanted {
         Some("demo") => (Workspace::demo(), None),
-        Some("welcome") | None => (Workspace::welcome(), None),
+        Some("welcome") | None => (localized_welcome(language), None),
         Some(path) => match Workspace::open(Path::new(path)) {
             Ok(ws) => (ws, None),
-            Err(error) => (Workspace::welcome(), Some(format!("Could not reopen {path}: {error}"))),
+            Err(error) => (localized_welcome(language), Some(format!("Could not reopen {path}: {error}"))),
         },
     }
 }
@@ -590,14 +590,22 @@ mod tests {
     }
 
     #[test]
+    fn the_welcome_project_speaks_the_interface_language() {
+        let (english, _) = startup_workspace(None, "en");
+        let (french, _) = startup_workspace(None, "fr");
+        assert_ne!(english.project.title, french.project.title);
+        assert!(french.project.title.contains("Bienvenue"));
+    }
+
+    #[test]
     fn startup_opens_the_welcome_project_unless_a_project_can_be_reopened() {
-        let (ws, notice) = startup_workspace(None);
+        let (ws, notice) = startup_workspace(None, "en");
         assert_eq!(ws.log.first().map(String::as_str), Some("Opened the welcome project"));
         assert!(notice.is_none());
-        let (ws, notice) = startup_workspace(Some("/no/such/project"));
+        let (ws, notice) = startup_workspace(Some("/no/such/project"), "en");
         assert!(ws.path.is_none());
         assert!(notice.unwrap().contains("/no/such/project"));
-        assert!(startup_workspace(Some("demo")).0.log[0].contains("demonstration"));
+        assert!(startup_workspace(Some("demo"), "en").0.log[0].contains("demonstration"));
     }
 }
 
@@ -617,4 +625,40 @@ pub fn open_written_file(app: tauri::AppHandle, path: String) -> Result<(), Stri
         return Err("the file is not there".into());
     }
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// The welcome project's texts in a built-in language (`assets/welcome/<code>.json`), or nothing for English.
+fn welcome_texts(code: &str) -> Option<std::collections::HashMap<String, String>> {
+    let json = match code {
+        "fr" => include_str!("../../../assets/welcome/fr.json"),
+        "es" => include_str!("../../../assets/welcome/es.json"),
+        _ => return None,
+    };
+    let value: serde_json::Value = serde_json::from_str(json).ok()?;
+    let map = value.get("welcome")?.as_object()?;
+    Some(map.iter().filter_map(|(k, v)| v.as_str().map(|t| (k.clone(), t.to_string()))).collect())
+}
+
+/// The welcome project as it is before the writer touches it, in the interface language.
+fn localized_welcome(code: &str) -> Workspace {
+    let texts = welcome_texts(code);
+    Workspace::welcome_with(&|id| texts.as_ref().and_then(|t| t.get(id).cloned()))
+}
+
+/// The interface language changed: an untouched welcome project is shown again in it.
+#[tauri::command]
+pub fn welcome_localize(app: tauri::AppHandle, state: tauri::State<'_, State>, code: String) -> Result<(), String> {
+    let mut ws = state.ws.lock().map_err(|_| "the project is unavailable".to_string())?;
+    let untouched = ws.path.is_none() && !ws.dirty && ws.log.len() == 1 && ws.log.first().is_some_and(|l| l == "Opened the welcome project");
+    if !untouched {
+        return Ok(());
+    }
+    let mut fresh = localized_welcome(&code);
+    fresh.spell.custom = ws.spell.custom.clone();
+    fresh.spell.language = ws.spell.language.clone();
+    fresh.revision = ws.revision + 1;
+    let revision = fresh.revision;
+    *ws = fresh;
+    let _ = app.emit("project-changed", ProjectChanged { revision, command: "welcome.localize".into() });
+    Ok(())
 }

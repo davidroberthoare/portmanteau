@@ -59,26 +59,26 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] New project: working title, kind (done in 1.5); starter matter for novels (5.2c)
 - [x] Choose your language (first launch; system language detected)
 - [x] About window (feature list, version, licence, support/GitHub links)
-- [ ] New character (name, role) and "+ New character…" from a cue popup
+- [x] New character (name, role) and "+ New character…" from a cue popup
 - [x] Footnote window: text, remove, "printed at the end of the chapter"
-- [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
+- [x] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
 - [x] Compare version / diff window (see §J)
 - [x] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
 - [x] Replace-project question when there are unsaved changes (`replace_dialog`)
-- [~] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
+- [x] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
 - [x] Crash recovery question: Bring it back / Discard it / Decide later (`recovery_dialog`, `recovery.rs`); safety copy refreshed every 2 minutes while unsaved
 - [ ] Software update dialog: check, install and restart, skip this version, release page (`update.rs`). Replaced by `tauri-plugin-updater` (§5.10); keep: GitHub only, can be switched off, never installs without a yes
 - [x] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
 
 ### Start-up, sessions, projects
-- [~] First launch opens the welcome project (English only so far; translation with the language step)
-- [~] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
+- [x] First launch opens the welcome project (English only so far; translation with the language step)
+- [x] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
 - [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
 - [R] Open project from path argument / file association (`main.rs`)
-- [~] Project zip export and open (`export_project_zip`, `open_project_zip`)
+- [x] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [x] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [x] Dirty tracking: unsaved indicator, `has_unsaved_work`
-- [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
+- [x] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
 - [x] Spelling language follows the interface language and the project (`sync_project_spelling`)
 - [x] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
 
@@ -124,34 +124,34 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Element styles per medium (screenplay, TV, stage) with the project's sheet
 - [x] Style dropdown "Style" in the toolbar; "Dual" dual-dialogue marker
 - [x] Tab / Shift+Tab cycle the element style; ⌘1…8 pick directly; next-style on Enter
-- [~] Character-cue completion popup (↑ ↓ Enter Esc) and "+ New character…"
+- [x] Character-cue completion popup (↑ ↓ Enter Esc) and "+ New character…"
 - [x] Script text is plain typed blocks parsed from text (`document.update` text)
 
 ### Formatting toolbar (`rich_toolbar.rs`, `editor/links.rs`)
-- [~] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
-- [~] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
-- [~] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
-- [~] Pasting text links addresses in it
-- [~] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
+- [x] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
+- [x] Link dialog: web address or project link; Apply, Remove, Cancel; Edit link…, Open link
+- [x] ⌘K link; ⌘click follows; only http/https go to the system opener; email links unsupported (`safe_external_url`)
+- [x] Pasting text links addresses in it
+- [x] `@` mentions of project items and notes (`ui/mention.rs`); link kinds `item:<id>`, `note:<id>`; broken links shown as "something that no longer exists"
 
 ### Pictures (`editor/images.rs`, `app.rs`)
-- [~] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
+- [x] Insert > Image… with Browse; paste a picture from the clipboard; drop picture files (attach in Research)
 - [x] Pictures stored in `assets/images`; need a saved project
-- [~] Picture controls (right-click and Inspector): width, fit width, align left/center/right, text wrap, padding, caption, description, remove (`document.picture`)
+- [x] Picture controls (right-click and Inspector): width, fit width, align left/center/right, text wrap, padding, caption, description, remove (`document.picture`)
 - [x] "Pictures in this document" list in the inspector
 - [x] Picture shown through `pm-asset://` (§5.4)
 
 ### Footnotes / endnotes
-- [~] Insert footnote at caret (⌘⌥F), edit text, remove; numbered; "Printed at the end of the chapter" (`note.*` commands)
+- [x] Insert footnote at caret (⌘⌥F), edit text, remove; numbered; "Printed at the end of the chapter" (`note.*` commands)
 
 ### Spelling (`editor/spelling.rs`, `spellcheck.rs`)
-- [~] Spell-check every prose field (toggle in Settings), languages incl. system language
+- [x] Spell-check every prose field (toggle in Settings), languages incl. system language
 - [x] Spelling strip: count, step through, suggestions, Ignore, Add to dictionary, "Ignore for this session" (done as the toolbar stepper "N problems ‹ ›" plus the marks and popover; Ignore is for this session)
-- [~] Right-click a word: correct / ignore / add. **Better:** wavy underline in the text with a click popover (§5.6)
+- [x] Right-click a word: correct / ignore / add. **Better:** wavy underline in the text with a click popover (§5.6)
 
 ### Grammar (`editor/grammar.rs`)
 - [x] English only, offline (Harper); button shown when the spelling language is English
-- [~] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
+- [x] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
 - [x] "Style suggestions" option (`AppSettings.grammar_style`)
 - [x] **Better:** blue double underline in the text with popover; keep the strip
 

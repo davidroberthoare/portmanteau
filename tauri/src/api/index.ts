@@ -124,6 +124,7 @@ export const api = {
   themeExport: (name: string, colors: ThemeColors, path: string) => invoke<void>("theme_export", { name, colors, path }),
   languageImport: (path: string) => invoke<string>("language_import", { path }),
   languageExport: (text: string, path: string) => invoke<void>("language_export", { text, path }),
+  welcomeLocalize: (code: string) => invoke<void>("welcome_localize", { code }),
   languagesUser: () => invoke<{ id: string; json: unknown }[]>("languages_user"),
   themesUser: () => invoke<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
@@ -192,7 +193,7 @@ export const api = {
     ok(execute<{ image: ImageObject }>("image.add", args)),
   itemList: (args: { kind?: ItemKind } = {}) => ok(execute<{ items: DatabaseItem[] }>("item.list", args)),
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),
-  spellCheck: (args: { id: string; paragraphs?: number[]; language?: string }) =>
+  spellCheck: (args: { id?: string; text?: string; paragraphs?: number[]; language?: string }) =>
     ok(execute<{ count: number; issues: { paragraph: number; start: number; end: number; word: string }[] }>("spell.check", args)),
   itemGet: (args: { id: string }) => ok(execute<ItemDetail>("item.get", args)),
   itemUpdate: (args: { id: string; kind?: ItemKind; title?: string; notes?: RichDocument; tags?: string[]; color?: number }) => ok(execute<unknown>("item.update", args)),

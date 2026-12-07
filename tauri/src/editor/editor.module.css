@@ -41,8 +41,8 @@
 .popover button:hover { background: var(--hover); }
 .popover hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
 .popoverMessage { margin: 2px 8px 4px; color: var(--muted); font-size: var(--text-small); }
-.paper :global(.pm-spell) { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
-.paper :global(.pm-grammar) { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }
+.paper :global(.pm-spell), .field :global(.pm-spell) { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
+.paper :global(.pm-grammar), .field :global(.pm-grammar) { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }
 .field { min-height: 5em; padding: 6px 8px; background: var(--raised); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius); font: 13px var(--font-ui); }
 .field :global(.ProseMirror) { outline: none; min-height: 4.5em; white-space: pre-wrap; }
 .field :global(.ProseMirror p) { margin: 0 0 0.5em; }
@@ -61,3 +61,6 @@
 .paper :global(p.is-editor-empty:first-child::before) { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
 
 .strip { display: flex; gap: 14px; padding: 2px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }
+
+.miniBar { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 4px; }
+.hint { color: var(--muted); font-size: 12px; }

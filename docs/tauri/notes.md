@@ -443,3 +443,11 @@ About lists the features and links "support" and "GitHub" (opened through the ch
 
 ### 7.15 e2e runner
 `npm run e2e` is now `e2e/all.mjs`: it runs every script and lists all failures instead of stopping at the first (the old `&&` chain had been hiding the scripts after a failure). The About dialog renders its content only while open (a hidden list made `ul` lookups in other checks match it). Full run: all checks pass. Remember: build with `npm run tauri build -- --debug --no-bundle` first.
+
+### 7.16 Editor parity pass
+- The welcome project is shown in the interface language (`welcome_localize`, and at start-up); an untouched welcome project is swapped when the language changes.
+- Link dialog: Apply, Remove link, Open link, Cancel. A Ctrl/Cmd+click on a `note:` or `item:` link whose target is gone says so.
+- Pasting one line with web addresses links them (`pasteLinks.ts`, tested).
+- Picture bar: "Space around it" (padding). Note bar says it prints at the end of the chapter.
+- Synopsis and author's notes fields (RichField) have a small formatting bar and are spell-checked with the marks and the suggestion popover (`useChecks` can read a plain `text`).
+- Last project reopening was already done by the bridge (`remember`).

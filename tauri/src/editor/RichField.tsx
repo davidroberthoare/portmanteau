@@ -1,12 +1,17 @@
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useMemo, useRef } from "react";
-import { onProjectChanged } from "../api";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { api, onProjectChanged } from "../api";
 import type { RichDocument } from "../api";
 import { useProject } from "../state/project";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import css from "./editor.module.css";
 import { extensions } from "./schema";
+import { CheckPopover, type Popup } from "./CheckPopover";
+import { checksKey, issueAt } from "./checks";
+import { useChecks } from "./useChecks";
+import { useSettings } from "../state/settings";
 import { MentionPopup } from "./MentionPopup";
+import { MiniToolbar } from "./MiniToolbar";
 import { useAutosave } from "./useAutosave";
 
 /**
@@ -29,13 +34,29 @@ export function RichField({ label, placeholder, value, load, save }: {
     lastSaved.current = text;
   });
   const exts = useMemo(() => extensions({ defaultStyle: "body", nextStyle: () => undefined }), []);
+  const [popup, setPopup] = useState<Popup | null>(null);
+  const [generation, setGeneration] = useState(0);
+  const [language, setLanguage] = useState("");
+  const spelling = useSettings((st) => st.settings?.spellcheck !== false);
+  useEffect(() => void api.spellLanguage().then((r) => setLanguage(r.language), () => {}), []);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(value),
-    editorProps: { attributes: { spellcheck: "false", "aria-label": label, role: "textbox", "aria-multiline": "true", "data-placeholder": placeholder } },
+    editorProps: {
+      handleClick: (view, pos) => {
+        const issue = issueAt(checksKey.getState(view.state) ?? [], pos);
+        if (issue) {
+          const at = view.coordsAtPos(issue.from);
+          setPopup({ issue, x: at.left, y: at.bottom + 4 });
+        } else setPopup(null);
+        return false;
+      },
+      attributes: { spellcheck: "false", "aria-label": label, role: "textbox", "aria-multiline": "true", "data-placeholder": placeholder },
+    },
     onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
     onBlur: () => void autosave.flush(),
   });
+  useChecks(editor, { docId: label, text: () => (editor ? editor.state.doc.children.map((n) => n.textContent).join("\n") : ""), flush: autosave.flush, grammar: false, spelling, language, generation });
   useEffect(() => {
     const stop = onProjectChanged(({ revision }) => {
       if (!useProject.getState().sawEvent(revision) || autosave.pending() || !editor) return;
@@ -50,8 +71,10 @@ export function RichField({ label, placeholder, value, load, save }: {
   }, [editor, load, autosave]);
   return (
     <>
+      {editor && <MiniToolbar editor={editor} />}
       <EditorContent editor={editor} className={`pm-editor ${css.field}`} />
       {editor && <MentionPopup editor={editor} />}
+      {editor && popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
     </>
   );
 }

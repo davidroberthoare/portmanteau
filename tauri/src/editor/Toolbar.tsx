@@ -2,6 +2,7 @@ import { useEditorState, type Editor } from "@tiptap/react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { StyleSheet } from "../api";
 import { tr, trf } from "../i18n";
+import { openWebAddress } from "../api/dialogs";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
 import { useUi } from "../state/ui";
@@ -73,6 +74,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       {face}
     </button>
   );
+  const hasLink = Boolean(editor.getAttributes("link").href);
   const openLink = () => {
     setUrl((editor.getAttributes("link").href as string | undefined) ?? "");
     setLinkOpen(true);
@@ -158,6 +160,9 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
           <form onSubmit={(e) => { e.preventDefault(); applyLink(); }} className={css.linkForm}>
             <input autoFocus value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" aria-label={tr("Web address")} />
             <button type="submit">{tr("Apply")}</button>
+            {hasLink && <button type="button" onClick={() => { editor.chain().focus().extendMarkRange("link").unsetLink().run(); setLinkOpen(false); }}>{tr("Remove link")}</button>}
+            {/^https?:\/\//i.test(url) && <button type="button" onClick={() => void openWebAddress(url).catch((e: Error) => useUi.getState().say(e.message, true))}>{tr("Open link")}</button>}
+            <button type="button" onClick={() => setLinkOpen(false)}>{tr("Cancel")}</button>
           </form>
         </Dialog>
       )}

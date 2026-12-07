@@ -40,6 +40,13 @@ try {
   const left = await b.execute(() => document.querySelectorAll(".pm-spell").length);
   check(text.includes("The garden grew."), "the suggestion replaced the word");
   check(left === 0, "the mark is gone");
+  // The synopsis in the inspector is spell-checked too.
+  await b.execute(() => {
+    const call = (command, payload) => window.__TAURI_INTERNALS__.invoke("execute", { command, payload });
+    call("document.list", {}).then((rows) => call("document.update", { id: rows.data.find((x) => x.title.startsWith("Chapter One")).id, synopsis: "A gardn at night." }));
+  });
+  await b.waitUntil(async () => b.execute(() => document.querySelectorAll("[aria-label=Synopsis].ProseMirror .pm-spell").length > 0), { timeout: 10000 }).catch(() => {});
+  check(await b.execute(() => document.querySelectorAll("[aria-label=Synopsis].ProseMirror .pm-spell").length > 0), "a misspelled word in the synopsis is marked");
   await b.deleteSession();
 } finally {
   driver.kill();

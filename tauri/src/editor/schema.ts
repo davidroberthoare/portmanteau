@@ -12,7 +12,9 @@ import Strike from "@tiptap/extension-strike";
 import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
 import { UndoRedo } from "@tiptap/extensions";
+import { Plugin } from "@tiptap/pm/state";
 import { Checks } from "./checks";
+import { linkPieces } from "./pasteLinks";
 import { Find } from "./find";
 
 export interface SchemaOptions {
@@ -146,6 +148,31 @@ function setStyle(editor: import("@tiptap/core").Editor, styleId: string): boole
   return true;
 }
 
+/** Pasting one line of plain text that holds web addresses links them (a lone address over a selection is the Link mark's own job). */
+const PasteLinks = Extension.create({
+  name: "pasteLinks",
+  priority: 1200,
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    return [
+      new Plugin({
+        props: {
+          handlePaste: (_view, event) => {
+            const data = event.clipboardData;
+            const text = data?.getData("text/plain") ?? "";
+            if (!text || text.includes("\n") || data?.getData("text/html")) return false;
+            const pieces = linkPieces(text);
+            if (!pieces.some((p) => p.href)) return false;
+            if (!editor.state.selection.empty && pieces.length === 1) return false;
+            editor.commands.insertContent(pieces.map((p) => (p.href ? { type: "text", text: p.text, marks: [{ type: "link", attrs: { href: p.href } }] } : { type: "text", text: p.text })));
+            return true;
+          },
+        },
+      }),
+    ];
+  },
+});
+
 /** Tab, Shift+Tab and Ctrl+digit; in prose Tab writes a tab as the egui editor does. */
 const Keys = (o: SchemaOptions) =>
   Extension.create({
@@ -229,5 +256,6 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Keys(o),
     Checks,
     Find,
+    PasteLinks,
   ];
 }

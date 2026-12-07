@@ -8,6 +8,8 @@ export const CHECK_DELAY_MS = 600;
 
 interface Options {
   docId: string;
+  /** A small field with no document of its own: its paragraphs' text, as the checker should read them. */
+  text?: () => string;
   /** Saves pending typing first, so the checker reads what the editor shows. */
   flush: () => Promise<void>;
   grammar: boolean;
@@ -48,7 +50,7 @@ export function useChecks(editor: Editor | null, o: Options) {
         return true;
       };
       try {
-        const spelling = spellingOn ? await api.spellCheck({ id: docId, paragraphs }) : { issues: [] };
+        const spelling = spellingOn ? await api.spellCheck(opts.current.text ? { text: opts.current.text(), paragraphs } : { id: docId, paragraphs }) : { issues: [] };
         if (!apply("spelling", toIssues(doc, "spelling", spelling.issues))) return void requeue(wanted);
         if (grammar && language.startsWith("en_")) {
           const g = await api.grammarCheck({ id: docId, paragraphs });

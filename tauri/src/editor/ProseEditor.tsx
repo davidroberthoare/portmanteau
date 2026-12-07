@@ -173,8 +173,14 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
         }
         const href = (event.target as HTMLElement).closest("a")?.getAttribute("href");
         if (!href) return false;
-        if (href.startsWith("note:")) useUi.getState().select(href.slice(5));
-        else if (href.startsWith("item:")) { useUi.getState().setItemToOpen(href.slice(5)); useUi.getState().setView("database"); }
+        const gone = () => say(tr("That link points to something that no longer exists."), true);
+        if (href.startsWith("note:")) {
+          const id = href.slice(5);
+          void api.documentList().then((rows) => (rows.some((r) => r.id === id) ? useUi.getState().select(id) : gone()), gone);
+        } else if (href.startsWith("item:")) {
+          const id = href.slice(5);
+          void api.itemGet({ id }).then(() => { useUi.getState().setItemToOpen(id); useUi.getState().setView("database"); }, gone);
+        }
         else void openWebAddress(href).catch((e: Error) => say(e.message, true));
         return true;
       },

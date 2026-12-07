@@ -142,7 +142,7 @@
     },
     "A JSON command API and an MCP server under the desktop UI": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "A big day": {
       "translation": "",
@@ -450,7 +450,7 @@
     "Apply": {
       "context": "Button that applies a link in the link bar of the editor toolbar.",
       "translation": "",
-      "used_in": "tauri/Toolbar.tsx"
+      "used_in": "tauri/MiniToolbar.tsx, tauri/Toolbar.tsx"
     },
     "Apply defaults to this project": {
       "translation": "",
@@ -599,7 +599,7 @@
     },
     "Binder, corkboard and outline for long-form structure": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Blank means the day of export": {
       "translation": "",
@@ -621,7 +621,7 @@
     "Bold": {
       "context": "Style setting: tick to set the text in bold.",
       "translation": "",
-      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
+      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/MiniToolbar.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
     },
     "Bold (Ctrl/Cmd+B)": {
       "translation": "",
@@ -706,7 +706,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/NewProjectDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -1556,7 +1556,7 @@
     "Detailed statistics…": {
       "context": "Button opening the full writing statistics window.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, tauri/Inspector.tsx"
     },
     "Details found in the file": {
       "translation": "",
@@ -2131,7 +2131,7 @@
     "Formatting": {
       "context": "Accessible name of the editor's formatting toolbar.",
       "translation": "",
-      "used_in": "tauri/Toolbar.tsx"
+      "used_in": "tauri/MiniToolbar.tsx, tauri/Toolbar.tsx"
     },
     "Fountain": {
       "context": "Name of the Fountain screenplay file format (do not translate unless it has a local name).",
@@ -2356,7 +2356,7 @@
     },
     "If you find this project useful, please {support} its development, or join us on {github}.": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Ignore": {
       "context": "Spelling panel and menu: leave this word alone for the rest of the session (not saved to the dictionary).",
@@ -2557,7 +2557,7 @@
     "Italic": {
       "context": "Style setting: tick to set the text in italics.",
       "translation": "",
-      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
+      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/MiniToolbar.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
     },
     "Italic (Ctrl/Cmd+I)": {
       "translation": "",
@@ -2736,7 +2736,7 @@
     "Link": {
       "context": "A web link or link to another note, and the toolbar button for it.",
       "translation": "",
-      "used_in": "links.rs, rich_toolbar.rs, tauri/Toolbar.tsx"
+      "used_in": "links.rs, rich_toolbar.rs, tauri/MiniToolbar.tsx, tauri/Toolbar.tsx"
     },
     "Linked from": {
       "context": "Database item section: other items that link to this one.",
@@ -3128,7 +3128,7 @@
     },
     "No research note is named in this document.": {
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, tauri/Inspector.tsx"
     },
     "No research yet": {
       "context": "Empty-state heading on the Research page.",
@@ -3386,12 +3386,12 @@
     "Open in Research": {
       "context": "Button that opens a research note on the Research page.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, tauri/Inspector.tsx"
     },
     "Open link": {
       "context": "Menu item that follows a link.",
       "translation": "",
-      "used_in": "links.rs"
+      "used_in": "links.rs, tauri/Toolbar.tsx"
     },
     "Open project": {
       "translation": "",
@@ -3472,7 +3472,7 @@
     },
     "PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown and text": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Page": {
       "context": "Colour name in Settings > Appearance: the page you write on.",
@@ -3748,7 +3748,7 @@
     },
     "Printed at the end of the chapter": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/ObjectBar.tsx"
     },
     "Printed bottom-left on a script's title page. One line each: name, address, email, phone.": {
       "translation": "",
@@ -3827,7 +3827,7 @@
     },
     "Prose and screenplay editors with typed elements": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Prose manuscript": {
       "translation": "",
@@ -3928,7 +3928,7 @@
     "Remove link": {
       "context": "Menu item that turns a link back into plain text.",
       "translation": "",
-      "used_in": "links.rs"
+      "used_in": "links.rs, tauri/Toolbar.tsx"
     },
     "Remove note": {
       "context": "Button in a footnote's small window that deletes the note.",
@@ -4021,7 +4021,7 @@
     "Research mentioned here": {
       "context": "Section listing research notes named in this document.",
       "translation": "",
-      "used_in": "inspector.rs"
+      "used_in": "inspector.rs, tauri/Inspector.tsx"
     },
     "Research note": {
       "context": "One entry on the Research page.",
@@ -4039,7 +4039,7 @@
     },
     "Research, a story database and structured planning": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Reset defaults": {
       "context": "Button returning defaults to the program's own.",
@@ -4629,7 +4629,7 @@
     },
     "Snapshots, checkpoints, version comparison and restore": {
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Soft background behind the selected item, selected text and pills.": {
       "translation": "",
@@ -4680,6 +4680,10 @@
       "context": "Picture setting: blank space around a picture.",
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Space around it": {
+      "translation": "",
+      "used_in": "tauri/ObjectBar.tsx"
     },
     "Space before": {
       "translation": "",
@@ -4786,7 +4790,7 @@
     "Strikethrough": {
       "context": "Hover text of the S button in the formatting toolbar: puts a line through the selected text.",
       "translation": "",
-      "used_in": "mod.rs, rich_toolbar.rs, tauri/Settings.tsx, tauri/Toolbar.tsx"
+      "used_in": "mod.rs, rich_toolbar.rs, tauri/MiniToolbar.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
     },
     "Structure": {
       "context": "Small heading above the Corkboard and Outline page titles.",
@@ -4931,6 +4935,10 @@
     "That item no longer exists": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "That link points to something that no longer exists.": {
+      "translation": "",
+      "used_in": "tauri/ProseEditor.tsx"
     },
     "The US school grade needed to follow it (Flesch-Kincaid)": {
       "translation": "",
@@ -5382,7 +5390,7 @@
     "Underline": {
       "context": "Style setting: tick to underline the text.",
       "translation": "",
-      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
+      "used_in": "mod.rs, tauri/CompileStyles.tsx, tauri/MiniToolbar.tsx, tauri/Settings.tsx, tauri/Toolbar.tsx"
     },
     "Underline (Ctrl/Cmd+U)": {
       "translation": "",
@@ -5425,7 +5433,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",
@@ -5542,7 +5550,7 @@
     },
     "Web address": {
       "translation": "",
-      "used_in": "tauri/Toolbar.tsx"
+      "used_in": "tauri/MiniToolbar.tsx, tauri/Toolbar.tsx"
     },
     "Web page": {
       "translation": "",
@@ -6131,7 +6139,7 @@
     "support": {
       "context": "A link word inside the About window sentence ('please support its development'): sponsoring the project. It is a verb in the imperative, linked to the sponsors page.",
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "the colour \"{key}\" is not a hex colour like #a1b2c3 (got \"{value}\")": {
       "translation": "",

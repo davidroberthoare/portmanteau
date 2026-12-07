@@ -56,12 +56,13 @@ export function ObjectBar({ editor }: { editor: Editor }) {
             onBlur={(e) => editor.chain().updateAttributes("note", { content: noteContent(e.target.value) }).run()}
           />
         </label>
+        <span className={css.hint}>{tr("Printed at the end of the chapter")}</span>
         <button type="button" onClick={() => editor.chain().focus().deleteSelection().run()}>{tr("Remove note")}</button>
       </div>
     );
   }
   if (picked.kind !== "image") return null;
-  const a = picked.attrs as { width: number | null; height: number | null; align: string; wrap: boolean; altText: string; caption: string };
+  const a = picked.attrs as { width: number | null; height: number | null; align: string; wrap: boolean; altText: string; caption: string; padding: number | null };
   const set = (attrs: Record<string, unknown>) => editor.chain().updateAttributes("image", attrs).run();
   const resize = (width: number) => set({ width, height: a.width && a.height ? (width * a.height) / a.width : null });
   const nearest = PICTURE_WIDTHS.reduce((best, w) => (Math.abs(w[1] - (a.width ?? 0)) < Math.abs(best[1] - (a.width ?? 0)) ? w : best));
@@ -86,6 +87,10 @@ export function ObjectBar({ editor }: { editor: Editor }) {
       <label>
         <input type="checkbox" checked={a.wrap} disabled={a.align === "center"} onChange={(e) => set({ wrap: e.target.checked })} />
         {tr("Text wraps around it")}
+      </label>
+      <label>
+        {tr("Space around it")}
+        <input type="number" min={0} max={72} step={2} key={`p${picked.key}`} defaultValue={a.padding ?? 10} aria-label={tr("Space around it")} onBlur={(e) => set({ padding: Math.max(0, Math.min(72, Number(e.target.value) || 0)) })} />
       </label>
       <input type="text" key={`c${picked.key}`} defaultValue={a.caption} placeholder={tr("Caption")} aria-label={tr("Caption")} onBlur={(e) => set({ caption: e.target.value })} />
       <input type="text" key={`a${picked.key}`} defaultValue={a.altText} placeholder={tr("Description")} aria-label={tr("Description")} onBlur={(e) => set({ altText: e.target.value })} />

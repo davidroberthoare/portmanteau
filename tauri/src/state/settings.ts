@@ -16,6 +16,7 @@ interface SettingsState {
 
 /** The spelling dictionary that goes with an interface language; English keeps an English one the writer chose. */
 function followWithSpelling(code: string) {
+  void api.welcomeLocalize(code).catch(() => {});
   const wanted = ({ fr: "fr_FR", es: "es_ES" } as Record<string, string>)[code];
   void api.spellLanguage().then((now) => {
     if (wanted && now.language !== wanted) return api.spellLanguage({ language: wanted });
