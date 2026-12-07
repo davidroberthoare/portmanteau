@@ -291,7 +291,7 @@ export interface LayoutLine {
   x: number; baseline: number; size: number; segments: LayoutSegment[];
   source: { doc: string; paragraph: number; offset: number; line: number; lines: number } | null;
 }
-export interface LayoutPage { index: number; items: LayoutLine[]; images: { x: number; y: number; width: number; height: number; src: string }[]; jumps: { x: number; y: number; width: number; height: number; page: number }[] }
+export interface LayoutPage { index: number; items: LayoutLine[]; images: { x: number; y: number; width: number; height: number; src: string }[]; jumps: { x: number; y: number; width: number; height: number; page: number }[]; boxes?: { x: number; y: number; width: number; height: number }[] }
 export interface PageLayout { width: number; height: number; total_pages: number; first: number; count: number; pages: LayoutPage[]; sections: { label: string; doc_id: string | null; start_page: number; page_count: number }[] }
 
 export interface ImportPreview {

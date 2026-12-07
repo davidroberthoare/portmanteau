@@ -364,7 +364,7 @@ fn paragraph(kind: ElementKind, text: &str) -> RichParagraph {
         }
         _ => marks::content(text),
     };
-    RichParagraph {
+    RichParagraph { border: false,
         style_id: script_style_id(kind).into(),
         content,
     }

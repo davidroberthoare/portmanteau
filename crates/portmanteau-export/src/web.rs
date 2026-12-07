@@ -317,7 +317,7 @@ pub(crate) fn stylesheet(
     css.push_str(".title-page .contact { margin: 0; font-size: .8em; color: #555; text-align: center; text-indent: 0; }\n");
     }
     css.push_str(".noteref { text-decoration: none; }\n.note p { text-indent: 0; font-size: .9em; }\n.note a { text-decoration: none; }\n");
-    css.push_str("mark { background: #fff0a0; color: inherit; }\n.boxed { border: .06em solid currentColor; padding: 0 .12em; }\n");
+    css.push_str("mark { background: #fff0a0; color: inherit; }\n.boxed { border: .06em solid currentColor; padding: 0 .12em; }\n.boxed-paragraph { border: 1px solid currentColor; padding: .4em .6em; }\n");
     css.push_str(".toc a { color: inherit; }\n.cover { text-align: center; margin: 0; padding: 0; }\n.cover img { max-width: 100%; }\n");
 
     // 3. Script elements, one class per kind, straight from the element styles.
@@ -452,10 +452,11 @@ pub(crate) fn html_prose_paragraph(
             back = html_escape(back)
         );
     }
+    let boxed = if paragraph.boxed { " boxed-paragraph" } else { "" };
     if paragraph.heading {
-        format!("<h2 class=\"heading {class}\">{runs}</h2>\n")
+        format!("<h2 class=\"heading {class}{boxed}\">{runs}</h2>\n")
     } else {
-        format!("<p class=\"{class}\">{runs}</p>\n")
+        format!("<p class=\"{class}{boxed}\">{runs}</p>\n")
     }
 }
 

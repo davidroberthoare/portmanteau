@@ -44,6 +44,11 @@ const Para = (o: SchemaOptions) =>
           parseHTML: (el: HTMLElement) => el.getAttribute("data-style") ?? o.defaultStyle,
           renderHTML: (attrs: Record<string, unknown>) => ({ "data-style": attrs.styleId as string }),
         },
+        border: {
+          default: false,
+          parseHTML: (el: HTMLElement) => el.hasAttribute("data-border"),
+          renderHTML: (attrs: Record<string, unknown>) => (attrs.border ? { "data-border": "true" } : {}),
+        },
       };
     },
   });

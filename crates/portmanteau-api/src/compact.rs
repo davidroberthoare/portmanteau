@@ -42,13 +42,14 @@ fn inline(item: &InlineContent) -> String {
 }
 
 fn paragraph(p: &RichParagraph) -> String {
+    let border = if p.border { ", \"border\": true" } else { "" };
     if let [InlineContent::Text(run)] = p.content.as_slice() {
         if run.marks.is_empty() && run.link.is_none() {
-            return format!("{{\"style_id\": {}, \"content\": {}}}", string(&p.style_id), string(&run.text));
+            return format!("{{\"style_id\": {}, \"content\": {}{border}}}", string(&p.style_id), string(&run.text));
         }
     }
     let items: Vec<String> = p.content.iter().map(inline).collect();
-    format!("{{\"style_id\": {}, \"content\": [{}]}}", string(&p.style_id), items.join(", "))
+    format!("{{\"style_id\": {}, \"content\": [{}]{border}}}", string(&p.style_id), items.join(", "))
 }
 
 /// A whole document on one line (used inside a note).
@@ -152,7 +153,7 @@ mod tests {
     use portmanteau_core::{ImageObject, InlineMark, NoteObject, TextRun};
 
     fn p(items: Vec<InlineContent>) -> RichParagraph {
-        RichParagraph { style_id: "body".into(), content: items }
+        RichParagraph { border: false, style_id: "body".into(), content: items }
     }
 
     fn text(s: &str) -> InlineContent {

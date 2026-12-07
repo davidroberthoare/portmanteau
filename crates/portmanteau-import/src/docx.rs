@@ -93,7 +93,7 @@ pub(crate) fn import(
         let part = reader.paragraph(&paragraph);
         // A picture sits on a paragraph of its own, before the text it came with.
         for image in reader.pending_images.drain(..) {
-            parts.push(Part::Paragraph(RichParagraph {
+            parts.push(Part::Paragraph(RichParagraph { border: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Image(image)],
             }));
@@ -477,6 +477,7 @@ impl Reader<'_> {
             .and_then(|p| child(&p, "pStyle"))
             .and_then(|s| attr(&s, "val"))
             .unwrap_or_default();
+        let boxed = properties.and_then(|p| child(&p, "pBdr")).is_some();
         if properties.and_then(|p| child(&p, "numPr")).is_some() {
             self.list_items += 1;
         }
@@ -513,9 +514,9 @@ impl Reader<'_> {
                 Some(Part::Heading { level: 1, text: trimmed })
             }
             Target::Heading(level) => Some(Part::Heading { level, text: trimmed }),
-            Target::Style(id) => Some(Part::Paragraph(RichParagraph { style_id: id, content })),
+            Target::Style(id) => Some(Part::Paragraph(RichParagraph { border: boxed, style_id: id, content })),
             target @ Target::New(_) => {
-                Some(Part::Paragraph(RichParagraph { style_id: target.token(), content }))
+                Some(Part::Paragraph(RichParagraph { border: boxed, style_id: target.token(), content }))
             }
             Target::Auto => {
                 let style = if self.medium.is_script() {
@@ -524,7 +525,7 @@ impl Reader<'_> {
                 } else {
                     "body"
                 };
-                Some(Part::Paragraph(RichParagraph { style_id: style.into(), content }))
+                Some(Part::Paragraph(RichParagraph { border: boxed, style_id: style.into(), content }))
             }
         }
     }
@@ -697,7 +698,7 @@ fn split_documents(parts: Vec<Part>, medium: Medium, split: Split) -> Vec<Import
                 }
                 current = new_doc(text);
             }
-            Part::Heading { text, .. } => current.content.paragraphs.push(RichParagraph {
+            Part::Heading { text, .. } => current.content.paragraphs.push(RichParagraph { border: false,
                 style_id: "chapter-heading".into(),
                 content: vec![InlineContent::Text(TextRun::plain(text))],
             }),

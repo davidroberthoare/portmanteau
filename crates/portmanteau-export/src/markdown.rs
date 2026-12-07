@@ -47,6 +47,13 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
 pub(crate) fn markdown_prose_paragraph(paragraph: &ProseParagraph) -> String {
     if paragraph.heading {
         format!("### {}", markdown_runs(paragraph))
+    } else if paragraph.boxed {
+        // Markdown has no box: a quote block is the nearest thing.
+        markdown_runs(paragraph)
+            .lines()
+            .map(|line| format!("> {line}"))
+            .collect::<Vec<_>>()
+            .join("\n")
     } else {
         markdown_runs(paragraph)
     }

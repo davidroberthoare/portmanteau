@@ -28,6 +28,7 @@ export function PageView({ layout, page, onPick }: { layout: Pick<PageLayout, "w
   return (
     <svg className={css.page} viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={`Page ${page.index + 1}`}>
       <rect width={layout.width} height={layout.height} fill="var(--print-paper, #fff)" />
+      {(page.boxes ?? []).map((b, i) => <rect key={`b${i}`} x={b.x} y={b.y} width={b.width} height={b.height} fill="none" stroke="var(--print-ink, #111)" strokeWidth={0.6} />)}
       {page.images.map((im, i) => <image key={i} href={im.src} x={im.x} y={im.y} width={im.width} height={im.height} preserveAspectRatio="none" />)}
       <g fill="var(--print-ink, #111)">{page.items.map((line, i) => <Line key={i} line={line} onPick={onPick} />)}</g>
     </svg>

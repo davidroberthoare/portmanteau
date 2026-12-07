@@ -4,4 +4,8 @@ import type { InlineContent } from "./InlineContent";
 /**
  * A paragraph styled by a project stylesheet.
  */
-export type RichParagraph = { style_id: string, content: Array<InlineContent>, };
+export type RichParagraph = { style_id: string, content: Array<InlineContent>, 
+/**
+ * A box drawn round the whole paragraph.
+ */
+border?: boolean, };

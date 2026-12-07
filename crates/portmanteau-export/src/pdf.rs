@@ -365,6 +365,17 @@ pub struct PdfPageLayout {
     pub jumps: Vec<PdfJump>,
     /// Pictures on the page.
     pub images: Vec<PdfImage>,
+    /// Boxes drawn round whole paragraphs.
+    pub boxes: Vec<PdfBox>,
+}
+
+/// A box round (part of) a paragraph, in points from the page's top-left corner.
+#[derive(Clone, Debug)]
+pub struct PdfBox {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
 }
 
 impl PdfPageLayout {
@@ -763,6 +774,22 @@ impl Flow {
         self.cursor += height;
     }
 
+    /// Record a box round lines `(page, top, bottom)`; `indent` and `width`
+    /// give its left edge and measure within the text frame.
+    fn add_box(&mut self, (page, top, bottom): (usize, f32, f32), indent: f32, width: f32, pad: f32) {
+        let boxed = PdfBox {
+            x: self.frame.left + indent - pad,
+            y: top - pad,
+            width: width + pad * 2.0,
+            height: bottom - top + pad * 2.0,
+        };
+        if page == self.pages.len() {
+            self.current.boxes.push(boxed);
+        } else if let Some(finished) = self.pages.get_mut(page) {
+            finished.boxes.push(boxed);
+        }
+    }
+
     fn text_line(
         &mut self,
         chars: &[StyledChar],
@@ -933,6 +960,7 @@ fn add_cover_page(layout: &mut PdfLayout, project: &Project, settings: &ExportSe
     let page = PdfPageLayout {
         items: Vec::new(),
         jumps: Vec::new(),
+        boxes: Vec::new(),
         images: vec![PdfImage {
             x: (pw - width) * 0.5,
             y: (ph - height) * 0.5,
@@ -1450,7 +1478,7 @@ fn script_title_page(
         foot -= line.style.size * line.style.leading
             + if line.role == TitleRole::Draft { line.style.before } else { 0.0 };
     }
-    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new() }
+    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new(), boxes: Vec::new() }
 }
 
 pub(crate) fn wrap_plain(text: &str, max_chars: usize) -> Vec<String> {
@@ -1760,7 +1788,7 @@ fn prose_title_page(
         );
     }
 
-    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new() }
+    PdfPageLayout { items, jumps: Vec::new(), images: Vec::new(), boxes: Vec::new() }
 }
 
 /// Greedy line breaking by measured width, so a larger title size wraps
@@ -1957,6 +1985,9 @@ fn flow_prose_paragraph(
     };
 
     let mut offset = 0usize;
+    // The box round a bordered paragraph: (page, top, bottom) of what is open.
+    let mut open_box: Option<(usize, f32, f32)> = None;
+    let pad = 3.0;
     for (index, line) in lines.iter().enumerate() {
         flow.line = paragraph.index.map(|paragraph| LineSource {
             paragraph,
@@ -1988,9 +2019,24 @@ fn flow_prose_paragraph(
         } else {
             flow.text_line(line, x, size, leading, gap_before);
         }
+        if paragraph.boxed {
+            let page = flow.pages.len();
+            let (top, bottom) = (flow.cursor - leading, flow.cursor);
+            open_box = match open_box {
+                Some((open_page, open_top, _)) if open_page == page => Some((page, open_top, bottom)),
+                Some(done) => {
+                    flow.add_box(done, indent + side_left, width - side_taken, pad);
+                    Some((page, top, bottom))
+                }
+                None => Some((page, top, bottom)),
+            };
+        }
+    }
+    if let Some(done) = open_box {
+        flow.add_box(done, indent, width, pad);
     }
     flow.line = None;
-    flow.space(after);
+    flow.space(after + if paragraph.boxed { pad } else { 0.0 });
 }
 
 /// A picture pinned to the left or right edge of the measure with the text
@@ -2071,6 +2117,7 @@ fn flow_wrapped_text(
         captioned: false,
         float_caption: false,
         note: None,
+        boxed: false,
     };
     flow_prose_paragraph(flow, &paragraph, format, fallback_font);
 }
@@ -2176,7 +2223,7 @@ fn prose_contents_page(
     pages.push((items, jumps));
     pages
         .into_iter()
-        .map(|(items, jumps)| PdfPageLayout { items, jumps, images: Vec::new() })
+        .map(|(items, jumps)| PdfPageLayout { items, jumps, images: Vec::new(), boxes: Vec::new() })
         .collect()
 }
 
@@ -2468,6 +2515,19 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
             surface.push_transform(&krilla::geom::Transform::from_translate(image.x, image.y));
             surface.draw_image(decoded, size);
             surface.pop();
+        }
+        for boxed in &page_layout.boxes {
+            if let Some(rect) = krilla::geom::Rect::from_xywh(boxed.x, boxed.y, boxed.width, boxed.height) {
+                let mut builder = krilla::geom::PathBuilder::new();
+                builder.push_rect(rect);
+                if let Some(path) = builder.finish() {
+                    surface.set_fill(None);
+                    surface.set_stroke(Some(krilla::paint::Stroke { width: 0.6, ..Default::default() }));
+                    surface.draw_path(&path);
+                    surface.set_stroke(None);
+                    surface.set_fill(Some(Fill::default()));
+                }
+            }
         }
         for item in &page_layout.items {
             let mut x = item.x;
@@ -2869,7 +2929,7 @@ mod tests {
         );
         let doc = project.document_mut(&id).unwrap();
         doc.content = portmanteau_core::RichDocument {
-            paragraphs: vec![portmanteau_core::RichParagraph {
+            paragraphs: vec![portmanteau_core::RichParagraph { border: false,
                 style_id: "action".into(),
                 content: vec![InlineContent::Text(portmanteau_core::TextRun::plain(
                     "A room with no exits.",

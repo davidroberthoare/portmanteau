@@ -358,3 +358,10 @@ Paged mode, zoom control.
 - Inline mark `Border`: the **▢** toolbar button; PDF draws a thin rectangle round the words, DOCX `w:bdr`, HTML/EPUB `<span class="boxed">`, Markdown an inline-styled span. Final Draft, Fountain and plain text leave it out. The Paged view can only mark it with a line above and below the words (an SVG span cannot have a box); the PDF and Word render of the test document were looked at and show the box.
 - Tests: the same cross-format test as highlight, `e2e/highlight.mjs` (also saved and reopened).
 - Next: paragraph border, drop cap, parallel text.
+
+## 6.3 Paragraph border
+
+- `RichParagraph.border` (optional, left out of the saved file when off; the compact file writer in `compact.rs` writes it by hand). Editor: the **▣** toolbar button boxes the paragraph the caret is in. Paged view and PDF draw a rectangle per page the paragraph touches (`PdfPageLayout.boxes`, also in the `export.layout` JSON as `boxes`), so a box that crosses a page break closes on one page and reopens on the next. DOCX `w:pBdr` (read on import too), HTML/EPUB class `boxed-paragraph`, Markdown a quote block. Final Draft, Fountain and plain text leave it out; the egui editor ignores it.
+- Tests: `a_bordered_paragraph_is_boxed_in_every_format_that_can_show_it`, `a_word_paragraph_with_a_border_comes_in_boxed`, a vitest round trip. Not looked at in a real Paged window or opened in Word this time.
+- Next: drop cap, parallel text.
+

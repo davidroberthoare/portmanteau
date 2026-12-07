@@ -33,6 +33,18 @@ test("marks, links, breaks, pictures and notes are carried exactly", () => {
   expect(fromTipTap(toTipTap(doc))).toEqual(doc);
 });
 
+test("a boxed paragraph keeps its box, and an ordinary one carries no border field", () => {
+  const doc: RichDocument = {
+    paragraphs: [
+      { style_id: "body", content: [{ type: "text", text: "Boxed" }], border: true },
+      { style_id: "body", content: [{ type: "text", text: "Plain" }] },
+    ],
+  };
+  const back = fromTipTap(toTipTap(doc));
+  expect(back).toEqual(doc);
+  expect("border" in back.paragraphs[1]).toBe(false);
+});
+
 test("adjacent runs with the same formatting are merged, different ones are not", () => {
   const pm = toTipTap({ paragraphs: [{ style_id: "body", content: [] }] });
   pm.content[0].content = [

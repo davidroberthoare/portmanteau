@@ -108,6 +108,12 @@ pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &s
     } else {
         "<w:pStyle w:val=\"Normal\"/>"
     });
+    if paragraph.boxed {
+        // After the style and before the spacing, where the schema wants it.
+        properties.push_str(
+            "<w:pBdr><w:top w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:left w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:right w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>",
+        );
+    }
     let before = (style.before.max(0.0) * 20.0).round() as i32;
     let after = (style.after.max(0.0) * 20.0).round() as i32;
     let line = (style.leading.max(1.0) * 240.0).round() as i32;

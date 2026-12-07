@@ -122,6 +122,8 @@ pub(crate) struct ProseParagraph {
     /// On the text of a footnote in an HTML or EPUB chapter: the element id it
     /// carries and its number, so the marker in the text can link to it.
     pub(crate) note: Option<(String, usize)>,
+    /// A box drawn round the whole paragraph.
+    pub(crate) boxed: bool,
 }
 
 impl ProseParagraph {
@@ -265,6 +267,7 @@ fn endnotes(
         captioned: false,
         float_caption: false,
         note: None,
+        boxed: false,
     };
     paragraphs.push(make(heading, "Notes".into(), false));
     for (number, text) in entries {
@@ -327,6 +330,7 @@ fn prose_paragraphs_without_notes(
                 captioned: false,
                 float_caption: false,
                 note: None,
+                boxed: paragraph.border,
             };
             if resolved.is_empty() {
                 return Vec::new();
@@ -355,6 +359,7 @@ fn prose_paragraphs_without_notes(
                         .standalone_image()
                         .is_some_and(|image| image.wrap && image.align != PictureAlign::Center),
                     note: None,
+                    boxed: false,
                 };
                 out.push(resolved);
                 out.push(caption);

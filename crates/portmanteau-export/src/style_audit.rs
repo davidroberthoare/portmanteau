@@ -25,7 +25,7 @@ fn prose_project() -> Project {
     });
     p.sync_element_styles_from_sheets();
     let doc = p.document_mut(&id).unwrap();
-    doc.content.paragraphs.push(RichParagraph {
+    doc.content.paragraphs.push(RichParagraph { border: false,
         style_id: "zqcustom".into(),
         content: vec![InlineContent::Text(TextRun::plain("Zqcustom words"))],
     });

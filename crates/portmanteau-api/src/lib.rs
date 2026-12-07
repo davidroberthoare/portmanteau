@@ -1825,7 +1825,8 @@ impl Workspace {
                             })
                             .collect();
                         let jumps: Vec<Value> = page.jumps.iter().map(|j| json!({"x": j.x, "y": j.y, "width": j.width, "height": j.height, "page": j.page})).collect();
-                        json!({"index": index, "items": items, "images": images, "jumps": jumps})
+                        let boxes: Vec<Value> = page.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "height": b.height})).collect();
+                        json!({"index": index, "items": items, "images": images, "jumps": jumps, "boxes": boxes})
                     })
                     .collect();
                 let sections: Vec<Value> = layout
@@ -3703,7 +3704,7 @@ mod tests {
             .find(|d| d.kind == DocKind::Chapter)
             .map(|d| d.id.clone())
             .unwrap();
-        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph {
+        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph { border: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),
@@ -3792,7 +3793,7 @@ mod tests {
         let id = ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).map(|d| d.id.clone()).unwrap();
         let doc = ws.project.document_mut(&id).unwrap();
         let before = doc.content.paragraphs.len();
-        doc.content.paragraphs.push(portmanteau_core::RichParagraph {
+        doc.content.paragraphs.push(portmanteau_core::RichParagraph { border: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),
