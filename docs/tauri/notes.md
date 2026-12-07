@@ -425,3 +425,8 @@ A small Previous / Next strip floats at the foot of the page in Write (setting "
 
 ### 7.11 Folder page
 Selecting a folder in the binder shows its title, synopsis and a list of its contents (click to open, words each), or "Nothing here yet". e2e: `binder.mjs`. Parity ticks audited again; still open: toasts with an open-file action, Edit-menu extras, file association / path argument, import choices remembered, attachment open/show in folder, virtualised binder, welcome-project translation.
+
+### 7.12 Toasts and Edit menu
+- Notices now float bottom right (`shell/Toast.tsx`), fade after 5 s (8 s for errors, 12 s with a link), stay while the pointer is on them, close with ×. The compile notice carries the written file as a link that opens it (`openFile`, opener plugin `allow-open-path`, `shell/compiled.ts`). The status bar keeps only the saved/unsaved state, path, words and pages.
+- Edit menu adds Cut, Copy, Paste, Select all, Find / Replace in this document and Link… (Write only).
+- Gaps the owner moved to `docs/roadmap.md`: path argument / file association, remembered import choices, attachment open, virtualised binder (marked `[R]` in the parity list).

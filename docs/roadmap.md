@@ -258,3 +258,17 @@ plain), notes in scripts, search inside notes. EPUB (and HTML) notes are linked 
 - Underline flagged phrases in the text (a second colour beside the spelling squiggles) and a right-click menu with the fixes.
 - French and Spanish grammar: re-check LingoTweaker (LanguageTool port) and Harper's language plug-ins.
 - Grammar in synopsis, notes and research notes; a per-rule off switch; project names exempted from rules.
+
+## Tauri app: later (owner, 2026-12-07)
+
+Not needed for the switch-over; do after it.
+
+- Open a project from a command-line path or a file association (`main.rs` in the egui app does it).
+- Remember the import choices (split, details, style maps) in the config (`AppSettings.import`).
+- Research attachments: open, show in the file manager.
+- A virtualised binder list for very large projects.
+- Reopen the last project at start (the last page and document are already restored).
+- Translate the welcome project in the Tauri app; export the welcome template and text.
+- A language question on the very first screen (today the system language is applied silently).
+- Compile: a cover picture of its own per format; "reset to base" for per-format type styles.
+

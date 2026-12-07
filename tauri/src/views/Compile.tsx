@@ -4,6 +4,7 @@ import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFo
 import { pickImage, pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { saidCompiled } from "../shell/compiled";
 import { CompileAdvanced } from "./CompileAdvanced";
 import { CompileStyles } from "./CompileStyles";
 import { PageView } from "../preview/PagePreview";
@@ -70,7 +71,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
     setBusy(true);
     setResult(null);
     void api.exportRun(format, s.output_path || undefined).then(
-      (r) => { setResult(r.files.length ? r.files : [r.path]); say(trf("Compiled {format}: {n} words", { format: r.format, n: r.words })); },
+      (r) => { setResult(r.files.length ? r.files : [r.path]); saidCompiled(r); },
       fail,
     ).finally(() => setBusy(false));
   };

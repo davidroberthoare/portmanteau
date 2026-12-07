@@ -44,6 +44,16 @@ function Item({ label, hint, check, disabled, run, close }: { label: string; hin
 
 const Rule = () => <div className={css.menuRule} />;
 
+/** Cut, copy and paste for the Write editor from the menu (the keys do the same through the browser). */
+function clipboardAction(what: "cut" | "copy" | "paste") {
+  const editor = mainEditor();
+  if (!editor) return;
+  editor.commands.focus();
+  if (what === "paste") {
+    void navigator.clipboard.readText().then((text) => { if (text) editor.commands.insertContent(text); }, () => useUi.getState().say(tr("No text on the clipboard"), true));
+  } else document.execCommand(what);
+}
+
 /** Edit: search, snapshot, move the selected document. */
 export function EditMenu({ selectedId }: { selectedId: string | null }) {
   const say = useUi((s) => s.say);
@@ -56,6 +66,15 @@ export function EditMenu({ selectedId }: { selectedId: string | null }) {
         <>
           <Item close={close} label={tr("Undo")} hint="Ctrl+Z" disabled={view !== "write"} run={() => mainEditor()?.chain().focus().undo().run()} />
           <Item close={close} label={tr("Redo")} hint="Ctrl+Shift+Z" disabled={view !== "write"} run={() => mainEditor()?.chain().focus().redo().run()} />
+          <Rule />
+          <Item close={close} label={tr("Cut")} hint="Ctrl+X" disabled={view !== "write"} run={() => clipboardAction("cut")} />
+          <Item close={close} label={tr("Copy")} hint="Ctrl+C" disabled={view !== "write"} run={() => clipboardAction("copy")} />
+          <Item close={close} label={tr("Paste")} hint="Ctrl+V" disabled={view !== "write"} run={() => clipboardAction("paste")} />
+          <Item close={close} label={tr("Select all")} hint="Ctrl+A" disabled={view !== "write"} run={() => mainEditor()?.chain().focus().selectAll().run()} />
+          <Rule />
+          <Item close={close} label={tr("Find in this document…")} hint="Ctrl+F" disabled={view !== "write"} run={() => window.dispatchEvent(new CustomEvent("pm-find", { detail: false }))} />
+          <Item close={close} label={tr("Replace in this document…")} hint="Ctrl+H" disabled={view !== "write"} run={() => window.dispatchEvent(new CustomEvent("pm-find", { detail: true }))} />
+          <Item close={close} label={tr("Link…")} hint="Ctrl+K" disabled={view !== "write"} run={() => mainEditor()?.view.dom.dispatchEvent(new Event("pm-link"))} />
           <Rule />
           <Item close={close} label={tr("Search project…")} hint="Ctrl+Shift+F" run={() => setView("search")} />
           <Rule />

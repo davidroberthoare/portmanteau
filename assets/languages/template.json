@@ -1118,7 +1118,7 @@
     },
     "Compiled {format}: {n} words": {
       "translation": "",
-      "used_in": "tauri/Compile.tsx, tauri/Shell.tsx"
+      "used_in": "tauri/compiled.ts"
     },
     "Compiling…": {
       "context": "Compile page: label of the button while the file is being written.",
@@ -1137,7 +1137,7 @@
     "Contents": {
       "context": "Compile section and a table-of-contents option: which documents go in, and the printed contents list.",
       "translation": "",
-      "used_in": "compile.rs, export, mod.rs, tauri/Compile.tsx"
+      "used_in": "compile.rs, export, mod.rs, tauri/Compile.tsx, tauri/Shell.tsx"
     },
     "Contents and front matter": {
       "translation": "",
@@ -1156,6 +1156,11 @@
       "context": "Editor view mode: one long scrolling page, as opposed to Paged.",
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Copy": {
+      "context": "Edit menu: copy the selected text to the clipboard.",
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Copy some text first.": {
       "translation": "",
@@ -1242,6 +1247,10 @@
     "Could not open that zip": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Could not open the file": {
+      "translation": "",
+      "used_in": "tauri/compiled.ts"
     },
     "Could not paste the picture": {
       "translation": "",
@@ -1399,6 +1408,11 @@
     "Custom size": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
+    },
+    "Cut": {
+      "context": "Edit menu: cut the selected text to the clipboard.",
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Daily words": {
       "translation": "",
@@ -1999,6 +2013,10 @@
     "Find in the whole project": {
       "translation": "",
       "used_in": "tauri/Search.tsx"
+    },
+    "Find in this document…": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Find matches": {
       "translation": "",
@@ -2725,6 +2743,11 @@
       "translation": "",
       "used_in": "links.rs"
     },
+    "Link…": {
+      "context": "Edit menu: add or change a link on the selected text.",
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
+    },
     "List in Contents": {
       "context": "Inspector checkbox: whether this document gets a line in the compiled table of contents (it can print without being listed).",
       "translation": "",
@@ -3136,7 +3159,7 @@
     },
     "No text on the clipboard": {
       "translation": "",
-      "used_in": "research.rs, tauri/Research.tsx"
+      "used_in": "research.rs, tauri/Menus.tsx, tauri/Research.tsx"
     },
     "No word here": {
       "context": "Spelling menu message: the caret is not on a word.",
@@ -3203,7 +3226,7 @@
     },
     "Nothing here yet": {
       "translation": "",
-      "used_in": "tauri/Binder.tsx"
+      "used_in": "tauri/Binder.tsx, tauri/Shell.tsx"
     },
     "Nothing here yet.": {
       "context": "Generic empty-state message.",
@@ -3528,6 +3551,11 @@
       "context": "Script element: a short direction in brackets under a character's name, e.g. (whispering).",
       "translation": "",
       "used_in": "mod.rs, script.rs, tauri/CompileStyles.tsx"
+    },
+    "Paste": {
+      "context": "Edit menu: paste the clipboard's text at the cursor.",
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Paste clipping": {
       "context": "Button that makes a research note from copied text.",
@@ -3937,6 +3965,10 @@
     "Replace every result in this document": {
       "translation": "",
       "used_in": "search.rs"
+    },
+    "Replace in this document…": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Replace in this one": {
       "translation": "",
@@ -4377,6 +4409,10 @@
     "Select a research note, or add one.": {
       "translation": "",
       "used_in": "tauri/Research.tsx"
+    },
+    "Select all": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Select an item in the binder first": {
       "translation": "",
@@ -6399,7 +6435,7 @@
     },
     "{words} words": {
       "translation": "",
-      "used_in": "import_review.rs, project.rs, research.rs, tauri/Project.tsx"
+      "used_in": "import_review.rs, project.rs, research.rs, tauri/Project.tsx, tauri/Shell.tsx"
     },
     "{words} words  ·  {minutes} min read": {
       "translation": "",

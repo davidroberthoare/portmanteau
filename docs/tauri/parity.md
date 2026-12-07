@@ -28,7 +28,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Panels resize by dragging and remember width (`app.rs`, `settings.rs`)
 - [x] Status bar: "Unsaved changes / All changes saved", project kind note (demo / welcome / browser), words in project (`app.rs` status_bar)
 - [x] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
-- [ ] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
+- [x] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
 - [x] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
 - [~] Window title shows project name and unsaved mark (`app.rs`)
 
@@ -40,7 +40,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Edit › Undo / Redo (shortcuts shown; always enabled in Write, not greyed by history state)
 - [x] Edit › Search project… (⌘⇧F)
 - [x] Edit › Take snapshot; Move document up / down
-- [ ] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)
+- [x] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)
 - [x] View › Writing statistics…; Show binder; Show inspector; Focus mode (F11); view switchers
 - [x] Insert › Footnote (⌘⌥F), Image…, New chapter, New research note, New character
 - [x] Help › About Portmanteau; Help and guides… (opens wiki); Check for Updates… (Tauri updater)
@@ -74,7 +74,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] First launch opens the welcome project (English only so far; translation with the language step)
 - [~] Session persistence: last project, view, document, panel sizes restored (`persist_session`, `view_snapshot`, `restore_view`)
 - [x] Recent projects list (`settings.rs`, now `portmanteau-config`)
-- [ ] Open project from path argument / file association (`main.rs`)
+- [R] Open project from path argument / file association (`main.rs`)
 - [~] Project zip export and open (`export_project_zip`, `open_project_zip`)
 - [x] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [x] Dirty tracking: unsaved indicator, `has_unsaved_work`
@@ -101,7 +101,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Collections: Corkboard, Research notes entries (Research folder itself is hidden)
 - [x] Project kind label (Novel, Film, Television, Theatre, Mixed media)
 - [x] Hide the binder button
-- [ ] Virtualised list for big projects (new, §4)
+- [R] Virtualised list for big projects (new, §4)
 
 ## C. Write view and editors (`ui/editor/`)
 
@@ -183,7 +183,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Kinds: Note, Interview, Data, Archive, Image, Place, Audio, Video, PDF, Document, Web page, File, with kind-specific field labels (Who and when, Dataset, Credit, Where…)
 - [x] "+ New note", "Paste clipping" (text or image from the clipboard)
 - [x] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
-- [ ] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
+- [R] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
 - [~] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
 - [x] Empty state; dropped files attach
 
@@ -239,7 +239,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## P. Import (`ui/import_review.rs`)
 - [~] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
 - [~] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
-- [ ] Remembers choices in the config (`AppSettings.import`)
+- [R] Remembers choices in the config (`AppSettings.import`)
 - [ ] Import button count text; success/failure toasts
 
 ## Q. Interface language and themes
@@ -258,3 +258,6 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 2. **Node.js:** the machine has Node 18; Phase 1 needs Node 22 via `nvm` (user-level, no sudo). OK to install?
 3. **e2e tooling:** `sudo apt install webkit2gtk-driver` and `cargo install tauri-driver` are needed for `npm run shots` (step 1.6). Fine to do those later, at that step?
 4. **"Project compass":** memory notes a pending rename of the inspector label to "Logline". Do it in the Tauri inspector straight away?
+
+
+`[R]` = moved to `docs/roadmap.md` by the owner (2026-12-07); not needed for switch-over.

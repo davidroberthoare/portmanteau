@@ -67,3 +67,9 @@ export async function onCloseRequested(decide: () => Promise<boolean>): Promise<
     if (await decide()) await win.destroy();
   });
 }
+
+/** Opens a file the program wrote (a compiled manuscript) with the system's own program for it. */
+export async function openFile(path: string): Promise<void> {
+  const { openPath } = await import("@tauri-apps/plugin-opener");
+  await openPath(path);
+}

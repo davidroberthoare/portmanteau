@@ -96,3 +96,10 @@
 .folderList { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .folderList li { display: flex; gap: 12px; align-items: baseline; }
 .folderList button { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; padding: 0; text-align: left; }
+
+.toast { position: fixed; right: 22px; bottom: 42px; z-index: 40; max-width: 380px; display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 6px 22px rgb(0 0 0 / 18%); }
+.toastDot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--success); }
+.toastError { border-color: var(--danger); }
+.toastError .toastDot { background: var(--danger); }
+.toast .link { padding: 0; margin-top: 2px; word-break: break-all; text-align: left; }
+.toastClose { flex: none; border: 0; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }

@@ -82,6 +82,8 @@ try {
   await (await b.$("//header//button[text()='Compile']")).click();
   await sleep(2500);
   check(existsSync(file), "the top bar's Compile button writes the file again");
+  const toast = await b.execute(() => document.querySelector("[role=log]")?.innerText ?? "");
+  check(toast.includes("Compiled Markdown") && toast.includes(out), "the notice floats with the written file as a link");
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

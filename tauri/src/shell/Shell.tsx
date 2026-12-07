@@ -28,6 +28,8 @@ import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
+import { Toast } from "./Toast";
+import { saidCompiled } from "./compiled";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
 import { useProjectData } from "./useProjectData";
@@ -198,7 +200,7 @@ export function Shell() {
           type="button"
           className={css.pagedToggle}
           title={trf("Compile {format} again with its last settings", { format: compileFormat })}
-          onClick={() => void api.exportSettings(compileFormat).then((c) => api.exportRun(compileFormat, c.output_path || undefined)).then((r) => say(trf("Compiled {format}: {n} words", { format: r.format, n: r.words })), (e: Error) => say(e.message, true))}
+          onClick={() => void api.exportSettings(compileFormat).then((c) => api.exportRun(compileFormat, c.output_path || undefined)).then(saidCompiled, (e: Error) => say(e.message, true))}
         >
           {tr("Compile")}
         </button>
@@ -302,6 +304,7 @@ export function Shell() {
           </>
         )}
       </div>
+      <Toast />
       <StatsWindow />
       <RecoveryDialog />
       <ImportDialog />
@@ -312,8 +315,6 @@ export function Shell() {
           {info?.path ?? (app?.welcome ? tr("Welcome project · in memory, not saved yet") : tr("Not saved yet"))}
         </span>
         <span className={css.spacer} />
-        {message && <span className={message.error ? css.messageError : undefined}>{message.text}</span>}
-        {message?.action && <button type="button" className={css.link} onClick={() => { const a = message.action; say(""); a?.run(); }}>{message.action.label}</button>}
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{trf("{n} pages", { n: pages })}</span>}
       </footer>

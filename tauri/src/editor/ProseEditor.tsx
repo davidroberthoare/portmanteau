@@ -129,6 +129,13 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
       record();
     };
   }, [activity, record]);
+  // The Edit menu asks for the find bar (Find / Replace in this document).
+  useEffect(() => {
+    if (side) return;
+    const on = (e: Event) => setFind({ replace: (e as CustomEvent<boolean>).detail });
+    window.addEventListener("pm-find", on);
+    return () => window.removeEventListener("pm-find", on);
+  }, [side]);
   const editorRef = useRef<Editor | null>(null);
   // The toolbar's problem stepper asks for the marked word's suggestions to open.
   useEffect(() => {
