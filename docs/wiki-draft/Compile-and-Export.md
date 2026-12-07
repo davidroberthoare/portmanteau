@@ -47,6 +47,7 @@ The title page is built from the details on the [Project page](Project-Page).
 - **Paper**: US Letter by default; others are available. Script spacing scales with the paper width.
 - **Book margins** (different inside and outside edges), **Start chapters on right-hand pages**, and **Custom margins** if you want to set them yourself.
 - **Include a cover**: uses the cover from the Project page, or **Choose another…** for this output only.
+- **Reset this format to base style** drops this format's own settings and starts again from the project's styles.
 - **Headers & footers**: **Page numbers** (with a numbering style and a starting number), **Different left-hand and right-hand pages**, **Different first page of each part**, and where the body starts counting from page 1.
 
 ## 5. Styles: fonts, sizes and spacing

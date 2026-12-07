@@ -462,3 +462,9 @@ New `e2e/versions.mjs`: a snapshot taken in the inspector is marked "latest" and
 
 ### 7.19 Compile scope e2e
 New `e2e/compile-scope.mjs`: the included-documents list names documents with words; the Synopses and Chapter numbers flags save; "Compile as" Screenplay saves and brings up the script options; the scope offers the draft and folders. Compile "Compile as", scope, list and flags ticked.
+
+### 7.20 Last partly done parity items
+- Built: each format can have its own cover (`project.set_cover` with `format`), and "Reset this format to base style" (new `export.settings.reset`, MCP `reset_export_settings`). `project.info` now reports `cover_image`.
+- Bugs the new checks found and fixed: the version comparison window showed no text at all (72 px tall); an added paragraph had no "Undo this change"; the picture bar closed after the first change; a database appearance opened the document but not the place it names.
+- Added the French and Spanish lines that were missing for about 30 texts, and dropped two unused ones.
+- New e2e: `inspector`, `database-links`, `stats-data`, plus more in `picture`, `versions`, `compile-scope`.

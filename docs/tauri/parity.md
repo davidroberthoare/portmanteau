@@ -229,8 +229,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ## N. Statistics window (`ui/stats_window.rs`)
 - [x] Tabs: Overview, Charts, Documents, Writing style, Goals & badges
-- [~] Time and words, habits, streaks, day/week/hour charts, per-document table
-- [~] "How it reads" analysis (sentence length, reading ease, dialogue share, -ly words, word variety, most-used and echoed words), whole manuscript or one document
+- [x] Time and words, habits, streaks, day/week/hour charts, per-document table
+- [x] "How it reads" analysis (sentence length, reading ease, dialogue share, -ly words, word variety, most-used and echoed words), whole manuscript or one document
 - [x] Goals (words and minutes, day and week), progress meter in the top bar, encouragement and badges
 
 ## O. Command desk (`views/agent.rs`)
