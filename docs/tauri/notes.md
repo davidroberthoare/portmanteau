@@ -468,3 +468,21 @@ New `e2e/compile-scope.mjs`: the included-documents list names documents with wo
 - Bugs the new checks found and fixed: the version comparison window showed no text at all (72 px tall); an added paragraph had no "Undo this change"; the picture bar closed after the first change; a database appearance opened the document but not the place it names.
 - Added the French and Spanish lines that were missing for about 30 texts, and dropped two unused ones.
 - New e2e: `inspector`, `database-links`, `stats-data`, plus more in `picture`, `versions`, `compile-scope`.
+
+## Where we stand (2026-12-07)
+
+Branch `tauri`, nothing merged to `master`. Parity: 164 ticked, 5 on the roadmap (`[R]`),
+1 open (software update dialog, needs the owner's signing key). Full e2e, Rust and
+vitest pass.
+
+**Now:** the owner tries the Tauri app on a copy of a real project. Fix what they report.
+
+**Only on the owner's word:** Phase 7 switch-over (remove egui, Tauri becomes `portmanteau`,
+rewrite `AGENTS.md`/`CLAUDE.md`, merge to `master`, publish the wiki). README and wiki stay
+as they are until then.
+
+**Not checked by anyone:** system file pickers, drop caps / boxed / two-column text in real
+Word, screen reader behaviour, installers, GitHub workflows.
+
+**Working reminders:** build for e2e with `npm run tauri build -- --debug --no-bundle`
+(Node 22), then `npm run e2e` (about ten minutes; run it in the background).
