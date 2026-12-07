@@ -44,6 +44,11 @@ const Para = (o: SchemaOptions) =>
           parseHTML: (el: HTMLElement) => el.getAttribute("data-style") ?? o.defaultStyle,
           renderHTML: (attrs: Record<string, unknown>) => ({ "data-style": attrs.styleId as string }),
         },
+        dropCap: {
+          default: false,
+          parseHTML: (el: HTMLElement) => el.hasAttribute("data-dropcap"),
+          renderHTML: (attrs: Record<string, unknown>) => (attrs.dropCap ? { "data-dropcap": "true" } : {}),
+        },
         border: {
           default: false,
           parseHTML: (el: HTMLElement) => el.hasAttribute("data-border"),

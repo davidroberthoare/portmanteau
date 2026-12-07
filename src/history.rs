@@ -375,7 +375,7 @@ mod tests {
     }
 
     fn para(text: &str) -> RichParagraph {
-        RichParagraph { border: false,
+        RichParagraph { drop_cap: false, border: false,
             style_id: "body".into(),
             content: vec![portmanteau_core::InlineContent::Text(TextRun::plain(text))],
         }

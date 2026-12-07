@@ -365,3 +365,10 @@ Paged mode, zoom control.
 - Tests: `a_bordered_paragraph_is_boxed_in_every_format_that_can_show_it`, `a_word_paragraph_with_a_border_comes_in_boxed`, a vitest round trip. Not looked at in a real Paged window or opened in Word this time.
 - Next: drop cap, parallel text.
 
+
+## 6.4 Drop cap
+
+- `RichParagraph.drop_cap` (optional like `border`). Editor: the **Ꭺ** toolbar button (CSS `::first-letter`). PDF and Paged view: the first letter is taken out and set large over three lines, and those lines make room for it (`flow_prose_paragraph`); the letter and the first lines are kept together on a page. DOCX: Word's own framed drop-cap paragraph (`w:framePr w:dropCap`), not read back on import. HTML/EPUB: `::first-letter` on class `dropcap`. Markdown, Final Draft, Fountain and plain text leave it out.
+- Tests: `a_drop_cap_is_set_large_in_the_pdf_and_marked_elsewhere`; the PDF render was looked at and is right. The Word render here (wordcraft) draws the letter oversized; real Word not checked.
+- Also fixed (reported by the owner): the editor's caret jumped to the end of the text when the document was reloaded after an outside change; the reload now keeps the caret and scroll position. Cause is a best guess and not reproduced.
+- Next: parallel text.

@@ -33,6 +33,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       border: e.isActive("border"),
       link: e.isActive("link"),
       boxed: e.getAttributes("paragraph").border === true,
+      dropCap: e.getAttributes("paragraph").dropCap === true,
       style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
@@ -89,6 +90,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       {toggle(tr("Highlight (Ctrl/Cmd+Shift+H)"), s.highlight, () => editor.chain().focus().toggleMark("highlight").run(), "H")}
       {toggle(tr("Box around the text"), s.border, () => editor.chain().focus().toggleMark("border").run(), "▢")}
       {toggle(tr("Box around the paragraph"), s.boxed, () => editor.chain().focus().updateAttributes("paragraph", { border: !s.boxed }).run(), "▣")}
+      {toggle(tr("Drop cap (large first letter)"), s.dropCap, () => editor.chain().focus().updateAttributes("paragraph", { dropCap: !s.dropCap }).run(), "Ꭺ")}
       {toggle(tr("Link"), s.link, openLink, "🔗")}
       <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>🖼</button>
       {notes && (

@@ -51,4 +51,5 @@
 .paper :global(.pm-find-current) { background: #ffb340; outline: 1px solid #c9791a; }
 .paper :global(mark.pm-highlight) { background: #ffeb78; color: inherit; }
 .paper :global(p[data-border]) { border: 1px solid currentColor; padding: 0.3em 0.5em; }
+.paper :global(p[data-dropcap])::first-letter { float: left; font-size: 3.2em; line-height: 0.85; padding: 0 0.08em 0 0; }
 .paper :global(span.pm-border) { border: 1px solid currentColor; padding: 0 0.12em; }

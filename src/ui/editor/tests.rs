@@ -2344,7 +2344,7 @@ fn the_editor_shows_every_character_setting_of_every_style() {
                 continue;
             }
             let content = RichDocument {
-                paragraphs: vec![RichParagraph { border: false,
+                paragraphs: vec![RichParagraph { drop_cap: false, border: false,
                     style_id: style.id.clone(),
                     content: vec![InlineContent::Text(TextRun::plain("sample words"))],
                 }],
@@ -2436,9 +2436,9 @@ fn a_manual_line_break_keeps_the_caret_and_later_characters_in_place() {
     let text_run = |t: &str| InlineContent::Text(TextRun::plain(t));
     let doc = RichDocument {
         paragraphs: vec![
-            RichParagraph { border: false, style_id: "body".into(), content: vec![text_run("ab"), InlineContent::HardBreak, text_run("cd")] },
-            RichParagraph { border: false, style_id: "body".into(), content: vec![text_run("ef"), InlineContent::HardBreak] },
-            RichParagraph { border: false, style_id: "body".into(), content: vec![text_run("gh")] },
+            RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content: vec![text_run("ab"), InlineContent::HardBreak, text_run("cd")] },
+            RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content: vec![text_run("ef"), InlineContent::HardBreak] },
+            RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content: vec![text_run("gh")] },
         ],
     };
     let text = doc.editor_text();

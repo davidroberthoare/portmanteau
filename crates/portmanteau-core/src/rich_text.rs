@@ -398,6 +398,10 @@ pub struct RichParagraph {
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub border: bool,
+    /// The first letter is set large, sunk into the first lines.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub drop_cap: bool,
 }
 
 impl RichParagraph {
@@ -406,6 +410,7 @@ impl RichParagraph {
             style_id: style_id.into(),
             content: Vec::new(),
             border: false,
+            drop_cap: false,
         }
     }
 
@@ -853,12 +858,12 @@ impl RichDocument {
         append_text(&mut first_content, parts[0], marks, link);
         if parts.len() == 1 {
             append_content(&mut first_content, right);
-            output.push(RichParagraph { border: false,
+            output.push(RichParagraph { drop_cap: false, border: false,
                 style_id: first_style,
                 content: first_content,
             });
         } else {
-            output.push(RichParagraph { border: false,
+            output.push(RichParagraph { drop_cap: false, border: false,
                 style_id: current_style.clone(),
                 content: first_content,
             });
@@ -866,7 +871,7 @@ impl RichDocument {
                 current_style = next_style_id(sheet, &current_style);
                 let mut content = Vec::new();
                 append_text(&mut content, part, marks, link);
-                output.push(RichParagraph { border: false,
+                output.push(RichParagraph { drop_cap: false, border: false,
                     style_id: current_style.clone(),
                     content,
                 });
@@ -875,7 +880,7 @@ impl RichDocument {
             let mut final_content = Vec::new();
             append_text(&mut final_content, parts[parts.len() - 1], marks, link);
             append_content(&mut final_content, right);
-            output.push(RichParagraph { border: false,
+            output.push(RichParagraph { drop_cap: false, border: false,
                 style_id: current_style,
                 content: final_content,
             });
@@ -1315,12 +1320,12 @@ impl RichDocument {
         let (left, right) = split_content(&paragraph.content, position.offset);
         let mut output = original[..position.paragraph].to_vec();
         if !left.is_empty() {
-            output.push(RichParagraph { border: false,
+            output.push(RichParagraph { drop_cap: false, border: false,
                 style_id: paragraph.style_id.clone(),
                 content: left,
             });
         }
-        output.push(RichParagraph { border: false,
+        output.push(RichParagraph { drop_cap: false, border: false,
             style_id: if sheet.style("image").is_some() {
                 "image".into()
             } else {
@@ -1330,7 +1335,7 @@ impl RichDocument {
         });
         // The caption stays on the picture (`ImageObject.caption`) and every
         // writer prints it; a separate caption paragraph would print twice.
-        output.push(RichParagraph { border: false,
+        output.push(RichParagraph { drop_cap: false, border: false,
             style_id: paragraph.style_id.clone(),
             content: right,
         });
@@ -1614,7 +1619,7 @@ mod tests {
     #[test]
     fn inline_marks_are_attached_to_runs_without_changing_text() {
         let document = RichDocument {
-            paragraphs: vec![RichParagraph { border: false,
+            paragraphs: vec![RichParagraph { drop_cap: false, border: false,
                 style_id: "prose.body".into(),
                 content: vec![
                     InlineContent::Text(TextRun::plain("plain ")),
@@ -1639,7 +1644,7 @@ mod tests {
     #[test]
     fn images_have_an_editor_position_and_a_plain_text_placeholder() {
         let document = RichDocument {
-            paragraphs: vec![RichParagraph { border: false,
+            paragraphs: vec![RichParagraph { drop_cap: false, border: false,
                 style_id: "prose.body".into(),
                 content: vec![
                     InlineContent::Text(TextRun::plain("before")),
@@ -1665,7 +1670,7 @@ mod tests {
 
     #[test]
     fn image_in_a_paragraph_without_text_can_represent_a_standalone_image() {
-        let paragraph = RichParagraph { border: false,
+        let paragraph = RichParagraph { drop_cap: false, border: false,
             style_id: "image".into(),
             content: vec![InlineContent::Image(ImageObject {
                 asset_id: "images/scene.png".into(),
@@ -1826,14 +1831,14 @@ mod tests {
     fn replacement_can_select_across_styled_paragraphs_and_preserve_unselected_marks() {
         let mut document = RichDocument {
             paragraphs: vec![
-                RichParagraph { border: false,
+                RichParagraph { drop_cap: false, border: false,
                     style_id: "character".into(),
                     content: vec![InlineContent::Text(TextRun::with_marks(
                         "Mara",
                         vec![InlineMark::Italic],
                     ))],
                 },
-                RichParagraph { border: false,
+                RichParagraph { drop_cap: false, border: false,
                     style_id: "dialogue".into(),
                     content: vec![InlineContent::Text(TextRun::plain("says hello"))],
                 },
@@ -1890,7 +1895,7 @@ mod tests {
     #[test]
     fn inserted_new_paragraphs_follow_the_stylesheet_next_style_rule() {
         let mut document = RichDocument {
-            paragraphs: vec![RichParagraph { border: false,
+            paragraphs: vec![RichParagraph { drop_cap: false, border: false,
                 style_id: "character".into(),
                 content: vec![InlineContent::Text(TextRun::plain("Mara Venn"))],
             }],
@@ -1914,7 +1919,7 @@ mod tests {
         let sheet = StyleSheet::film_screenplay(&ElementStyles::default());
         let mut document = RichDocument {
             paragraphs: vec![
-                RichParagraph { border: false,
+                RichParagraph { drop_cap: false, border: false,
                     style_id: "character".into(),
                     content: vec![InlineContent::Text(TextRun::plain("Elias"))],
                 },
@@ -1934,7 +1939,7 @@ mod tests {
     #[test]
     fn deleting_an_image_object_does_not_consume_adjacent_text() {
         let mut document = RichDocument {
-            paragraphs: vec![RichParagraph { border: false,
+            paragraphs: vec![RichParagraph { drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![
                     InlineContent::Text(TextRun::plain("A")),

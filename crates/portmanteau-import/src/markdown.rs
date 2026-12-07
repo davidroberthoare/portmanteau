@@ -53,10 +53,10 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                         }
                     }
                 }
-                current.content.paragraphs.push(RichParagraph { border: false, style_id: "body".into(), content });
+                current.content.paragraphs.push(RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content });
             }
             Block::Plain(text) => {
-                current.content.paragraphs.push(RichParagraph { border: false,
+                current.content.paragraphs.push(RichParagraph { drop_cap: false, border: false,
                     style_id: "body".into(),
                     content: vec![InlineContent::Text(TextRun::plain(text))],
                 });
@@ -73,7 +73,7 @@ pub(crate) fn import(text: &str, split: Split, notes: &mut Notes) -> Parsed {
                     }
                     content.extend(inline(line, notes, &mut defs));
                 }
-                current.content.paragraphs.push(RichParagraph { border: false, style_id: "body".into(), content });
+                current.content.paragraphs.push(RichParagraph { drop_cap: false, border: false, style_id: "body".into(), content });
             }
         }
     }

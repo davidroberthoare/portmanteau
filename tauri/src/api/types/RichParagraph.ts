@@ -8,4 +8,8 @@ export type RichParagraph = { style_id: string, content: Array<InlineContent>,
 /**
  * A box drawn round the whole paragraph.
  */
-border?: boolean, };
+border?: boolean, 
+/**
+ * The first letter is set large, sunk into the first lines.
+ */
+drop_cap?: boolean, };

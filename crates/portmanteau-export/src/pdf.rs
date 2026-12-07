@@ -1966,6 +1966,19 @@ fn flow_prose_paragraph(
     }
 
     let leading = (size * format.leading.max(0.9)).max(size + 2.0);
+    // A drop cap: the first letter is set large beside the first three lines.
+    let mut cap: Option<(StyledChar, f32, f32)> = None;
+    if paragraph.drop_cap && !chars.is_empty() && !chars[0].c.is_whitespace() {
+        let letter = chars.remove(0);
+        let cap_size = (2.0 * leading + 0.7 * size) / 0.7;
+        let cap_width = text_width(&letter.c.to_string(), letter.face, cap_size) + 3.0;
+        cap = Some((letter, cap_size, cap_width));
+        flow.ensure(format.before.max(0.0) + 3.0 * leading);
+    }
+    let cap_room = |i: usize| match &cap {
+        Some((_, _, w)) if i < 3 => *w,
+        _ => 0.0,
+    };
     let indent = format.indent.max(0.0);
     let right_indent = format.right_indent.max(0.0);
     let width = (flow.frame.content_width() - indent - right_indent).max(24.0);
@@ -1980,7 +1993,7 @@ fn flow_prose_paragraph(
             let taken = flow
                 .float_at(start_y + i as f32 * leading)
                 .map_or(0.0, |(_, taken)| taken);
-            width - if i == 0 { first_extra } else { 0.0 } - taken
+            width - if i == 0 { first_extra } else { 0.0 } - taken - cap_room(i)
         })
     };
 
@@ -1998,7 +2011,7 @@ fn flow_prose_paragraph(
         offset += line.len() + 1;
         let first = index == 0;
         let line_width = chars_width(line, size);
-        let extra = if first { first_indent } else { 0.0 };
+        let extra = if first && cap.is_none() { first_indent } else { 0.0 } + cap_room(index);
         let gap_before = if first { before } else { 0.0 };
         // Beside a wrapped picture the line gives up that side of the measure.
         let line_top = flow.cursor + if flow.current.is_blank() { 0.0 } else { gap_before };
@@ -2018,6 +2031,16 @@ fn flow_prose_paragraph(
             flow.text_line_justified(line, left, available, size, leading, gap_before);
         } else {
             flow.text_line(line, x, size, leading, gap_before);
+        }
+        if let (0, Some((letter, cap_size, _))) = (index, &cap) {
+            let first_baseline = flow.cursor - leading + size * 0.80;
+            flow.current.items.push(PdfText {
+                x: flow.frame.left + indent,
+                baseline: first_baseline + 2.0 * leading,
+                size: *cap_size,
+                segments: vec![PdfSegment { text: letter.c.to_string(), face: letter.face }],
+                source: None,
+            });
         }
         if paragraph.boxed {
             let page = flow.pages.len();
@@ -2118,6 +2141,7 @@ fn flow_wrapped_text(
         float_caption: false,
         note: None,
         boxed: false,
+        drop_cap: false,
     };
     flow_prose_paragraph(flow, &paragraph, format, fallback_font);
 }
@@ -2929,7 +2953,7 @@ mod tests {
         );
         let doc = project.document_mut(&id).unwrap();
         doc.content = portmanteau_core::RichDocument {
-            paragraphs: vec![portmanteau_core::RichParagraph { border: false,
+            paragraphs: vec![portmanteau_core::RichParagraph { drop_cap: false, border: false,
                 style_id: "action".into(),
                 content: vec![InlineContent::Text(portmanteau_core::TextRun::plain(
                     "A room with no exits.",

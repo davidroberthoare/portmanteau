@@ -124,6 +124,8 @@ pub(crate) struct ProseParagraph {
     pub(crate) note: Option<(String, usize)>,
     /// A box drawn round the whole paragraph.
     pub(crate) boxed: bool,
+    /// The first letter is set large, sunk into the first lines.
+    pub(crate) drop_cap: bool,
 }
 
 impl ProseParagraph {
@@ -268,6 +270,7 @@ fn endnotes(
         float_caption: false,
         note: None,
         boxed: false,
+        drop_cap: false,
     };
     paragraphs.push(make(heading, "Notes".into(), false));
     for (number, text) in entries {
@@ -331,6 +334,7 @@ fn prose_paragraphs_without_notes(
                 float_caption: false,
                 note: None,
                 boxed: paragraph.border,
+                drop_cap: paragraph.drop_cap,
             };
             if resolved.is_empty() {
                 return Vec::new();
@@ -360,6 +364,7 @@ fn prose_paragraphs_without_notes(
                         .is_some_and(|image| image.wrap && image.align != PictureAlign::Center),
                     note: None,
                     boxed: false,
+                    drop_cap: false,
                 };
                 out.push(resolved);
                 out.push(caption);

@@ -30,7 +30,7 @@ pub(crate) fn import(text: &str, split: Split) -> Parsed {
             }
             current = new_doc(block);
         } else {
-            current.content.paragraphs.push(RichParagraph { border: false,
+            current.content.paragraphs.push(RichParagraph { drop_cap: false, border: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Text(TextRun::plain(block))],
             });

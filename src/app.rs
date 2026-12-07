@@ -1992,7 +1992,7 @@ impl PortmanteauApp {
             if self.selected.as_deref() == Some(state.doc_id.as_str()) {
                 if let Some(doc) = self.ws.project.document_mut(&state.doc_id) {
                     if let Some(paragraph) = doc.content.paragraphs.get_mut(state.block) {
-                        *paragraph = portmanteau_core::RichParagraph { border: false,
+                        *paragraph = portmanteau_core::RichParagraph { drop_cap: false, border: false,
                             style_id: paragraph.style_id.clone(),
                             content: vec![portmanteau_core::InlineContent::Text(
                                 portmanteau_core::TextRun::plain(name.clone()),

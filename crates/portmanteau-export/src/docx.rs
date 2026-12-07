@@ -101,6 +101,41 @@ pub(crate) fn docx_prose_runs(paragraph: &ProseParagraph, fallback_font: &str) -
 }
 
 pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &str) -> String {
+    if paragraph.drop_cap {
+        if let Some(InlineContent::Text(first)) = paragraph.content.first() {
+            if let Some(letter) = first.text.chars().next() {
+                // Word keeps a drop cap in its own framed paragraph just before the text.
+                let split = |content: Vec<InlineContent>| ProseParagraph {
+                    format: paragraph.format.clone(),
+                    content,
+                    heading: paragraph.heading,
+                    uppercase: paragraph.uppercase,
+                    index: paragraph.index,
+                    captioned: false,
+                    float_caption: false,
+                    note: None,
+                    boxed: paragraph.boxed,
+                    drop_cap: false,
+                };
+                let mut cap_run = first.clone();
+                cap_run.text = letter.to_string();
+                cap_run.link = None;
+                let cap = split(vec![InlineContent::Text(cap_run)]);
+                let mut rest_run = first.clone();
+                rest_run.text = first.text[letter.len_utf8()..].to_string();
+                let mut rest_content = vec![InlineContent::Text(rest_run)];
+                rest_content.extend(paragraph.content[1..].iter().cloned());
+                let rest = split(rest_content);
+                let size = ((paragraph.format.size * 3.0 * 2.0).round() as i32).max(2);
+                return format!(
+                    "<w:p><w:pPr><w:pStyle w:val=\"Normal\"/><w:keepNext/><w:framePr w:dropCap=\"drop\" w:lines=\"3\" w:wrap=\"around\" w:vAnchor=\"text\" w:hAnchor=\"text\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:rPr><w:position w:val=\"-4\"/><w:sz w:val=\"{size}\"/></w:rPr><w:t>{}</w:t></w:r></w:p>{}",
+                    (paragraph.format.size * 3.0 * 1.2 * 20.0).round() as i32,
+                    xml_escape(&paragraph.transform(&letter.to_string())),
+                    docx_prose_paragraph(&rest, fallback_font)
+                );
+            }
+        }
+    }
     let style = &paragraph.format;
     let mut properties = String::new();
     properties.push_str(if paragraph.heading {
