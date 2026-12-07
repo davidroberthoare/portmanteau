@@ -23,6 +23,20 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
   const grammarOn = useUi((st) => st.grammar);
   const toggleGrammar = useUi((st) => st.toggleGrammar);
   const [imageOpen, setImageOpen] = useState(false);
+  const insertNote = () => {
+    editor.chain().focus().insertContent({ type: "note", attrs: { content: { paragraphs: [] } } }).run();
+    editor.commands.setNodeSelection(editor.state.selection.from - 1);
+  };
+  // The Insert menu (and Ctrl/Cmd+Alt+F) reach the open editor through this event.
+  useEffect(() => {
+    const on = (e: Event) => {
+      const what = (e as CustomEvent<string>).detail;
+      if (what === "image") setImageOpen(true);
+      else if (what === "note" && notes) insertNote();
+    };
+    window.addEventListener("pm-insert", on);
+    return () => window.removeEventListener("pm-insert", on);
+  });
   const [linkOpen, setLinkOpen] = useState(false);
   const [url, setUrl] = useState("");
   const s = useEditorState({
@@ -107,10 +121,7 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
           title={tr("Insert note")}
           aria-label={tr("Insert note")}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            editor.chain().focus().insertContent({ type: "note", attrs: { content: { paragraphs: [] } } }).run();
-            editor.commands.setNodeSelection(editor.state.selection.from - 1);
-          }}
+          onClick={insertNote}
         >
           <Icon.FormatNote size={ICON} />
         </button>

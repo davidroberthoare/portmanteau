@@ -73,7 +73,8 @@ export function Shell() {
     const keys = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
-      if (k === "s") void (e.shiftKey ? actions.saveAs() : actions.save());
+      if (e.altKey && e.code === "KeyF") { if (useUi.getState().view === "write") window.dispatchEvent(new CustomEvent("pm-insert", { detail: "note" })); }
+      else if (k === "s") void (e.shiftKey ? actions.saveAs() : actions.save());
       else if (k === "o") void actions.openFolder();
       else if (k === "n") setNewOpen(true);
       else if (k === "f" && e.shiftKey) setView("search");
@@ -240,7 +241,7 @@ export function Shell() {
         {!focus && selected && selected.kind !== "Folder" && ((view === "write" && split) || (view !== "write" && view !== "research" && pinned)) && (
           <SidePane rows={rows} mainId={selected.id} split={view === "write"} />
         )}
-        {!focus && prefs?.show_inspector !== false && (
+        {!focus && view === "write" && prefs?.show_inspector !== false && (
           <>
             <Grip panel="inspector" side={-1} />
             <aside className={`${css.panel} ${css.inspector}`} style={{ width: inspectorWidth }}>

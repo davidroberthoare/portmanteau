@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 /** The pages of the app, in rail order (same as the egui `View`). */
-export const VIEWS = ["write", "corkboard", "outline", "research", "search", "database", "history", "project", "compile", "agent", "settings"] as const;
+export const VIEWS = ["write", "search", "corkboard", "outline", "research", "database", "history", "compile", "project", "settings", "agent"] as const;
 export type View = (typeof VIEWS)[number];
 
 const WIDTHS_KEY = "portmanteau.panelWidths";

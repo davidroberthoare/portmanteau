@@ -251,7 +251,9 @@ function Styles() {
     setStyleId(next?.default_style ?? next?.styles[0]?.id ?? "");
   };
   return (
-    <div className={css.settingsCard}>
+    <>
+    <div className={css.sideBySide}>
+    <div className={`${css.settingsCard} ${css.optionsColumn}`}>
       <h2 className={css.group}>{tr("This project's styles")}</h2>
       <p className={css.muted}>{tr("Type and spacing for every kind of paragraph. The editor and every export use them; sizes are in points.")}</p>
       <label className={css.formRow}>
@@ -286,8 +288,6 @@ function Styles() {
           {sheet.styles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
       </label>
-      <h3 className={css.group}>{tr("Preview")}</h3>
-      <StylePreview sheet={sheet} selected={style.id} />
       <div className={css.styleGrid} key={sheet.id + style.id + JSON.stringify(f)}>
         <label>
           {tr("Font")}
@@ -322,6 +322,13 @@ function Styles() {
           </div>
         </>
       )}
+    </div>
+    <aside className={css.previewColumn} aria-label={tr("Preview")}>
+      <h2 className={css.group} style={{ marginTop: 0 }}>{tr("Preview")}</h2>
+      <StylePreview sheet={sheet} selected={style.id} />
+    </aside>
+    </div>
+    <div className={css.settingsCard}>
       <h2 className={css.group}>{tr("Defaults for new projects")}</h2>
       <p className={css.muted}>{tr("Keep these styles as the starting point of every new project, or bring the saved defaults into this project.")}</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -330,13 +337,14 @@ function Styles() {
         <button type="button" onClick={() => void api.styleDefaultsSave(null).then(() => say(tr("Defaults reset")), fail)}>{tr("Reset defaults")}</button>
       </div>
     </div>
+    </>
   );
 }
 
 export function Settings() {
   const [tab, setTab] = useState<Tab>("Preferences");
   return (
-    <section className={css.page} style={{ maxWidth: 760 }}>
+    <section className={css.page} style={{ maxWidth: tab === "Styles" ? 1200 : 760 }}>
       <div className={css.head}>
         <h1>{tr("Settings")}</h1>
         <p>{tr("How the program looks and behaves. Changes are saved as you make them.")}</p>

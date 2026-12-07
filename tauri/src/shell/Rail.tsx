@@ -38,7 +38,7 @@ export function Rail() {
   const { view, setView } = useUi();
   return (
     <nav className={css.rail} aria-label={tr("Pages")}>
-      {VIEWS.map((v) => (
+      {VIEWS.filter((v) => v !== "agent").map((v) => (
         <button key={v} className={css.railButton} aria-current={view === v ? "page" : undefined} onClick={() => setView(v)} title={viewLabel(v)}>
           {ICONS[v]}
           <span>{viewLabel(v)}</span>

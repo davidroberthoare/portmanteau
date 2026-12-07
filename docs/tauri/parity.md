@@ -42,14 +42,14 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Edit › Take snapshot; Move document up / down
 - [ ] Edit › extra items depending on the focused field (`app.rs` menus, line ~1404)
 - [x] View › Writing statistics…; Show binder; Show inspector; Focus mode (F11); view switchers
-- [~] Insert › New chapter, New research note, New character done (5.2d); Footnote (⌘⌥F) and Image… still open
+- [x] Insert › Footnote (⌘⌥F), Image…, New chapter, New research note, New character
 - [x] Help › About Portmanteau; Help and guides… (opens wiki); Check for Updates… (Tauri updater)
 
 ### Keyboard shortcuts (`app.rs` handle_shortcuts, undo_redo_shortcuts)
 - [x] ⌘S save, ⌘⇧S save as, ⌘O open, ⌘⇧E compile & export, F11 focus mode
 - [ ] ⌘Z undo, ⌘⇧Z / ⌘Y redo (rich fields use document history; plain fields keep the field's own undo)
 - [ ] ⌘⇧F Search page; ⌘F find bar; ⌘H find with Replace
-- [ ] ⌘⌥F footnote at the caret
+- [x] ⌘⌥F footnote at the caret
 - [ ] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
 - [x] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
 - [x] Esc closes dialogs, find bar, popups

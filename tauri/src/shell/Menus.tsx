@@ -68,6 +68,13 @@ export function EditMenu({ selectedId }: { selectedId: string | null }) {
   );
 }
 
+/** Hands "insert a footnote / picture" to the open Write editor; elsewhere it says where it works. */
+function insertInEditor(what: "note" | "image") {
+  const ui = useUi.getState();
+  if (ui.view !== "write") { ui.say(tr("Open a chapter in Write to insert this.")); return; }
+  window.dispatchEvent(new CustomEvent("pm-insert", { detail: what }));
+}
+
 /** Insert: new things in the project (a chapter, a research note, a character). */
 export function InsertMenu() {
   const say = useUi((s) => s.say);
@@ -78,6 +85,9 @@ export function InsertMenu() {
     <Dropdown title={tr("Insert")}>
       {(close) => (
         <>
+          <Item close={close} label={tr("Footnote")} hint="Ctrl+Alt+F" run={() => insertInEditor("note")} />
+          <Item close={close} label={tr("Image…")} run={() => insertInEditor("image")} />
+          <Rule />
           <Item close={close} label={tr("New chapter")} run={() => void api.documentCreate({ kind: "Chapter", medium: "Prose" }).then(({ id }) => { setView("write"); select(id); }, fail)} />
           <Item close={close} label={tr("New research note")} run={() => void api.researchAdd({}).then(() => { setView("research"); say(tr("Research note added")); }, fail)} />
           <Item close={close} label={tr("New character")} run={() => void api.itemAdd({ kind: "Character", title: tr("New character") }).then(({ id }) => { useUi.getState().setItemToOpen(id); setView("database"); }, fail)} />

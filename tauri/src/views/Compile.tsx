@@ -73,23 +73,24 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   const script = (s?.compile_type ?? preview?.compile_type ?? "") !== "prose" && preview?.compile_type !== "prose";
 
   return (
-    <section className={css.page}>
+    <section className={css.page} style={{ maxWidth: 1400 }}>
       <div className={css.head}>
         <h1>{tr("Compile")}</h1>
         <p>{tr("Turn the manuscript into a file. Each format keeps its own settings.")}</p>
       </div>
-      <div className={css.cards} style={{ ["--card" as string]: "150px" }} role="radiogroup" aria-label={tr("Format")}>
-        {formats.map((f) => (
-          <button key={f.id} type="button" role="radio" aria-checked={f.id === format} className={css.card} data-selected={f.id === format} onClick={() => { setFormat(f.id); setResult(null); }} style={{ textAlign: "left", cursor: "pointer", borderColor: f.id === format ? "var(--accent)" : undefined }}>
-            <strong>{f.id}</strong>
-            <span className={css.metaLine}>.{f.extension}</span>
-            <span style={{ fontSize: "var(--text-small)" }}>{f.description}</span>
-          </button>
-        ))}
-      </div>
-
       {s && (
-        <>
+        <div className={css.sideBySide}>
+        <div className={css.optionsColumn}>
+          <div className={css.cards} style={{ ["--card" as string]: "120px" }} role="radiogroup" aria-label={tr("Format")}>
+            {formats.map((f) => (
+              <button key={f.id} type="button" role="radio" aria-checked={f.id === format} className={css.card} data-selected={f.id === format} onClick={() => { setFormat(f.id); setResult(null); }} style={{ textAlign: "left", cursor: "pointer", borderColor: f.id === format ? "var(--accent)" : undefined }}>
+                <strong>{f.id}</strong>
+                <span className={css.metaLine}>.{f.extension}</span>
+                <span style={{ fontSize: "var(--text-small)" }}>{f.description}</span>
+              </button>
+            ))}
+          </div>
+
           <h2 className={css.group}>{tr("What to compile")}</h2>
           <div className={css.card} style={{ gap: 10 }}>
             <label className={css.formRow}>
@@ -197,25 +198,6 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             )}
           </div>
 
-          {layout && (
-            <>
-              <h2 className={css.group}>{tr("Preview")}</h2>
-              <div className={pv.grid}>
-                {layout.pages.slice(0, shown).map((p) => (
-                  <div key={p.index} className={pv.cell}>
-                    <PageView layout={layout} page={p} />
-                    <span>{trf("Page {n}", { n: p.index + 1 })}</span>
-                  </div>
-                ))}
-              </div>
-              {shown < layout.pages.length && (
-                <div className={css.tools} style={{ marginLeft: 0 }}>
-                  <button type="button" onClick={() => setShown(shown + 6)}>{trf("Show more pages ({n} of {total})", { n: shown, total: layout.total_pages })}</button>
-                </div>
-              )}
-            </>
-          )}
-
           <h2 className={css.group}>{tr("Destination")}</h2>
           <div className={css.card} style={{ gap: 10 }}>
             <div className={css.formRow}>
@@ -233,7 +215,28 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
               </div>
             )}
           </div>
-        </>
+        </div>
+        <aside className={css.previewColumn} aria-label={tr("Preview")}>
+          {layout && (
+            <>
+              <h2 className={css.group} style={{ marginTop: 0 }}>{tr("Preview")}</h2>
+              <div className={pv.grid}>
+                {layout.pages.slice(0, shown).map((p) => (
+                  <div key={p.index} className={pv.cell}>
+                    <PageView layout={layout} page={p} />
+                    <span>{trf("Page {n}", { n: p.index + 1 })}</span>
+                  </div>
+                ))}
+              </div>
+              {shown < layout.pages.length && (
+                <div className={css.tools} style={{ marginLeft: 0 }}>
+                  <button type="button" onClick={() => setShown(shown + 6)}>{trf("Show more pages ({n} of {total})", { n: shown, total: layout.total_pages })}</button>
+                </div>
+              )}
+            </>
+          )}
+        </aside>
+        </div>
       )}
     </section>
   );

@@ -10,6 +10,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 setTimeout(() => { console.error("FAIL: timed out"); process.exit(1); }, 80000).unref();
 const driver = spawn("tauri-driver", [], { env: { ...process.env, PORTMANTEAU_SHOTS: "1", PORTMANTEAU_VIEW: "settings" }, stdio: "inherit" });
 let failed = false;
+// Typing into a field through the driver is sometimes cut short after one key; set the value the way a keystroke would (input event), then leave the field.
+const fill = (b, el, v) => b.execute((e, v) => { e.focus(); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); }, el, v);
 const check = (ok, what) => { console.log(`${ok ? "ok" : "FAIL"}: ${what}`); if (!ok) failed = true; };
 try {
   await sleep(1500);
@@ -17,10 +19,17 @@ try {
   await (await b.$("//h1[text()='Settings']")).waitForExist({ timeout: 15000 });
   await b.saveScreenshot(resolve(here, "../../shots/tauri/settings.png"));
   const asides = () => b.execute(() => document.querySelectorAll("aside").length);
-  const before = await asides();
+  const rail = async (name) => { await (await b.$(`//nav//button[contains(.,'${name}')]`)).click(); await sleep(700); };
+  const here0 = await asides();
+  await rail("Write");
+  const withInspector = await asides();
+  check(withInspector === here0 + 1, `the inspector shows in Write only (${here0} elsewhere, ${withInspector} in Write)`);
+  await rail("Settings");
   await (await b.$("//label[contains(.,'Show the inspector')]//input")).click();
   await sleep(600);
-  check((await asides()) === before - 1, `hiding the inspector removes its panel (${before} -> ${await asides()})`);
+  await rail("Write");
+  check((await asides()) === withInspector - 1, `hiding the inspector removes its panel (${withInspector} -> ${await asides()})`);
+  await rail("Settings");
   await (await b.$("//button[@role='tab'][text()='Appearance']")).click();
   const bg = () => b.execute(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
   const light = await bg();
@@ -32,7 +41,7 @@ try {
   await (await b.$("//button[@role='tab'][text()='Styles']")).click();
   const size = await b.$("input[type=number][aria-label='Size']");
   await size.waitForExist({ timeout: 8000 });
-  await size.setValue("13.5");
+  await fill(b, size, "13.5");
   await b.execute(() => document.activeElement?.blur());
   await sleep(800);
   const now = await b.execute(() => document.querySelector("input[type=number][aria-label='Size']").value);
@@ -46,7 +55,7 @@ try {
   check((await options()).includes("Epigraph"), "a new style appears in the Style list");
   const name = await b.$("input[aria-label='Name']");
   await name.waitForExist({ timeout: 5000 });
-  await name.setValue("Quotation");
+  await fill(b, name, "Quotation");
   await b.execute(() => document.activeElement?.blur());
   await sleep(700);
   check((await options()).includes("Quotation") && !(await options()).includes("Epigraph"), "renaming works");
@@ -58,7 +67,7 @@ try {
   await sleep(500);
   const margin = await b.$("input[aria-label='Margin: left']");
   await margin.waitForExist({ timeout: 5000 });
-  await margin.setValue("100");
+  await fill(b, margin, "100");
   await b.execute(() => document.activeElement?.blur());
   await sleep(1500);
   const mv = await b.execute(() => document.querySelector("input[aria-label='Margin: left']").value);

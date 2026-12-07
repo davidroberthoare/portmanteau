@@ -45,6 +45,11 @@ try {
   await (await b.$("//header//button[text()='Insert']")).click();
   const ins = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));
   check(ins.includes("New chapter") && ins.includes("New character"), `Insert lists its items (${ins.join(", ")})`);
+  check(ins.includes("Footnote") && ins.includes("Image…"), "Insert offers Footnote and Image…");
+  await (await b.$("//button[@role='menuitem'][contains(.,'Footnote')]")).click();
+  await sleep(600);
+  check(await b.execute(() => !!document.querySelector(".pm-note")), "Insert > Footnote puts a note at the caret and selects it");
+  await (await b.$("//header//button[text()='Insert']")).click();
   await (await b.$("//button[@role='menuitem'][contains(.,'New character')]")).click();
   await sleep(800);
   check((await b.execute(() => document.body.innerText)).includes("New character"), "New character opens it on the Database page");
