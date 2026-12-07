@@ -168,29 +168,62 @@ const FLAG_LABEL: Record<(typeof FLAGS)[number], () => string> = {
 export const withoutCustom = (s: ElementStyles) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "custom")) as Record<string, Partial<ElementStyle>>;
 const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
 
-/** A live sample of one element's style: two paragraphs on a sheet of paper, so spacing and indents show. Sizes are points (1pt = 4/3 px). */
-function StylePreview({ style }: { style: ElementStyle }) {
-  const px = (pt: number) => `${(pt * 4) / 3}px`;
-  const text: React.CSSProperties = {
+const pxOf = (pt: number) => `${(pt * 4) / 3}px`;
+
+function styleCss(style: ElementStyle): React.CSSProperties {
+  return {
     fontFamily: style.font.trim() ? `"${style.font}", serif` : "serif",
-    fontSize: px(style.size),
+    fontSize: pxOf(style.size),
     lineHeight: style.leading,
-    marginLeft: px(Math.max(0, style.indent)),
-    marginRight: px(Math.max(0, style.right_indent)),
-    textIndent: px(style.first_line_indent),
-    marginTop: px(Math.max(0, style.before)),
-    marginBottom: px(Math.max(0, style.after)),
+    marginLeft: pxOf(Math.max(0, style.indent)),
+    marginRight: pxOf(Math.max(0, style.right_indent)),
+    textIndent: pxOf(style.first_line_indent),
+    marginTop: pxOf(Math.max(0, style.before)),
+    marginBottom: pxOf(Math.max(0, style.after)),
     textAlign: style.align === "Justify" ? "justify" : style.align === "Center" ? "center" : style.align === "Right" ? "right" : "left",
     textTransform: style.uppercase ? "uppercase" : undefined,
     fontStyle: style.italic ? "italic" : undefined,
     fontWeight: style.bold ? 700 : undefined,
     textDecoration: [style.underline && "underline", style.strikethrough && "line-through"].filter(Boolean).join(" ") || undefined,
   };
-  const sample = tr("The tide had gone out, and nobody came to look for her. She waited on the quay until the lamps were lit, and then a little longer.");
+}
+
+/** Sample words for a style, chosen by what it is for; a style of your own shows its name and a sentence. */
+function sampleText(style: StyleSheet["styles"][number]): string {
+  const kind = style.semantic_kind;
+  if (kind === "SceneHeading") return tr("INT. HARBOUR OFFICE - NIGHT");
+  if (kind === "Action") return tr("Rain ticks against the glass. MARA sits alone, the ledger open in front of her.");
+  if (kind === "Character") return tr("MARA");
+  if (kind === "Parenthetical") return tr("(quietly)");
+  if (kind === "Dialogue") return tr("The tide had gone out, and nobody came to look for her.");
+  if (kind === "Transition") return tr("CUT TO:");
+  if (kind === "Shot") return tr("CLOSE ON THE LEDGER");
+  if (kind === "Act") return tr("ACT ONE");
+  if (kind === "Scene") return tr("Scene 1");
+  if (kind === "StageDirection") return tr("(She crosses to the window and stops.)");
+  if (kind === "Lyric") return tr("Down by the quay where the lamps burn low");
+  if (kind === "Intercut") return tr("INTERCUT - HARBOUR / ROOFTOP");
+  if (kind === "Subheading") return tr("A quieter hour");
+  if (style.id === "chapter-heading") return tr("Chapter One");
+  if (style.id === "image") return tr("[ Picture ]");
+  if (style.id === "image-caption") return tr("Figure 1. The harbour at dusk.");
+  if (style.id === "body") return tr("The tide had gone out, and nobody came to look for her. She waited on the quay until the lamps were lit, and then a little longer.");
+  return `${style.name}. ${tr("The tide had gone out, and nobody came to look for her.")}`;
+}
+
+/** One sample page with every style of the writing mode together, so each can be judged beside the others. The selected style is outlined. Sizes are points (1pt = 4/3 px). */
+function StylePreview({ sheet, selected }: { sheet: StyleSheet; selected: string }) {
+  const page: React.CSSProperties = {
+    paddingTop: pxOf(Math.min(sheet.margins.top, 72)),
+    paddingBottom: pxOf(Math.min(sheet.margins.bottom, 72)),
+    paddingLeft: pxOf(Math.min(sheet.margins.left, 72)),
+    paddingRight: pxOf(Math.min(sheet.margins.right, 72)),
+  };
   return (
-    <div className={css.stylePreview} role="img" aria-label={tr("Preview of this style")}>
-      <p style={text}>{sample}</p>
-      <p style={text}>{sample}</p>
+    <div className={css.stylePreview} role="img" aria-label={tr("Preview of all styles")} style={page}>
+      {sheet.styles.map((x) => (
+        <p key={x.id} data-style={x.id} data-selected={x.id === selected ? "true" : undefined} style={styleCss(x.format)}>{sampleText(x)}</p>
+      ))}
     </div>
   );
 }
@@ -254,7 +287,7 @@ function Styles() {
         </select>
       </label>
       <h3 className={css.group}>{tr("Preview")}</h3>
-      <StylePreview style={f} />
+      <StylePreview sheet={sheet} selected={style.id} />
       <div className={css.styleGrid} key={sheet.id + style.id + JSON.stringify(f)}>
         <label>
           {tr("Font")}

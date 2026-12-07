@@ -63,6 +63,8 @@ try {
   await sleep(1500);
   const mv = await b.execute(() => document.querySelector("input[aria-label='Margin: left']").value);
   check(mv === "100", `a script sheet's margin is saved (${mv})`);
+  const sample = await b.execute(() => { const r = document.querySelector("[aria-label='Preview of all styles']"); return { n: r.querySelectorAll("p").length, sel: r.querySelectorAll("p[data-selected]").length }; });
+  check(sample.n > 3 && sample.sel === 1, `the sample page shows every style of the mode, one selected (${JSON.stringify(sample)})`);
   await (await b.$("select[aria-label='Writing mode']")).selectByIndex(0);
   await sleep(500);
   await (await b.$("select[aria-label='Style']")).selectByVisibleText("Quotation");
