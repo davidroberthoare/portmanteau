@@ -23,7 +23,7 @@ try {
   const here0 = await asides();
   await rail("Write");
   const withInspector = await asides();
-  check(withInspector === here0 + 1, `the inspector shows in Write only (${here0} elsewhere, ${withInspector} in Write)`);
+  check(withInspector === here0 + 2, `the binder and inspector show in Write only (${here0} elsewhere, ${withInspector} in Write)`);
   await rail("Settings");
   await (await b.$("//label[contains(.,'Show the inspector')]//input")).click();
   await sleep(600);

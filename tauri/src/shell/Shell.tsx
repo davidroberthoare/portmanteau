@@ -183,7 +183,7 @@ export function Shell() {
       </header>
       <div className={css.body}>
         <Rail />
-        {!focus && prefs?.show_binder !== false && (
+        {!focus && view === "write" && prefs?.show_binder !== false && (
           <>
             <aside className={`${css.panel} ${css.binder}`} style={{ width: binderWidth }}>
               <Binder rows={rows} kind={info?.kind} />

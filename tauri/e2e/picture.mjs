@@ -37,7 +37,8 @@ try {
   await b.waitUntil(async () => (await b.execute(() => window.__answer)) !== null, { timeout: 10000 });
   const answer = await b.execute(() => window.__answer);
   check(answer === "done", "picture stored and placed (" + answer + ")");
-  await sleep(1000);
+  await b.waitUntil(async () => b.execute(() => !!document.querySelector("img.pm-picture")), { timeout: 8000 }).catch(() => {});
+  await sleep(500);
   const loaded = await b.execute(() => { const i = document.querySelector("img.pm-picture"); return i ? i.naturalWidth : -1; });
   check(loaded === 2, `the picture decoded through pm-asset (naturalWidth ${loaded})`);
   await (await b.$("img.pm-picture")).click();
