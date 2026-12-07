@@ -28,6 +28,19 @@ try {
   const editors = await b.execute((p) => document.querySelectorAll(`${p} .ProseMirror`).length, pane);
   check(editors >= 1, `another document opens in a second editor (${other.t})`);
   await b.saveScreenshot(resolve(here, "../../shots/tauri/split.png"));
+  // Drag the handle between the two pages: the second page gets wider.
+  const widthOf = () => b.execute((p) => document.querySelector(p).getBoundingClientRect().width, pane);
+  const w0 = await widthOf();
+  await b.execute((p) => {
+    const grip = document.querySelector(p).previousElementSibling;
+    const x = grip.getBoundingClientRect().x;
+    grip.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: x }));
+    window.dispatchEvent(new PointerEvent("pointermove", { clientX: x - 120 }));
+    window.dispatchEvent(new PointerEvent("pointerup", {}));
+  }, pane);
+  await sleep(500);
+  const w1 = await widthOf();
+  check(w1 > w0 + 80, `dragging the split handle widens the second page (${Math.round(w0)} -> ${Math.round(w1)})`);
   await (await b.$("//header//button[text()='Close split view']")).click();
   await sleep(400);
   check((await b.$$(pane)).length === 0, "Close split view removes it");

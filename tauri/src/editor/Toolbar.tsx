@@ -1,13 +1,14 @@
 import { useEditorState, type Editor } from "@tiptap/react";
 import { useEffect, useState, type ReactNode } from "react";
 import type { StyleSheet } from "../api";
-import { tr } from "../i18n";
+import { tr, trf } from "../i18n";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
 import { useUi } from "../state/ui";
 import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
 import * as Icon from "../shell/icons";
+import { checksKey } from "./checks";
 
 /** Only web addresses are linked; a bare "example.com" gets https://. */
 export function normaliseUrl(input: string): string | null {
@@ -53,10 +54,20 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
       dropCap: e.getAttributes("paragraph").dropCap === true,
       parallel: e.getAttributes("paragraph").parallel === true,
       style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
+      problems: (checksKey.getState(e.state) ?? []).length,
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
     }),
   });
+  /** Steps to the next (or previous) marked word, selects it and opens its suggestions. */
+  const step = (dir: 1 | -1) => {
+    const issues = [...(checksKey.getState(editor.state) ?? [])].sort((a, b) => a.from - b.from);
+    if (!issues.length) return;
+    const at = editor.state.selection.from;
+    const target = dir === 1 ? (issues.find((i) => i.from > at) ?? issues[0]) : ([...issues].reverse().find((i) => i.to < at) ?? issues[issues.length - 1]);
+    editor.chain().focus().setTextSelection({ from: target.from, to: target.to }).scrollIntoView().run();
+    requestAnimationFrame(() => window.dispatchEvent(new CustomEvent("pm-open-issue", { detail: target })));
+  };
   const toggle = (label: string, active: boolean, run: () => void, face: ReactNode) => (
     <button type="button" className={css.tool} aria-pressed={active} title={label} aria-label={label} onMouseDown={(e) => e.preventDefault()} onClick={run}>
       {face}
@@ -130,6 +141,13 @@ export function Toolbar({ editor, sheet, notes, grammar }: { editor: Editor; she
         <button type="button" className={css.tool} aria-pressed={grammarOn} title={tr("Show grammar problems (English)")} onMouseDown={(e) => e.preventDefault()} onClick={toggleGrammar}>
           {tr("Grammar")}
         </button>
+      )}
+      {s.problems > 0 && (
+        <span className={css.problems} role="group" aria-label={tr("Spelling and grammar")}>
+          <button type="button" className={css.tool} title={tr("Previous problem")} aria-label={tr("Previous problem")} onMouseDown={(e) => e.preventDefault()} onClick={() => step(-1)}>‹</button>
+          <span>{s.problems === 1 ? tr("1 problem") : trf("{n} problems", { n: s.problems })}</span>
+          <button type="button" className={css.tool} title={tr("Next problem")} aria-label={tr("Next problem")} onMouseDown={(e) => e.preventDefault()} onClick={() => step(1)}>›</button>
+        </span>
       )}
       <span className={css.gap} />
       <button type="button" className={css.tool} disabled={!s.canUndo} title={tr("Undo")} aria-label={tr("Undo")} onMouseDown={(e) => e.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Icon.Undo size={ICON} /></button>

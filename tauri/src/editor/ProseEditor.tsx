@@ -1,5 +1,5 @@
 import { ActivityTracker } from "./activity";
-import { EditorContent, useEditor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
 import type { Document, StyleSheet } from "../api";
@@ -13,7 +13,7 @@ import { extensions } from "./schema";
 import { ObjectBar } from "./ObjectBar";
 import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
-import { checksKey, issueAt } from "./checks";
+import { checksKey, issueAt, type Issue } from "./checks";
 import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
 import { FindBar } from "./FindBar";
@@ -126,6 +126,19 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
       record();
     };
   }, [activity, record]);
+  const editorRef = useRef<Editor | null>(null);
+  // The toolbar's problem stepper asks for the marked word's suggestions to open.
+  useEffect(() => {
+    const open = (e: Event) => {
+      const issue = (e as CustomEvent<Issue>).detail;
+      const view = editorRef.current?.view;
+      if (!view || side) return;
+      const at = view.coordsAtPos(issue.from);
+      showPopup.current({ issue, x: at.left, y: at.bottom + 4 });
+    };
+    window.addEventListener("pm-open-issue", open);
+    return () => window.removeEventListener("pm-open-issue", open);
+  }, [side]);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
@@ -158,6 +171,7 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     },
     onBlur: () => void autosave.flush(),
   });
+  editorRef.current = editor;
   useEffect(() => {
     if (side) return;
     setMainEditor(editor);

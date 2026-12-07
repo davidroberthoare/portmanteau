@@ -22,6 +22,14 @@ try {
   await sleep(2500);
   const marked = await b.execute(() => [...document.querySelectorAll(".pm-spell")].map((e) => e.textContent));
   check(marked.includes("gardn"), `the misspelled word is marked (${marked.join(",")})`);
+  const counter = await b.execute(() => document.querySelector("[aria-label='Spelling and grammar']")?.innerText ?? "");
+  check(/problem/.test(counter), `the toolbar counts the problems (${counter.replace(/\n/g, " ")})`);
+  await (await b.$("button[aria-label='Next problem']")).click();
+  await sleep(500);
+  const stepped = await b.execute(() => [...document.querySelectorAll("[role=dialog] button")].map((e) => e.textContent));
+  check(stepped.includes("garden"), "Next problem opens the suggestions for the marked word");
+  await b.keys(["Escape"]);
+  await sleep(300);
   await (await b.$(".pm-spell")).click();
   await sleep(500);
   const options = await b.execute(() => [...document.querySelectorAll("[role=dialog] button")].map((e) => e.textContent));

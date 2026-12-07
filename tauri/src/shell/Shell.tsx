@@ -32,14 +32,14 @@ import css from "./Shell.module.css";
 import { useProjectData } from "./useProjectData";
 
 /** A drag handle on a panel edge; `side` says which way growing the panel moves the pointer. */
-function Grip({ panel, side }: { panel: "binder" | "inspector"; side: 1 | -1 }) {
+function Grip({ panel, side, from: startWidth }: { panel: "binder" | "inspector" | "split"; side: 1 | -1; from?: () => number }) {
   const resize = useUi((s) => s.resize);
   const start = (e: PointerEvent<HTMLDivElement>) => {
     const from = e.clientX;
-    const width = panel === "binder" ? useUi.getState().binderWidth : useUi.getState().inspectorWidth;
+    const width = startWidth ? startWidth() : panel === "binder" ? useUi.getState().binderWidth : useUi.getState().inspectorWidth;
     const move = (m: globalThis.PointerEvent) => resize(panel, width + side * (m.clientX - from));
     const up = () => {
-      resize(panel, useUi.getState()[panel === "binder" ? "binderWidth" : "inspectorWidth"], true);
+      resize(panel, useUi.getState()[panel === "binder" ? "binderWidth" : panel === "split" ? "splitWidth" : "inspectorWidth"], true);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
     };
@@ -239,7 +239,12 @@ export function Shell() {
           )}
         </main>
         {!focus && selected && selected.kind !== "Folder" && ((view === "write" && split) || (view !== "write" && view !== "research" && pinned)) && (
-          <SidePane rows={rows} mainId={selected.id} split={view === "write"} />
+          <>
+            {view === "write" && (
+              <Grip panel="split" side={-1} from={() => document.querySelector<HTMLElement>("[data-sidepane]")?.getBoundingClientRect().width ?? 600} />
+            )}
+            <SidePane rows={rows} mainId={selected.id} split={view === "write"} />
+          </>
         )}
         {!focus && view === "write" && prefs?.show_inspector !== false && (
           <>

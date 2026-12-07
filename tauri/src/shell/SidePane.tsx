@@ -11,12 +11,12 @@ import css from "./Shell.module.css";
  * would overwrite each other's saves, so the same document is shown as read-only pages.
  */
 export function SidePane({ rows, mainId, split }: { rows: DocumentRow[]; mainId: string | null; split: boolean }) {
-  const { splitDoc, setSplitDoc } = useUi();
+  const { splitDoc, setSplitDoc, splitWidth } = useUi();
   const choices = rows.filter((r) => r.kind !== "Folder");
   const id = split ? (splitDoc && choices.some((r) => r.id === splitDoc) ? splitDoc : mainId) : mainId;
   const same = id === mainId && split;
   return (
-    <aside className={css.sidePane} aria-label={split ? tr("Split view") : tr("Editor")}>
+    <aside className={css.sidePane} data-sidepane aria-label={split ? tr("Split view") : tr("Editor")} style={split && splitWidth > 0 ? { flex: "none", width: splitWidth } : undefined}>
       {split && (
         <div className={css.sideHead}>
           <select aria-label={tr("Document in the split view")} value={splitDoc ?? ""} onChange={(e) => setSplitDoc(e.target.value || null)}>

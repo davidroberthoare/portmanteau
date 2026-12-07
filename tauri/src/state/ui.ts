@@ -7,12 +7,12 @@ export type View = (typeof VIEWS)[number];
 const WIDTHS_KEY = "portmanteau.panelWidths";
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
-function loadWidths(): { binder: number; inspector: number } {
+function loadWidths(): { binder: number; inspector: number; split: number } {
   try {
-    const w = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "{}") as { binder?: number; inspector?: number };
-    return { binder: clamp(w.binder ?? 260, 160, 520), inspector: clamp(w.inspector ?? 300, 200, 560) };
+    const w = JSON.parse(localStorage.getItem(WIDTHS_KEY) ?? "{}") as { binder?: number; inspector?: number; split?: number };
+    return { binder: clamp(w.binder ?? 260, 160, 520), inspector: clamp(w.inspector ?? 300, 200, 560), split: w.split ? clamp(w.split, 340, 1600) : 0 };
   } catch {
-    return { binder: 260, inspector: 300 };
+    return { binder: 260, inspector: 300, split: 0 };
   }
 }
 
@@ -22,6 +22,8 @@ interface UiState {
   collapsed: Set<string>;
   binderWidth: number;
   inspectorWidth: number;
+  /** The second page's width in pixels; 0 = half of the room (the default). */
+  splitWidth: number;
   /** A short message in the status bar (project saved, a failure, …). */
   message: { text: string; error: boolean; action?: { label: string; run: () => void } } | null;
   say: (text: string, error?: boolean, action?: { label: string; run: () => void }) => void;
@@ -61,7 +63,7 @@ interface UiState {
   select: (id: string | null) => void;
   toggleCollapsed: (id: string) => void;
   /** Dragging a panel edge; `commit` remembers the width for the next launch. */
-  resize: (panel: "binder" | "inspector", width: number, commit?: boolean) => void;
+  resize: (panel: "binder" | "inspector" | "split", width: number, commit?: boolean) => void;
 }
 
 export const useUi = create<UiState>((set, get) => ({
@@ -76,7 +78,7 @@ export const useUi = create<UiState>((set, get) => ({
   collapsed: new Set(),
   ...(() => {
     const w = loadWidths();
-    return { binderWidth: w.binder, inspectorWidth: w.inspector };
+    return { binderWidth: w.binder, inspectorWidth: w.inspector, splitWidth: w.split };
   })(),
   message: null,
   grammar: false,
@@ -107,11 +109,11 @@ export const useUi = create<UiState>((set, get) => ({
       return { collapsed: next };
     }),
   resize: (panel, width, commit = false) => {
-    const w = panel === "binder" ? clamp(width, 160, 520) : clamp(width, 200, 560);
-    set(panel === "binder" ? { binderWidth: w } : { inspectorWidth: w });
+    const w = panel === "binder" ? clamp(width, 160, 520) : panel === "split" ? clamp(width, 340, 1600) : clamp(width, 200, 560);
+    set(panel === "binder" ? { binderWidth: w } : panel === "split" ? { splitWidth: w } : { inspectorWidth: w });
     if (commit) {
       const s = get();
-      localStorage.setItem(WIDTHS_KEY, JSON.stringify({ binder: s.binderWidth, inspector: s.inspectorWidth }));
+      localStorage.setItem(WIDTHS_KEY, JSON.stringify({ binder: s.binderWidth, inspector: s.inspectorWidth, split: s.splitWidth }));
     }
   },
 }));

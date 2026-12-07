@@ -89,17 +89,17 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ---
 
 ## B. Binder (`ui/binder.rs`)
-- [ ] Tree with a single "Draft" root; folders and documents, expand/collapse, kind icons
-- [ ] Row shows word count / excluded marker "(excluded)"
-- [ ] Select (click), open (double-click / "Open")
+- [x] Tree with a single "Draft" root; folders and documents, expand/collapse, kind icons
+- [x] Row shows word count / excluded marker "(excluded)"
+- [x] Select (click), open (double-click / "Open")
 - [x] Add to the binder: "New chapter or scene", "New folder"; created in the selected folder, else top of the Draft (`Project::new_document_home`)
 - [x] Move selected up / down buttons and context items
 - [x] Row context menu: Open, New document, Move up/down, Take snapshot, Exclude/Include in compile, Delete
 - [x] Drag and drop reorder: line between rows, highlighted folder, no cycles (`document.move` with parent/index/before)
 - [x] Delete with confirmation and undo toast (restores via `document.restore`)
-- [ ] Empty state "Nothing here yet" with "Create the first chapter"
-- [ ] Collections: Corkboard, Research notes entries (Research folder itself is hidden)
-- [ ] Project kind label (Novel, Film, Television, Theatre, Mixed media)
+- [x] Empty state "Nothing here yet" with "Create the first chapter"
+- [x] Collections: Corkboard, Research notes entries (Research folder itself is hidden)
+- [x] Project kind label (Novel, Film, Television, Theatre, Mixed media)
 - [ ] Hide the binder button
 - [ ] Virtualised list for big projects (new, §4)
 
@@ -146,7 +146,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Spelling (`editor/spelling.rs`, `spellcheck.rs`)
 - [~] Spell-check every prose field (toggle in Settings), languages incl. system language
-- [ ] Spelling strip: count, step through, suggestions, Ignore, Add to dictionary, "Ignore for this session"
+- [x] Spelling strip: count, step through, suggestions, Ignore, Add to dictionary, "Ignore for this session" (done as the toolbar stepper "N problems ‹ ›" plus the marks and popover; Ignore is for this session)
 - [~] Right-click a word: correct / ignore / add. **Better:** wavy underline in the text with a click popover (§5.6)
 
 ### Grammar (`editor/grammar.rs`)
@@ -180,12 +180,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ## G. Research (`views/research.rs`)
 - [x] Sourcebook list: search titles/sources/text, kind filter chips with counts, sort, "{shown} of {total}"
-- [ ] Kinds: Note, Interview, Data, Archive, Image, Place, Audio, Video, PDF, Document, Web page, File, with kind-specific field labels (Who and when, Dataset, Credit, Where…)
-- [ ] "+ New note", "Paste clipping" (text or image from the clipboard)
+- [x] Kinds: Note, Interview, Data, Archive, Image, Place, Audio, Video, PDF, Document, Web page, File, with kind-specific field labels (Who and when, Dataset, Credit, Where…)
+- [x] "+ New note", "Paste clipping" (text or image from the clipboard)
 - [x] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
 - [ ] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
 - [ ] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
-- [ ] Empty state; dropped files attach
+- [x] Empty state; dropped files attach
 
 ## H. Database (`views/database.rs`)
 - [x] Kinds characters, places, events, props, custom; list with tags shown; search names/tags/notes; tag filter chips
