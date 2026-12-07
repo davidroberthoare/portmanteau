@@ -214,9 +214,9 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Per-format settings (cover: EPUB switch plus choose/remove of the project cover; own per-format cover picture and "reset to base" not built): global font, paper (size, width, height), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
 - [~] Per-element type styles for the format ("Type for this format" card; reset to base not built)
 - [x] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
-- [~] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
-- [~] Included/excluded document list with words and pages
-- [~] Front matter / body / back matter flags, notes placement, Contents (heading, place after, entries), chapter numbers, hyperlinks switch
+- [x] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
+- [x] Included/excluded document list with words and pages
+- [x] Front matter / body / back matter flags, notes placement, Contents (heading, place after, entries), chapter numbers, hyperlinks switch
 - [x] Live paged preview of the compile (`pdf_layout`, §4.2)
 
 ## M. Settings (`views/settings.rs`, `appearance.rs`)

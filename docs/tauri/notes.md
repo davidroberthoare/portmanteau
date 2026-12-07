@@ -459,3 +459,6 @@ About lists the features and links "support" and "GitHub" (opened through the ch
 
 ### 7.18 Versions e2e and parity ticks
 New `e2e/versions.mjs`: a snapshot taken in the inspector is marked "latest" and listed on the Versions page, the fourteen-day chart is present, a checkpoint saves, Compare opens the diff with Restore. Parity items backed by an e2e script (Versions, Project, Stats, Import, Settings, Compile preview/format cards) are ticked; the export has nine formats, not ten (parity text corrected). Still `[~]` because nothing checks them: per-change revert in the diff, Compile scope/flags, included-documents list, Database "Linked from"/"Appearances", Inspector document fields, "reset to base" per format (not built).
+
+### 7.19 Compile scope e2e
+New `e2e/compile-scope.mjs`: the included-documents list names documents with words; the Synopses and Chapter numbers flags save; "Compile as" Screenplay saves and brings up the script options; the scope offers the draft and folders. Compile "Compile as", scope, list and flags ticked.
