@@ -401,3 +401,6 @@ Paged mode, zoom control.
 
 ### 7.6 Binder only in Write
 The binder tree now shows only in Write (like the inspector), so other pages use the full width. The picture e2e waits for the picture instead of a fixed second; the settings e2e expects both panels in Write. Reminder: e2e needs `npm run tauri build -- --debug --no-bundle`, never a plain `cargo build`.
+
+### 7.7 Compile: cover, Contents placement, type per format
+Compile gets: an EPUB "Cover picture" switch with Choose cover… / Remove cover (the project cover, same command as the Project page); "Placed" under Table of contents (right after the title page, or after a front-matter document: `toc_after`); and a "Type for this format" card (`CompileStyles.tsx`) editing each element's font, size, spacing, indents, alignment and flags through `export.settings.update {styles}`, for PDF, EPUB, HTML and DOCX. Not built: a per-format cover of its own, "reset to base". e2e: `compile.mjs` saves a body size and a placement. The inspector's "Project compass" label is already "Logline" in the Tauri app.

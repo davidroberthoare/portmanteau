@@ -44,6 +44,21 @@ try {
   await (await b.$("//label[contains(.,'Automatic margins')]//input")).click();
   await sleep(800);
   check((await settingsNow()).margins === null, "Automatic margins goes back to automatic");
+  // Per-format type: the body size is saved for PDF only.
+  const bodySize = await b.$("//h2[text()='Type for this format']/following::input[@aria-label='Size'][1]");
+  await fill(bodySize, "13");
+  await b.execute(() => document.activeElement?.blur());
+  await sleep(1000);
+  check((await settingsNow()).styles.body.size === 13, "the type for this format is saved");
+  // Contents placement: pick the first front-matter document.
+  const placed = await b.$("select[aria-label='Contents placed']");
+  const opts = await placed.$$("option");
+  check(opts.length >= 2, `Contents placement offers front matter (${opts.length} options)`);
+  if (opts.length >= 2) {
+    await placed.selectByIndex(1);
+    await sleep(900);
+    check(Boolean((await settingsNow()).toc_after), "the Contents placement is saved");
+  }
   const radios = await b.$$("button[role=radio]");
   check(radios.length === 9, `nine format cards (${radios.length})`);
   const names = await b.execute(() => [...document.querySelectorAll("button[role=radio] strong")].map((e) => e.textContent));

@@ -1,16 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, onProjectChanged, PAPER_SIZES } from "../api";
 import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFormat } from "../api";
-import { pickProjectFolder } from "../api/dialogs";
+import { pickImage, pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import { CompileAdvanced } from "./CompileAdvanced";
+import { CompileStyles } from "./CompileStyles";
 import { PageView } from "../preview/PagePreview";
 import pv from "../preview/preview.module.css";
 import css from "./views.module.css";
 
 const LINK_FORMATS = ["PDF", "EPUB", "HTML", "Markdown", "DOCX"];
 const PAGED = ["PDF", "DOCX"];
+const STYLED = ["PDF", "EPUB", "HTML", "DOCX"];
+
+/** The documents inside the Front matter folder: where the contents list can be placed. */
+function frontMatter(rows: DocumentRow[]): DocumentRow[] {
+  const folder = rows.find((r) => r.parent === null && /front/i.test(r.title) && r.kind === "Folder");
+  return folder ? rows.filter((r) => r.parent === folder.id && r.kind !== "Folder") : [];
+}
 
 const TYPES: [string, () => string][] = [
   ["auto", () => tr("Automatic")],
@@ -48,6 +56,11 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   }, [load]);
 
   const set = (patch: Record<string, unknown>) => void api.exportUpdate(format, patch).then(load, fail);
+  const chooseCover = async (clear: boolean) => {
+    const path = clear ? "" : await pickImage(tr("Choose a cover picture"), tr("Pictures"));
+    if (path !== null) void api.setCover({ path }).then(() => say(clear ? tr("Cover removed") : tr("Cover set")), fail);
+  };
+  const front = frontMatter(rows);
   const browse = async () => {
     const dir = await pickProjectFolder(tr("Where should the file go?"));
     if (dir) set({ output_path: dir });
@@ -128,6 +141,24 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
                     <option value="numbered">{tr("Numbered")}</option>
                   </select>
                 </label>
+                <label className={css.formRow}>
+                  <span>{tr("Placed")}</span>
+                  <select value={s.toc_after ?? ""} aria-label={tr("Contents placed")} onChange={(e) => set({ toc_after: e.target.value })}>
+                    <option value="">{tr("Right after the title page")}</option>
+                    {front.map((r) => <option key={r.id} value={r.id}>{trf("After {title}", { title: r.title || tr("Untitled") })}</option>)}
+                  </select>
+                </label>
+              </>
+            )}
+            {format === "EPUB" && (
+              <>
+                {check("include_cover", tr("Cover picture"))}
+                {s.include_cover && (
+                  <div className={css.tools} style={{ marginLeft: 0 }}>
+                    <button type="button" onClick={() => void chooseCover(false)}>{tr("Choose cover…")}</button>
+                    <button type="button" onClick={() => void chooseCover(true)}>{tr("Remove cover")}</button>
+                  </div>
+                )}
               </>
             )}
             {check("include_chapter_numbers", tr("Chapter numbers"))}
@@ -145,6 +176,8 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
               </label>
             )}
           </div>
+
+          {STYLED.includes(format) && <CompileStyles s={s} set={set} />}
 
           {paged && (
             <>

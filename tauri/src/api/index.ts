@@ -278,6 +278,9 @@ export interface CompileSettings {
   include_toc: boolean;
   toc_title: string;
   toc_entries: string;
+  toc_after: string | null;
+  include_cover: boolean;
+  styles: ElementStyles;
   toc_page_numbers: boolean;
   notes_at: string;
   include_chapter_numbers: boolean;
