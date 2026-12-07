@@ -161,12 +161,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Highlights matches (`paint_matches`). **Better:** works in every editor mode
 
 ## D. Inspector (`ui/inspector.rs`)
-- [~] Tabs: Document, Notes, Versions
+- [x] Tabs: Document, Notes, Versions
 - [~] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
 - [x] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
 - [~] Picture controls and list (see §C)
 - [x] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
-- [~] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
+- [x] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
 
 ## E. Corkboard (`views/corkboard.rs`)
 - [x] Cards grouped by part; synopsis editable on the card; kind caption (Scene · screenplay/stage/TV)
@@ -200,45 +200,45 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Replace: Replace all, in one document, just this one; snapshots first
 
 ## J. Versions (`views/history.rs`, diff modal in `app.rs`)
-- [~] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast
-- [~] Snapshots: per-document list, compare, restore
-- [~] Fourteen-day words chart
+- [x] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast
+- [x] Snapshots: per-document list, compare, restore
+- [x] Fourteen-day words chart
 - [~] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
 
 ## K. Project page (`views/project.rs`)
-- [~] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"
+- [x] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"
 
 ## L. Compile (`views/compile.rs`, `ui/preview.rs`)
-- [~] Format cards for ten formats; Output / Contents / Layout / Styles sections
+- [x] Format cards for nine formats; Output / Contents / Layout / Styles sections
 - [x] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
 - [~] Per-format settings (cover: EPUB switch plus choose/remove of the project cover; own per-format cover picture and "reset to base" not built): global font, paper (size, width, height), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
 - [~] Per-element type styles for the format ("Type for this format" card; reset to base not built)
-- [~] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
+- [x] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
 - [~] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
 - [~] Included/excluded document list with words and pages
 - [~] Front matter / body / back matter flags, notes placement, Contents (heading, place after, entries), chapter numbers, hyperlinks switch
-- [~] Live paged preview of the compile (`pdf_layout`, §4.2)
+- [x] Live paged preview of the compile (`pdf_layout`, §4.2)
 
 ## M. Settings (`views/settings.rs`, `appearance.rs`)
-- [~] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
-- [~] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
+- [x] Tabs: Preferences, Display/Appearance, Writing, New-project defaults, This project (styles)
+- [x] Preferences: spell-check on/off, grammar style suggestions, neighbouring documents, check for updates automatically + Check now, interface text size, interface language, spelling language, show binder/inspector
 - [x] Styles: every named paragraph style of each writing mode (look, add, rename, remove, what Enter moves to), script page margins, live preview; Save as defaults, Apply defaults to this project, Reset defaults (5.2h, 7.1)
 - [x] Appearance: themes, duplicate, import, export, delete, per-colour editor (5.2i). The egui hue/saturation/lightness sliders and live preview card are not ported (colour pickers instead)
-- [~] Language files: import, export template, export this language, export welcome template/text; folder shown
+- [x] Language files: import, export template, export this language, export welcome template/text; folder shown
 - [x] Settings saved to the same `config.json` (§5.9)
 
 ## N. Statistics window (`ui/stats_window.rs`)
-- [~] Tabs: Overview, Charts, Documents, Writing style, Goals & badges
+- [x] Tabs: Overview, Charts, Documents, Writing style, Goals & badges
 - [~] Time and words, habits, streaks, day/week/hour charts, per-document table
 - [~] "How it reads" analysis (sentence length, reading ease, dialogue share, -ly words, word variety, most-used and echoed words), whole manuscript or one document
-- [~] Goals (words and minutes, day and week), progress meter in the top bar, encouragement and badges
+- [x] Goals (words and minutes, day and week), progress meter in the top bar, encouragement and badges
 
 ## O. Command desk (`views/agent.rs`)
 - [x] Searchable command list, payload editor, "Fill example", Run, response pane, Clear
 
 ## P. Import (`ui/import_review.rs`)
-- [~] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
-- [~] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
+- [x] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
+- [x] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
 - [R] Remembers choices in the config (`AppSettings.import`)
 - [x] Import button count text; success/failure toasts
 

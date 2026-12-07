@@ -456,3 +456,6 @@ About lists the features and links "support" and "GitHub" (opened through the ch
 - Inspector Document tab: a **Format** select (Prose, Screenplay, Stage play, TV script, Note) changes the document's medium through `document.update`.
 - Database: items show "Used elsewhere:" tag suggestions (tags used by other items); one click adds the tag.
 - Full e2e passes (one unrelated flake on the Project page did not repeat).
+
+### 7.18 Versions e2e and parity ticks
+New `e2e/versions.mjs`: a snapshot taken in the inspector is marked "latest" and listed on the Versions page, the fourteen-day chart is present, a checkpoint saves, Compare opens the diff with Restore. Parity items backed by an e2e script (Versions, Project, Stats, Import, Settings, Compile preview/format cards) are ticked; the export has nine formats, not ten (parity text corrected). Still `[~]` because nothing checks them: per-change revert in the diff, Compile scope/flags, included-documents list, Database "Linked from"/"Appearances", Inspector document fields, "reset to base" per format (not built).
