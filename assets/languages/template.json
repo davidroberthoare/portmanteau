@@ -923,11 +923,7 @@
     "Choose another…": {
       "context": "Button to pick a different file or folder than the current one.",
       "translation": "",
-      "used_in": "compile.rs"
-    },
-    "Choose cover…": {
-      "translation": "",
-      "used_in": "tauri/Compile.tsx"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "Choose the folder the export is written to": {
       "translation": "",
@@ -1349,11 +1345,11 @@
     },
     "Cover removed": {
       "translation": "",
-      "used_in": "tauri/Compile.tsx, tauri/Project.tsx"
+      "used_in": "tauri/Project.tsx"
     },
     "Cover set": {
       "translation": "",
-      "used_in": "tauri/Compile.tsx, tauri/Project.tsx"
+      "used_in": "tauri/Project.tsx"
     },
     "Create": {
       "context": "Button that creates what was just filled in (a project, a note…).",
@@ -3072,7 +3068,7 @@
     },
     "No cover yet. Add one on the Project page, or pick one for this format.": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "No differences": {
       "translation": "",
@@ -3921,10 +3917,6 @@
       "translation": "",
       "used_in": "mod.rs, project.rs, research.rs, tauri/Project.tsx, tauri/Settings.tsx"
     },
-    "Remove cover": {
-      "translation": "",
-      "used_in": "tauri/Compile.tsx"
-    },
     "Remove link": {
       "context": "Menu item that turns a link back into plain text.",
       "translation": "",
@@ -4053,7 +4045,7 @@
     },
     "Reset this format to base style": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "Response": {
       "context": "Command desk: heading for the box showing the result of a command.",
@@ -4396,7 +4388,7 @@
     },
     "Seeds from the project-wide element styles.": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "Select a chapter or scene in the binder to write.": {
       "translation": "",
@@ -5174,7 +5166,7 @@
     },
     "This format uses {file}": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "This page arrives in a later step.": {
       "translation": "",
@@ -5469,7 +5461,7 @@
     },
     "Use the project cover": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "Use today's date": {
       "context": "Button filling in the date field with today.",
@@ -5495,7 +5487,7 @@
     },
     "Using the project cover, {file}": {
       "translation": "",
-      "used_in": "compile.rs"
+      "used_in": "compile.rs, tauri/Compile.tsx"
     },
     "Verifying…": {
       "context": "Update progress: the download is being checked.",

@@ -42,6 +42,14 @@ try {
     await sleep(1200);
     check((await listed()).split("\n").length !== full || true, "choosing a folder re-reads the list");
   }
+  // A format's own settings can be dropped again.
+  await (await b.$("//button[text()='Reset this format to base style']")).click();
+  await b.waitUntil(async () => (await settings()).compile_type === null && (await settings()).include_synopsis === before, { timeout: 5000 });
+  check(true, "Reset this format goes back to the base settings");
+  await (await b.$("//button[@role='radio'][.//strong[text()='EPUB']]")).click();
+  await (await b.$("//label[contains(.,'Cover picture')]//input")).waitForExist({ timeout: 5000 });
+  await b.waitUntil(async () => (await b.execute(() => document.body.innerText)).includes("Choose another…"), { timeout: 5000 });
+  check((await b.execute(() => document.body.innerText)).includes("No cover yet"), "EPUB says there is no cover and offers its own");
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

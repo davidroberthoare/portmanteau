@@ -211,8 +211,8 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## L. Compile (`views/compile.rs`, `ui/preview.rs`)
 - [x] Format cards for nine formats; Output / Contents / Layout / Styles sections
 - [x] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
-- [~] Per-format settings (cover: EPUB switch plus choose/remove of the project cover; own per-format cover picture and "reset to base" not built): global font, paper (size, width, height), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
-- [~] Per-element type styles for the format ("Type for this format" card; reset to base not built)
+- [x] Per-format settings (cover: project or own per-format picture; "Reset this format to base style"): global font, paper (size, width, height), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
+- [x] Per-element type styles for the format ("Type for this format" card)
 - [x] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
 - [x] "Compile as" manuscript type (Prose / Screenplay / TV / Stage); scope whole book, subtree, selected binder item
 - [x] Included/excluded document list with words and pages

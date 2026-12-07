@@ -52,6 +52,7 @@ export interface ProjectInfo {
   contact: string;
   draft_label: string;
   draft_date: string;
+  cover_image: string;
   goals: { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean };
   kind: string;
   words: number;
@@ -169,6 +170,7 @@ export const api = {
   exportFormats: () => ok(execute<ExportFormat[]>("export.formats")),
   exportSettings: (format: string) => ok(execute<CompileSettings>("export.settings.get", { format })),
   exportUpdate: (format: string, patch: Record<string, unknown>) => ok(execute<unknown>("export.settings.update", { format, ...patch })),
+  exportReset: (format: string) => ok(execute<unknown>("export.settings.reset", { format })),
   exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
   exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
   exportLayout: (args: { format?: string; document?: string; from?: number; count?: number }) => ok(execute<PageLayout>("export.layout", args)),
@@ -208,7 +210,7 @@ export const api = {
   researchDelete: (args: { id: string }) => ok(execute<unknown>("research.delete", args)),
   searchFind: (args: { query: string; case_sensitive?: boolean; whole_word?: boolean; regex?: boolean; groups?: string[]; fields?: string[]; limit?: number }) =>
     ok(execute<{ total: number; hits: { kind: string; id: string; title: string; group: string; field: string; start: number; end: number; paragraph: number; offset: number; excerpt: string }[] }>("search.find", args)),
-  setCover: (args: { path: string }) => ok(execute<unknown>("project.set_cover", args)),
+  setCover: (args: { path: string; format?: string }) => ok(execute<unknown>("project.set_cover", args)),
   searchReplace: (args: { query: string; replacement: string; case_sensitive?: boolean; whole_word?: boolean; regex?: boolean; groups?: string[]; fields?: string[]; id?: string; field?: string; start?: number }) =>
     execute<unknown>("search.replace", args).then((r) => { if (!r.ok) throw new Error(r.message); useProject.getState().sawOwn(r.revision); return { message: r.message }; }),
   spellSuggest: (args: { word: string; limit?: number }) => ok(execute<{ suggestions: string[] }>("spell.suggest", args)),
@@ -286,6 +288,8 @@ export interface CompileSettings {
   toc_entries: string;
   toc_after: string | null;
   include_cover: boolean;
+  /** This format's own cover picture; blank uses the project cover. */
+  cover_image: string;
   styles: ElementStyles;
   toc_page_numbers: boolean;
   notes_at: string;

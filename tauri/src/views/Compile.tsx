@@ -21,6 +21,8 @@ function frontMatter(rows: DocumentRow[]): DocumentRow[] {
   return folder ? rows.filter((r) => r.parent === folder.id && r.kind !== "Folder") : [];
 }
 
+const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
 const TYPES: [string, () => string][] = [
   ["auto", () => tr("Automatic")],
   ["prose", () => tr("Prose")],
@@ -40,12 +42,14 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   const [result, setResult] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [layout, setLayout] = useState<PageLayout | null>(null);
+  const [projectCover, setProjectCover] = useState("");
   const [shown, setShown] = useState(6);
   const fail = (e: Error) => say(e.message, true);
 
   useEffect(() => void api.exportFormats().then(setFormats, fail), []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(() => {
     void api.exportSettings(format).then(setS, fail);
+    void api.projectInfo().then((p) => setProjectCover(p.cover_image), () => {});
     void api.exportPreview(format).then(setPreview, () => setPreview(null));
     if (PAGED.includes(format)) void api.exportLayout({ format: "PDF", from: 0, count: 80 }).then(setLayout, () => setLayout(null));
     else setLayout(null);
@@ -57,10 +61,12 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   }, [load]);
 
   const set = (patch: Record<string, unknown>) => void api.exportUpdate(format, patch).then(load, fail);
+  /** This format's own picture; `clear` goes back to the project cover. */
   const chooseCover = async (clear: boolean) => {
     const path = clear ? "" : await pickImage(tr("Choose a cover picture"), tr("Pictures"));
-    if (path !== null) void api.setCover({ path }).then(() => say(clear ? tr("Cover removed") : tr("Cover set")), fail);
+    if (path !== null) void api.setCover({ path, format }).then(load, fail);
   };
+  const reset = () => void api.exportReset(format).then(load, fail);
   const front = frontMatter(rows);
   const browse = async () => {
     const dir = await pickProjectFolder(tr("Where should the file go?"));
@@ -156,8 +162,15 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
                 {check("include_cover", tr("Cover picture"))}
                 {s.include_cover && (
                   <div className={css.tools} style={{ marginLeft: 0 }}>
-                    <button type="button" onClick={() => void chooseCover(false)}>{tr("Choose cover…")}</button>
-                    <button type="button" onClick={() => void chooseCover(true)}>{tr("Remove cover")}</button>
+                    <span className={css.muted}>
+                      {s.cover_image
+                        ? trf("This format uses {file}", { file: fileName(s.cover_image) })
+                        : projectCover
+                          ? trf("Using the project cover, {file}", { file: fileName(projectCover) })
+                          : tr("No cover yet. Add one on the Project page, or pick one for this format.")}
+                    </span>
+                    {s.cover_image && <button type="button" onClick={() => void chooseCover(true)}>{tr("Use the project cover")}</button>}
+                    <button type="button" onClick={() => void chooseCover(false)}>{tr("Choose another…")}</button>
                   </div>
                 )}
               </>
@@ -232,6 +245,11 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
                 )}
               </>
             )}
+          </div>
+
+          <div className={css.tools} style={{ marginLeft: 0 }}>
+            <button type="button" onClick={reset}>{tr("Reset this format to base style")}</button>
+            <span className={css.muted}>{tr("Seeds from the project-wide element styles.")}</span>
           </div>
 
           <h2 className={css.group}>{tr("Destination")}</h2>

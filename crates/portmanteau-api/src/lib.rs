@@ -500,10 +500,22 @@ impl Workspace {
                 ApiResponse::ok(command, "Project details updated", json!({"updated": true}))
             }
             "project.set_cover" => {
+                // With a format, the picture belongs to that output format only.
+                let format = match export_kind_arg(&payload) {
+                    Ok(kind) => kind,
+                    Err(e) => return ApiResponse::err(command, e),
+                };
                 let raw = str_arg(&payload, "path").unwrap_or_default();
                 let raw = raw.trim();
                 if raw.is_empty() {
-                    self.project.cover_image.clear();
+                    match format {
+                        Some(kind) => {
+                            let mut settings = self.project.settings_for(kind);
+                            settings.cover_image.clear();
+                            self.project.set_settings(settings);
+                        }
+                        None => self.project.cover_image.clear(),
+                    }
                     self.project.touch();
                     self.touch();
                     return ApiResponse::ok(command, "Cover removed", json!({"cover_image": ""}));
@@ -522,13 +534,23 @@ impl Workspace {
                 // A saved project keeps its own copy, so the cover travels
                 // with it; an unsaved one points at the file where it is.
                 let stored = match &self.path {
-                    Some(_) => match self.store_project_image(&source, "cover") {
+                    Some(_) => match self.store_project_image(
+                        &source,
+                        &format.map_or_else(|| "cover".to_string(), |k| format!("cover-{}", k.short().to_ascii_lowercase())),
+                    ) {
                         Ok(stored) => stored,
                         Err(e) => return ApiResponse::err(command, e),
                     },
                     None => source.display().to_string(),
                 };
-                self.project.cover_image = stored.clone();
+                match format {
+                    Some(kind) => {
+                        let mut settings = self.project.settings_for(kind);
+                        settings.cover_image = stored.clone();
+                        self.project.set_settings(settings);
+                    }
+                    None => self.project.cover_image = stored.clone(),
+                }
                 self.project.touch();
                 self.touch();
                 ApiResponse::ok(command, "Cover set", json!({"cover_image": stored}))
@@ -1968,6 +1990,22 @@ impl Workspace {
                     serde_json::to_value(settings).unwrap_or(Value::Null),
                 )
             }
+            "export.settings.reset" => {
+                let kind = match export_kind_arg(&payload) {
+                    Ok(Some(kind)) => kind,
+                    Ok(None) => return ApiResponse::err(command, "A format is required"),
+                    Err(e) => return ApiResponse::err(command, e),
+                };
+                // A format with no settings of its own is seeded from the project's styles.
+                self.project.formats.retain(|s| s.kind != kind);
+                self.project.touch();
+                self.touch();
+                ApiResponse::ok(
+                    command,
+                    "Format reset to the base style",
+                    serde_json::to_value(self.project.settings_for(kind)).unwrap_or(Value::Null),
+                )
+            }
             "style.get" => ApiResponse::ok(
                 command,
                 "Project style",
@@ -2517,6 +2555,7 @@ impl Workspace {
             "contact": self.project.contact,
             "draft_label": self.project.draft_label,
             "draft_date": self.project.draft_date,
+            "cover_image": self.project.cover_image,
             "kind": self.project.kind,
             "words": self.project.words(),
             "documents": self.project.documents.len(),
@@ -3237,7 +3276,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.save", "Save the project to a folder package", r#"{"path":"..."}"#),
         ("project.pack", "Write the project (and its attachments) to one .zip file, for a backup or to send to someone", r#"{"path":"My Novel.portmanteau.zip"}"#),
         ("project.open_zip", "Unpack a project .zip into a new folder and open it", r#"{"path":"My Novel.portmanteau.zip","folder":"My Novel.portmanteau"}"#),
-        ("project.set_cover", "Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image", r#"{"path":"/path/to/cover.jpg"}"#),
+        ("project.set_cover", "Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image; `format` sets or clears only that format's picture", r#"{"path":"/path/to/cover.jpg","format":"EPUB"}"#),
         ("project.checkpoint", "Save a full version checkpoint", r#"{"label":"..."}"#),
         ("project.restore_checkpoint", "Restore a checkpoint", r#"{"id":"cp-..."}"#),
         ("project.checkpoints", "List the project's version checkpoints, newest first (id, label, created, kind, words)", "{}"),
@@ -3296,6 +3335,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("export.layout", "The compiled manuscript laid out as pages (positioned text lines with their source paragraph, pictures, page size) for a paged preview; give `document` to see one document's pages, or `from`/`count` for a page range (at most 80)", r#"{"format":"PDF","document":"doc-..."}"#),
         ("export.settings.get", "Read the settings for one output format", r#"{"format":"PDF"}"#),
         ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered, notes_at = end or foot)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
+        ("export.settings.reset", "Drop one output format's own settings so it is seeded again from the project's base styles", r#"{"format":"PDF"}"#),
         ("style.get", "Read the project's per-element styles", "{}"),
         ("style.update", "Change one or more per-element styles", r#"{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}"#),
         ("export.run", "Export the manuscript", r#"{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}"#),
@@ -3984,6 +4024,26 @@ mod tests {
         assert!(res.ok, "{}", res.message);
         assert!(ws.last_export.is_some());
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_format_can_have_its_own_cover_and_be_reset() {
+        let mut ws = Workspace::demo();
+        let picture = std::env::temp_dir().join(format!("{}.png", portmanteau_core::new_id("own-cover")));
+        std::fs::write(&picture, b"png").unwrap();
+        let set = ws.execute("project.set_cover", json!({"path": picture.display().to_string(), "format": "EPUB"}));
+        assert!(set.ok, "{}", set.message);
+        assert_eq!(ws.project.settings_for(ExportKind::Epub).cover_image, picture.display().to_string());
+        assert!(ws.project.cover_image.is_empty(), "the project cover is untouched");
+        ws.execute("project.set_cover", json!({"path": "", "format": "EPUB"}));
+        assert!(ws.project.settings_for(ExportKind::Epub).cover_image.is_empty());
+
+        let base = ws.project.settings_for(ExportKind::Pdf).font_size;
+        assert!(ws.execute("export.settings.update", json!({"format":"PDF","font_size": base + 4.0})).ok);
+        let reset = ws.execute("export.settings.reset", json!({"format":"PDF"}));
+        assert!(reset.ok, "{}", reset.message);
+        assert_eq!(ws.project.settings_for(ExportKind::Pdf).font_size, base);
+        let _ = std::fs::remove_file(picture);
     }
 
     #[test]
