@@ -12,6 +12,7 @@ import { PagedDocument } from "../preview/PagedDocument";
 import { useSettings } from "../state/settings";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
+import type { DocumentRow } from "../api";
 import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSavePath, pickZip, setWindowTitle } from "../api/dialogs";
 import { trf, tr } from "../i18n";
 import { withoutCustom } from "../views/Settings";
@@ -47,6 +48,22 @@ function Grip({ panel, side, from: startWidth }: { panel: "binder" | "inspector"
     window.addEventListener("pointerup", up);
   };
   return <div className={`${css.grip} ${panel === "inspector" ? css.inspectorGrip : ""}`} onPointerDown={start} role="separator" aria-orientation="vertical" />;
+}
+
+/** Previous and next document in binder order, a small strip at the foot of the page (optional in Settings). */
+function Neighbours({ rows, id }: { rows: DocumentRow[]; id: string }) {
+  const list = rows.filter((r) => r.kind !== "Folder");
+  const at = list.findIndex((r) => r.id === id);
+  const go = (r: DocumentRow | undefined) => r && useUi.getState().select(r.id);
+  const prev = at > 0 ? list[at - 1] : undefined;
+  const next = at >= 0 ? list[at + 1] : undefined;
+  if (!prev && !next) return null;
+  return (
+    <nav className={css.neighbours} aria-label={tr("Neighbouring documents")}>
+      <button type="button" disabled={!prev} onClick={() => go(prev)}>{prev ? `‹ ${prev.title || tr("Untitled")}` : "‹"}</button>
+      <button type="button" disabled={!next} onClick={() => go(next)}>{next ? `${next.title || tr("Untitled")} ›` : "›"}</button>
+    </nav>
+  );
 }
 
 export function Shell() {
@@ -215,7 +232,10 @@ export function Shell() {
                 }}
               />
             ) : (
-              <ProseEditor docId={selected.id} />
+              <>
+                <ProseEditor docId={selected.id} />
+                {prefs?.show_neighbours && !focus && <Neighbours rows={rows} id={selected.id} />}
+              </>
             )
           ) : view === "corkboard" ? (
             <Corkboard rows={rows} />

@@ -30,6 +30,18 @@ try {
   await rail("Write");
   check((await asides()) === withInspector - 1, `hiding the inspector removes its panel (${withInspector} -> ${await asides()})`);
   await rail("Settings");
+  await (await b.$("//label[contains(.,'Previous and next document')]//input")).click();
+  await sleep(500);
+  await rail("Write");
+  await sleep(700);
+  check(await b.execute(() => document.querySelectorAll("nav[aria-label='Neighbouring documents']").length === 0), "switching the foot-of-page strip off removes it");
+  await rail("Settings");
+  await (await b.$("//label[contains(.,'Previous and next document')]//input")).click();
+  await sleep(500);
+  await rail("Write");
+  await sleep(700);
+  check(await b.execute(() => document.querySelectorAll("nav[aria-label='Neighbouring documents'] button").length === 2), "the foot-of-page strip shows Previous and Next");
+  await rail("Settings");
   await (await b.$("//button[@role='tab'][text()='Appearance']")).click();
   const bg = () => b.execute(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
   const light = await bg();

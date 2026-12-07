@@ -53,6 +53,7 @@ function Preferences() {
       <div className={css.settingsCard}>
         <h2 className={css.group}>{tr("Workspace")}</h2>
         <Switch label={tr("Show the binder")} value={settings.show_binder} on={(v) => set({ show_binder: v })} />
+        <Switch label={tr("Previous and next document at the foot of the page")} value={settings.show_neighbours} on={(v) => set({ show_neighbours: v })} />
         <Switch label={tr("Show the inspector")} value={settings.show_inspector} on={(v) => set({ show_inspector: v })} />
         <label className={css.formRow}>
           <span>{tr("Interface text size")}</span>

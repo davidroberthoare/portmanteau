@@ -412,3 +412,6 @@ Compile gets: an EPUB "Cover picture" switch with Choose cover… / Remove cover
 - The last page and document are restored at start (`pm-session` in localStorage; skipped for test/screenshot runs via `StartOptions.shots`, and when PORTMANTEAU_VIEW/DOC are given). The last *project* is not reopened yet.
 - Parity ticks were audited by grepping the source; items ticked [x] without a dedicated e2e: status bar, dirty tracking, hide-binder, Replace this match, style suggestions.
 - picture.mjs re-sends its raw write if the editor missed the change event (the test bypasses the app's bookkeeping).
+
+### 7.9 Neighbouring documents
+A small Previous / Next strip floats at the foot of the page in Write (setting "Previous and next document at the foot of the page", on by default as in egui). Order is the binder's flat order, folders skipped. e2e: `settings.mjs`.

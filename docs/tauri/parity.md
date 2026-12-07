@@ -113,7 +113,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Empty state "Nothing open" with "New chapter"
 - [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
 - [ ] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
-- [ ] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
+- [x] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
 - [x] Split view: second editor beside the first with its own document picker (5.2j)
 - [x] Pinned writing page beside other views (Show Editor); not beside Research (5.2j)
 - [x] Focus button in the editor header (5.2g)
