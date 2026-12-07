@@ -47,10 +47,10 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ### Keyboard shortcuts (`app.rs` handle_shortcuts, undo_redo_shortcuts)
 - [x] ⌘S save, ⌘⇧S save as, ⌘O open, ⌘⇧E compile & export, F11 focus mode
-- [ ] ⌘Z undo, ⌘⇧Z / ⌘Y redo (rich fields use document history; plain fields keep the field's own undo)
-- [ ] ⌘⇧F Search page; ⌘F find bar; ⌘H find with Replace
+- [x] ⌘Z undo, ⌘⇧Z / ⌘Y redo (rich fields use document history; plain fields keep the field's own undo)
+- [x] ⌘⇧F Search page; ⌘F find bar; ⌘H find with Replace
 - [x] ⌘⌥F footnote at the caret
-- [ ] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
+- [x] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
 - [x] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
 - [x] Esc closes dialogs, find bar, popups
 - [ ] Enter confirms single-field dialogs (new character, path)
@@ -60,15 +60,15 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Choose your language (first launch; system language detected)
 - [~] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
-- [ ] Footnote window: text, remove, "printed at the end of the chapter"
+- [x] Footnote window: text, remove, "printed at the end of the chapter"
 - [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
 - [x] Compare version / diff window (see §J)
-- [ ] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
+- [x] Path Open / Save As dialog with Browse. **Better:** native file dialogs only
 - [x] Replace-project question when there are unsaved changes (`replace_dialog`)
 - [~] Quit question: Save / Don't save / Cancel (`quit_dialog`); close guard on window close
 - [x] Crash recovery question: Bring it back / Discard it / Decide later (`recovery_dialog`, `recovery.rs`); safety copy refreshed every 2 minutes while unsaved
 - [ ] Software update dialog: check, install and restart, skip this version, release page (`update.rs`). Replaced by `tauri-plugin-updater` (§5.10); keep: GitHub only, can be switched off, never installs without a yes
-- [ ] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
+- [x] Delete-document confirmation and "Deleted” toast with Undo (`ui/binder.rs`, `undo_delete`)
 
 ### Start-up, sessions, projects
 - [~] First launch opens the welcome project (English only so far; translation with the language step)
@@ -79,11 +79,11 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] New project writes starter pages (copyright, dedication, acknowledgements, about the author) for novels
 - [x] Dirty tracking: unsaved indicator, `has_unsaved_work`
 - [~] Activity tracking while writing (typing and reading seconds, words added/edited/deleted) feeds `stats.record` (`activity.rs`, `app.rs` track_activity)
-- [ ] Spelling language follows the interface language and the project (`sync_project_spelling`)
+- [x] Spelling language follows the interface language and the project (`sync_project_spelling`)
 - [x] Add to dictionary (personal dictionary file) (`spellcheck.rs`)
 
 ### Dev aids → `npm run shots` environment (§6)
-- [ ] `PORTMANTEAU_VIEW`, `_DOC`, `_THEME`, `_LANG`, `_LANGUAGE_PICKER`, `_PROJECT`, `_SETTINGS_TAB`, `_COMPILE_SECTION`, `_PAGED`, `_PREVIEW_PAGE`, `_FIND`, `_SEARCH`, `_DIFF`, `_ABOUT`, `_IMPORT`, `_STATS`, `_QUIT_PROMPT`, `_SPELLING`, `_GRAMMAR`, `_FOCUS`, `_PIN`, `_SPLIT`
+- [R] `PORTMANTEAU_VIEW`, `_DOC`, `_THEME`, `_LANG`, `_LANGUAGE_PICKER`, `_PROJECT`, `_SETTINGS_TAB`, `_COMPILE_SECTION`, `_PAGED`, `_PREVIEW_PAGE`, `_FIND`, `_SEARCH`, `_DIFF`, `_ABOUT`, `_IMPORT`, `_STATS`, `_QUIT_PROMPT`, `_SPELLING`, `_GRAMMAR`, `_FOCUS`, `_PIN`, `_SPLIT`
 - [x] Test runs never write the writer's config
 
 ---
@@ -111,21 +111,21 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Headings (chapter heading and any style named "heading") draw bold (styles come from the sheet)
 - [x] Folder page: name, synopsis, contents list, empty state (`editor/mod.rs`)
 - [x] Empty state "Nothing open" with "New chapter"
-- [ ] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
+- [x] Header strip: status, words, pages (`pp`); page count from `export.page_counts`, refreshed after typing pauses
 - [x] Continuous / Paged mode switch; Paged is read-only, drawn from the real PDF layout, click a paragraph to edit it in Continuous (`ui/preview.rs`, §4.2)
 - [x] Previous / Next neighbouring document strip, optional in Settings (`neighbours.rs`)
 - [x] Split view: second editor beside the first with its own document picker (5.2j)
 - [x] Pinned writing page beside other views (Show Editor); not beside Research (5.2j)
 - [x] Focus button in the editor header (5.2g)
-- [ ] Undo/redo of typing per document, merging until a pause (TipTap history instead of `history.rs`)
+- [x] Undo/redo of typing per document, merging until a pause (TipTap history instead of `history.rs`)
 - [x] Tab and Shift+Tab insert/remove a tab in prose fields (`editor/tabs.rs`)
 
 ### Script editor (`script.rs`)
-- [ ] Element styles per medium (screenplay, TV, stage) with the project's sheet
+- [x] Element styles per medium (screenplay, TV, stage) with the project's sheet
 - [x] Style dropdown "Style" in the toolbar; "Dual" dual-dialogue marker
 - [x] Tab / Shift+Tab cycle the element style; ⌘1…8 pick directly; next-style on Enter
 - [~] Character-cue completion popup (↑ ↓ Enter Esc) and "+ New character…"
-- [ ] Script text is plain typed blocks parsed from text (`document.update` text)
+- [x] Script text is plain typed blocks parsed from text (`document.update` text)
 
 ### Formatting toolbar (`rich_toolbar.rs`, `editor/links.rs`)
 - [~] Fixed toolbar: bold, italic, underline, strikethrough, link, paragraph style (done for the main editor in 1.6; other rich fields still to do). **Better:** one toolbar for every rich field (today only research notes and database notes have it; others use the floating popup `inline_format_toolbar`)
@@ -153,7 +153,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] English only, offline (Harper); button shown when the spelling language is English
 - [~] Strip: step through issues, click a fix, Ignore; waits for a 0.6 s pause; scripts check only action and dialogue
 - [x] "Style suggestions" option (`AppSettings.grammar_style`)
-- [ ] **Better:** blue double underline in the text with popover; keep the strip
+- [x] **Better:** blue double underline in the text with popover; keep the strip
 
 ### Find in the editor (`ui/find_bar.rs`, `find_ui.rs`)
 - [x] ⌘F find bar, ⌘H replace; options case / whole word / regex; "{n} of {total}"; previous / next (Shift+Enter / Enter)
@@ -240,15 +240,15 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [~] Review window before anything is added: file chooser with Browse, "How to read it" (Automatic / Fountain / FDX / DOCX / text), split option, add cues to Database, target folder
 - [~] Details found, paragraph-style mapping (heading N, title, project style, new style, auto, skip), documents to create, warnings
 - [R] Remembers choices in the config (`AppSettings.import`)
-- [ ] Import button count text; success/failure toasts
+- [x] Import button count text; success/failure toasts
 
 ## Q. Interface language and themes
 - [x] `tr()` / `trf()` in TypeScript reading `assets/languages/*.json` and the user `languages` folder; French and Spanish built in (§5.7)
 - [x] Template generator scans `tauri/src/**/*.{ts,tsx}`
-- [ ] Theme palettes load from the user `themes` folder unchanged; print previews stay white
+- [x] Theme palettes load from the user `themes` folder unchanged; print previews stay white
 
 ## R. Output and API (shared crates, no UI work, must keep working)
-- [ ] All `portmanteau-api` commands, CLI and MCP unchanged (new commands: `style.css`, `spell.check`, `spell.suggest`, `export.layout`, `document.update` with `content`)
+- [x] All `portmanteau-api` commands, CLI and MCP unchanged (new commands: `style.css`, `spell.check`, `spell.suggest`, `export.layout`, `document.update` with `content`)
 - [x] `project-changed` events (§5.3)
 
 ---

@@ -55,6 +55,7 @@ try {
   check(bar, "selecting the picture shows its bar");
   await sleep(800);
   check(await b.execute(() => document.body.innerText.includes("Pictures in this document") && document.body.innerText.includes("a dot")), "the inspector lists the picture");
+  check(await b.execute(() => /\d+ words/.test(document.querySelector("[aria-label='About this document']")?.innerText ?? "")), "the strip above the page shows the words");
   await b.deleteSession();
 } finally {
   driver.kill();

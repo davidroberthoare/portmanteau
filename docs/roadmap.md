@@ -271,4 +271,4 @@ Not needed for the switch-over; do after it.
 - Translate the welcome project in the Tauri app; export the welcome template and text.
 - A language question on the very first screen (today the system language is applied silently).
 - Compile: a cover picture of its own per format; "reset to base" for per-format type styles.
-
+- The remaining dev-aid environment variables of the egui app (`PORTMANTEAU_PAGED`, `_FIND`, `_SEARCH`, `_DIFF`, `_ABOUT`, …); the Tauri app has VIEW, DOC, THEME, PROJECT, RECOVERY and SHOTS.

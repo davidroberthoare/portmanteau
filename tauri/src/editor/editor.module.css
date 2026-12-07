@@ -59,3 +59,5 @@
 
 .problems { display: inline-flex; align-items: center; gap: 2px; margin-left: 8px; font-size: var(--text-small); color: var(--muted); }
 .paper :global(p.is-editor-empty:first-child::before) { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
+
+.strip { display: flex; gap: 14px; padding: 2px 12px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--border); }

@@ -600,3 +600,21 @@ mod tests {
         assert!(startup_workspace(Some("demo")).0.log[0].contains("demonstration"));
     }
 }
+
+/// Open a file the program just wrote (a compiled manuscript) with the system's program for it.
+/// Only an existing file with a known manuscript extension is ever handed to the system, so a
+/// project cannot make this launch a program.
+#[tauri::command]
+pub fn open_written_file(app: tauri::AppHandle, path: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    const KNOWN: [&str; 11] = ["pdf", "docx", "epub", "md", "fdx", "fountain", "txt", "html", "htm", "zip", "rtf"];
+    let p = Path::new(&path);
+    let ext = p.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+    if !KNOWN.contains(&ext.as_str()) {
+        return Err("only a compiled manuscript can be opened from here".into());
+    }
+    if !p.is_file() {
+        return Err("the file is not there".into());
+    }
+    app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
+}

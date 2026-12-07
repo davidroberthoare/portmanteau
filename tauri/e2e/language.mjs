@@ -21,9 +21,12 @@ try {
   await sleep(1200);
   const french = await b.execute(() => document.body.innerText);
   check(french.includes("Langue de l’interface") && french.includes("Écrire"), "French texts show after choosing French");
+  const spell = () => b.execute(() => window.__TAURI_INTERNALS__.invoke("execute", { command: "spell.language", payload: {} }).then((r) => r.data.language));
+  check((await spell()) === "fr_FR", "the spelling language follows French");
   await (await b.$("select[aria-label='Langue de l’interface']")).selectByAttribute("value", "en");
   await sleep(1200);
   check((await b.execute(() => document.body.innerText)).includes("Interface language"), "English comes back");
+  check((await spell()).startsWith("en"), "the spelling language goes back to English");
   await b.deleteSession();
 } finally {
   driver.kill();

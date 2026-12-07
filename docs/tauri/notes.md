@@ -430,3 +430,10 @@ Selecting a folder in the binder shows its title, synopsis and a list of its con
 - Notices now float bottom right (`shell/Toast.tsx`), fade after 5 s (8 s for errors, 12 s with a link), stay while the pointer is on them, close with ×. The compile notice carries the written file as a link that opens it (`openFile`, opener plugin `allow-open-path`, `shell/compiled.ts`). The status bar keeps only the saved/unsaved state, path, words and pages.
 - Edit menu adds Cut, Copy, Paste, Select all, Find / Replace in this document and Link… (Write only).
 - Gaps the owner moved to `docs/roadmap.md`: path argument / file association, remembered import choices, attachment open, virtualised binder (marked `[R]` in the parity list).
+
+### 7.13 Security review fix, spelling follows language, strip above the page
+- "Open the compiled file" no longer uses a broad opener permission: the `open_written_file` command (Rust) opens only an existing file with a manuscript extension (pdf, docx, epub, md, fdx, fountain, txt, html, htm, zip, rtf); the capability list is back to `opener:default`. A project therefore cannot make the link launch a program.
+- Choosing French or Spanish also sets that spelling dictionary; choosing English moves a French/Spanish dictionary back to en_CA (`followWithSpelling`).
+- A thin strip above the page shows status, live word count and pages (pages from `document.list`, refreshed 1.5 s after typing stops).
+- Verified: `cargo test --workspace` (all pass), vitest 46, e2e language/picture/compile/menus.
+- Parity list audited against the source: 15 more items ticked; the dev-aid variables moved to the roadmap.

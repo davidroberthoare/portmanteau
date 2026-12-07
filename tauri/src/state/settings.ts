@@ -14,6 +14,15 @@ interface SettingsState {
   update: (patch: Partial<AppSettings>) => Promise<void>;
 }
 
+/** The spelling dictionary that goes with an interface language; English keeps an English one the writer chose. */
+function followWithSpelling(code: string) {
+  const wanted = ({ fr: "fr_FR", es: "es_ES" } as Record<string, string>)[code];
+  void api.spellLanguage().then((now) => {
+    if (wanted && now.language !== wanted) return api.spellLanguage({ language: wanted });
+    if (!wanted && code === "en" && !now.language.startsWith("en")) return api.spellLanguage({ language: "en_CA" });
+  }).catch(() => {});
+}
+
 function paint(settings: AppSettings, themes: Theme[]) {
   const theme = themes.find((t) => t.id === settings.theme) ?? BUILTIN_THEMES[0];
   applyTheme(theme);
@@ -32,6 +41,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
     if (!settings.language_chosen && !themeOverride) {
       const found = matchLocale(languages, navigator.language);
       settings = await api.settingsUpdate({ language_chosen: true, ...(found ? { interface_language: found.code } : {}) }).catch(() => settings);
+      if (found) followWithSpelling(found.code);
     }
     setLanguage(languages.find((l) => l.code === settings.interface_language));
     const themes = allThemes(user);
@@ -40,7 +50,10 @@ export const useSettings = create<SettingsState>((set, get) => ({
   },
   update: async (patch) => {
     const settings = await api.settingsUpdate(patch);
-    if (patch.interface_language !== undefined) setLanguage(get().languages.find((l) => l.code === settings.interface_language));
+    if (patch.interface_language !== undefined) {
+      setLanguage(get().languages.find((l) => l.code === settings.interface_language));
+      followWithSpelling(settings.interface_language);
+    }
     set({ settings });
     paint(settings, get().themes);
   },

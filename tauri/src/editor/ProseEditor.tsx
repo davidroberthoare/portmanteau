@@ -4,7 +4,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
 import type { Document, StyleSheet } from "../api";
-import { tr } from "../i18n";
+import { tr, trf } from "../i18n";
 import { useProject } from "../state/project";
 import { useUi } from "../state/ui";
 import { TextSelection } from "@tiptap/pm/state";
@@ -137,6 +137,14 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     return () => window.removeEventListener("pm-find", on);
   }, [side]);
   const editorRef = useRef<Editor | null>(null);
+  // The strip above the page: status, words (live) and pages (from the real layout, refreshed after a pause).
+  const [wordsNow, setWordsNow] = useState<number | null>(null);
+  const [pageCount, setPageCount] = useState<number | null>(null);
+  useEffect(() => {
+    if (side) return;
+    const t = window.setTimeout(() => void api.documentList().then((rs) => setPageCount(rs.find((r) => r.id === doc.id)?.pages ?? null), () => {}), 1500);
+    return () => window.clearTimeout(t);
+  }, [wordsNow, doc.id, side]);
   // The toolbar's problem stepper asks for the marked word's suggestions to open.
   useEffect(() => {
     const open = (e: Event) => {
@@ -178,6 +186,7 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
       const { $head } = e.state.selection;
       activity.typed(Date.now(), words - lastWords.current, $head.parentOffset >= $head.parent.content.size);
       lastWords.current = words;
+      setWordsNow(words);
     },
     onBlur: () => void autosave.flush(),
   });
@@ -284,6 +293,13 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
       <ObjectBar editor={editor} />
       <MentionPopup editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
+      {!side && (
+        <div className={css.strip} aria-label={tr("About this document")}>
+          <span>{tr(doc.status)}</span>
+          <span>{trf("{n} words", { n: wordsNow ?? countWords(editor.getText()) })}</span>
+          {pageCount !== null && <span>{trf("{n} pages", { n: pageCount })}</span>}
+        </div>
+      )}
       <div className={css.scroller} ref={scroller}>
         <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
       </div>

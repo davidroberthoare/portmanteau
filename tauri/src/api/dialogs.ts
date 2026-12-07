@@ -1,6 +1,7 @@
 // Native dialogs. Only src/api/ may know about Tauri (tauri-migration.md §5.11).
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { invoke } from "@tauri-apps/api/core";
 
 /** Choose a project folder; null when cancelled. */
 export async function pickProjectFolder(title: string): Promise<string | null> {
@@ -68,8 +69,7 @@ export async function onCloseRequested(decide: () => Promise<boolean>): Promise<
   });
 }
 
-/** Opens a file the program wrote (a compiled manuscript) with the system's own program for it. */
+/** Opens a file the program wrote (a compiled manuscript); the Rust side refuses anything but a known manuscript file. */
 export async function openFile(path: string): Promise<void> {
-  const { openPath } = await import("@tauri-apps/plugin-opener");
-  await openPath(path);
+  await invoke<void>("open_written_file", { path });
 }
