@@ -106,6 +106,14 @@ export function Database() {
                 if (next.join("\n") !== current.tags.join("\n")) update({ id: current.id, tags: next });
               }} />
             </label>
+            {tags.some((t) => !current.tags.includes(t)) && (
+              <div className={css.tools} style={{ marginLeft: 0, flexWrap: "wrap" }}>
+                <span className={css.muted}>{tr("Used elsewhere:")}</span>
+                {tags.filter((t) => !current.tags.includes(t)).slice(0, 12).map((t) => (
+                  <button key={t} type="button" title={tr("Add this tag")} onClick={() => update({ id: current.id, tags: [...current.tags, t] })}>+ #{t}</button>
+                ))}
+              </div>
+            )}
             <RichField label={tr("Notes")} placeholder={tr("Notes")} value={current.notes} load={async () => (await api.itemGet({ id: current.id })).item.notes} save={(notes) => api.itemUpdate({ id: current.id, notes }).then(() => undefined)} />
             <h2 className={css.group}>{tr("Linked from")}</h2>
             {detail.linked_from.length === 0 ? <p className={css.muted}>{tr("Nothing links here")}</p> : (

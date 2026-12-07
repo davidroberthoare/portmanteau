@@ -451,3 +451,8 @@ About lists the features and links "support" and "GitHub" (opened through the ch
 - Picture bar: "Space around it" (padding). Note bar says it prints at the end of the chapter.
 - Synopsis and author's notes fields (RichField) have a small formatting bar and are spell-checked with the marks and the suggestion popover (`useChecks` can read a plain `text`).
 - Last project reopening was already done by the bridge (`remember`).
+
+### 7.17 Inspector and Database parity
+- Inspector Document tab: a **Format** select (Prose, Screenplay, Stage play, TV script, Note) changes the document's medium through `document.update`.
+- Database: items show "Used elsewhere:" tag suggestions (tags used by other items); one click adds the tag.
+- Full e2e passes (one unrelated flake on the Project page did not repeat).

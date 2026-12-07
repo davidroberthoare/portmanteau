@@ -8,6 +8,7 @@ import css from "./Shell.module.css";
 
 export const STATUSES = ["To do", "Outline", "Draft", "In progress", "Revised", "Final"];
 export const LABELS = ["", "Opening", "Development", "Reveal", "Script", "Stage"];
+const MEDIA: [string, () => string][] = [["Prose", () => tr("Prose")], ["Screenplay", () => tr("Screenplay")], ["StagePlay", () => tr("Stage play")], ["TvScript", () => tr("TV script")], ["Note", () => tr("Note")]];
 type Tab = "document" | "notes" | "versions";
 
 /** Reads one document in full and again whenever the project changes. */
@@ -69,6 +70,12 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
           <select value={doc.label} onChange={(e) => void update({ id: row.id, label: e.target.value })}>
             {!LABELS.includes(doc.label) && <option value={doc.label}>{doc.label}</option>}
             {LABELS.map((s) => <option key={s} value={s}>{s ? tr(s) : tr("None")}</option>)}
+          </select>
+        </label>
+        <label className={css.field}>
+          <span className={css.factLabel}>{tr("Format")}</span>
+          <select value={doc.medium} aria-label={tr("Format")} onChange={(e) => void update({ id: row.id, medium: e.target.value })}>
+            {MEDIA.map(([m, label]) => <option key={m} value={m}>{label()}</option>)}
           </select>
         </label>
         <div className={css.field}>

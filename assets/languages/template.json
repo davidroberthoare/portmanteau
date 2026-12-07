@@ -328,7 +328,7 @@
     "Add this tag": {
       "context": "Button that adds the tag just typed to a database item.",
       "translation": "",
-      "used_in": "database.rs"
+      "used_in": "database.rs, tauri/Database.tsx"
     },
     "Add to": {
       "context": "Import review: the label for choosing where in the binder the imported documents go (a folder). A short label before a drop-down.",
@@ -2126,7 +2126,7 @@
     "Format": {
       "context": "Inspector heading: the document's format (prose, screenplay…).",
       "translation": "",
-      "used_in": "inspector.rs, tauri/Compile.tsx"
+      "used_in": "inspector.rs, tauri/Compile.tsx, tauri/Inspector.tsx"
     },
     "Formatting": {
       "context": "Accessible name of the editor's formatting toolbar.",
@@ -3208,7 +3208,7 @@
     "Note": {
       "context": "Document format for plain notes, and the kind of a research note.",
       "translation": "",
-      "used_in": "model.rs, research.rs, tauri/ObjectBar.tsx, tauri/Research.tsx"
+      "used_in": "model.rs, research.rs, tauri/Inspector.tsx, tauri/ObjectBar.tsx, tauri/Research.tsx"
     },
     "Notes": {
       "context": "Notes attached to a document (never printed). Inspector tab name.",
@@ -3823,7 +3823,7 @@
     "Prose": {
       "context": "Document format: ordinary book text, as opposed to a script.",
       "translation": "",
-      "used_in": "model.rs, outline.rs, tauri/Compile.tsx, tauri/Outline.tsx"
+      "used_in": "model.rs, outline.rs, tauri/Compile.tsx, tauri/Inspector.tsx, tauri/Outline.tsx"
     },
     "Prose and screenplay editors with typed elements": {
       "translation": "",
@@ -4323,7 +4323,7 @@
     "Screenplay": {
       "context": "Document format: film script.",
       "translation": "",
-      "used_in": "model.rs, tauri/Compile.tsx"
+      "used_in": "model.rs, tauri/Compile.tsx, tauri/Inspector.tsx"
     },
     "Script": {
       "context": "Format and label for a screenplay-style document.",
@@ -4749,7 +4749,7 @@
     },
     "Stage play": {
       "translation": "",
-      "used_in": "compile.rs, model.rs, tauri/Compile.tsx"
+      "used_in": "compile.rs, model.rs, tauri/Compile.tsx, tauri/Inspector.tsx"
     },
     "Standard": {
       "context": "Interface text size choice: normal size.",
@@ -4848,7 +4848,7 @@
     },
     "TV script": {
       "translation": "",
-      "used_in": "compile.rs, model.rs, tauri/Compile.tsx"
+      "used_in": "compile.rs, model.rs, tauri/Compile.tsx, tauri/Inspector.tsx"
     },
     "Table of contents": {
       "translation": "",
@@ -5487,7 +5487,7 @@
     "Used elsewhere:": {
       "context": "Label before tags already used by other items.",
       "translation": "",
-      "used_in": "database.rs"
+      "used_in": "database.rs, tauri/Database.tsx"
     },
     "Uses the body's headers and footers.": {
       "translation": "",

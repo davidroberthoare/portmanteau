@@ -54,6 +54,7 @@ try {
   const bar = await b.execute(() => !!document.querySelector("[role=group][aria-label=Picture]"));
   check(bar, "selecting the picture shows its bar");
   check(await b.execute(() => !!document.querySelector("[role=group][aria-label=Picture] input[aria-label='Space around it']")), "the picture bar has the space-around control");
+  check(await b.execute(() => !!document.querySelector("select[aria-label=Format]")), "the inspector offers the document's format");
   check(await b.execute(() => document.querySelectorAll("[role=toolbar][aria-label=Formatting]").length >= 2), "the synopsis field has its own formatting buttons");
   await sleep(800);
   check(await b.execute(() => document.body.innerText.includes("Pictures in this document") && document.body.innerText.includes("a dot")), "the inspector lists the picture");

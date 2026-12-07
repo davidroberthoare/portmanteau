@@ -155,6 +155,7 @@ export const api = {
     show_title?: boolean;
     list_in_contents?: boolean;
     word_target?: number;
+    medium?: string;
   }) => ok(execute<Document>("document.update", args)),
   documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
   checkpoints: () => ok(execute<Checkpoint[]>("project.checkpoints")),
