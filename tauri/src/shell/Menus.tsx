@@ -139,25 +139,45 @@ export function ViewMenu() {
   );
 }
 
+const SUPPORT_URL = "https://github.com/sponsors/davidroberthoare";
+const GITHUB_URL = "https://github.com/davidroberthoare/portmanteau";
+
+/** "If you find this project useful, please {support} its development, or join us on {github}." with both words as links. */
+function supportSentence(say: (text: string, error?: boolean) => void) {
+  const parts = tr("If you find this project useful, please {support} its development, or join us on {github}.").split(/(\{support\}|\{github\})/);
+  const open = (url: string) => void openWebAddress(url).catch((e: Error) => say(e.message, true));
+  return parts.map((part, i) =>
+    part === "{support}" ? <button key={i} type="button" className={css.link} onClick={() => open(SUPPORT_URL)}>{tr("support")}</button>
+    : part === "{github}" ? <button key={i} type="button" className={css.link} onClick={() => open(GITHUB_URL)}>GitHub</button>
+    : <span key={i}>{part}</span>);
+}
+
 /** Help: the guides on the web and the About window. */
 export function HelpMenu({ version }: { version: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const say = useUi((s) => s.say);
+  const [shown, setShown] = useState(false);
   return (
     <>
       <Dropdown title={tr("Help")}>
         {(close) => (
           <>
             <Item close={close} label={tr("Help and guides…")} run={() => void openWebAddress(WIKI_URL).catch((e: Error) => say(e.message, true))} />
-            <Item close={close} label={tr("About Portmanteau")} run={() => ref.current?.showModal()} />
+            <Item close={close} label={tr("About Portmanteau")} run={() => { setShown(true); setTimeout(() => ref.current?.showModal(), 0); }} />
           </>
         )}
       </Dropdown>
-      <dialog ref={ref} className={css.dialog} aria-label={tr("About Portmanteau")}>
+      <dialog ref={ref} className={css.dialog} aria-label={tr("About Portmanteau")} onClose={() => setShown(false)}>
+        {shown && <>
         <h2 style={{ marginTop: 0 }}>Portmanteau</h2>
         <p>{trf("Version {version}", { version })}</p>
         <p>{tr("A writing studio for novelists, playwrights and screenwriters. It works on your computer and keeps your writing in your own files.")}</p>
+        <ul>
+          {[tr("Binder, corkboard and outline for long-form structure"), tr("Prose and screenplay editors with typed elements"), tr("Research, a story database and structured planning"), tr("Snapshots, checkpoints, version comparison and restore"), tr("PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown and text"), tr("A JSON command API and an MCP server under the desktop UI")].map((t) => <li key={t}>{t}</li>)}
+        </ul>
+        <p>{supportSentence(say)}</p>
         <button type="button" onClick={() => ref.current?.close()}>{tr("Close")}</button>
+        </>}
       </dialog>
     </>
   );

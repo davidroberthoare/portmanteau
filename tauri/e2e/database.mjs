@@ -17,7 +17,7 @@ try {
   const lis = () => b.execute(() => document.querySelector("ul").children.length);
   const before = await lis();
   await (await b.$("//button[text()='+ New item']")).click();
-  await sleep(1200);
+  await b.waitUntil(async () => (await lis()) === before + 1, { timeout: 8000 }).catch(() => {});
   check((await lis()) === before + 1, `an item was added (${before} -> ${await lis()})`);
   const tags = await b.$("//label[contains(.,'Tags')]//input");
   await tags.waitForExist({ timeout: 5000 });

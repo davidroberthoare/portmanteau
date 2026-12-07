@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, onProjectChanged } from "../api";
-import type { Document, DocumentRow, ProjectInfo } from "../api";
+import type { Document, DocumentRow, ProjectInfo, ResearchNote } from "../api";
 import { RichField } from "../editor/RichField";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
@@ -102,6 +102,7 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
             </ul>
           </div>
         )}
+        <button type="button" className={css.link} onClick={() => useUi.getState().setStatsOpen(true)}>{tr("Detailed statistics…")}</button>
         <p className={css.muted}>{trf("Created {date}", { date: doc.created.slice(0, 10) })} · {trf("Edited {date}", { date: doc.updated.slice(0, 10) })}</p>
       </>
     );
@@ -124,6 +125,7 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
           <span className={css.factLabel}>{tr("Logline")}</span>
           <p className={css.muted}>{info?.logline || "—"}</p>
         </div>
+        <MentionedResearch doc={doc} />
       </>
     );
   }
@@ -165,5 +167,22 @@ function Versions({ doc, reload }: { doc: Document; reload: () => void }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** Research notes that this document links to (`note:<id>`) or names by title; click one to open it in Research. */
+function MentionedResearch({ doc }: { doc: Document }) {
+  const [notes, setNotes] = useState<ResearchNote[]>([]);
+  useEffect(() => void api.researchList().then(setNotes, () => {}), [doc.id]);
+  const text = JSON.stringify(doc.content).toLowerCase();
+  const found = notes.filter((n) => n.id !== doc.id && (text.includes(`note:${n.id}`) || (n.title.trim().length >= 3 && text.includes(n.title.trim().toLowerCase()))));
+  return (
+    <div className={css.field}>
+      <span className={css.factLabel}>{tr("Research mentioned here")}</span>
+      {found.length === 0 && <p className={css.muted}>{tr("No research note is named in this document.")}</p>}
+      {found.slice(0, 6).map((n) => (
+        <button key={n.id} type="button" className={css.link} title={tr("Open in Research")} onClick={() => { useUi.getState().select(n.id); useUi.getState().setView("research"); }}>{n.title || tr("Untitled")}</button>
+      ))}
+    </div>
   );
 }

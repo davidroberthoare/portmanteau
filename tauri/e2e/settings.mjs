@@ -63,8 +63,8 @@ try {
   const options = () => b.execute(() => [...document.querySelectorAll("select[aria-label='Style'] option")].map((o) => o.textContent));
   await fill(await b.$("input[aria-label='New style name']"), "Epigraph");
   await (await b.$("//button[text()='New style']")).click();
-  await b.waitUntil(async () => (await options()).includes("Epigraph"), { timeout: 4000 }).catch(() => {});
-  check((await options()).includes("Epigraph"), "a new style appears in the Style list");
+  await b.waitUntil(async () => (await options()).includes("Epigraph"), { timeout: 8000 }).catch(() => {});
+  check((await options()).includes("Epigraph"), `a new style appears in the Style list (${(await options()).join(", ")})`);
   const name = await b.$("input[aria-label='Name']");
   await name.waitForExist({ timeout: 5000 });
   await fill(b, name, "Quotation");

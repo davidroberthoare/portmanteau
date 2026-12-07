@@ -437,3 +437,9 @@ Selecting a folder in the binder shows its title, synopsis and a list of its con
 - A thin strip above the page shows status, live word count and pages (pages from `document.list`, refreshed 1.5 s after typing stops).
 - Verified: `cargo test --workspace` (all pass), vitest 46, e2e language/picture/compile/menus.
 - Parity list audited against the source: 15 more items ticked; the dev-aid variables moved to the roadmap.
+
+### 7.14 About, inspector extras
+About lists the features and links "support" and "GitHub" (opened through the checked http(s) opener); the inspector's Document tab has "Detailed statistics…" and its Notes tab "Research mentioned here" (notes linked by `note:<id>` or named by title, click opens it in Research). Looked at `compile.png` and `settings-styles.png`: options left, live preview right, sample page with the selected style outlined.
+
+### 7.15 e2e runner
+`npm run e2e` is now `e2e/all.mjs`: it runs every script and lists all failures instead of stopping at the first (the old `&&` chain had been hiding the scripts after a failure). The About dialog renders its content only while open (a hidden list made `ul` lookups in other checks match it). Full run: all checks pass. Remember: build with `npm run tauri build -- --debug --no-bundle` first.

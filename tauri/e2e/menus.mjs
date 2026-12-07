@@ -31,8 +31,9 @@ try {
   await sleep(400);
   const about = await b.execute(() => document.querySelector("dialog[open]")?.innerText ?? "");
   check(/Version \d/.test(about), "About shows the version");
+  check(about.includes("Binder, corkboard") && about.includes("GitHub"), "About lists the features and links to GitHub");
   await b.saveScreenshot(resolve(here, "../../shots/tauri/about.png"));
-  await (await b.$("dialog[open] button")).click();
+  await (await b.$("//dialog[@open]//button[text()='Close']")).click();
   await (await b.$("//header//button[text()='Edit']")).click();
   const items = await b.execute(() => [...document.querySelectorAll("[role=menuitem]")].map((e) => e.innerText.split("\n")[0]));
   check(items.includes("Undo") && items.includes("Cut") && items.includes("Find in this document…") && items.includes("Take snapshot") && items.includes("Search project…"), `Edit lists its items (${items.length})`);

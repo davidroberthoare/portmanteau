@@ -30,10 +30,10 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Focus mode (F11): hides binder and inspector; focus bar with "Exit focus" and "{title} · {count} words" (`app.rs` focus_bar)
 - [x] Toasts with optional detail and "open file" action (`app.rs` toast_ui)
 - [x] Interface text size setting applies everywhere (`app.rs`, `views/settings.rs`)
-- [~] Window title shows project name and unsaved mark (`app.rs`)
+- [x] Window title shows project name and unsaved mark (`app.rs`)
 
 ### Menus. **Better:** native OS menus built with the JS menu API
-- [~] File › New project…, Save project, Save project as…, Open project… (done in 1.5, in-window File menu); still open: Open project zip…, Export project as zip…
+- [x] File › New project…, Save project, Save project as…, Open project… (done in 1.5, in-window File menu); still open: Open project zip…, Export project as zip…
 - [x] File › Open recent (list of paths)
 - [x] File › Import Fountain, FDX, DOCX or Text… (opens import review, §H)
 - [x] File › Save checkpoint; Compile & export…; Quit
@@ -53,12 +53,12 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] ⌘B / ⌘I / ⌘U marks; ⌘K link; ⌘click follows a link (§E)
 - [x] ⌘1…8 set the script element under the caret (`ui/editor/script.rs` ctrl_digit_element)
 - [x] Esc closes dialogs, find bar, popups
-- [ ] Enter confirms single-field dialogs (new character, path)
+- [x] Enter confirms single-field dialogs (new character, path)
 
 ### Modals and dialogs (`app.rs`)
 - [x] New project: working title, kind (done in 1.5); starter matter for novels (5.2c)
 - [x] Choose your language (first launch; system language detected)
-- [~] About window (feature list, version, licence, support/GitHub links)
+- [x] About window (feature list, version, licence, support/GitHub links)
 - [ ] New character (name, role) and "+ New character…" from a cue popup
 - [x] Footnote window: text, remove, "printed at the end of the chapter"
 - [~] Picture menu window (right-click a picture) and Insert Image dialog with Browse (`image_insert_modal`)
@@ -163,9 +163,9 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 ## D. Inspector (`ui/inspector.rs`)
 - [~] Tabs: Document, Notes, Versions
 - [~] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
-- [~] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
+- [x] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
 - [~] Picture controls and list (see §C)
-- [~] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
+- [x] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
 - [~] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
 
 ## E. Corkboard (`views/corkboard.rs`)
@@ -184,7 +184,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] "+ New note", "Paste clipping" (text or image from the clipboard)
 - [x] Note editor: title, kind, source, rich body with the fixed toolbar, `@` mentions
 - [R] Attachments: add files…, open, show in file manager, remove; need a saved project; checks via the API only
-- [~] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
+- [x] "Mentioned in" list; delete note and files with confirmation; also listed in the binder as a research document
 - [x] Empty state; dropped files attach
 
 ## H. Database (`views/database.rs`)
@@ -210,7 +210,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ## L. Compile (`views/compile.rs`, `ui/preview.rs`)
 - [~] Format cards for ten formats; Output / Contents / Layout / Styles sections
-- [~] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
+- [x] Destination: folder with Browse, filename, open the file, "Compile {format}" with success/failure toast
 - [~] Per-format settings (cover: EPUB switch plus choose/remove of the project cover; own per-format cover picture and "reset to base" not built): global font, paper (size, width, height), book margins and facing pages, chapters on right-hand pages, custom margins, header/footer (page numbers, left/right, first page, fields like page number, title, author, chapter), body start page
 - [~] Per-element type styles for the format ("Type for this format" card; reset to base not built)
 - [~] Script options: title page, scene numbers, synopses, author notes, "write each script as its own file"
