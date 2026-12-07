@@ -2003,6 +2003,154 @@ impl Workspace {
                     serde_json::to_value(&self.project.styles).unwrap_or(Value::Null),
                 )
             }
+            "style.sheets" => ApiResponse::ok(command, "Style sheets", json!(self.project.style_sheets)),
+            "style.sheet" => {
+                // The page margins of a style sheet (a script format's page).
+                let Some(id) = str_arg(&payload, "sheet") else {
+                    return ApiResponse::err(command, "sheet is required");
+                };
+                let Some(index) = self.project.style_sheets.iter().position(|sheet| sheet.id == id) else {
+                    return ApiResponse::err(command, format!("No style sheet {id}"));
+                };
+                if let Some(value) = payload.get("margins") {
+                    let current = self.project.style_sheets[index].margins;
+                    match parse_margins(value, Some(current)) {
+                        Ok(Some(margins)) => self.project.style_sheets[index].margins = margins,
+                        Ok(None) => return ApiResponse::err(command, "margins must be an object like {\"top\":72}"),
+                        Err(e) => return ApiResponse::err(command, e),
+                    }
+                }
+                self.touch();
+                ApiResponse::ok(command, "Style sheet updated", json!(self.project.style_sheets[index]))
+            }
+            "style.add" => {
+                let (Some(sheet_id), Some(name)) = (str_arg(&payload, "sheet"), str_arg(&payload, "name")) else {
+                    return ApiResponse::err(command, "sheet and name are required");
+                };
+                let name = name.trim().to_string();
+                if name.is_empty() {
+                    return ApiResponse::err(command, "A style needs a name");
+                }
+                let taken = self.project.styles.custom.iter().any(|c| c.name == name)
+                    || self.project.styles.element(&name).is_some()
+                    || self.project.style_sheets.iter().flat_map(|s| s.styles.iter()).any(|s| s.name == name);
+                if taken {
+                    return ApiResponse::err(command, format!("There is already a style called {name}"));
+                }
+                let Some(sheet) = self.project.style_sheets.iter_mut().find(|sheet| sheet.id == sheet_id) else {
+                    return ApiResponse::err(command, format!("No style sheet {sheet_id}"));
+                };
+                let slug: String = name.to_lowercase().chars().map(|c| if c.is_alphanumeric() { c } else { '-' }).collect();
+                let mut id = slug.clone();
+                let mut n = 2;
+                while sheet.styles.iter().any(|style| style.id == id) {
+                    id = format!("{slug}-{n}");
+                    n += 1;
+                }
+                sheet.styles.push(ParagraphStyle { id: id.clone(), name: name.clone(), format: ElementStyle::default(), semantic_kind: None, next_style: None });
+                self.project.styles.custom.push(CustomStyle { name, style: ElementStyle::default() });
+                self.touch();
+                ApiResponse::ok(command, "Style added", json!({"id": id}))
+            }
+            "style.edit" => {
+                let (Some(sheet_id), Some(id)) = (str_arg(&payload, "sheet"), str_arg(&payload, "id")) else {
+                    return ApiResponse::err(command, "sheet and id are required");
+                };
+                let Some(sheet) = self.project.style_sheets.iter().find(|sheet| sheet.id == sheet_id) else {
+                    return ApiResponse::err(command, format!("No style sheet {sheet_id}"));
+                };
+                let Some(current) = sheet.style(&id).cloned() else {
+                    return ApiResponse::err(command, format!("No style {id} in {sheet_id}"));
+                };
+                let mut edited = current.clone();
+                if let Some(fields) = payload.get("format") {
+                    if let Err(e) = apply_element_fields(&mut edited.format, fields) {
+                        return ApiResponse::err(command, e);
+                    }
+                }
+                if let Some(next) = payload.get("next_style") {
+                    match next.as_str() {
+                        Some(next) if sheet.style(next).is_some() => edited.next_style = Some(next.to_string()),
+                        Some(next) => return ApiResponse::err(command, format!("No style {next} to follow with")),
+                        None => edited.next_style = None,
+                    }
+                }
+                let custom = is_custom_style(&current);
+                let mut rename: Option<String> = None;
+                if let Some(name) = str_arg(&payload, "name") {
+                    let name = name.trim().to_string();
+                    if name != current.name {
+                        if !custom {
+                            return ApiResponse::err(command, "Only styles you added can be renamed");
+                        }
+                        let taken = name.is_empty()
+                            || self.project.styles.custom.iter().any(|c| c.name == name)
+                            || self.project.styles.element(&name).is_some()
+                            || self.project.style_sheets.iter().flat_map(|s| s.styles.iter()).any(|s| s.name == name);
+                        if taken {
+                            return ApiResponse::err(command, format!("{name:?} is empty or already a style"));
+                        }
+                        edited.name = name.clone();
+                        rename = Some(name);
+                    }
+                }
+                if let Some(name) = &rename {
+                    for custom in &mut self.project.styles.custom {
+                        if custom.name == current.name {
+                            custom.name = name.clone();
+                        }
+                    }
+                    for style in self.project.style_sheets.iter_mut().flat_map(|s| s.styles.iter_mut()) {
+                        if style.name == current.name && style.semantic_kind.is_none() {
+                            style.name = name.clone();
+                        }
+                    }
+                }
+                if let Some(style) = self
+                    .project
+                    .style_sheets
+                    .iter_mut()
+                    .find(|sheet| sheet.id == sheet_id)
+                    .and_then(|sheet| sheet.styles.iter_mut().find(|style| style.id == id))
+                {
+                    *style = edited;
+                }
+                // The exports read the element styles: carry the sheet's look across.
+                self.project.sync_element_styles_from_sheets();
+                self.touch();
+                ApiResponse::ok(command, "Style updated", json!(self.project.style_sheets.iter().find(|s| s.id == sheet_id)))
+            }
+            "style.remove" => {
+                let (Some(sheet_id), Some(id)) = (str_arg(&payload, "sheet"), str_arg(&payload, "id")) else {
+                    return ApiResponse::err(command, "sheet and id are required");
+                };
+                let Some(style) = self
+                    .project
+                    .style_sheets
+                    .iter()
+                    .find(|sheet| sheet.id == sheet_id)
+                    .and_then(|sheet| sheet.style(&id))
+                    .cloned()
+                else {
+                    return ApiResponse::err(command, format!("No style {id} in {sheet_id}"));
+                };
+                if !is_custom_style(&style) {
+                    return ApiResponse::err(command, "Only styles you added can be removed");
+                }
+                self.project.styles.custom.retain(|custom| custom.name != style.name);
+                for sheet in &mut self.project.style_sheets {
+                    sheet.styles.retain(|s| s.name != style.name || s.semantic_kind.is_some());
+                    for s in &mut sheet.styles {
+                        if s.next_style.as_deref() == Some(style.id.as_str()) {
+                            s.next_style = None;
+                        }
+                    }
+                }
+                // Paragraphs that used it fall back to the sheet's default style.
+                self.project.repair_paragraph_styles();
+                self.touch();
+                ApiResponse::ok(command, "Style removed", json!({"id": id}))
+            }
             "commands" => ApiResponse::ok(command, "Command catalogue", json!(command_catalogue())),
             _ => ApiResponse::err(command, format!("Unknown command: {command}")),
         }
@@ -2509,6 +2657,11 @@ fn find_query(payload: &Value) -> Result<FindQuery, String> {
     Ok(query)
 }
 
+/// A style the writer added: not tied to a screenplay element and not one of the prose built-ins.
+fn is_custom_style(style: &ParagraphStyle) -> bool {
+    style.semantic_kind.is_none() && !matches!(style.id.as_str(), "body" | "chapter-heading" | "image" | "image-caption")
+}
+
 fn str_arg(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(|v| v.as_str()).map(|s| s.to_string())
 }
@@ -2541,6 +2694,14 @@ fn apply_style_overrides(styles: &mut ElementStyles, payload: &Value) -> Result<
         let Some(element) = styles.element_mut(name) else {
             continue;
         };
+        apply_element_fields(element, fields)?;
+    }
+    Ok(())
+}
+
+/// Apply the look fields a caller supplied (font, flags, alignment, sizes) to one style.
+fn apply_element_fields(element: &mut ElementStyle, fields: &Value) -> Result<(), String> {
+    {
         if let Some(v) = fields.get("font").and_then(|v| v.as_str()) {
             element.font = v.into();
         }
@@ -3085,6 +3246,11 @@ pub fn command_catalogue() -> Vec<Value> {
         ("document.get", "Read one document", r#"{"id":"doc-..."}"#),
         ("document.create", "Add a document", r#"{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}"#),
         ("document.import", "Import a Fountain, FDX, DOCX or plain-text file as one or more documents (chapters split at headings, sections or chapter lines); returns warnings for anything not carried across", r#"{"path":"manuscript.docx","split":true}"#),
+        ("style.sheets", "The project's style sheets: for each writing mode its page margins and named paragraph styles (id, name, look, next style)", "{}"),
+        ("style.sheet", "Change the page margins of a style sheet", r#"{"sheet":"film-screenplay","margins":{"left":108}}"#),
+        ("style.add", "Add a named paragraph style to a style sheet", r#"{"sheet":"prose","name":"Epigraph"}"#),
+        ("style.edit", "Change a named paragraph style: its look (font, size, leading, indents, before, after, align, flags), the style Enter moves to (next_style, null = repeat) or, for a style you added, its name", r#"{"sheet":"prose","id":"epigraph","format":{"italic":true,"indent":36},"next_style":"body"}"#),
+        ("style.remove", "Remove a style you added; paragraphs that used it fall back to the sheet's default", r#"{"sheet":"prose","id":"epigraph"}"#),
         ("style.css", "The style sheet of a document (id) or by name (sheet), with CSS for the editor: one rule per paragraph style, point values as calc(N * var(--pt)). Answers {css, sheet}", r#"{"id":"doc-..."}"#),
         ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
         ("note.list", "List a prose document's footnotes/endnotes with their number, place and text", r#"{"id":"doc-..."}"#),

@@ -199,3 +199,56 @@ fn a_new_project_can_start_with_front_and_back_matter_pages() {
     let titles: Vec<String> = ws.execute("document.list", json!({})).data.as_array().unwrap().iter().map(|d| d["title"].as_str().unwrap().to_string()).collect();
     assert!(!titles.contains(&"Copyright".to_string()), "no starter pages unless asked for");
 }
+
+#[test]
+fn named_paragraph_styles_can_be_added_edited_and_removed() {
+    let mut ws = Workspace::demo();
+    let id = first_prose_id(&mut ws);
+    let sheets = ws.execute("style.sheets", json!({}));
+    assert!(sheets.ok && sheets.data.as_array().unwrap().iter().any(|s| s["id"] == "prose"));
+
+    // Add, then change the look and what Enter moves to.
+    let added = ws.execute("style.add", json!({"sheet": "prose", "name": "Epigraph"}));
+    assert!(added.ok, "{}", added.message);
+    let style = added.data["id"].as_str().unwrap().to_string();
+    assert!(!ws.execute("style.add", json!({"sheet": "prose", "name": "Epigraph"})).ok, "names are unique");
+    let edited = ws.execute("style.edit", json!({"sheet": "prose", "id": style, "format": {"italic": true, "indent": 36.0}, "next_style": "body"}));
+    assert!(edited.ok, "{}", edited.message);
+    let found = |ws: &mut Workspace| {
+        let sheets = ws.execute("style.sheets", json!({})).data;
+        sheets.as_array().unwrap().iter().find(|s| s["id"] == "prose").unwrap()["styles"]
+            .as_array().unwrap().iter().find(|s| s["id"] == style.as_str()).cloned()
+    };
+    let now = found(&mut ws).unwrap();
+    assert_eq!(now["format"]["italic"], true);
+    assert_eq!(now["next_style"], "body");
+    // The exports read it too, through the element styles.
+    assert!(ws.project.styles.custom.iter().any(|c| c.name == "Epigraph" && c.style.italic));
+    assert!(!ws.execute("style.edit", json!({"sheet": "prose", "id": style, "format": {"size": 900.0}})).ok);
+    assert!(!ws.execute("style.edit", json!({"sheet": "prose", "id": style, "next_style": "no-such"})).ok);
+
+    // A rename follows into the element styles; built-ins keep their names.
+    assert!(ws.execute("style.edit", json!({"sheet": "prose", "id": style, "name": "Quotation"})).ok);
+    assert!(ws.project.styles.custom.iter().any(|c| c.name == "Quotation"));
+    assert!(!ws.execute("style.edit", json!({"sheet": "prose", "id": "body", "name": "Main"})).ok);
+    // Editing a built-in reaches the project's element style.
+    assert!(ws.execute("style.edit", json!({"sheet": "prose", "id": "body", "format": {"size": 13.0}})).ok);
+    assert_eq!(ws.project.styles.body.size, 13.0);
+
+    // A paragraph in the style falls back to the default when it is removed.
+    let doc = ws.execute("document.get", json!({"id": id})).data;
+    let mut content = doc["content"].clone();
+    content["paragraphs"][0]["style_id"] = json!(style);
+    assert!(ws.execute("document.update", json!({"id": id, "content": content})).ok);
+    assert!(!ws.execute("style.remove", json!({"sheet": "prose", "id": "body"})).ok, "built-ins stay");
+    assert!(ws.execute("style.remove", json!({"sheet": "prose", "id": style})).ok);
+    assert!(found(&mut ws).is_none());
+    let after = ws.execute("document.get", json!({"id": id})).data;
+    assert_eq!(after["content"]["paragraphs"][0]["style_id"], "body");
+
+    // Margins of a sheet.
+    let m = ws.execute("style.sheet", json!({"sheet": "film-screenplay", "margins": {"left": 100.0}}));
+    assert!(m.ok, "{}", m.message);
+    assert_eq!(m.data["margins"]["left"], 100.0);
+    assert!(!ws.execute("style.sheet", json!({"sheet": "film-screenplay", "margins": {"left": -5.0}})).ok);
+}

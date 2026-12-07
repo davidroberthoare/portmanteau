@@ -16,6 +16,7 @@ import type { NoteObject } from "./types/NoteObject";
 import type { RichDocument } from "./types/RichDocument";
 import type { RichParagraph } from "./types/RichParagraph";
 import type { StyleSheet } from "./types/StyleSheet";
+import type { PageMargins } from "./types/PageMargins";
 import type { TextRun } from "./types/TextRun";
 
 /** What every command answers; `data` is typed per command by the wrappers below. */
@@ -215,6 +216,11 @@ export const api = {
   /** The document's style sheet and the CSS the editor wears (see `style.css`). */
   styleCss: (args: { id: string }) => ok(execute<{ css: string; sheet: StyleSheet }>("style.css", args)),
   styleGet: () => ok(execute<ElementStyles>("style.get")),
+  styleSheets: () => ok(execute<StyleSheet[]>("style.sheets")),
+  styleSheet: (args: { sheet: string; margins: Partial<PageMargins> }) => ok(execute<StyleSheet>("style.sheet", args)),
+  styleAdd: (args: { sheet: string; name: string }) => ok(execute<{ id: string }>("style.add", args)),
+  styleEdit: (args: { sheet: string; id: string; name?: string; format?: Partial<ElementStyle>; next_style?: string | null }) => ok(execute<StyleSheet>("style.edit", args)),
+  styleRemove: (args: { sheet: string; id: string }) => ok(execute<{ id: string }>("style.remove", args)),
 };
 
 export { onProjectChanged } from "./events";

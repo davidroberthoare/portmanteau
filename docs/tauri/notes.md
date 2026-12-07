@@ -384,3 +384,9 @@ Paged mode, zoom control.
 - The formatting toolbar uses the same Solar icon set as the rail (names in `shell/icons.ts`) and the rail's colours (muted, accent when on). Settings > Styles now shows a live preview (two sample paragraphs on paper) above the fields, drawn from the element's font, size, spacing, indents and flags. The named paragraph styles (style-sheet editor) still have no editor, so no preview there either (see parity).
 - `e2e/settings.mjs` failed once on "the body size is saved" and passed on two reruns; looks like a timing flake in typing a number right after the theme change.
 
+
+## 7.1 Style sheets editor
+
+- New commands `style.sheets`, `style.sheet` (margins), `style.add`, `style.edit` (look, next style, name), `style.remove` (API arms, catalogue, MCP tools, AGENTS.md rows, one test). A style sheet edit is carried into the element styles (`sync_element_styles_from_sheets`), so exports and the old element-style editor see it. Built-in styles can change look and next style but not name or removal; only styles you added can be renamed or removed (paragraphs that used a removed one fall back to the sheet's default).
+- Settings > Styles is now sheet-driven: Writing mode, Style, New style, Name/Remove (added styles), Enter moves to, live preview, the look fields, and Page margins for script sheets. `e2e/settings.mjs` covers add, rename, next style, a margin, remove.
+- Not done: the TV and stage sheets are edited here like the others, but the old per-element "Element" picker (title page styles etc.) is gone from this tab; those elements are edited in Compile.

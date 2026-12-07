@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import type { AppSettings, ElementStyles } from "../api";
+import type { AppSettings, ElementStyles, StyleSheet } from "../api";
 import type { ElementStyle } from "../api/types/ElementStyle";
 import { tr, trf } from "../i18n";
 import { pickFile, pickSavePath } from "../api/dialogs";
@@ -195,55 +195,104 @@ function StylePreview({ style }: { style: ElementStyle }) {
   );
 }
 
-/** The open project's own element styles: type, spacing and alignment for every kind of paragraph. */
+/** The open project's style sheets: every named paragraph style's look, what Enter moves to, and each sheet's page margins. */
 function Styles() {
   const say = useUi((s) => s.say);
-  const [styles, setStyles] = useState<ElementStyles | null>(null);
-  const [key, setKey] = useState("body");
-  const load = () => void api.styleGet().then(setStyles, (e: Error) => say(e.message, true));
-  useEffect(load, []);
+  const [sheets, setSheets] = useState<StyleSheet[] | null>(null);
+  const [sheetId, setSheetId] = useState("prose");
+  const [styleId, setStyleId] = useState("body");
+  const [adding, setAdding] = useState("");
   const fail = (e: Error) => say(e.message, true);
-  if (!styles) return <p className={css.muted}>{tr("Loading…")}</p>;
-  const keys = Object.keys(styles).filter((k) => k !== "custom");
-  const style = (styles as unknown as Record<string, ElementStyle>)[key];
-  const save = (change: Partial<ElementStyle>) => void api.styleUpdate({ [key]: change }).then(load, (e: Error) => say(e.message, true));
+  const load = () => void api.styleSheets().then(setSheets, fail);
+  useEffect(load, []);
+  const send = (p: Promise<unknown>) => void p.then(load, fail);
+  if (!sheets) return <p className={css.muted}>{tr("Loading…")}</p>;
+  const sheet = sheets.find((x) => x.id === sheetId) ?? sheets[0];
+  const style = sheet.styles.find((x) => x.id === styleId) ?? sheet.styles[0];
+  const custom = style.semantic_kind === null && !["body", "chapter-heading", "image", "image-caption"].includes(style.id);
+  const f = style.format;
+  const save = (format: Partial<ElementStyle>) => send(api.styleEdit({ sheet: sheet.id, id: style.id, format }));
+  const pickSheet = (id: string) => {
+    const next = sheets.find((x) => x.id === id);
+    setSheetId(id);
+    setStyleId(next?.default_style ?? next?.styles[0]?.id ?? "");
+  };
   return (
     <div className={css.settingsCard}>
       <h2 className={css.group}>{tr("This project's styles")}</h2>
       <p className={css.muted}>{tr("Type and spacing for every kind of paragraph. The editor and every export use them; sizes are in points.")}</p>
       <label className={css.formRow}>
-        <span>{tr("Element")}</span>
-        <select value={key} onChange={(e) => setKey(e.target.value)} aria-label={tr("Element")}>
-          {keys.map((k) => <option key={k} value={k}>{humanise(k)}</option>)}
+        <span>{tr("Writing mode")}</span>
+        <select value={sheet.id} onChange={(e) => pickSheet(e.target.value)} aria-label={tr("Writing mode")}>
+          {sheets.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      </label>
+      <div className={css.formRow}>
+        <span>{tr("Style")}</span>
+        <select value={style.id} onChange={(e) => setStyleId(e.target.value)} aria-label={tr("Style")}>
+          {sheet.styles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <input type="text" placeholder={tr("New style name")} aria-label={tr("New style name")} value={adding} onChange={(e) => setAdding(e.target.value)} />
+        <button
+          type="button"
+          disabled={!adding.trim()}
+          onClick={() => void api.styleAdd({ sheet: sheet.id, name: adding.trim() }).then((r) => { setAdding(""); setStyleId(r.id); load(); }, fail)}
+        >{tr("New style")}</button>
+      </div>
+      {custom && (
+        <div className={css.formRow} key={style.id}>
+          <span>{tr("Name")}</span>
+          <input type="text" aria-label={tr("Name")} defaultValue={style.name} onBlur={(e) => e.target.value.trim() !== style.name && send(api.styleEdit({ sheet: sheet.id, id: style.id, name: e.target.value }))} />
+          <button type="button" onClick={() => void api.styleRemove({ sheet: sheet.id, id: style.id }).then(() => { setStyleId(sheet.default_style); load(); }, fail)}>{tr("Remove")}</button>
+        </div>
+      )}
+      <label className={css.formRow}>
+        <span>{tr("Enter moves to")}</span>
+        <select value={style.next_style ?? ""} aria-label={tr("Enter moves to")} onChange={(e) => send(api.styleEdit({ sheet: sheet.id, id: style.id, next_style: e.target.value || null }))}>
+          <option value="">{tr("Repeat current")}</option>
+          {sheet.styles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
       </label>
       <h3 className={css.group}>{tr("Preview")}</h3>
-      <StylePreview style={style} />
-      <div className={css.styleGrid} key={key + JSON.stringify(style)}>
+      <StylePreview style={f} />
+      <div className={css.styleGrid} key={sheet.id + style.id + JSON.stringify(f)}>
         <label>
           {tr("Font")}
-          <input type="text" aria-label={tr("Font")} defaultValue={style.font} onBlur={(e) => e.target.value !== style.font && save({ font: e.target.value })} />
+          <input type="text" aria-label={tr("Font")} defaultValue={f.font} onBlur={(e) => e.target.value !== f.font && save({ font: e.target.value })} />
         </label>
         {NUMBERS.map((n) => (
           <label key={n}>
             {NUMBER_LABEL[n]()}
-            <input type="number" step="0.5" aria-label={NUMBER_LABEL[n]()} defaultValue={Math.round(style[n] * 100) / 100} onBlur={(e) => e.target.value !== "" && Math.abs(Number(e.target.value) - style[n]) > 0.005 && save({ [n]: Number(e.target.value) })} />
+            <input type="number" step="0.5" aria-label={NUMBER_LABEL[n]()} defaultValue={Math.round(f[n] * 100) / 100} onBlur={(e) => e.target.value !== "" && Math.abs(Number(e.target.value) - f[n]) > 0.005 && save({ [n]: Number(e.target.value) })} />
           </label>
         ))}
         <label>
           {tr("Alignment")}
-          <select value={style.align} aria-label={tr("Alignment")} onChange={(e) => save({ align: e.target.value as ElementStyle["align"] })}>
+          <select value={f.align} aria-label={tr("Alignment")} onChange={(e) => save({ align: e.target.value as ElementStyle["align"] })}>
             {ALIGN.map((a) => <option key={a} value={a}>{a === "Left" ? tr("Left") : a === "Center" ? tr("Centre") : a === "Right" ? tr("Right") : tr("Justify")}</option>)}
           </select>
         </label>
       </div>
       <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        {FLAGS.map((f) => <Switch key={f} label={FLAG_LABEL[f]()} value={style[f]} on={(v) => save({ [f]: v })} />)}
+        {FLAGS.map((x) => <Switch key={x} label={FLAG_LABEL[x]()} value={f[x]} on={(v) => save({ [x]: v })} />)}
       </div>
+      {sheet.id !== "prose" && (
+        <>
+          <h3 className={css.group}>{tr("Page margins")}</h3>
+          <div className={css.styleGrid} key={sheet.id + JSON.stringify(sheet.margins)}>
+            {(["top", "bottom", "left", "right"] as const).map((side) => (
+              <label key={side}>
+                {side === "top" ? tr("Top") : side === "bottom" ? tr("Bottom") : side === "left" ? tr("Left") : tr("Right")}
+                <input type="number" step="1" aria-label={`${tr("Margin")}: ${side}`} defaultValue={Math.round(sheet.margins[side])} onBlur={(e) => e.target.value !== "" && Number(e.target.value) !== Math.round(sheet.margins[side]) && send(api.styleSheet({ sheet: sheet.id, margins: { [side]: Number(e.target.value) } }))} />
+              </label>
+            ))}
+          </div>
+        </>
+      )}
       <h2 className={css.group}>{tr("Defaults for new projects")}</h2>
       <p className={css.muted}>{tr("Keep these styles as the starting point of every new project, or bring the saved defaults into this project.")}</p>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-        <button type="button" onClick={() => void api.styleDefaultsSave(styles).then(() => say(tr("Defaults saved")), fail)}>{tr("Save as defaults")}</button>
+        <button type="button" onClick={() => void api.styleGet().then((styles) => api.styleDefaultsSave(styles)).then(() => say(tr("Defaults saved")), fail)}>{tr("Save as defaults")}</button>
         <button type="button" onClick={() => void api.styleDefaultsGet().then((d) => api.styleUpdate(withoutCustom(d))).then(() => { load(); say(tr("Defaults applied")); }, fail)}>{tr("Apply defaults to this project")}</button>
         <button type="button" onClick={() => void api.styleDefaultsSave(null).then(() => say(tr("Defaults reset")), fail)}>{tr("Reset defaults")}</button>
       </div>
