@@ -36,6 +36,29 @@ try {
   await (await b.$("dialog[aria-label='Compare version']")).waitForExist({ timeout: 5000 });
   const text = await b.execute(() => document.querySelector("dialog[aria-label='Compare version']").innerText);
   check(text.includes("0 added · 0 removed") && text.includes("Restore this version"), "comparing an unchanged version shows 0 changes and offers Restore");
+  // Change the text, then take one change back from the comparison.
+  await (await b.$("//dialog[@aria-label='Compare version']//button[text()='Close']")).click();
+  const wrote = await b.execute(() => new Promise((ok) => {
+    const call = (command, payload) => window.__TAURI_INTERNALS__.invoke("execute", { command, payload });
+    call("document.list", {}).then((rows) => call("document.get", { id: rows.data.find((x) => x.title.startsWith("Chapter One")).id }))
+      .then((d) => { const content = d.data.content; content.paragraphs.push({ style_id: "body", content: [{ type: "text", text: "A brand new paragraph.", marks: [] }] }); return call("document.update", { id: d.data.id, content }); })
+      .then((r) => ok(r), (e) => ok(String(e)));
+  }));
+  check(wrote.ok === true, "a paragraph was added after the snapshot");
+  await sleep(800);
+  await (await b.$("(//button[text()='Compare'])[1]")).click();
+  const dialog = () => b.execute(() => document.querySelector("dialog[aria-label='Compare version']")?.innerText ?? "");
+  await b.waitUntil(async () => (await dialog()).includes("A brand new paragraph."), { timeout: 5000 }).catch(() => {});
+  const tall = await b.execute(() => document.querySelector("dialog[aria-label='Compare version']").lastElementChild.getBoundingClientRect().height);
+  check(tall > 200, `the comparison has room for the text (${Math.round(tall)} px)`);
+  check((await dialog()).includes("A brand new paragraph."), "the comparison shows the added paragraph");
+  const undo = await b.$("//dialog[@aria-label='Compare version']//button[text()='Undo this change']");
+  check(await undo.isExisting(), "an added paragraph offers Undo this change");
+  if (await undo.isExisting()) {
+    await undo.click();
+    await b.waitUntil(async () => !(await dialog()).includes("A brand new paragraph."), { timeout: 5000 }).catch(() => {});
+    check(!(await dialog()).includes("A brand new paragraph."), "undoing the change removes the paragraph");
+  }
   await b.deleteSession();
 } finally { driver.kill(); }
 process.exit(failed ? 1 : 0);

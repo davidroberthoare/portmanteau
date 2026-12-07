@@ -87,7 +87,7 @@ export function Versions() {
             {diff.lines.map((l, i) => (
               <p key={i} className={l.kind === "add" ? css.add : l.kind === "remove" ? css.remove : undefined}>
                 {l.kind === "add" ? "+ " : l.kind === "remove" ? "− " : "  "}{l.text || " "}
-                {l.hunk !== undefined && l.kind === "remove" && <button type="button" className={css.linkButton} onClick={() => revert(diff, l.hunk!)}>{tr("Undo this change")}</button>}
+                {l.hunk !== undefined && diff.lines[i - 1]?.hunk !== l.hunk && <button type="button" className={css.linkButton} onClick={() => revert(diff, l.hunk!)}>{tr("Undo this change")}</button>}
               </p>
             ))}
             {diff.lines.length === 0 && <p className={css.muted}>{tr("No differences")}</p>}

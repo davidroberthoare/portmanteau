@@ -63,7 +63,17 @@ export function ObjectBar({ editor }: { editor: Editor }) {
   }
   if (picked.kind !== "image") return null;
   const a = picked.attrs as { width: number | null; height: number | null; align: string; wrap: boolean; altText: string; caption: string; padding: number | null };
-  const set = (attrs: Record<string, unknown>) => editor.chain().updateAttributes("image", attrs).run();
+  // Keeps the picture selected (a plain attribute update drops the selection, and the bar with it).
+  const set = (attrs: Record<string, unknown>) =>
+    editor.chain().command(({ tr: step, state }) => {
+      const pos = Number(picked.key);
+      const node = state.doc.nodeAt(pos);
+      if (node?.type.name !== "image") return false;
+      const selected = state.selection instanceof NodeSelection && state.selection.from === pos;
+      step.setNodeMarkup(pos, undefined, { ...node.attrs, ...attrs });
+      if (selected) step.setSelection(NodeSelection.create(step.doc, pos));
+      return true;
+    }).run();
   const resize = (width: number) => set({ width, height: a.width && a.height ? (width * a.height) / a.width : null });
   const nearest = PICTURE_WIDTHS.reduce((best, w) => (Math.abs(w[1] - (a.width ?? 0)) < Math.abs(best[1] - (a.width ?? 0)) ? w : best));
   return (

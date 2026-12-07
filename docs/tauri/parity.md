@@ -162,9 +162,9 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 
 ## D. Inspector (`ui/inspector.rs`)
 - [x] Tabs: Document, Notes, Versions
-- [~] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
+- [x] Document: status (To do, Outline, Draft, In progress, Revised, Final), label, kind-specific format (Script / Stage), synopsis (rich), include in compile, list in Contents, show title in compile, word target
 - [x] Statistics block: words, pages, read time, created and edited dates, "Detailed statistics…"
-- [~] Picture controls and list (see §C)
+- [x] Picture controls and list (see §C)
 - [x] Notes: author's notes (rich), "Project compass" (rename pending to "Logline", see memory), "Research mentioned here" with Open in Research
 - [x] Versions: take snapshot with name, list with Restore and Compare, "latest" mark
 
@@ -203,7 +203,7 @@ Not in scope for parity: `src/history.rs` (replaced by TipTap history, §5.4),
 - [x] Checkpoints: save with label, list (manual / export / milestone), restore with project rollback toast
 - [x] Snapshots: per-document list, compare, restore
 - [x] Fourteen-day words chart
-- [~] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
+- [x] Diff window: paragraph-level, added/removed, per-change revert (`snapshot.revert`), "Restore this version"
 
 ## K. Project page (`views/project.rs`)
 - [x] Title, subtitle, author, genre, logline, contact, draft label and date ("Use today's date"), cover picture (choose / remove), daily goal, "More goals and statistics…"

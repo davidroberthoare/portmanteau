@@ -59,6 +59,22 @@ try {
   await sleep(800);
   check(await b.execute(() => document.body.innerText.includes("Pictures in this document") && document.body.innerText.includes("a dot")), "the inspector lists the picture");
   check(await b.execute(() => /\d+ words/.test(document.querySelector("[aria-label='About this document']")?.innerText ?? "")), "the strip above the page shows the words");
+  // The bar's controls reach the saved document; Remove picture takes it out.
+  const pictureNow = () => b.execute(() => new Promise((ok) => {
+    const call = (command, payload) => window.__TAURI_INTERNALS__.invoke("execute", { command, payload });
+    call("document.list", {}).then((rows) => call("document.get", { id: rows.data.find((x) => x.title.startsWith("Chapter One")).id }))
+      .then((d) => ok(d.data.content.paragraphs.flatMap((p) => p.content).find((i) => i.type === "image") ?? null));
+  }));
+  await (await b.$("//div[@aria-label='Picture']//label[contains(.,'Side')]//select")).selectByVisibleText("Right");
+  const caption = await b.$("div[aria-label=Picture] input[aria-label=Caption]");
+  await b.execute((e) => { e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "A small dot"); e.dispatchEvent(new Event("input", { bubbles: true })); e.blur(); }, caption);
+  await b.waitUntil(async () => JSON.stringify(await pictureNow()).includes("A small dot"), { timeout: 8000 }).catch(() => {});
+  const saved = JSON.stringify(await pictureNow());
+  check(saved.includes("A small dot") && /right/i.test(saved), `the picture's side and caption are saved (${saved.slice(0, 160)})`);
+  await (await b.$("img.pm-picture")).click();
+  await (await b.$("//button[text()='Remove picture']")).click();
+  await b.waitUntil(async () => (await pictureNow()) === null, { timeout: 8000 }).catch(() => {});
+  check((await pictureNow()) === null, "Remove picture takes it out of the document");
   await b.deleteSession();
 } finally {
   driver.kill();
