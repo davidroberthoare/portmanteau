@@ -4,7 +4,7 @@ import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFo
 import { pickImage, pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
-import { saidCompiled } from "../shell/compiled";
+import { runCompile, saidCompiled } from "../shell/compiled";
 import { CompileAdvanced } from "./CompileAdvanced";
 import { CompileStyles } from "./CompileStyles";
 import { PageView } from "../preview/PagePreview";
@@ -43,13 +43,14 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   const [busy, setBusy] = useState(false);
   const [layout, setLayout] = useState<PageLayout | null>(null);
   const [projectCover, setProjectCover] = useState("");
+  const [projectPath, setProjectPath] = useState<string | null>(null);
   const [shown, setShown] = useState(6);
   const fail = (e: Error) => say(e.message, true);
 
   useEffect(() => void api.exportFormats().then(setFormats, fail), []); // eslint-disable-line react-hooks/exhaustive-deps
   const load = useCallback(() => {
     void api.exportSettings(format).then(setS, fail);
-    void api.projectInfo().then((p) => setProjectCover(p.cover_image), () => {});
+    void api.projectInfo().then((p) => { setProjectCover(p.cover_image); setProjectPath(p.path); }, () => {});
     void api.exportPreview(format).then(setPreview, () => setPreview(null));
     if (PAGED.includes(format)) void api.exportLayout({ format: "PDF", from: 0, count: 80 }).then(setLayout, () => setLayout(null));
     else setLayout(null);
@@ -76,8 +77,8 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
     if (!s) return;
     setBusy(true);
     setResult(null);
-    void api.exportRun(format, s.output_path || undefined).then(
-      (r) => { setResult(r.files.length ? r.files : [r.path]); saidCompiled(r); },
+    void runCompile(format, s.output_path).then(
+      (r) => { if (r) { setResult(r.files.length ? r.files : [r.path]); saidCompiled(r); } },
       fail,
     ).finally(() => setBusy(false));
   };
@@ -116,7 +117,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
           <div className={css.card} style={{ gap: 10 }}>
             <div className={css.formRow}>
               <span>{tr("Folder")}</span>
-              <input defaultValue={s.output_path} key={s.output_path} placeholder={tr("exports")} onBlur={(e) => e.target.value !== s.output_path && set({ output_path: e.target.value })} aria-label={tr("Folder")} />
+              <input defaultValue={s.output_path} key={s.output_path} placeholder={projectPath ? `${projectPath}/exports` : tr("You will be asked where to put it")} onBlur={(e) => e.target.value !== s.output_path && set({ output_path: e.target.value })} aria-label={tr("Folder")} />
               <button type="button" onClick={() => void browse()}>{tr("Browse…")}</button>
             </div>
             <div className={css.tools} style={{ marginLeft: 0 }}>

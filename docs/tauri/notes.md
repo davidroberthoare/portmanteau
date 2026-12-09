@@ -489,8 +489,13 @@ later style changes never reached it (`ElementStyles::follow`, used by `style.ed
 `style.update`); a drop cap no longer overlaps the paragraph after a short one. A drop cap on
 a style applies to every paragraph of it, so it wants a style of its own for openings.
 
-Not done: wiki drafts are not updated for this round (they still show the egui app; update at switch-over). The default
-compile folder `exports` is relative to wherever the app was started.
+Not done: wiki drafts are not updated for this round (they still show the egui app; update at switch-over).
+
+### 7.22 Compiled files live with the project (2026-12-08, owner)
+
+Without a folder, `export.run` writes to `<project>/exports`; a relative folder is inside the
+project. `save_folder_from` moves `exports/` back after rebuilding the package (it would
+otherwise be deleted on save). An unsaved project asks for a folder.
 
 ## Where we stand (2026-12-08)
 

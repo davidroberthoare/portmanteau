@@ -529,7 +529,6 @@
   "easy": "Reading-ease description in the statistics (lower case, after the score).",
   "events": "Lower-case plural in the database summary line.",
   "export": "Kind of a project checkpoint: taken automatically before an export.",
-  "exports": "Statistics: label under the count of exports made (lower case).",
   "files": "Small count label on a research note in the list, after the number of attached files (for example \"2 files\").",
   "first page is": "Compile header/footer: label before the number the first page gets (for example 'first page is 1').",
   "footer from bottom": "Compile layout: distance from the bottom edge to the page footer, in points.",

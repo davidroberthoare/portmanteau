@@ -28,7 +28,7 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
-import { saidCompiled } from "./compiled";
+import { runCompile, saidCompiled } from "./compiled";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
 import logo from "../../src-tauri/icons/64x64.png";
@@ -187,7 +187,7 @@ export function Shell() {
           type="button"
           className={css.pagedToggle}
           title={trf("Compile {format} again with its last settings", { format: compileFormat })}
-          onClick={() => void api.exportSettings(compileFormat).then((c) => api.exportRun(compileFormat, c.output_path || undefined)).then(saidCompiled, (e: Error) => say(e.message, true))}
+          onClick={() => void api.exportSettings(compileFormat).then((c) => runCompile(compileFormat, c.output_path)).then((r) => { if (r) saidCompiled(r); }, (e: Error) => say(e.message, true))}
         >
           {tr("Compile")}
         </button>

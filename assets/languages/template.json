@@ -5604,7 +5604,7 @@
     },
     "Where should the file go?": {
       "translation": "",
-      "used_in": "tauri/Compile.tsx"
+      "used_in": "tauri/Compile.tsx, tauri/compiled.ts"
     },
     "Where the figures come from, and the period they cover": {
       "translation": "",
@@ -5837,6 +5837,10 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "You will be asked where to put it": {
+      "translation": "",
+      "used_in": "tauri/Compile.tsx"
+    },
     "You're up to date": {
       "translation": "",
       "used_in": "update.rs"
@@ -5969,11 +5973,6 @@
       "context": "Kind of a project checkpoint: taken automatically before an export.",
       "translation": "",
       "used_in": "history.rs"
-    },
-    "exports": {
-      "context": "Statistics: label under the count of exports made (lower case).",
-      "translation": "",
-      "used_in": "tauri/Compile.tsx"
     },
     "fairly hard": {
       "translation": "",

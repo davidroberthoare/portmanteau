@@ -486,6 +486,8 @@ When you add a command, update **all** of these:
 
 Notes:
 
+- Without a `path`, `export.run` writes into `<project>/exports` (saving keeps that folder); a
+  relative path is inside the project folder. An unsaved project needs a folder.
 - `export.run` accepts a folder path (no extension) and joins the standard
   filename, or a full file path. If the parent folder does not exist it is
   created. Export always writes an `export` checkpoint first.

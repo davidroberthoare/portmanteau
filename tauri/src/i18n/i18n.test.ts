@@ -12,7 +12,8 @@ test("a language replaces the English text, and a text without a translation sta
   setLanguage(BUILTIN_LANGUAGES.find((l) => l.code === "fr"));
   expect(tr("Apply")).toBe("Appliquer");
   expect(tr("A text nobody translated")).toBe("A text nobody translated");
-  expect(trf("{n} problems", { n: 3 })).toBe("3 problèmes");
+  expect(trf("{n} pages", { n: 3 })).toBe("3 pages");
+  expect(trf("{n} words", { n: 3 })).toBe("3 mots");
   expect(matchLocale(BUILTIN_LANGUAGES, "es_MX.UTF-8")?.code).toBe("es");
   setLanguage(undefined);
 });

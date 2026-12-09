@@ -242,7 +242,12 @@ pub fn save_folder_from(
     match std::fs::rename(&temp, dir) {
         Ok(()) => {
             if had_existing {
-                let _ = std::fs::remove_dir_all(&backup);
+                // Compiled files are not part of the package: move them back. If
+                // that fails the old folder is kept rather than lost with them.
+                let kept = backup.join("exports");
+                if !kept.is_dir() || std::fs::rename(&kept, dir.join("exports")).is_ok() {
+                    let _ = std::fs::remove_dir_all(&backup);
+                }
             }
             Ok(())
         }

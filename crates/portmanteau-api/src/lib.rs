@@ -1936,21 +1936,28 @@ impl Workspace {
                 self.touch();
                 // Not saved with the settings: lets a project-relative cover be found.
                 settings.asset_root = self.path.clone();
-                let target = if settings.output_path.trim().is_empty() {
-                    None
-                } else {
-                    let candidate = PathBuf::from(settings.output_path.trim());
-                    // A folder (no extension) receives the standard filename;
-                    // a full path is used exactly as given.
-                    if candidate.extension().is_some() {
-                        Some(candidate)
-                    } else {
-                        Some(candidate.join(portmanteau_export::default_filename(
-                            &self.project,
-                            settings.kind,
-                        )))
-                    }
+                // Compiled files belong with the project: in its `exports` folder
+                // unless told otherwise, and a relative folder is inside it too.
+                let chosen = PathBuf::from(settings.output_path.trim());
+                let candidate = match &self.path {
+                    Some(project) if chosen.as_os_str().is_empty() => Some(project.join("exports")),
+                    Some(project) if chosen.is_relative() => Some(project.join(chosen)),
+                    _ if chosen.as_os_str().is_empty() => None,
+                    _ => Some(chosen),
                 };
+                // In the browser there is no disk: the file is offered as a download.
+                if candidate.is_none() && !cfg!(target_arch = "wasm32") {
+                    return ApiResponse::err(command, "Save the project first, or give a folder to compile into");
+                }
+                // A folder (no extension) receives the standard filename; a full
+                // path is used exactly as given.
+                let target = candidate.map(|candidate| {
+                    if candidate.extension().is_some() {
+                        candidate
+                    } else {
+                        candidate.join(portmanteau_export::default_filename(&self.project, settings.kind))
+                    }
+                });
                 self.project.checkpoint(format!("Before export · {}", settings.kind.label()), "export");
                 match portmanteau_export::export(&self.project, &settings, target.as_deref()) {
                     Ok(info) => {
@@ -4495,6 +4502,27 @@ fn an_import_can_go_into_a_sub_folder() {
         let pdf = ws.project.settings_for(ExportKind::Pdf).styles.body;
         assert!(pdf.border_left, "a setting the format never changed follows the style");
         assert_eq!(pdf.size, 14.0, "the format's own size stays");
+    }
+
+
+    #[test]
+    fn compiled_files_go_into_the_project_folder_and_survive_saving() {
+        let dir = std::env::temp_dir().join(format!("pm-exports-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut ws = Workspace::demo();
+        let unsaved = ws.execute("export.run", json!({"format":"Markdown"}));
+        assert!(!unsaved.ok, "nowhere to put it yet: {}", unsaved.message);
+        let folder = dir.join("Book.portmanteau");
+        ws.save(Some(folder.clone())).unwrap();
+        let done = ws.execute("export.run", json!({"format":"Markdown"}));
+        assert!(done.ok, "{}", done.message);
+        let written = PathBuf::from(done.data["path"].as_str().unwrap());
+        assert!(written.starts_with(folder.join("exports")) && written.is_file(), "{written:?}");
+        let relative = ws.execute("export.run", json!({"format":"Markdown","path":"drafts"}));
+        assert!(PathBuf::from(relative.data["path"].as_str().unwrap()).starts_with(folder.join("drafts")));
+        ws.save(None).unwrap();
+        assert!(written.is_file(), "saving keeps the compiled files");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
 }

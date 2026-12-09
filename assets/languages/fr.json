@@ -1352,7 +1352,6 @@
     "easy": "facile",
     "events": "événements",
     "export": "export",
-    "exports": "exports",
     "fairly hard": "assez difficile",
     "files": "fichiers",
     "first page is": "la première page est",
@@ -1479,7 +1478,8 @@
     "Nothing to fix.": "Rien à corriger.",
     "Show the neighbouring documents above and below the page": "Afficher les documents voisins au-dessus et au-dessous de la page",
     "page": "page",
-    "{format} files have no page preview.": "Les fichiers {format} n’ont pas d’aperçu par page."
+    "{format} files have no page preview.": "Les fichiers {format} n’ont pas d’aperçu par page.",
+    "You will be asked where to put it": "On vous demandera où le placer"
   },
   "Copyright": "Droits d’auteur",
   "Dedication": "Dédicace",
