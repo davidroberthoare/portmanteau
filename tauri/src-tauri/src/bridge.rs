@@ -596,6 +596,7 @@ mod tests {
     fn only_harmless_attachment_types_are_opened() {
         assert!(opens_safely("notes.PDF") && opens_safely("map of the bay.jpg"));
         assert!(!opens_safely("run.sh") && !opens_safely("setup.exe") && !opens_safely("thing.desktop") && !opens_safely("noext"));
+        assert!(["old.doc", "sums.xls", "deck.ppt", "draft.odt", "table.csv", "memo.rtf"].iter().all(|n| !opens_safely(n)));
         assert_eq!(percent_decode("map%20of%20the%20bay.png"), "map of the bay.png");
     }
 
@@ -672,10 +673,11 @@ fn percent_decode(text: &str) -> String {
 }
 
 /// Attachment types handed to the system's own program. Anything else (a program, a script,
-/// a shortcut) is only shown in its folder: a project from someone else must not run things.
+/// a shortcut, an office format that can carry macros or formulas) is only shown in its
+/// folder: a project from someone else must not run things.
 fn opens_safely(name: &str) -> bool {
-    const SAFE: [&str; 27] = [
-        "pdf", "txt", "md", "rtf", "doc", "docx", "odt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp", "epub",
+    const SAFE: [&str; 19] = [
+        "pdf", "txt", "md", "docx", "xlsx", "pptx", "epub",
         "png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "mp3", "wav", "m4a", "ogg", "mp4",
     ];
     name.rsplit_once('.').is_some_and(|(_, ext)| SAFE.contains(&ext.to_ascii_lowercase().as_str()))
