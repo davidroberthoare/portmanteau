@@ -6,14 +6,6 @@ import type { InlineContent } from "./InlineContent";
  */
 export type RichParagraph = { style_id: string, content: Array<InlineContent>, 
 /**
- * A box drawn round the whole paragraph.
- */
-border?: boolean, 
-/**
- * The first letter is set large, sunk into the first lines.
- */
-drop_cap?: boolean, 
-/**
  * Set beside the paragraph before it, in two columns (an original and its
  * translation, say). Only a pair is made: a third in a row stands alone.
  */

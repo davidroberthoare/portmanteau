@@ -12,7 +12,6 @@ import { PagedDocument } from "../preview/PagedDocument";
 import { useSettings } from "../state/settings";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { api } from "../api";
-import type { DocumentRow } from "../api";
 import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSavePath, pickZip, setWindowTitle } from "../api/dialogs";
 import { trf, tr } from "../i18n";
 import { withoutCustom } from "../views/Settings";
@@ -32,6 +31,7 @@ import { Toast } from "./Toast";
 import { saidCompiled } from "./compiled";
 import { Rail, viewLabel } from "./Rail";
 import css from "./Shell.module.css";
+import logo from "../../src-tauri/icons/64x64.png";
 import { useProjectData } from "./useProjectData";
 
 /** A drag handle on a panel edge; `side` says which way growing the panel moves the pointer. */
@@ -50,22 +50,6 @@ function Grip({ panel, side, from: startWidth }: { panel: "binder" | "inspector"
     window.addEventListener("pointerup", up);
   };
   return <div className={`${css.grip} ${panel === "inspector" ? css.inspectorGrip : ""}`} onPointerDown={start} role="separator" aria-orientation="vertical" />;
-}
-
-/** Previous and next document in binder order, a small strip at the foot of the page (optional in Settings). */
-function Neighbours({ rows, id }: { rows: DocumentRow[]; id: string }) {
-  const list = rows.filter((r) => r.kind !== "Folder");
-  const at = list.findIndex((r) => r.id === id);
-  const go = (r: DocumentRow | undefined) => r && useUi.getState().select(r.id);
-  const prev = at > 0 ? list[at - 1] : undefined;
-  const next = at >= 0 ? list[at + 1] : undefined;
-  if (!prev && !next) return null;
-  return (
-    <nav className={css.neighbours} aria-label={tr("Neighbouring documents")}>
-      <button type="button" disabled={!prev} onClick={() => go(prev)}>{prev ? `‹ ${prev.title || tr("Untitled")}` : "‹"}</button>
-      <button type="button" disabled={!next} onClick={() => go(next)}>{next ? `${next.title || tr("Untitled")} ›` : "›"}</button>
-    </nav>
-  );
 }
 
 export function Shell() {
@@ -127,6 +111,10 @@ export function Shell() {
     return () => void stop.then((f) => f());
   }, [actions, live]);
   const selected = rows.find((r) => r.id === selectedId) ?? null;
+  // Beside Research, the selection is the research note: show the document written in last instead.
+  const writingId = useUi((s) => s.writingId);
+  const beside = view !== "research" ? selected
+    : rows.find((r) => r.id === writingId && r.kind !== "Folder") ?? rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? null;
   // Development aids from the environment (the screenshot tool uses them), applied once.
   const applied = useRef(false);
   useEffect(() => {
@@ -161,9 +149,9 @@ export function Shell() {
     return () => clearTimeout(t);
   }, [app, rows, select, selectedId]);
   return (
-    <div className={css.shell}>
+    <div className={`${css.shell} ${focus ? css.focused : ""}`}>
       <header className={css.topbar}>
-        <span className={css.brand}>Portmanteau</span>
+        <img className={css.brand} src={logo} alt="Portmanteau" title="Portmanteau" width={26} height={26} />
         <FileMenu
           recent={app?.recent ?? []}
           onNew={() => setNewOpen(true)}
@@ -181,7 +169,6 @@ export function Shell() {
         <InsertMenu />
         <ViewMenu />
         <HelpMenu version={app?.version ?? ""} />
-        <span className={css.projectTitle}>{info?.title ?? ""}</span>
         {view === "write" && (
           <button type="button" className={css.pagedToggle} aria-pressed={prefs?.paged_view === true} onClick={() => void useSettings.getState().update({ paged_view: !prefs?.paged_view })}>
             {tr("Paged")}
@@ -220,8 +207,8 @@ export function Shell() {
         <main className={css.centre}>
           {focus && (
             <div className={css.focusBar}>
-              <button type="button" onClick={() => setFocus(false)}>{tr("Exit focus")}</button>
               <span>{trf("{title} · {count} words", { title: selected?.title || info?.title || "", count: selected?.words ?? 0 })}</span>
+              <button type="button" onClick={() => setFocus(false)}>{tr("Exit focus")}</button>
             </div>
           )}
           {error && <div className={css.error}>{error}</div>}
@@ -236,8 +223,7 @@ export function Shell() {
               />
             ) : (
               <>
-                <ProseEditor docId={selected.id} />
-                {prefs?.show_neighbours && !focus && <Neighbours rows={rows} id={selected.id} />}
+                <ProseEditor docId={selected.id} rows={prefs?.show_neighbours ? rows : undefined} />
               </>
             )
           ) : view === "corkboard" ? (
@@ -287,12 +273,12 @@ export function Shell() {
             </section>
           )}
         </main>
-        {!focus && selected && selected.kind !== "Folder" && ((view === "write" && split) || (view !== "write" && view !== "research" && pinned)) && (
+        {!focus && beside && beside.kind !== "Folder" && ((view === "write" && split) || (view !== "write" && pinned)) && (
           <>
             {view === "write" && (
               <Grip panel="split" side={-1} from={() => document.querySelector<HTMLElement>("[data-sidepane]")?.getBoundingClientRect().width ?? 600} />
             )}
-            <SidePane rows={rows} mainId={selected.id} split={view === "write"} />
+            <SidePane rows={rows} mainId={beside.id} split={view === "write"} />
           </>
         )}
         {!focus && view === "write" && prefs?.show_inspector !== false && (
@@ -316,7 +302,7 @@ export function Shell() {
         </span>
         <span className={css.spacer} />
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
-        {pages !== null && <span>{trf("{n} pages", { n: pages })}</span>}
+        {pages !== null && <span>{pages === 1 ? tr("1 page") : trf("{n} pages", { n: pages })}</span>}
       </footer>
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>

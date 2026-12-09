@@ -388,6 +388,14 @@ impl Workspace {
         self.spell = spell;
     }
 
+    /// Pass a change of the project's styles (from `old`) on to the output
+    /// formats that keep a copy of their own.
+    fn formats_follow(&mut self, old: &ElementStyles) {
+        for settings in &mut self.project.formats {
+            settings.styles.follow(old, &self.project.styles);
+        }
+    }
+
     pub fn execute(&mut self, command: &str, payload: Value) -> ApiResponse {
         match command {
             "project.info" => ApiResponse::ok(command, "Project", self.project_summary()),
@@ -1830,7 +1838,7 @@ impl Workspace {
                                         "text": g.text,
                                         "family": match g.face.family { portmanteau_export::Family::Serif => "serif", portmanteau_export::Family::Sans => "sans", portmanteau_export::Family::Mono => "mono" },
                                         "bold": g.face.bold, "italic": g.face.italic,
-                                        "underline": g.face.underline, "strike": g.face.strike, "highlight": g.face.highlight, "border": g.face.border,
+                                        "underline": g.face.underline, "strike": g.face.strike, "highlight": g.face.highlight,
                                     })).collect::<Vec<_>>(),
                                     "source": t.source.as_ref().map(|s| json!({"doc": &*s.doc_id, "paragraph": s.paragraph, "offset": s.offset, "line": s.line, "lines": s.lines})),
                                 })
@@ -1847,7 +1855,7 @@ impl Workspace {
                             })
                             .collect();
                         let jumps: Vec<Value> = page.jumps.iter().map(|j| json!({"x": j.x, "y": j.y, "width": j.width, "height": j.height, "page": j.page})).collect();
-                        let boxes: Vec<Value> = page.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "height": b.height})).collect();
+                        let boxes: Vec<Value> = page.boxes.iter().map(|b| json!({"x": b.x, "y": b.y, "width": b.width, "height": b.height, "top": b.top, "right": b.right, "bottom": b.bottom, "left": b.left, "stroke": b.stroke})).collect();
                         json!({"index": index, "items": items, "images": images, "jumps": jumps, "boxes": boxes})
                     })
                     .collect();
@@ -2033,7 +2041,8 @@ impl Workspace {
                 if let Err(e) = apply_style_overrides(&mut styles, &payload) {
                     return ApiResponse::err(command, e);
                 }
-                self.project.styles = styles;
+                let old = std::mem::replace(&mut self.project.styles, styles);
+                self.formats_follow(&old);
                 self.touch();
                 ApiResponse::ok(
                     command,
@@ -2153,8 +2162,11 @@ impl Workspace {
                 {
                     *style = edited;
                 }
-                // The exports read the element styles: carry the sheet's look across.
+                // The exports read the element styles: carry the sheet's look across,
+                // into formats that have their own copy too.
+                let old = self.project.styles.clone();
                 self.project.sync_element_styles_from_sheets();
+                self.formats_follow(&old);
                 self.touch();
                 ApiResponse::ok(command, "Style updated", json!(self.project.style_sheets.iter().find(|s| s.id == sheet_id)))
             }
@@ -2752,6 +2764,11 @@ fn apply_element_fields(element: &mut ElementStyle, fields: &Value) -> Result<()
             ("bold", &mut element.bold),
             ("underline", &mut element.underline),
             ("strikethrough", &mut element.strikethrough),
+            ("border_top", &mut element.border_top),
+            ("border_right", &mut element.border_right),
+            ("border_bottom", &mut element.border_bottom),
+            ("border_left", &mut element.border_left),
+            ("drop_cap", &mut element.drop_cap),
         ] {
             if let Some(v) = fields.get(name).and_then(|v| v.as_bool()) {
                 *slot = v;
@@ -2773,6 +2790,8 @@ fn apply_element_fields(element: &mut ElementStyle, fields: &Value) -> Result<()
             ("right_indent", fields.get("right_indent"), 0.0, 800.0),
             ("before", fields.get("before"), 0.0, 800.0),
             ("after", fields.get("after"), 0.0, 800.0),
+            ("border_width", fields.get("border_width"), 0.25, 12.0),
+            ("border_padding", fields.get("border_padding"), 0.0, 31.0),
         ] {
             let Some(value) = value else { continue };
             let parsed = parse_finite_f32(value, field, min, max)?;
@@ -2784,6 +2803,8 @@ fn apply_element_fields(element: &mut ElementStyle, fields: &Value) -> Result<()
                 "right_indent" => element.right_indent = parsed,
                 "before" => element.before = parsed,
                 "after" => element.after = parsed,
+                "border_width" => element.border_width = parsed,
+                "border_padding" => element.border_padding = parsed,
                 _ => {}
             }
         }
@@ -3288,7 +3309,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("style.sheets", "The project's style sheets: for each writing mode its page margins and named paragraph styles (id, name, look, next style)", "{}"),
         ("style.sheet", "Change the page margins of a style sheet", r#"{"sheet":"film-screenplay","margins":{"left":108}}"#),
         ("style.add", "Add a named paragraph style to a style sheet", r#"{"sheet":"prose","name":"Epigraph"}"#),
-        ("style.edit", "Change a named paragraph style: its look (font, size, leading, indents, before, after, align, flags), the style Enter moves to (next_style, null = repeat) or, for a style you added, its name", r#"{"sheet":"prose","id":"epigraph","format":{"italic":true,"indent":36},"next_style":"body"}"#),
+        ("style.edit", "Change a named paragraph style: its look (font, size, leading, indents, before, after, align, flags, border_top/right/bottom/left, border_width, border_padding, drop_cap), the style Enter moves to (next_style, null = repeat) or, for a style you added, its name", r#"{"sheet":"prose","id":"epigraph","format":{"italic":true,"indent":36},"next_style":"body"}"#),
         ("style.remove", "Remove a style you added; paragraphs that used it fall back to the sheet's default", r#"{"sheet":"prose","id":"epigraph"}"#),
         ("style.css", "The style sheet of a document (id) or by name (sheet), with CSS for the editor: one rule per paragraph style, point values as calc(N * var(--pt)). Answers {css, sheet}", r#"{"id":"doc-..."}"#),
         ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
@@ -3910,7 +3931,7 @@ mod tests {
             .find(|d| d.kind == DocKind::Chapter)
             .map(|d| d.id.clone())
             .unwrap();
-        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
+        ws.project.document_mut(&id).unwrap().content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),
@@ -3999,7 +4020,7 @@ mod tests {
         let id = ws.project.documents.iter().find(|d| d.kind == DocKind::Chapter).map(|d| d.id.clone()).unwrap();
         let doc = ws.project.document_mut(&id).unwrap();
         let before = doc.content.paragraphs.len();
-        doc.content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
+        doc.content.paragraphs.push(portmanteau_core::RichParagraph { parallel: false,
             style_id: "image".into(),
             content: vec![portmanteau_core::InlineContent::Image(portmanteau_core::ImageObject {
                 asset_id: "images/a.png".into(),
@@ -4464,4 +4485,16 @@ fn an_import_can_go_into_a_sub_folder() {
         assert!(ws.project.cover_image.is_empty());
         let _ = std::fs::remove_dir_all(dir);
     }
+
+    #[test]
+    fn a_style_change_reaches_a_format_with_its_own_settings() {
+        let mut ws = Workspace::demo();
+        assert!(ws.execute("export.settings.update", json!({"format":"PDF","styles":{"body":{"size":14}}})).ok);
+        let edit = json!({"sheet":"prose","id":"body","format":{"border_left":true,"size":10}});
+        assert!(ws.execute("style.edit", edit).ok);
+        let pdf = ws.project.settings_for(ExportKind::Pdf).styles.body;
+        assert!(pdf.border_left, "a setting the format never changed follows the style");
+        assert_eq!(pdf.size, 14.0, "the format's own size stays");
+    }
+
 }

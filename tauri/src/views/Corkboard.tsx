@@ -51,7 +51,7 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
             {g.cards.map(({ row }) => (
               <article
                 key={row.id}
-                className={`${css.card} ${over === row.id ? css.dropBefore : ""}`}
+                className={`${css.card} ${css.cork} ${over === row.id ? css.dropBefore : ""}`}
                 aria-selected={selectedId === row.id}
                 draggable
                 onDragStart={(e) => { setDrag(row.id); e.dataTransfer.setData("text/plain", row.id); }}

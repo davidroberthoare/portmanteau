@@ -15,4 +15,21 @@ uppercase: boolean,
 /**
  * Render this element in italics (Samuel French stage directions).
  */
-italic: boolean, bold: boolean, underline: boolean, strikethrough: boolean, };
+italic: boolean, bold: boolean, underline: boolean, strikethrough: boolean, 
+/**
+ * Which sides of the paragraph are ruled: a box, a side bar, a rule below…
+ */
+border_top: boolean, border_right: boolean, border_bottom: boolean, border_left: boolean, 
+/**
+ * Thickness of the rule, points.
+ */
+border_width: number, 
+/**
+ * Room between the rule and the text, points. The text keeps its indent;
+ * the rule sits outside it.
+ */
+border_padding: number, 
+/**
+ * The first letter is set large, sunk into the first lines (prose only).
+ */
+drop_cap: boolean, };

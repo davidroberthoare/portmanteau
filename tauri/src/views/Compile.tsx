@@ -94,7 +94,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
   const script = (s?.compile_type ?? preview?.compile_type ?? "") !== "prose" && preview?.compile_type !== "prose";
 
   return (
-    <section className={css.page} style={{ maxWidth: 1400 }}>
+    <section className={`${css.page} ${css.fill}`} style={{ maxWidth: 1400 }}>
       <div className={css.head}>
         <h1>{tr("Compile")}</h1>
         <p>{tr("Turn the manuscript into a file. Each format keeps its own settings.")}</p>
@@ -112,6 +112,23 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             ))}
           </div>
 
+          <h2 className={css.group}>{tr("Destination")}</h2>
+          <div className={css.card} style={{ gap: 10 }}>
+            <div className={css.formRow}>
+              <span>{tr("Folder")}</span>
+              <input defaultValue={s.output_path} key={s.output_path} placeholder={tr("exports")} onBlur={(e) => e.target.value !== s.output_path && set({ output_path: e.target.value })} aria-label={tr("Folder")} />
+              <button type="button" onClick={() => void browse()}>{tr("Browse…")}</button>
+            </div>
+            <div className={css.tools} style={{ marginLeft: 0 }}>
+              <button type="button" className={css.primary} disabled={busy} onClick={compile}>{busy ? tr("Compiling…") : trf("Compile {format}", { format })}</button>
+            </div>
+            {result && (
+              <div role="status">
+                <strong>{tr("Written:")}</strong>
+                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{result.map((f) => <li key={f} style={{ wordBreak: "break-all" }}>{f}</li>)}</ul>
+              </div>
+            )}
+          </div>
           <h2 className={css.group}>{tr("What to compile")}</h2>
           <div className={css.card} style={{ gap: 10 }}>
             <label className={css.formRow}>
@@ -223,57 +240,16 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             </>
           )}
 
-          <h2 className={css.group}>{tr("Included documents")}</h2>
-          <div className={css.card} style={{ gap: 4 }}>
-            {preview && (
-              <>
-                <p className={css.metaLine}>{trf("{n} documents, {words} words, about {pages} pages", { n: preview.sections.length, words: preview.words, pages: preview.pages })}</p>
-                <ul className={css.list} style={{ margin: 0 }}>
-                  {preview.sections.map((d) => (
-                    <li key={d.id}><button type="button" style={{ cursor: "default" }}><strong>{d.title || tr("Untitled")}</strong><span>{trf("{n} words", { n: d.words })}{d.pages ? ` · ${trf("{n} pages", { n: d.pages })}` : ""}</span></button></li>
-                  ))}
-                </ul>
-                {preview.skipped.length > 0 && (
-                  <>
-                    <h3 className={css.group} style={{ marginTop: 8 }}>{tr("Left out")}</h3>
-                    <ul className={css.list} style={{ margin: 0 }}>
-                      {preview.skipped.map((d) => (
-                        <li key={d.id}><button type="button" style={{ cursor: "default", opacity: 0.7 }}><strong>{d.title || tr("Untitled")}</strong><span>{d.reason}</span></button></li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-
           <div className={css.tools} style={{ marginLeft: 0 }}>
             <button type="button" onClick={reset}>{tr("Reset this format to base style")}</button>
             <span className={css.muted}>{tr("Seeds from the project-wide element styles.")}</span>
           </div>
 
-          <h2 className={css.group}>{tr("Destination")}</h2>
-          <div className={css.card} style={{ gap: 10 }}>
-            <div className={css.formRow}>
-              <span>{tr("Folder")}</span>
-              <input defaultValue={s.output_path} key={s.output_path} placeholder={tr("exports")} onBlur={(e) => e.target.value !== s.output_path && set({ output_path: e.target.value })} aria-label={tr("Folder")} />
-              <button type="button" onClick={() => void browse()}>{tr("Browse…")}</button>
-            </div>
-            <div className={css.tools} style={{ marginLeft: 0 }}>
-              <button type="button" className={css.primary} disabled={busy} onClick={compile}>{busy ? tr("Compiling…") : trf("Compile {format}", { format })}</button>
-            </div>
-            {result && (
-              <div role="status">
-                <strong>{tr("Written:")}</strong>
-                <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{result.map((f) => <li key={f} style={{ wordBreak: "break-all" }}>{f}</li>)}</ul>
-              </div>
-            )}
-          </div>
         </div>
         <aside className={css.previewColumn} aria-label={tr("Preview")}>
-          {layout && (
+          <h2 className={css.group} style={{ marginTop: 0 }}>{tr("Preview")}</h2>
+          {layout ? (
             <>
-              <h2 className={css.group} style={{ marginTop: 0 }}>{tr("Preview")}</h2>
               <div className={pv.grid}>
                 {layout.pages.slice(0, shown).map((p) => (
                   <div key={p.index} className={pv.cell}>
@@ -288,6 +264,10 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
                 </div>
               )}
             </>
+          ) : (
+            <div className={css.previewPlaceholder}>
+              {PAGED.includes(format) ? tr("Loading…") : trf("{format} files have no page preview.", { format })}
+            </div>
           )}
         </aside>
         </div>

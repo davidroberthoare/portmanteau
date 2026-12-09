@@ -33,3 +33,27 @@ body { font-family: var(--font-ui); font-size: var(--text-body); color: var(--te
 button { font: inherit; color: inherit; }
 /* Keyboard users must always see where they are. */
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+/* One look for every dropdown, field and button, on every page. `:where` keeps these
+   weak, so a component can still make a field borderless (titles, cards, tables). */
+:root { --control-h: 30px; }
+:where(select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) {
+  box-sizing: border-box; padding: 0 9px; border: 1px solid var(--border); border-radius: var(--radius);
+  background-color: var(--raised); color: var(--text); font: inherit;
+}
+:where(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])) { height: var(--control-h); }
+:where(textarea) { padding: 6px 9px; }
+/* The system's own dropdown ignores heights and colours, so draw ours (and its arrow). */
+:where(select) {
+  appearance: none; -webkit-appearance: none; padding-right: 26px; text-overflow: ellipsis;
+  background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+  background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+  background-size: 5px 5px; background-repeat: no-repeat;
+}
+:where(input[type="checkbox"]) { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); }
+:where(button:not([class])) {
+  min-height: var(--control-h); padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--raised); color: var(--text); cursor: pointer;
+}
+:where(button:not([class]):hover:not(:disabled)) { background: var(--hover); }
+:where(button:disabled) { opacity: 0.5; cursor: default; }

@@ -856,6 +856,51 @@ pub struct ElementStyle {
     pub underline: bool,
     #[serde(default)]
     pub strikethrough: bool,
+    /// Which sides of the paragraph are ruled: a box, a side bar, a rule below…
+    #[serde(default)]
+    pub border_top: bool,
+    #[serde(default)]
+    pub border_right: bool,
+    #[serde(default)]
+    pub border_bottom: bool,
+    #[serde(default)]
+    pub border_left: bool,
+    /// Thickness of the rule, points.
+    #[serde(default = "default_border_width")]
+    pub border_width: f32,
+    /// Room between the rule and the text, points. The text keeps its indent;
+    /// the rule sits outside it.
+    #[serde(default = "default_border_padding")]
+    pub border_padding: f32,
+    /// The first letter is set large, sunk into the first lines (prose only).
+    #[serde(default)]
+    pub drop_cap: bool,
+}
+
+fn default_border_width() -> f32 {
+    0.75
+}
+
+fn default_border_padding() -> f32 {
+    4.0
+}
+
+impl ElementStyle {
+    /// Whether any side is ruled.
+    pub fn has_border(&self) -> bool {
+        self.border_top || self.border_right || self.border_bottom || self.border_left
+    }
+
+    /// The same style without box or drop cap, for text derived from a
+    /// paragraph (a caption, the rest of a drop-capped line).
+    pub fn without_ornaments(mut self) -> Self {
+        self.border_top = false;
+        self.border_right = false;
+        self.border_bottom = false;
+        self.border_left = false;
+        self.drop_cap = false;
+        self
+    }
 }
 
 impl Default for ElementStyle {
@@ -875,6 +920,13 @@ impl Default for ElementStyle {
             bold: false,
             underline: false,
             strikethrough: false,
+            border_top: false,
+            border_right: false,
+            border_bottom: false,
+            border_left: false,
+            border_width: default_border_width(),
+            border_padding: default_border_padding(),
+            drop_cap: false,
         }
     }
 }
@@ -938,6 +990,47 @@ pub struct ElementStyles {
     /// format's settings through serde.
     #[serde(default)]
     pub custom: Vec<CustomStyle>,
+}
+
+impl ElementStyles {
+    /// This is an output format's own copy of the styles, and the project's
+    /// went from `old` to `new`: take each changed setting that the copy had
+    /// not made different, so a format only keeps what it was told to keep.
+    pub fn follow(&mut self, old: &Self, new: &Self) {
+        use serde_json::Value;
+        fn merge(copy: &mut Value, old: &Value, new: &Value) {
+            match (copy, old, new) {
+                (Value::Object(copy), Value::Object(old), Value::Object(new)) => {
+                    for (key, value) in copy.iter_mut() {
+                        if let (Some(old), Some(new)) = (old.get(key), new.get(key)) {
+                            merge(value, old, new);
+                        }
+                    }
+                }
+                // The writer's own styles are matched by name, not by place.
+                (Value::Array(copy), Value::Array(old), Value::Array(new)) => {
+                    for item in copy.iter_mut() {
+                        let name = item.get("name").cloned();
+                        let named = |list: &[Value]| list.iter().find(|v| v.get("name").cloned() == name).cloned();
+                        if let (Some(old), Some(new)) = (named(old), named(new)) {
+                            merge(item, &old, &new);
+                        }
+                    }
+                }
+                (copy, old, new) => {
+                    if old != new && copy == old {
+                        *copy = new.clone();
+                    }
+                }
+            }
+        }
+        let json = |styles: &Self| serde_json::to_value(styles).unwrap_or(Value::Null);
+        let mut copy = json(self);
+        merge(&mut copy, &json(old), &json(new));
+        if let Ok(styles) = serde_json::from_value(copy) {
+            *self = styles;
+        }
+    }
 }
 
 impl Default for ElementStyles {

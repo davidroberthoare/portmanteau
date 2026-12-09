@@ -51,16 +51,6 @@ const Para = (o: SchemaOptions) =>
           parseHTML: (el: HTMLElement) => el.hasAttribute("data-parallel"),
           renderHTML: (attrs: Record<string, unknown>) => (attrs.parallel ? { "data-parallel": "true" } : {}),
         },
-        dropCap: {
-          default: false,
-          parseHTML: (el: HTMLElement) => el.hasAttribute("data-dropcap"),
-          renderHTML: (attrs: Record<string, unknown>) => (attrs.dropCap ? { "data-dropcap": "true" } : {}),
-        },
-        border: {
-          default: false,
-          parseHTML: (el: HTMLElement) => el.hasAttribute("data-border"),
-          renderHTML: (attrs: Record<string, unknown>) => (attrs.border ? { "data-border": "true" } : {}),
-        },
       };
     },
   });
@@ -228,13 +218,6 @@ const Highlight = Mark.create({
   },
 });
 
-/** A thin box round the text. */
-const CharacterBorder = Mark.create({
-  name: "border",
-  parseHTML: () => [{ tag: "span.pm-border" }],
-  renderHTML: () => ["span", { class: "pm-border" }, 0],
-});
-
 export function extensions(o: SchemaOptions): AnyExtension[] {
   return [
     Document,
@@ -246,7 +229,6 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Underline,
     Strike,
     Highlight,
-    CharacterBorder,
     // Only web addresses are ever followed; clicking is handled by the editor, not the mark.
     Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https", { scheme: "item" }, { scheme: "note" }], defaultProtocol: "https" }),
     UndoRedo,

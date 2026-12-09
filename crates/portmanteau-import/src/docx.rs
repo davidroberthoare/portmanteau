@@ -82,6 +82,7 @@ pub(crate) fn import(
         footnotes: 0,
         images: 0,
         list_items: 0,
+        boxed_paragraphs: 0,
         relations: &relations,
         note_texts: &note_texts,
         used_notes: Default::default(),
@@ -93,7 +94,7 @@ pub(crate) fn import(
         let part = reader.paragraph(&paragraph);
         // A picture sits on a paragraph of its own, before the text it came with.
         for image in reader.pending_images.drain(..) {
-            parts.push(Part::Paragraph(RichParagraph { parallel: false, drop_cap: false, border: false,
+            parts.push(Part::Paragraph(RichParagraph { parallel: false,
                 style_id: "body".into(),
                 content: vec![InlineContent::Image(image)],
             }));
@@ -102,7 +103,7 @@ pub(crate) fn import(
             parts.push(part);
         }
     }
-    let Reader { title_paragraph, footnotes, images, list_items, log, used_images, .. } = reader;
+    let Reader { title_paragraph, footnotes, images, list_items, boxed_paragraphs, log, used_images, .. } = reader;
     let mut carried: Vec<ImportedImage> = Vec::new();
     for picture in relations.pictures.values() {
         if used_images.contains(&picture.name) && !carried.iter().any(|known| known.name == picture.name) {
@@ -111,6 +112,9 @@ pub(crate) fn import(
     }
     notes.dropped("footnote or endnote", footnotes);
     notes.dropped("image", images);
+    if boxed_paragraphs > 0 {
+        notes.say("Paragraph borders were not imported; borders belong to paragraph styles (Settings › Styles)");
+    }
     if list_items > 0 {
         notes.say("Bullets and numbering were not imported; list items became plain paragraphs");
     }
@@ -331,7 +335,6 @@ impl Toggles {
                 "u" => InlineMark::Underline,
                 "strike" | "dstrike" => InlineMark::Strikethrough,
                 "highlight" => InlineMark::Highlight,
-                "bdr" => InlineMark::Border,
                 _ => continue,
             };
             if enabled {
@@ -459,6 +462,7 @@ struct Reader<'a> {
     footnotes: usize,
     images: usize,
     list_items: usize,
+    boxed_paragraphs: usize,
     relations: &'a Relations,
     /// Footnote and endnote texts by `f:<id>` / `e:<id>`.
     note_texts: &'a HashMap<String, String>,
@@ -477,7 +481,9 @@ impl Reader<'_> {
             .and_then(|p| child(&p, "pStyle"))
             .and_then(|s| attr(&s, "val"))
             .unwrap_or_default();
-        let boxed = properties.and_then(|p| child(&p, "pBdr")).is_some();
+        if properties.and_then(|p| child(&p, "pBdr")).is_some() {
+            self.boxed_paragraphs += 1;
+        }
         if properties.and_then(|p| child(&p, "numPr")).is_some() {
             self.list_items += 1;
         }
@@ -514,9 +520,9 @@ impl Reader<'_> {
                 Some(Part::Heading { level: 1, text: trimmed })
             }
             Target::Heading(level) => Some(Part::Heading { level, text: trimmed }),
-            Target::Style(id) => Some(Part::Paragraph(RichParagraph { parallel: false, drop_cap: false, border: boxed, style_id: id, content })),
+            Target::Style(id) => Some(Part::Paragraph(RichParagraph { parallel: false, style_id: id, content })),
             target @ Target::New(_) => {
-                Some(Part::Paragraph(RichParagraph { parallel: false, drop_cap: false, border: boxed, style_id: target.token(), content }))
+                Some(Part::Paragraph(RichParagraph { parallel: false, style_id: target.token(), content }))
             }
             Target::Auto => {
                 let style = if self.medium.is_script() {
@@ -525,7 +531,7 @@ impl Reader<'_> {
                 } else {
                     "body"
                 };
-                Some(Part::Paragraph(RichParagraph { parallel: false, drop_cap: false, border: boxed, style_id: style.into(), content }))
+                Some(Part::Paragraph(RichParagraph { parallel: false, style_id: style.into(), content }))
             }
         }
     }
@@ -698,7 +704,7 @@ fn split_documents(parts: Vec<Part>, medium: Medium, split: Split) -> Vec<Import
                 }
                 current = new_doc(text);
             }
-            Part::Heading { text, .. } => current.content.paragraphs.push(RichParagraph { parallel: false, drop_cap: false, border: false,
+            Part::Heading { text, .. } => current.content.paragraphs.push(RichParagraph { parallel: false,
                 style_id: "chapter-heading".into(),
                 content: vec![InlineContent::Text(TextRun::plain(text))],
             }),

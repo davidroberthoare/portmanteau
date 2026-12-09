@@ -25,7 +25,8 @@ try {
     check((await dlg()).toLowerCase().includes(expect.toLowerCase()) || (tab === "Documents" && (await dlg()).includes("Nothing has been recorded")), `${tab} tab shows "${expect}"`);
   }
   const input = (await b.$$("dialog[open] input[type=number]"))[0];
-  await input.setValue("750");
+  // The driver's own "clear" leaves the field, which saves 0; set the value as typing would.
+  await b.execute((e) => { e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, "750"); e.dispatchEvent(new Event("input", { bubbles: true })); }, input);
   await sleep(500);
   await b.execute(() => document.activeElement?.blur());
   await sleep(800);

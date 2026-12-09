@@ -469,7 +469,30 @@ New `e2e/compile-scope.mjs`: the included-documents list names documents with wo
 - Added the French and Spanish lines that were missing for about 30 texts, and dropped two unused ones.
 - New e2e: `inspector`, `database-links`, `stats-data`, plus more in `picture`, `versions`, `compile-scope`.
 
-## Where we stand (2026-12-07)
+### 7.21 Owner's first UI notes (2026-12-08)
+
+Toolbar: spelling and grammar are one panel beside the page; box text, box paragraph, drop cap
+and the two-column button are gone (the model keeps `parallel`); dual dialogue shows only in
+scripts. Focus mode, logo-only top bar, neighbouring documents as fading pages above and below,
+independent Compile panes (destination first, no included list, placeholder for non-PDF),
+scrolling lists in Versions, tag chips, research attachments as links, research editor without
+page margins, one shared look for fields and buttons.
+
+**Breaking:** `border` and `drop_cap` moved from paragraphs to `ElementStyle`
+(`border_top/right/bottom/left`, `border_width`, `border_padding`, `drop_cap`); the boxed-text
+mark is deleted; Word paragraph borders are no longer imported (a warning says so). Every
+writer reads them from the style; the style audit covers borders. Settings › Styles and
+Compile share `views/StyleFields.tsx`, which applies changes as you type.
+
+Fixed on the way: a format with its own Compile settings kept a stale copy of the styles, so
+later style changes never reached it (`ElementStyles::follow`, used by `style.edit` and
+`style.update`); a drop cap no longer overlaps the paragraph after a short one. A drop cap on
+a style applies to every paragraph of it, so it wants a style of its own for openings.
+
+Not done: wiki drafts are not updated for this round (they still show the egui app; update at switch-over). The default
+compile folder `exports` is relative to wherever the app was started.
+
+## Where we stand (2026-12-08)
 
 Branch `tauri`, nothing merged to `master`. Parity: 164 ticked, 5 on the roadmap (`[R]`),
 1 open (software update dialog, needs the owner's signing key). Full e2e, Rust and

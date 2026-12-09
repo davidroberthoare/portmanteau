@@ -8,6 +8,7 @@ import { applyTheme } from "../theme/themes";
 import { useSettings } from "../state/settings";
 import { useUi } from "../state/ui";
 import css from "./views.module.css";
+import { StyleFields } from "./StyleFields";
 
 type Tab = "Preferences" | "Appearance" | "Styles";
 const TABS: { id: Tab; label: () => string }[] = [
@@ -81,7 +82,7 @@ function Preferences() {
       <div className={css.settingsCard}>
         <h2 className={css.group}>{tr("Workspace")}</h2>
         <Switch label={tr("Show the binder")} value={settings.show_binder} on={(v) => set({ show_binder: v })} />
-        <Switch label={tr("Previous and next document at the foot of the page")} value={settings.show_neighbours} on={(v) => set({ show_neighbours: v })} />
+        <Switch label={tr("Show the neighbouring documents above and below the page")} value={settings.show_neighbours} on={(v) => set({ show_neighbours: v })} />
         <Switch label={tr("Show the inspector")} value={settings.show_inspector} on={(v) => set({ show_inspector: v })} />
         <label className={css.formRow}>
           <span>{tr("Interface text size")}</span>
@@ -183,16 +184,6 @@ function Appearance() {
   );
 }
 
-const ALIGN = ["Left", "Center", "Right", "Justify"] as const;
-const FLAGS = ["uppercase", "bold", "italic", "underline", "strikethrough"] as const;
-const NUMBERS = ["size", "leading", "indent", "first_line_indent", "right_indent", "before", "after"] as const;
-const NUMBER_LABEL: Record<(typeof NUMBERS)[number], () => string> = {
-  size: () => tr("Size"), leading: () => tr("Line spacing"), indent: () => tr("Indent"), first_line_indent: () => tr("First line"),
-  right_indent: () => tr("Right indent"), before: () => tr("Space before"), after: () => tr("Space after"),
-};
-const FLAG_LABEL: Record<(typeof FLAGS)[number], () => string> = {
-  uppercase: () => tr("Capitals"), bold: () => tr("Bold"), italic: () => tr("Italic"), underline: () => tr("Underline"), strikethrough: () => tr("Strikethrough"),
-};
 /** The per-element part of a style set (what `style.update` takes). */
 export const withoutCustom = (s: ElementStyles) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== "custom")) as Record<string, Partial<ElementStyle>>;
 const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase());
@@ -200,13 +191,25 @@ const humanise = (key: string) => key.replace(/_/g, " ").replace(/^./, (c) => c.
 const pxOf = (pt: number) => `${(pt * 4) / 3}px`;
 
 function styleCss(style: ElementStyle): React.CSSProperties {
+  // A ruled left or right side sits outside the indent, so the text does not move.
+  const outset = (ruled: boolean) => (ruled ? style.border_padding + style.border_width : 0);
+  const rule = (ruled: boolean) => (ruled ? `${pxOf(style.border_width)} solid currentColor` : undefined);
+  const room = (ruled: boolean) => (ruled ? pxOf(style.border_padding) : 0);
   return {
+    borderTop: rule(style.border_top),
+    borderRight: rule(style.border_right),
+    borderBottom: rule(style.border_bottom),
+    borderLeft: rule(style.border_left),
+    paddingTop: room(style.border_top),
+    paddingRight: room(style.border_right),
+    paddingBottom: room(style.border_bottom),
+    paddingLeft: room(style.border_left),
     fontFamily: style.font.trim() ? `"${style.font}", serif` : "serif",
     fontSize: pxOf(style.size),
     lineHeight: style.leading,
-    marginLeft: pxOf(Math.max(0, style.indent)),
-    marginRight: pxOf(Math.max(0, style.right_indent)),
-    textIndent: pxOf(style.first_line_indent),
+    marginLeft: pxOf(Math.max(0, style.indent) - outset(style.border_left)),
+    marginRight: pxOf(Math.max(0, style.right_indent) - outset(style.border_right)),
+    textIndent: style.drop_cap ? 0 : pxOf(style.first_line_indent),
     marginTop: pxOf(Math.max(0, style.before)),
     marginBottom: pxOf(Math.max(0, style.after)),
     textAlign: style.align === "Justify" ? "justify" : style.align === "Center" ? "center" : style.align === "Right" ? "right" : "left",
@@ -251,7 +254,7 @@ function StylePreview({ sheet, selected }: { sheet: StyleSheet; selected: string
   return (
     <div className={css.stylePreview} role="img" aria-label={tr("Preview of all styles")} style={page}>
       {sheet.styles.map((x) => (
-        <p key={x.id} data-style={x.id} data-selected={x.id === selected ? "true" : undefined} style={styleCss(x.format)}>{sampleText(x)}</p>
+        <p key={x.id} data-style={x.id} data-selected={x.id === selected ? "true" : undefined} className={x.format.drop_cap && sheet.id === "prose" ? css.dropCap : undefined} style={styleCss(x.format)}>{sampleText(x)}</p>
       ))}
     </div>
   );
@@ -265,15 +268,36 @@ function Styles() {
   const [styleId, setStyleId] = useState("body");
   const [adding, setAdding] = useState("");
   const fail = (e: Error) => say(e.message, true);
-  const load = () => void api.styleSheets().then(setSheets, fail);
-  useEffect(load, []);
+  // A reply that arrives while newer typing is still waiting must not undo it.
+  const load = () => void api.styleSheets().then((next) => void (pending.current || setSheets(next)), fail);
+  const pending = useRef<{ sheet: string; id: string; format: Partial<ElementStyle> } | null>(null);
+  const timer = useRef(0);
+  const flush = () => {
+    window.clearTimeout(timer.current);
+    const edit = pending.current;
+    if (!edit) return;
+    pending.current = null;
+    void api.styleEdit(edit).then(load, (e: Error) => { fail(e); load(); });
+  };
+  useEffect(() => {
+    load();
+    return flush;
+  }, []);
   const send = (p: Promise<unknown>) => void p.then(load, fail);
   if (!sheets) return <p className={css.muted}>{tr("Loading…")}</p>;
   const sheet = sheets.find((x) => x.id === sheetId) ?? sheets[0];
   const style = sheet.styles.find((x) => x.id === styleId) ?? sheet.styles[0];
   const custom = style.semantic_kind === null && !["body", "chapter-heading", "image", "image-caption"].includes(style.id);
   const f = style.format;
-  const save = (format: Partial<ElementStyle>) => send(api.styleEdit({ sheet: sheet.id, id: style.id, format }));
+  /** The preview follows at once; the project is told as soon as the typing pauses. */
+  const save = (format: Partial<ElementStyle>) => {
+    setSheets(sheets.map((x) => (x.id !== sheet.id ? x : { ...x, styles: x.styles.map((y) => (y.id !== style.id ? y : { ...y, format: { ...y.format, ...format } })) })));
+    const waiting = pending.current;
+    if (waiting && (waiting.sheet !== sheet.id || waiting.id !== style.id)) flush();
+    pending.current = { sheet: sheet.id, id: style.id, format: { ...pending.current?.format, ...format } };
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(flush, 250);
+  };
   const pickSheet = (id: string) => {
     const next = sheets.find((x) => x.id === id);
     setSheetId(id);
@@ -296,6 +320,9 @@ function Styles() {
         <select value={style.id} onChange={(e) => setStyleId(e.target.value)} aria-label={tr("Style")}>
           {sheet.styles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
+      </div>
+      <div className={css.formRow}>
+        <span />
         <input type="text" placeholder={tr("New style name")} aria-label={tr("New style name")} value={adding} onChange={(e) => setAdding(e.target.value)} />
         <button
           type="button"
@@ -317,27 +344,7 @@ function Styles() {
           {sheet.styles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
         </select>
       </label>
-      <div className={css.styleGrid} key={sheet.id + style.id + JSON.stringify(f)}>
-        <label>
-          {tr("Font")}
-          <input type="text" aria-label={tr("Font")} defaultValue={f.font} onBlur={(e) => e.target.value !== f.font && save({ font: e.target.value })} />
-        </label>
-        {NUMBERS.map((n) => (
-          <label key={n}>
-            {NUMBER_LABEL[n]()}
-            <input type="number" step="0.5" aria-label={NUMBER_LABEL[n]()} defaultValue={Math.round(f[n] * 100) / 100} onBlur={(e) => e.target.value !== "" && Math.abs(Number(e.target.value) - f[n]) > 0.005 && save({ [n]: Number(e.target.value) })} />
-          </label>
-        ))}
-        <label>
-          {tr("Alignment")}
-          <select value={f.align} aria-label={tr("Alignment")} onChange={(e) => save({ align: e.target.value as ElementStyle["align"] })}>
-            {ALIGN.map((a) => <option key={a} value={a}>{a === "Left" ? tr("Left") : a === "Center" ? tr("Centre") : a === "Right" ? tr("Right") : tr("Justify")}</option>)}
-          </select>
-        </label>
-      </div>
-      <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-        {FLAGS.map((x) => <Switch key={x} label={FLAG_LABEL[x]()} value={f[x]} on={(v) => save({ [x]: v })} />)}
-      </div>
+      <StyleFields key={sheet.id + style.id} format={f} prose={sheet.id === "prose"} onChange={save} />
       {sheet.id !== "prose" && (
         <>
           <h3 className={css.group}>{tr("Page margins")}</h3>

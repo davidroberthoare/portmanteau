@@ -25,7 +25,7 @@ fn prose_project() -> Project {
     });
     p.sync_element_styles_from_sheets();
     let doc = p.document_mut(&id).unwrap();
-    doc.content.paragraphs.push(RichParagraph { parallel: false, drop_cap: false, border: false,
+    doc.content.paragraphs.push(RichParagraph { parallel: false,
         style_id: "zqcustom".into(),
         content: vec![InlineContent::Text(TextRun::plain("Zqcustom words"))],
     });
@@ -86,9 +86,10 @@ enum Setting {
     Indent,
     Before,
     After,
+    Border,
 }
 
-const ALL: [Setting; 11] = [
+const ALL: [Setting; 12] = [
     Setting::Bold,
     Setting::Italic,
     Setting::Underline,
@@ -100,6 +101,7 @@ const ALL: [Setting; 11] = [
     Setting::Indent,
     Setting::Before,
     Setting::After,
+    Setting::Border,
 ];
 
 /// A style that differs from the default in exactly one way (or nothing).
@@ -116,6 +118,10 @@ fn apply(style: &mut ElementStyle, setting: Setting) {
         Setting::Indent => style.indent = 33.0,
         Setting::Before => style.before = 13.0,
         Setting::After => style.after = 15.0,
+        Setting::Border => {
+            style.border_top = true;
+            style.border_left = true;
+        }
     }
 }
 
@@ -136,6 +142,7 @@ fn neutral() -> ElementStyle {
         bold: false,
         underline: false,
         strikethrough: false,
+        ..ElementStyle::default()
     }
 }
 
@@ -166,6 +173,7 @@ fn pdf_shows(layout: &crate::pdf::PdfLayout, marker: &str, setting: Setting, fra
         Setting::FirstLine | Setting::Indent => item.x > frame_left + 15.0,
         // Space shows only against another line; see `pdf_space_shows`.
         Setting::Before | Setting::After => true,
+        Setting::Border => layout.pages.iter().any(|p| p.boxes.iter().any(|b| b.top && b.left && !b.bottom)),
     }
 }
 
@@ -192,6 +200,7 @@ fn html_shows(html: &str, marker: &str, setting: Setting) -> bool {
         Setting::Indent => decl.contains("33.0pt"),
         Setting::Before => decl.contains("13.0pt"),
         Setting::After => decl.contains("15.0pt"),
+        Setting::Border => decl.contains("border-top") && decl.contains("border-left"),
     }
 }
 
@@ -230,6 +239,7 @@ fn docx_shows(xml: &str, marker: &str, setting: Setting) -> bool {
         Setting::Indent => xml.contains("w:left=\"660\""),
         Setting::Before => xml.contains("w:before=\"260\""),
         Setting::After => xml.contains("w:after=\"300\""),
+        Setting::Border => xml.contains("<w:pBdr><w:top ") && xml.contains("<w:left "),
     }
 }
 

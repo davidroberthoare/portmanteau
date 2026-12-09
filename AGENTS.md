@@ -477,10 +477,10 @@ When you add a command, update **all** of these:
 | `style.sheets` | The project's style sheets: per writing mode the page margins and the named paragraph styles (id, name, look, next style) | `{}` |
 | `style.sheet` | Change a style sheet's page margins | `{"sheet":"film-screenplay","margins":{"left":108}}` |
 | `style.add` | Add a named paragraph style to a style sheet | `{"sheet":"prose","name":"Epigraph"}` |
-| `style.edit` | Change a named paragraph style: `format` (font, size, leading, indents, before, after, align, flags), `next_style` (what Enter moves to; null = repeat) or, for a style you added, `name` | `{"sheet":"prose","id":"epigraph","format":{"italic":true},"next_style":"body"}` |
+| `style.edit` | Change a named paragraph style: `format` (font, size, leading, indents, before, after, align, flags, border_top/right/bottom/left, border_width, border_padding, drop_cap), `next_style` (what Enter moves to; null = repeat) or, for a style you added, `name` | `{"sheet":"prose","id":"epigraph","format":{"italic":true},"next_style":"body"}` |
 | `style.remove` | Remove a style you added; paragraphs using it fall back to the sheet's default | `{"sheet":"prose","id":"epigraph"}` |
 | `style.css` | The style sheet of a document (`id`) or by name (`sheet`) with CSS for the Tauri editor: one rule per paragraph style, scoped `.pm-editor p[data-style="…"]`, point values as `calc(N * var(--pt))`. Answers `{css, sheet}` | `{"id":"doc-..."}` |
-| `style.update` | Change one or more per-element styles (font, size, leading, indents, before, after, align, uppercase, italic, bold, underline, strikethrough) | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
+| `style.update` | Change one or more per-element styles (font, size, leading, indents, before, after, align, uppercase, italic, bold, underline, strikethrough, border_top/right/bottom/left, border_width, border_padding, drop_cap) | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
 | `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}` |
 | `commands` | This catalogue | `{}` |
 

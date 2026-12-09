@@ -76,7 +76,6 @@ pub struct Face {
     /// A marker-pen background behind the text.
     pub highlight: bool,
     /// A thin box round the text.
-    pub border: bool,
     /// A web address the text opens when clicked, as a number from
     /// `link_id` (0 = none). Kept in the face so that text with a different
     /// link is a different segment.
@@ -129,7 +128,6 @@ impl Face {
             underline: false,
             strike: false,
             highlight: false,
-            border: false,
             link: 0,
             note: 0,
         }
@@ -149,10 +147,6 @@ impl Face {
         Self { highlight: self.highlight || on, ..self }
     }
 
-    /// The same face boxed when `on`.
-    fn with_border(self, on: bool) -> Self {
-        Self { border: self.border || on, ..self }
-    }
 
     /// The same face with a line under or through it, or raised/lowered.
     pub fn with_decoration(self, underline: bool, strike: bool) -> Self {
@@ -172,7 +166,6 @@ impl Face {
             underline: false,
             strike: false,
             highlight: false,
-            border: false,
             link: 0,
             note: 0,
         }
@@ -288,7 +281,7 @@ fn face_for_char(c: char, base: Face) -> Face {
     if measured.has_char(c) {
         base
     } else {
-        Face::fallback().with_decoration(base.underline, base.strike).with_highlight(base.highlight).with_border(base.border)
+        Face::fallback().with_decoration(base.underline, base.strike).with_highlight(base.highlight)
     }
 }
 
@@ -377,6 +370,25 @@ pub struct PdfBox {
     pub y: f32,
     pub width: f32,
     pub height: f32,
+    /// Which sides are ruled. A box broken over two pages is open where it breaks.
+    pub top: bool,
+    pub right: bool,
+    pub bottom: bool,
+    pub left: bool,
+    /// Thickness of the rule, points.
+    pub stroke: f32,
+}
+
+/// The box round the paragraph being set: what it covers of one page so far.
+struct BoxRun {
+    page: usize,
+    top: f32,
+    bottom: f32,
+    /// Left edge and measure of the text, within the text frame.
+    indent: f32,
+    width: f32,
+    /// This is the paragraph's first piece, so it has the top rule.
+    first: bool,
 }
 
 impl PdfPageLayout {
@@ -775,18 +787,44 @@ impl Flow {
         self.cursor += height;
     }
 
-    /// Record a box round lines `(page, top, bottom)`; `indent` and `width`
-    /// give its left edge and measure within the text frame.
-    fn add_box(&mut self, (page, top, bottom): (usize, f32, f32), indent: f32, width: f32, pad: f32) {
+    /// Grow the box round the paragraph being set by the line just placed,
+    /// starting a new piece when that line opened a new page.
+    fn box_line(&mut self, open: &mut Option<BoxRun>, style: &ElementStyle, scale: f32, leading: f32, indent: f32, width: f32) {
+        if !style.has_border() {
+            return;
+        }
+        let page = self.pages.len();
+        let (top, bottom) = (self.cursor - leading, self.cursor);
+        if let Some(run) = open {
+            if run.page == page {
+                run.bottom = bottom;
+                return;
+            }
+        }
+        let first = open.is_none();
+        if let Some(done) = open.replace(BoxRun { page, top, bottom, indent, width, first }) {
+            self.add_box(done, style, scale, false);
+        }
+    }
+
+    /// Record one piece of a box; `last` gives it the bottom rule.
+    fn add_box(&mut self, run: BoxRun, style: &ElementStyle, scale: f32, last: bool) {
+        let pad = style.border_padding.max(0.0) * scale;
+        let y = if run.first { run.top - pad } else { run.top };
         let boxed = PdfBox {
-            x: self.frame.left + indent - pad,
-            y: top - pad,
-            width: width + pad * 2.0,
-            height: bottom - top + pad * 2.0,
+            x: self.frame.left + run.indent - pad,
+            y,
+            width: run.width + pad * 2.0,
+            height: run.bottom + if last { pad } else { 0.0 } - y,
+            top: style.border_top && run.first,
+            right: style.border_right,
+            bottom: style.border_bottom && last,
+            left: style.border_left,
+            stroke: style.border_width.max(0.0) * scale,
         };
-        if page == self.pages.len() {
+        if run.page == self.pages.len() {
             self.current.boxes.push(boxed);
-        } else if let Some(finished) = self.pages.get_mut(page) {
+        } else if let Some(finished) = self.pages.get_mut(run.page) {
             finished.boxes.push(boxed);
         }
     }
@@ -1208,8 +1246,9 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
                 continue;
             }
 
-            let before = format.before.max(0.0) * scale;
-            let after = format.after.max(0.0) * scale;
+            let pad = format.border_padding.max(0.0) * scale;
+            let before = format.before.max(0.0) * scale + if format.border_top { pad } else { 0.0 };
+            let after = format.after.max(0.0) * scale + if format.border_bottom { pad } else { 0.0 };
             let needed = before + lines.len() as f32 * leading;
             let widowed_cue = block.kind == ElementKind::Character
                 && flow.cursor + needed + leading * 2.0
@@ -1225,6 +1264,7 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
             // paragraph; the offset into the paragraph leaves them out.
             let lead = text.chars().count().saturating_sub(block.text.chars().count());
             let mut offset = 0usize;
+            let mut open_box: Option<BoxRun> = None;
             for (line_index, line) in lines.iter().enumerate() {
                 flow.line = Some(LineSource {
                     paragraph: *paragraph_index,
@@ -1260,6 +1300,10 @@ fn script_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
                     leading,
                     if first { before } else { 0.0 },
                 );
+                flow.box_line(&mut open_box, format, scale, leading, indent, width);
+            }
+            if let Some(done) = open_box {
+                flow.add_box(done, format, scale, true);
             }
             flow.line = None;
             flow.space(after);
@@ -1853,14 +1897,16 @@ fn flow_chapter_heading(
     let mut chars = Vec::new();
     push_text(&mut chars, title, face);
     let lines = wrap_chars(&chars, width, size);
-    let before = style.before.max(0.0);
-    let after = style.after.max(0.0);
+    let pad = style.border_padding.max(0.0);
+    let before = style.before.max(0.0) + if style.border_top { pad } else { 0.0 };
+    let after = style.after.max(0.0) + if style.border_bottom { pad } else { 0.0 };
     let needed = before + lines.len() as f32 * leading;
     flow.ensure(needed);
     // A chapter opener keeps its space above even at the top of a page: that
     // drop is how a book sinks its chapter heads.
     let sink = if flow.current.is_blank() { before } else { 0.0 };
     flow.cursor += sink;
+    let mut open_box: Option<BoxRun> = None;
     for (index, line) in lines.iter().enumerate() {
         let line_width = chars_width(line, size);
         let left = flow.frame.left + indent;
@@ -1877,6 +1923,10 @@ fn flow_chapter_heading(
             leading,
             if index == 0 && sink == 0.0 { before } else { 0.0 },
         );
+        flow.box_line(&mut open_box, style, 1.0, leading, indent, width);
+    }
+    if let Some(done) = open_box {
+        flow.add_box(done, style, 1.0, true);
     }
     flow.space(after);
 }
@@ -1961,7 +2011,7 @@ fn flow_prose_paragraph(
                 let face = base.with_marks(bold, italic).with_decoration(
                     format.underline || run.marks.contains(&InlineMark::Underline),
                     format.strikethrough || run.marks.contains(&InlineMark::Strikethrough)
-                ).with_highlight(run.marks.contains(&InlineMark::Highlight)).with_border(run.marks.contains(&InlineMark::Border));
+                ).with_highlight(run.marks.contains(&InlineMark::Highlight));
                 // A web link is underlined and clickable in the PDF.
                 let face = match run.link.as_deref().and_then(crate::export_href) {
                     Some(url) => face.with_decoration(true, false).with_link(link_id(&url)),
@@ -1997,7 +2047,7 @@ fn flow_prose_paragraph(
     let leading = (size * format.leading.max(0.9)).max(size + 2.0);
     // A drop cap: the first letter is set large beside the first three lines.
     let mut cap: Option<(StyledChar, f32, f32)> = None;
-    if paragraph.drop_cap && !chars.is_empty() && !chars[0].c.is_whitespace() {
+    if format.drop_cap && !chars.is_empty() && !chars[0].c.is_whitespace() {
         let letter = chars.remove(0);
         let cap_size = (2.0 * leading + 0.7 * size) / 0.7;
         let cap_width = text_width(&letter.c.to_string(), letter.face, cap_size) + 3.0;
@@ -2012,8 +2062,10 @@ fn flow_prose_paragraph(
     let right_indent = format.right_indent.max(0.0);
     let width = (flow.frame.content_width() - indent - right_indent).max(24.0);
     let first_indent = format.first_line_indent.max(0.0);
-    let before = format.before.max(0.0);
-    let after = format.after.max(0.0);
+    // A ruled top or bottom takes its own room above or below the text.
+    let pad = format.border_padding.max(0.0);
+    let before = format.before.max(0.0) + if format.border_top { pad } else { 0.0 };
+    let after = format.after.max(0.0) + if format.border_bottom { pad } else { 0.0 };
     let first_extra = first_indent.min(width * 0.5);
     let start_y = flow.cursor + if flow.current.is_blank() { 0.0 } else { before };
     let lines = {
@@ -2027,9 +2079,7 @@ fn flow_prose_paragraph(
     };
 
     let mut offset = 0usize;
-    // The box round a bordered paragraph: (page, top, bottom) of what is open.
-    let mut open_box: Option<(usize, f32, f32)> = None;
-    let pad = 3.0;
+    let mut open_box: Option<BoxRun> = None;
     for (index, line) in lines.iter().enumerate() {
         flow.line = paragraph.index.map(|paragraph| LineSource {
             paragraph,
@@ -2071,24 +2121,21 @@ fn flow_prose_paragraph(
                 source: None,
             });
         }
-        if paragraph.boxed {
-            let page = flow.pages.len();
-            let (top, bottom) = (flow.cursor - leading, flow.cursor);
-            open_box = match open_box {
-                Some((open_page, open_top, _)) if open_page == page => Some((page, open_top, bottom)),
-                Some(done) => {
-                    flow.add_box(done, indent + side_left, width - side_taken, pad);
-                    Some((page, top, bottom))
-                }
-                None => Some((page, top, bottom)),
-            };
-        }
+        flow.box_line(&mut open_box, format, 1.0, leading, indent + side_left, width - side_taken);
     }
-    if let Some(done) = open_box {
-        flow.add_box(done, indent, width, pad);
+    // A short paragraph still leaves room for the rest of its drop cap.
+    if cap.is_some() {
+        flow.cursor += 3usize.saturating_sub(lines.len()) as f32 * leading;
+    }
+    if let Some(mut done) = open_box {
+        // …and its box goes round the whole cap.
+        if done.page == flow.pages.len() {
+            done.bottom = done.bottom.max(flow.cursor);
+        }
+        flow.add_box(done, format, 1.0, true);
     }
     flow.line = None;
-    flow.space(after + if paragraph.boxed { pad } else { 0.0 });
+    flow.space(after);
 }
 
 /// A picture pinned to the left or right edge of the measure with the text
@@ -2169,8 +2216,6 @@ fn flow_wrapped_text(
         captioned: false,
         float_caption: false,
         note: None,
-        boxed: false,
-        drop_cap: false,
         parallel: false,
     };
     flow_prose_paragraph(flow, &paragraph, format, fallback_font);
@@ -2571,16 +2616,25 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
             surface.pop();
         }
         for boxed in &page_layout.boxes {
-            if let Some(rect) = krilla::geom::Rect::from_xywh(boxed.x, boxed.y, boxed.width, boxed.height) {
-                let mut builder = krilla::geom::PathBuilder::new();
-                builder.push_rect(rect);
-                if let Some(path) = builder.finish() {
-                    surface.set_fill(None);
-                    surface.set_stroke(Some(krilla::paint::Stroke { width: 0.6, ..Default::default() }));
-                    surface.draw_path(&path);
-                    surface.set_stroke(None);
-                    surface.set_fill(Some(Fill::default()));
+            let (x0, y0, x1, y1) = (boxed.x, boxed.y, boxed.x + boxed.width, boxed.y + boxed.height);
+            let mut builder = krilla::geom::PathBuilder::new();
+            for (on, from, to) in [
+                (boxed.top, (x0, y0), (x1, y0)),
+                (boxed.right, (x1, y0), (x1, y1)),
+                (boxed.bottom, (x1, y1), (x0, y1)),
+                (boxed.left, (x0, y1), (x0, y0)),
+            ] {
+                if on {
+                    builder.move_to(from.0, from.1);
+                    builder.line_to(to.0, to.1);
                 }
+            }
+            if let Some(path) = builder.finish() {
+                surface.set_fill(None);
+                surface.set_stroke(Some(krilla::paint::Stroke { width: boxed.stroke, ..Default::default() }));
+                surface.draw_path(&path);
+                surface.set_stroke(None);
+                surface.set_fill(Some(Fill::default()));
             }
         }
         for item in &page_layout.items {
@@ -2615,19 +2669,6 @@ fn draw(project: &Project, layout: &PdfLayout) -> Result<Vec<u8>, String> {
                 if let Some(url) = link_url(segment.face.link) {
                     if let Some(rect) = krilla::geom::Rect::from_xywh(x, baseline - size * 0.85, width, size * 1.1) {
                         links.push((rect, url));
-                    }
-                }
-                if segment.face.border {
-                    if let Some(rect) = krilla::geom::Rect::from_xywh(x, baseline - size * 0.85, width, size * 1.1) {
-                        let mut builder = krilla::geom::PathBuilder::new();
-                        builder.push_rect(rect);
-                        if let Some(path) = builder.finish() {
-                            surface.set_fill(None);
-                            surface.set_stroke(Some(krilla::paint::Stroke { width: (size / 24.0).max(0.4), ..Default::default() }));
-                            surface.draw_path(&path);
-                            surface.set_stroke(None);
-                            surface.set_fill(Some(Fill::default()));
-                        }
                     }
                 }
                 for (on, offset) in [(segment.face.underline, 0.12), (segment.face.strike, -0.3)] {
@@ -2983,7 +3024,7 @@ mod tests {
         );
         let doc = project.document_mut(&id).unwrap();
         doc.content = portmanteau_core::RichDocument {
-            paragraphs: vec![portmanteau_core::RichParagraph { parallel: false, drop_cap: false, border: false,
+            paragraphs: vec![portmanteau_core::RichParagraph { parallel: false,
                 style_id: "action".into(),
                 content: vec![InlineContent::Text(portmanteau_core::TextRun::plain(
                     "A room with no exits.",

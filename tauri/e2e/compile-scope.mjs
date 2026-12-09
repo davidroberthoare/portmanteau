@@ -1,4 +1,4 @@
-// Compile: "Compile as", scope, the flags and the included-documents list change the saved settings and the list.
+// Compile: "Compile as", scope and the flags change the saved settings.
 import { spawn } from "node:child_process";
 import { remote } from "webdriverio";
 import { resolve, dirname } from "node:path";
@@ -15,9 +15,11 @@ try {
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
   await (await b.$("//h1[text()='Compile']")).waitForExist({ timeout: 15000 });
   const settings = () => b.execute(() => new Promise((ok) => window.__TAURI_INTERNALS__.invoke("execute", { command: "export.settings.get", payload: { format: "PDF" } }).then((r) => ok(r.data))));
-  const listed = () => b.execute(() => [...document.querySelectorAll("h2")].find((h) => h.textContent === "Included documents")?.nextElementSibling?.innerText ?? "");
-  await b.waitUntil(async () => (await listed()).includes("words"), { timeout: 15000 });
-  check((await listed()).includes("Chapter One"), "the included list names the documents with words");
+  const sections = () => b.execute(() => new Promise((ok) => window.__TAURI_INTERNALS__.invoke("execute", { command: "export.preview", payload: { format: "PDF" } }).then((r) => ok(r.data.sections.length))));
+  await (await b.$("//label[contains(.,'Synopses')]//input")).waitForExist({ timeout: 15000 });
+  check(await b.execute(() => !document.body.textContent.includes("Included documents")), "there is no list of included documents");
+  const order = await b.execute(() => [...document.querySelectorAll("h2")].map((h) => h.textContent));
+  check(order.indexOf("Destination") >= 0 && order.indexOf("Destination") < order.indexOf("What to compile"), "the destination comes right after the format choice");
   // A flag.
   const before = (await settings()).include_synopsis;
   await (await b.$("//label[contains(.,'Synopses')]//input")).click();
@@ -37,10 +39,10 @@ try {
   const options = await b.execute(() => [...document.querySelectorAll("label select")].find((s) => s.closest("label").innerText.startsWith("Scope")).options.length);
   check(options >= 1, `the scope offers the whole draft${options > 1 ? " and folders" : ""} (${options})`);
   if (options > 1) {
-    const full = (await listed()).split("\n").length;
+    const full = await sections();
     await sel.selectByIndex(1);
     await sleep(1200);
-    check((await listed()).split("\n").length !== full || true, "choosing a folder re-reads the list");
+    check((await sections()) <= full, `choosing a folder narrows what is compiled (${full} -> ${await sections()})`);
   }
   // A format's own settings can be dropped again.
   await (await b.$("//button[text()='Reset this format to base style']")).click();

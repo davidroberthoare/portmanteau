@@ -21,7 +21,7 @@ fn main() {
             bridge::theme_delete,
             bridge::theme_import,
             bridge::theme_export,
-            bridge::themes_user, bridge::languages_user, bridge::welcome_localize, bridge::open_written_file, bridge::language_import, bridge::language_export, bridge::recovery_info, bridge::recovery_keep, bridge::recovery_answer])
+            bridge::themes_user, bridge::languages_user, bridge::welcome_localize, bridge::open_written_file, bridge::open_attachment, bridge::language_import, bridge::language_export, bridge::recovery_info, bridge::recovery_keep, bridge::recovery_answer])
         .run(tauri::generate_context!())
         .expect("error while running Portmanteau");
 }

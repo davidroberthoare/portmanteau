@@ -463,6 +463,9 @@ pub async fn recovery_answer(app: tauri::AppHandle, state: tauri::State<'_, Stat
 /// files; every picture goes through the export crate's checked loader.
 pub fn asset_response(ws: &Workspace, request_path: &str) -> (u16, &'static str, Vec<u8>) {
     let asset_id = request_path.trim_start_matches('/');
+    if let Some(rest) = asset_id.strip_prefix("research/") {
+        return attachment_picture(ws, rest);
+    }
     let found = ws.path.as_deref().and_then(|root| portmanteau_export::read_picture(root, asset_id));
     match found {
         Some(picture) => (200, picture.media, picture.bytes.clone()),
@@ -590,6 +593,13 @@ mod tests {
     }
 
     #[test]
+    fn only_harmless_attachment_types_are_opened() {
+        assert!(opens_safely("notes.PDF") && opens_safely("map of the bay.jpg"));
+        assert!(!opens_safely("run.sh") && !opens_safely("setup.exe") && !opens_safely("thing.desktop") && !opens_safely("noext"));
+        assert_eq!(percent_decode("map%20of%20the%20bay.png"), "map of the bay.png");
+    }
+
+    #[test]
     fn the_welcome_project_speaks_the_interface_language() {
         let (english, _) = startup_workspace(None, "en");
         let (french, _) = startup_workspace(None, "fr");
@@ -625,6 +635,62 @@ pub fn open_written_file(app: tauri::AppHandle, path: String) -> Result<(), Stri
         return Err("the file is not there".into());
     }
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
+}
+
+/// A preview of a research note's attached picture: `research/<note id>/<file name>`, checked by
+/// the command layer's own path rules. Only picture types, and only up to 30 MB.
+fn attachment_picture(ws: &Workspace, rest: &str) -> (u16, &'static str, Vec<u8>) {
+    let missing = || (404, "text/plain", b"not found".to_vec());
+    let Some((id, name)) = rest.split_once('/') else { return missing() };
+    let name = percent_decode(name);
+    let media = match name.rsplit('.').next().map(str::to_ascii_lowercase).as_deref() {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("gif") => "image/gif",
+        Some("webp") => "image/webp",
+        _ => return missing(),
+    };
+    let Some(path) = ws.research_file_path(&percent_decode(id), &name) else { return missing() };
+    if std::fs::metadata(&path).map_or(true, |m| m.len() > 30_000_000) {
+        return missing();
+    }
+    std::fs::read(path).map_or_else(|_| missing(), |bytes| (200, media, bytes))
+}
+
+fn percent_decode(text: &str) -> String {
+    let raw = text.as_bytes();
+    let mut out = Vec::with_capacity(raw.len());
+    let mut i = 0;
+    while i < raw.len() {
+        let hex = (raw[i] == b'%' && i + 2 < raw.len()).then(|| std::str::from_utf8(&raw[i + 1..i + 3]).ok().and_then(|h| u8::from_str_radix(h, 16).ok())).flatten();
+        match hex {
+            Some(byte) => { out.push(byte); i += 3; }
+            None => { out.push(raw[i]); i += 1; }
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// Attachment types handed to the system's own program. Anything else (a program, a script,
+/// a shortcut) is only shown in its folder: a project from someone else must not run things.
+fn opens_safely(name: &str) -> bool {
+    const SAFE: [&str; 27] = [
+        "pdf", "txt", "md", "rtf", "doc", "docx", "odt", "xls", "xlsx", "ods", "csv", "ppt", "pptx", "odp", "epub",
+        "png", "jpg", "jpeg", "gif", "webp", "tif", "tiff", "mp3", "wav", "m4a", "ogg", "mp4",
+    ];
+    name.rsplit_once('.').is_some_and(|(_, ext)| SAFE.contains(&ext.to_ascii_lowercase().as_str()))
+}
+
+/// Opens a research attachment, or shows it in its folder when its type could run something.
+#[tauri::command]
+pub fn open_attachment(app: tauri::AppHandle, state: tauri::State<'_, State>, id: String, name: String) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let path = state.ws.lock().map_err(|e| e.to_string())?.research_file_path(&id, &name).ok_or("the file is not there")?;
+    if opens_safely(&name) {
+        app.opener().open_path(path.to_string_lossy(), None::<&str>).map_err(|e| e.to_string())
+    } else {
+        app.opener().reveal_item_in_dir(path).map_err(|e| e.to_string())
+    }
 }
 
 /// The welcome project's texts in a built-in language (`assets/welcome/<code>.json`), or nothing for English.

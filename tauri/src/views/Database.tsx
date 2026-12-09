@@ -9,6 +9,37 @@ import css from "./views.module.css";
 
 const swatch = (n: number) => (n === 0 ? "var(--border)" : `hsl(${(n * 47) % 360} 55% 60%)`);
 
+/** An item's tags as chips: Enter or a comma adds one, × (or Backspace on an empty box) removes it. */
+function TagField({ tags, onChange }: { tags: string[]; onChange: (tags: string[]) => void }) {
+  const [text, setText] = useState("");
+  const add = (value: string) => {
+    const fresh = value.split(",").map((t) => t.trim().replace(/^#/, "")).filter((t) => t && !tags.includes(t));
+    setText("");
+    if (fresh.length) onChange([...tags, ...fresh]);
+  };
+  return (
+    <div className={css.formRow}>
+      <span>{tr("Tags")}</span>
+      <div className={css.tags} style={{ flex: 1 }}>
+        {tags.map((t) => (
+          <span key={t} className={css.chip}>#{t}<button type="button" aria-label={trf("Remove {name}", { name: t })} onClick={() => onChange(tags.filter((x) => x !== t))}>×</button></span>
+        ))}
+        <input
+          value={text}
+          aria-label={tr("Tags")}
+          placeholder={tr("Add a tag…")}
+          onChange={(e) => (e.target.value.includes(",") ? add(e.target.value) : setText(e.target.value))}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") { e.preventDefault(); add(text); }
+            else if (e.key === "Backspace" && !text && tags.length) onChange(tags.slice(0, -1));
+          }}
+          onBlur={() => add(text)}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** The story database: characters, places, events, props and custom items with tags, notes and where they appear. */
 export function Database() {
   const { select, setView, say } = useUi();
@@ -36,8 +67,11 @@ export function Database() {
     return (!kind || i.kind === kind) && (!tag || i.tags.includes(tag)) && (!q || `${i.title} ${i.tags.join(" ")}`.toLowerCase().includes(q));
   });
   const add = () => void api.itemAdd({ kind: kind || "Character", title: tr("New item") }).then(({ id }) => setChosen(id), fail);
+  // Only a project with scripts has character cues to read.
+  const [hasScripts, setHasScripts] = useState(false);
+  useEffect(() => void api.documentList().then((rows) => setHasScripts(rows.some((r) => r.kind !== "Folder" && ["Screenplay", "StagePlay", "TvScript"].includes(r.medium))), () => {}), []);
   const fromCues = () =>
-    void api.itemFromCues().then((r) => say(r.added?.length ? trf("{n} characters added", { n: r.added.length }) : tr("No new characters")), fail);
+    void api.itemFromCues().then((r) => say(r.added?.length ? trf("{n} characters added", { n: r.added.length }) : tr("Every name in the scripts' cues is already in the Database.")), fail);
   const current = detail?.item;
   const update = (change: Parameters<typeof api.itemUpdate>[0]) => void api.itemUpdate(change).catch(fail);
   const remove = async () => {
@@ -61,10 +95,12 @@ export function Database() {
             <button type="button" className={css.primary} onClick={add}>{tr("+ New item")}</button>
           </div>
         </div>
-        <div className={css.tools} style={{ marginLeft: 0 }}>
-          <button type="button" onClick={fromCues}>{tr("Characters from scripts")}</button>
-        </div>
-        <input type="search" value={query} placeholder={tr("Search the database")} aria-label={tr("Search the database")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%", boxSizing: "border-box", padding: 5, marginTop: 8 }} />
+        {hasScripts && (
+          <div className={css.tools} style={{ marginLeft: 0 }}>
+            <button type="button" title={tr("Add a character for each name in the scripts' cues that is not in the Database yet")} onClick={fromCues}>{tr("Characters from scripts")}</button>
+          </div>
+        )}
+        <input type="search" value={query} placeholder={tr("Search the database")} aria-label={tr("Search the database")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%", marginTop: 8 }} />
         <div className={css.chips}>
           <button type="button" aria-pressed={kind === ""} onClick={() => setKind("")}>{trf("All {n}", { n: items.length })}</button>
           {ITEM_KINDS.filter((k) => items.some((i) => i.kind === k)).map((k) => (
@@ -92,7 +128,7 @@ export function Database() {
         {current && detail ? (
           <>
             <div className={css.tools} style={{ marginLeft: 0, flexWrap: "wrap", marginBottom: 8 }}>
-              <input defaultValue={current.title} aria-label={tr("Title")} placeholder={tr("Title")} onBlur={(e) => e.target.value !== current.title && update({ id: current.id, title: e.target.value })} style={{ font: "700 var(--text-title) var(--font-ui)", padding: 4, minWidth: 220 }} />
+              <input defaultValue={current.title} aria-label={tr("Title")} placeholder={tr("Title")} onBlur={(e) => e.target.value !== current.title && update({ id: current.id, title: e.target.value })} style={{ font: "700 var(--text-title) var(--font-ui)", minWidth: 220 }} />
               <select aria-label={tr("Kind")} value={current.kind} onChange={(e) => update({ id: current.id, kind: e.target.value as ItemKind })}>
                 {ITEM_KINDS.map((k) => <option key={k}>{k}</option>)}
               </select>
@@ -103,14 +139,9 @@ export function Database() {
               </span>
               <button type="button" onClick={() => void remove()}>{tr("Delete")}</button>
             </div>
-            <label className={css.muted}>{tr("Tags (comma separated)")}
-              <input defaultValue={current.tags.join(", ")} style={{ width: "100%", boxSizing: "border-box", padding: 5 }} onBlur={(e) => {
-                const next = e.target.value.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean);
-                if (next.join("\n") !== current.tags.join("\n")) update({ id: current.id, tags: next });
-              }} />
-            </label>
+            <TagField tags={current.tags} onChange={(next) => update({ id: current.id, tags: next })} />
             {tags.some((t) => !current.tags.includes(t)) && (
-              <div className={css.tools} style={{ marginLeft: 0, flexWrap: "wrap" }}>
+              <div className={css.tools} style={{ marginLeft: 0, marginTop: 8, flexWrap: "wrap" }}>
                 <span className={css.muted}>{tr("Used elsewhere:")}</span>
                 {tags.filter((t) => !current.tags.includes(t)).slice(0, 12).map((t) => (
                   <button key={t} type="button" title={tr("Add this tag")} onClick={() => update({ id: current.id, tags: [...current.tags, t] })}>+ #{t}</button>

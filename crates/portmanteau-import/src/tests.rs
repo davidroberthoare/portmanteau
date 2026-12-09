@@ -576,16 +576,11 @@ fn word_line_breaks_are_kept_and_page_breaks_are_not() {
 }
 
 #[test]
-fn a_word_paragraph_with_a_border_comes_in_boxed() {
-    let body = format!(
-        "{}{}",
-        r#"<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6"/></w:pBdr></w:pPr><w:r><w:t>Boxed</w:t></w:r></w:p>"#,
-        p(None, &r("Plain")),
-    );
-    let imported = import(ImportFormat::Docx, &docx(None, None, &body), &opts()).unwrap();
-    let paragraphs = &imported.documents[0].content.paragraphs;
-    assert!(paragraphs[0].border);
-    assert!(!paragraphs[1].border);
+fn a_word_paragraph_border_is_left_out_and_reported() {
+    let body = r#"<w:p><w:pPr><w:pBdr><w:top w:val="single" w:sz="6"/></w:pBdr></w:pPr><w:r><w:t>Boxed</w:t></w:r></w:p>"#;
+    let imported = import(ImportFormat::Docx, &docx(None, None, body), &opts()).unwrap();
+    assert_eq!(text_of(&imported.documents[0].content.paragraphs[0]), "Boxed");
+    assert!(imported.warnings.iter().any(|w| w.contains("border")), "{:?}", imported.warnings);
 }
 
 #[test]

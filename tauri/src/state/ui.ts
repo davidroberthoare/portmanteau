@@ -51,6 +51,9 @@ interface UiState {
   setImportOpen: (open: boolean) => void;
   setStatsOpen: (open: boolean) => void;
   toggleGrammar: () => void;
+  /** The spelling and grammar panel beside the page. */
+  checksOpen: boolean;
+  setChecksOpen: (open: boolean) => void;
   /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
   searchText: string;
   setSearchText: (t: string) => void;
@@ -61,6 +64,8 @@ interface UiState {
   setCaretAt: (c: { docId: string; paragraph: number; offset: number } | null) => void;
   setView: (v: View) => void;
   select: (id: string | null) => void;
+  /** The document last chosen outside Research: what the pinned editor shows beside other pages. */
+  writingId: string | null;
   toggleCollapsed: (id: string) => void;
   /** Dragging a panel edge; `commit` remembers the width for the next launch. */
   resize: (panel: "binder" | "inspector" | "split", width: number, commit?: boolean) => void;
@@ -108,9 +113,12 @@ export const useUi = create<UiState>((set, get) => ({
   setImportOpen: (importOpen) => set({ importOpen }),
   setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
+  checksOpen: false,
+  setChecksOpen: (checksOpen) => set({ checksOpen }),
   say: (text, error = false, action) => set({ message: { text, error, action } }),
   setView: (view) => { set({ view }); remember({ view }); },
-  select: (selectedId) => { set({ selectedId }); remember({ doc: selectedId }); },
+  writingId: null,
+  select: (selectedId) => { set((s) => ({ selectedId, writingId: s.view === "research" ? s.writingId : selectedId })); remember({ doc: selectedId }); },
   toggleCollapsed: (id) =>
     set((s) => {
       const next = new Set(s.collapsed);

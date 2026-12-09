@@ -73,3 +73,8 @@ export async function onCloseRequested(decide: () => Promise<boolean>): Promise<
 export async function openFile(path: string): Promise<void> {
   await invoke<void>("open_written_file", { path });
 }
+
+/** Opens a research note's attached file (or shows it in its folder if its type could run something). */
+export async function openAttachment(id: string, name: string): Promise<void> {
+  await invoke<void>("open_attachment", { id, name });
+}

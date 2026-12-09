@@ -122,10 +122,6 @@ pub(crate) struct ProseParagraph {
     /// On the text of a footnote in an HTML or EPUB chapter: the element id it
     /// carries and its number, so the marker in the text can link to it.
     pub(crate) note: Option<(String, usize)>,
-    /// A box drawn round the whole paragraph.
-    pub(crate) boxed: bool,
-    /// The first letter is set large, sunk into the first lines.
-    pub(crate) drop_cap: bool,
     /// Sits beside the paragraph before it, in a second column.
     pub(crate) parallel: bool,
 }
@@ -297,8 +293,6 @@ fn endnotes(
         captioned: false,
         float_caption: false,
         note: None,
-        boxed: false,
-        drop_cap: false,
         parallel: false,
     };
     paragraphs.push(make(heading, "Notes".into(), false));
@@ -362,8 +356,6 @@ fn prose_paragraphs_without_notes(
                 captioned: false,
                 float_caption: false,
                 note: None,
-                boxed: paragraph.border,
-                drop_cap: paragraph.drop_cap,
                 parallel: paragraph.parallel,
             };
             if resolved.is_empty() {
@@ -380,7 +372,7 @@ fn prose_paragraphs_without_notes(
                     right_indent: resolved.format.right_indent,
                     first_line_indent: 0.0,
                     before: 2.0,
-                    ..resolved.format.clone()
+                    ..resolved.format.clone().without_ornaments()
                 };
                 let caption = ProseParagraph {
                     format: style,
@@ -393,8 +385,6 @@ fn prose_paragraphs_without_notes(
                         .standalone_image()
                         .is_some_and(|image| image.wrap && image.align != PictureAlign::Center),
                     note: None,
-                    boxed: false,
-                    drop_cap: false,
                     parallel: false,
                 };
                 out.push(resolved);

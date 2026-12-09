@@ -3,7 +3,8 @@ import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { api, onProjectChanged } from "../api";
-import type { Document, StyleSheet } from "../api";
+import type { Document, DocumentRow, StyleSheet } from "../api";
+import { Peek, useNeighbours } from "./Neighbours";
 import { tr, trf } from "../i18n";
 import { useProject } from "../state/project";
 import { useUi } from "../state/ui";
@@ -14,7 +15,8 @@ import { extensions } from "./schema";
 import { ObjectBar } from "./ObjectBar";
 import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
-import { checksKey, issueAt, type Issue } from "./checks";
+import { ChecksPanel } from "./ChecksPanel";
+import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
 import { FindBar } from "./FindBar";
@@ -34,7 +36,7 @@ interface Loaded {
 }
 
 /** Loads a document and its style sheet, then hands them to the editor. */
-export function ProseEditor({ docId, side = false }: { docId: string; side?: boolean }) {
+export function ProseEditor({ docId, side = false, rows, bare = false }: { docId: string; side?: boolean; rows?: DocumentRow[]; bare?: boolean }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
@@ -52,10 +54,10 @@ export function ProseEditor({ docId, side = false }: { docId: string; side?: boo
   if (failed) return <p className={css.empty}>{failed}</p>;
   if (!loaded) return null;
   // Remounted per document, so each one starts with its own content and history.
-  return <Surface key={docId} loaded={loaded} side={side} />;
+  return <Surface key={docId} loaded={loaded} side={side} rows={rows} bare={bare} />;
 }
 
-function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
+function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; rows?: DocumentRow[]; bare: boolean }) {
   const { doc, sheet } = loaded;
   const say = useUi((s) => s.say);
   const lastSaved = useRef(JSON.stringify(doc.content));
@@ -95,9 +97,9 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
           ? { cycle: (cur, dir) => cycleStyle(sheet, cur, dir), byNumber: (n) => styleByNumber(sheet, n), cue: () => cueKeys.current }
           : undefined,
       }),
-      ...(side ? [] : [Placeholder.configure({ placeholder: tr("Begin at the beginning…") })]),
+      ...(side || bare ? [] : [Placeholder.configure({ placeholder: tr("Begin at the beginning…") })]),
     ],
-    [sheet, isScript, side],
+    [sheet, isScript, side, bare],
   );
   const grammarOn = useUi((s) => s.grammar);
   const [language, setLanguage] = useState("");
@@ -137,6 +139,8 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     return () => window.removeEventListener("pm-find", on);
   }, [side]);
   const editorRef = useRef<Editor | null>(null);
+  const focus = useUi((s) => s.focus);
+  const { prev, next } = useNeighbours(rows, doc.id);
   // The strip above the page: status, words (live) and pages (from the real layout, refreshed after a pause).
   const [wordsNow, setWordsNow] = useState<number | null>(null);
   const [pageCount, setPageCount] = useState<number | null>(null);
@@ -145,18 +149,7 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     const t = window.setTimeout(() => void api.documentList().then((rs) => setPageCount(rs.find((r) => r.id === doc.id)?.pages ?? null), () => {}), 1500);
     return () => window.clearTimeout(t);
   }, [wordsNow, doc.id, side]);
-  // The toolbar's problem stepper asks for the marked word's suggestions to open.
-  useEffect(() => {
-    const open = (e: Event) => {
-      const issue = (e as CustomEvent<Issue>).detail;
-      const view = editorRef.current?.view;
-      if (!view || side) return;
-      const at = view.coordsAtPos(issue.from);
-      showPopup.current({ issue, x: at.left, y: at.bottom + 4 });
-    };
-    window.addEventListener("pm-open-issue", open);
-    return () => window.removeEventListener("pm-open-issue", open);
-  }, [side]);
+  const checksOpen = useUi((s) => s.checksOpen);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
@@ -262,12 +255,12 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const fit = () => setZoom(Math.max(0.4, Math.min(1.25, (el.clientWidth - 8) / 816)));
+    const fit = () => setZoom(bare ? 1 : Math.max(0.4, Math.min(1.25, (el.clientWidth - 8) / 816)));
     fit();
     const ro = new ResizeObserver(fit);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [editor]);
+  }, [editor, bare]);
 
   const saveTitle = () => {
     if (title === savedTitle.current) return;
@@ -280,6 +273,13 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
     <div
       className={css.wrap}
       onKeyDown={(e) => {
+        // Page Down at the very end, or Page Up at the very start, reads on into the neighbour.
+        if (rows && (e.key === "PageDown" || e.key === "PageUp")) {
+          const { from } = editor.state.selection;
+          const to = e.key === "PageDown" ? (from >= editor.state.doc.content.size - 1 ? next : undefined) : from <= 1 ? prev : undefined;
+          if (to) { e.preventDefault(); useUi.getState().select(to.id); }
+          return;
+        }
         if (!(e.ctrlKey || e.metaKey) || e.altKey) return;
         const k = e.key.toLowerCase();
         if (k === "f" && !e.shiftKey) setFind({ replace: false });
@@ -291,23 +291,28 @@ function Surface({ loaded, side }: { loaded: Loaded; side: boolean }) {
       <style>{loaded.css}</style>
       <div className={css.titleRow}>
         <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
-        <button type="button" className={css.focusButton} title={tr("Focus mode (F11)")} onClick={() => useUi.getState().setFocus(true)}>{tr("Focus")}</button>
+        {!bare && !focus && <button type="button" className={css.focusButton} title={tr("Focus mode (F11)")} onClick={() => useUi.getState().setFocus(true)}>{tr("Focus")}</button>}
       </div>
-      <Toolbar editor={editor} sheet={sheet} notes={!isScript} grammar={language.startsWith("en_")} />
+      <Toolbar editor={editor} sheet={sheet} notes={!isScript} />
       {find && <FindBar editor={editor} docId={doc.id} flush={autosave.flush} replace={find.replace} onClose={() => setFind(null)} />}
       {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       <ObjectBar editor={editor} />
       <MentionPopup editor={editor} />
       {isScript && <CuePopup editor={editor} sheet={sheet} cast={cast} keys={cueKeys} addCharacter={addCharacter} />}
-      {!side && (
+      {!side && !bare && (
         <div className={css.strip} aria-label={tr("About this document")}>
           <span>{tr(doc.status)}</span>
           <span>{trf("{n} words", { n: wordsNow ?? countWords(editor.getText()) })}</span>
-          {pageCount !== null && <span>{trf("{n} pages", { n: pageCount })}</span>}
+          {pageCount !== null && <span>{pageCount === 1 ? tr("1 page") : trf("{n} pages", { n: pageCount })}</span>}
         </div>
       )}
-      <div className={css.scroller} ref={scroller}>
-        <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
+      <div className={css.pageRow}>
+        <div className={css.scroller} ref={scroller}>
+          {prev && !focus && <Peek row={prev} way="previous" pt={`${(zoom * 4) / 3}px`} />}
+          <EditorContent editor={editor} className={`pm-editor ${css.paper} ${bare ? css.bare : ""}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
+          {next && !focus && <Peek row={next} way="next" pt={`${(zoom * 4) / 3}px`} />}
+        </div>
+        {checksOpen && !side && <ChecksPanel editor={editor} english={language.startsWith("en_")} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       </div>
     </div>
   );

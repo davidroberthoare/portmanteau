@@ -42,19 +42,14 @@ fn inline(item: &InlineContent) -> String {
 }
 
 fn paragraph(p: &RichParagraph) -> String {
-    let border = format!(
-        "{}{}{}",
-        if p.border { ", \"border\": true" } else { "" },
-        if p.drop_cap { ", \"drop_cap\": true" } else { "" },
-        if p.parallel { ", \"parallel\": true" } else { "" }
-    );
+    let parallel = if p.parallel { ", \"parallel\": true" } else { "" };
     if let [InlineContent::Text(run)] = p.content.as_slice() {
         if run.marks.is_empty() && run.link.is_none() {
-            return format!("{{\"style_id\": {}, \"content\": {}{border}}}", string(&p.style_id), string(&run.text));
+            return format!("{{\"style_id\": {}, \"content\": {}{parallel}}}", string(&p.style_id), string(&run.text));
         }
     }
     let items: Vec<String> = p.content.iter().map(inline).collect();
-    format!("{{\"style_id\": {}, \"content\": [{}]{border}}}", string(&p.style_id), items.join(", "))
+    format!("{{\"style_id\": {}, \"content\": [{}]{parallel}}}", string(&p.style_id), items.join(", "))
 }
 
 /// A whole document on one line (used inside a note).
@@ -158,7 +153,7 @@ mod tests {
     use portmanteau_core::{ImageObject, InlineMark, NoteObject, TextRun};
 
     fn p(items: Vec<InlineContent>) -> RichParagraph {
-        RichParagraph { parallel: false, drop_cap: false, border: false, style_id: "body".into(), content: items }
+        RichParagraph { parallel: false, style_id: "body".into(), content: items }
     }
 
     fn text(s: &str) -> InlineContent {

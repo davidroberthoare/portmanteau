@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, onProjectChanged, RESEARCH_KINDS } from "../api";
 import type { ResearchNote } from "../api";
-import { pickFile } from "../api/dialogs";
-import { confirm } from "../api/dialogs";
+import { confirm, openAttachment, pickFile } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
@@ -111,8 +110,8 @@ export function Research() {
   };
 
   return (
-    <section className={css.page} style={{ display: "flex", gap: 16, maxWidth: "none", width: "100%", minHeight: 0 }}>
-      <div style={{ width: 280, flex: "none" }}>
+    <section className={`${css.page} ${css.fill}`} style={{ flexDirection: "row", gap: 16, maxWidth: "none" }}>
+      <div style={{ width: 280, flex: "none", overflow: "auto" }}>
         <div className={css.head}>
           <h1>{tr("Research")}</h1>
           <div className={css.tools}>
@@ -120,7 +119,7 @@ export function Research() {
             <button type="button" title={tr("Make a note from what is on the clipboard")} onClick={() => void paste()}>{tr("Paste clipping")}</button>
           </div>
         </div>
-        <input type="search" value={query} placeholder={tr("Search research")} aria-label={tr("Search research")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%", boxSizing: "border-box", padding: 5 }} />
+        <input type="search" value={query} placeholder={tr("Search research")} aria-label={tr("Search research")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%" }} />
         <div className={css.chips}>
           <button type="button" aria-pressed={kind === ""} onClick={() => setKind("")}>{trf("All {n}", { n: notes.length })}</button>
           {RESEARCH_KINDS.filter((k) => counts(k) > 0).map((k) => (
@@ -140,23 +139,29 @@ export function Research() {
           ))}
         </ul>
       </div>
-      <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
+      <div style={{ flex: 1, minWidth: 0, minHeight: 0, display: "flex", flexDirection: "column" }}>
         {current ? (
           <>
             <div className={css.tools} style={{ marginLeft: 0, marginBottom: 8, flexWrap: "wrap" }}>
-              <label>{tr("Kind")} <select value={current.kind} onChange={(e) => void api.researchUpdate({ id: current.id, kind: e.target.value }).catch(fail)}>
+              <label>{tr("Kind")}<select value={current.kind} onChange={(e) => void api.researchUpdate({ id: current.id, kind: e.target.value }).catch(fail)}>
                 {RESEARCH_KINDS.map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
               </select></label>
-              <label>{sourceLabel(current.kind).label} <input title={sourceLabel(current.kind).hint} placeholder={sourceLabel(current.kind).hint} key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
+              <label>{sourceLabel(current.kind).label}<input title={sourceLabel(current.kind).hint} placeholder={sourceLabel(current.kind).hint} key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
               <button type="button" onClick={() => void remove()}>{tr("Delete note")}</button>
             </div>
-            <ProseEditor docId={current.id} />
+            <ProseEditor docId={current.id} bare />
             <div className={css.attachments}>
               <strong>{tr("Attachments")}</strong>
               <button type="button" onClick={() => void attach()}>{tr("Add file…")}</button>
               {current.attachments.length === 0 && <span className={css.muted}>{tr("None")}</span>}
               {current.attachments.map((a) => (
-                <span key={a} className={css.chip}>{a} <button type="button" aria-label={trf("Remove {name}", { name: a })} onClick={() => void api.researchDetach({ id: current.id, name: a }).catch(fail)}>×</button></span>
+                <figure key={a} className={css.attachment}>
+                  <button type="button" className={css.attachmentLink} title={tr("Open")} onClick={() => void openAttachment(current.id, a).catch((e: unknown) => say(String(e), true))}>
+                    {/\.(png|jpe?g|gif|webp)$/i.test(a) && <img src={`pm-asset://localhost/research/${encodeURIComponent(current.id)}/${encodeURIComponent(a)}`} alt="" />}
+                    <span>{a}</span>
+                  </button>
+                  <button type="button" className={css.linkButton} aria-label={trf("Remove {name}", { name: a })} title={trf("Remove {name}", { name: a })} onClick={() => void api.researchDetach({ id: current.id, name: a }).catch(fail)}>×</button>
+                </figure>
               ))}
             </div>
             <div className={css.attachments}>

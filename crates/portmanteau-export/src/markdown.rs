@@ -25,9 +25,6 @@ pub(crate) fn markdown_runs(paragraph: &ProseParagraph) -> String {
                 if run.marks.contains(&InlineMark::Highlight) {
                     text = format!("<mark>{text}</mark>");
                 }
-                if run.marks.contains(&InlineMark::Border) {
-                    text = format!("<span style=\"border: 1px solid\">{text}</span>");
-                }
                 if let Some(href) = run.link.as_deref().and_then(export_href) {
                     text = format!("[{text}]({href})");
                 }
@@ -59,7 +56,7 @@ pub(crate) fn markdown_prose_group(group: &Prose) -> String {
 pub(crate) fn markdown_prose_paragraph(paragraph: &ProseParagraph) -> String {
     if paragraph.heading {
         format!("### {}", markdown_runs(paragraph))
-    } else if paragraph.boxed {
+    } else if paragraph.format.border_top && paragraph.format.border_bottom && paragraph.format.border_left && paragraph.format.border_right {
         // Markdown has no box: a quote block is the nearest thing.
         markdown_runs(paragraph)
             .lines()

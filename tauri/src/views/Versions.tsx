@@ -38,7 +38,7 @@ export function Versions() {
   const peak = Math.max(1, ...days.map((d) => d.added));
 
   return (
-    <section className={css.page}>
+    <section className={`${css.page} ${css.fill}`}>
       <div className={css.head}>
         <h1>{tr("Versions")}</h1>
         <p>{tr("Checkpoints keep the whole project; snapshots keep one document. Nothing is ever lost by restoring.")}</p>
@@ -50,11 +50,11 @@ export function Versions() {
         ))}
       </div>
       <h2 className={css.group}>{tr("Checkpoints")}</h2>
-      <div className={css.tools} style={{ marginLeft: 0 }}>
-        <input value={label} placeholder={tr("Label (optional)")} aria-label={tr("Checkpoint label")} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCheckpoint()} style={{ padding: 5, minWidth: 240 }} />
+      <div className={css.tools} style={{ marginLeft: 0, marginBottom: 8 }}>
+        <input value={label} placeholder={tr("Label (optional)")} aria-label={tr("Checkpoint label")} onChange={(e) => setLabel(e.target.value)} onKeyDown={(e) => e.key === "Enter" && saveCheckpoint()} style={{ minWidth: 240 }} />
         <button type="button" className={css.primary} onClick={saveCheckpoint}>{tr("Save checkpoint")}</button>
       </div>
-      <ul className={css.list}>
+      <ul className={`${css.list} ${css.scrollList}`} aria-label={tr("Checkpoints")}>
         {checkpoints.map((c) => (
           <li key={c.id}>
             <button type="button" style={{ cursor: "default" }}><strong>{c.label}</strong><span>{[c.created, c.kind, trf("{n} words", { n: c.words })].join(" · ")}</span></button>
@@ -64,7 +64,7 @@ export function Versions() {
         {checkpoints.length === 0 && <li className={css.muted}>{tr("No checkpoints yet")}</li>}
       </ul>
       <h2 className={css.group}>{tr("Snapshots")}</h2>
-      <ul className={css.list}>
+      <ul className={`${css.list} ${css.scrollList}`} aria-label={tr("Snapshots")}>
         {snapshots.map((s) => (
           <li key={s.id}>
             <button type="button" style={{ cursor: "default" }}><strong>{s.document} · {s.name}</strong><span>{[s.created, trf("{n} words", { n: s.words })].join(" · ")}</span></button>

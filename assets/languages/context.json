@@ -555,5 +555,7 @@
   "{n}m": "Reading time in minutes, shown very small. Keep {n}.",
   "‹ Prev": "Pager button: previous page of results.",
   "−{count} removed": "Version comparison summary: number of words removed. Keep {count}.",
-  "▸ Draft": "Label showing the Draft folder in a path. Keep the arrow."
+  "▸ Draft": "Label showing the Draft folder in a path. Keep the arrow.",
+  "page": "The word after the page count in the inspector, when the count is one.",
+  "Border": "Label of the row of checkboxes choosing which sides of a paragraph style are ruled."
 }

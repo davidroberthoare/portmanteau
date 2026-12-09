@@ -19,11 +19,15 @@ try {
   await (await b.$("//button[text()='+ New item']")).click();
   await b.waitUntil(async () => (await lis()) === before + 1, { timeout: 8000 }).catch(() => {});
   check((await lis()) === before + 1, `an item was added (${before} -> ${await lis()})`);
-  const tags = await b.$("//label[contains(.,'Tags')]//input");
+  const tags = await b.$("input[aria-label='Tags']");
   await tags.waitForExist({ timeout: 5000 });
-  await tags.setValue("harbour, sea");
-  await b.execute(() => document.activeElement.blur());
+  const type = (text) => b.execute((e, v) => { e.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(e, v); e.dispatchEvent(new Event("input", { bubbles: true })); }, tags, text);
+  await type("harbour,");
+  await sleep(700);
+  await type("sea");
+  await b.keys("Enter");
   await sleep(1000);
+  check(await b.execute(() => document.body.textContent.includes("#harbour")), "the tags show as chips");
   await b.saveScreenshot("../shots/tauri/database-item.png");
   await b.execute(() => { window.__a = null; window.__TAURI_INTERNALS__.invoke("execute", { command: "item.list", payload: {} }).then((r) => { window.__a = JSON.stringify(r.data); }); });
   await b.waitUntil(async () => (await b.execute(() => window.__a)) !== null, { timeout: 5000 });

@@ -42,9 +42,6 @@ pub(crate) fn docx_run_properties(
     if marks.contains(&InlineMark::Highlight) {
         properties.push_str("<w:highlight w:val=\"yellow\"/>");
     }
-    if marks.contains(&InlineMark::Border) {
-        properties.push_str("<w:bdr w:val=\"single\" w:sz=\"4\" w:space=\"0\" w:color=\"auto\"/>");
-    }
     let format = &paragraph.format;
     if format.bold || marks.contains(&InlineMark::Bold) {
         properties.push_str("<w:b/>");
@@ -101,13 +98,34 @@ pub(crate) fn docx_prose_runs(paragraph: &ProseParagraph, fallback_font: &str) -
     out
 }
 
+/// Word's paragraph borders for the sides a style rules; nothing when none.
+fn docx_borders(style: &ElementStyle) -> String {
+    if !style.has_border() {
+        return String::new();
+    }
+    // Word counts the rule in eighths of a point and the room round it in points.
+    let size = (style.border_width * 8.0).round().clamp(2.0, 96.0) as i32;
+    let space = style.border_padding.round().clamp(0.0, 31.0) as i32;
+    let sides: String = [
+        ("top", style.border_top),
+        ("left", style.border_left),
+        ("bottom", style.border_bottom),
+        ("right", style.border_right),
+    ]
+    .into_iter()
+    .filter(|(_, on)| *on)
+    .map(|(side, _)| format!("<w:{side} w:val=\"single\" w:sz=\"{size}\" w:space=\"{space}\" w:color=\"auto\"/>"))
+    .collect();
+    format!("<w:pBdr>{sides}</w:pBdr>")
+}
+
 pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &str) -> String {
-    if paragraph.drop_cap {
+    if paragraph.format.drop_cap {
         if let Some(InlineContent::Text(first)) = paragraph.content.first() {
             if let Some(letter) = first.text.chars().next() {
                 // Word keeps a drop cap in its own framed paragraph just before the text.
                 let split = |content: Vec<InlineContent>| ProseParagraph {
-                    format: paragraph.format.clone(),
+                    format: ElementStyle { drop_cap: false, ..paragraph.format.clone() },
                     content,
                     heading: paragraph.heading,
                     uppercase: paragraph.uppercase,
@@ -115,8 +133,6 @@ pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &s
                     captioned: false,
                     float_caption: false,
                     note: None,
-                    boxed: paragraph.boxed,
-                    drop_cap: false,
                     parallel: false,
                 };
                 let mut rest_run = first.clone();
@@ -141,12 +157,8 @@ pub(crate) fn docx_prose_paragraph(paragraph: &ProseParagraph, fallback_font: &s
     } else {
         "<w:pStyle w:val=\"Normal\"/>"
     });
-    if paragraph.boxed {
-        // After the style and before the spacing, where the schema wants it.
-        properties.push_str(
-            "<w:pBdr><w:top w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:left w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:bottom w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/><w:right w:val=\"single\" w:sz=\"6\" w:space=\"4\" w:color=\"auto\"/></w:pBdr>",
-        );
-    }
+    // After the style and before the spacing, where the schema wants it.
+    properties.push_str(&docx_borders(style));
     let before = (style.before.max(0.0) * 20.0).round() as i32;
     let after = (style.after.max(0.0) * 20.0).round() as i32;
     let line = (style.leading.max(1.0) * 240.0).round() as i32;
@@ -225,12 +237,13 @@ pub(crate) fn docx_style(
         format!("w:hanging=\"{}\"", pt_to_twips(-style.first_line_indent))
     };
     format!(
-        "<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/>{based}<w:qFormat/><w:pPr>{page_break}\
+        "<w:style w:type=\"paragraph\" w:styleId=\"{id}\"><w:name w:val=\"{name}\"/>{based}<w:qFormat/><w:pPr>{page_break}{borders}\
          <w:spacing w:before=\"{before}\" w:after=\"{after}\" w:line=\"{line}\" w:lineRule=\"auto\"/>\
          <w:ind w:left=\"{left}\" w:right=\"{right}\" {first_line}/>{jc}{outline}</w:pPr>\
          <w:rPr><w:rFonts w:ascii=\"{font}\" w:hAnsi=\"{font}\"/>{b}{i}{u}{strike}{caps}<w:sz w:val=\"{size}\"/></w:rPr></w:style>\n",
         based = if id == "Normal" { "" } else { "<w:basedOn w:val=\"Normal\"/>" },
         page_break = if page_break_before { "<w:pageBreakBefore/>" } else { "" },
+        borders = docx_borders(style),
         before = pt_to_twips(style.before.max(0.0)),
         after = pt_to_twips(style.after.max(0.0)),
         line = (style.leading.max(1.0) * 240.0).round() as i64,

@@ -98,7 +98,7 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
         </label>
         <div className={css.stats}>
           <span><b>{row.words}</b> {tr("words")}</span>
-          <span><b>{row.pages ?? pages ?? "—"}</b> {tr("pages")}</span>
+          <span><b>{row.pages ?? pages ?? "—"}</b> {(row.pages ?? pages) === 1 ? tr("page") : tr("pages")}</span>
           <span><b>{trf("{n}m", { n: readMinutes })}</b> {tr("read")}</span>
         </div>
         {pictures.length > 0 && (

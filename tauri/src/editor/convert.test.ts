@@ -20,7 +20,7 @@ test("marks, links, breaks, pictures and notes are carried exactly", () => {
         style_id: "body",
         content: [
           { type: "text", text: "Plain " },
-          { type: "text", text: "all", marks: ["bold", "italic", "underline", "strikethrough", "highlight", "border"] },
+          { type: "text", text: "all", marks: ["bold", "italic", "underline", "strikethrough", "highlight"] },
           { type: "text", text: " site", link: "https://example.com" },
           { type: "hard_break" },
           { type: "image", asset_id: "assets/images/a.png", alt_text: "alt", caption: "cap", width: 120, align: "right", wrap: true, padding: 4 },
@@ -33,18 +33,16 @@ test("marks, links, breaks, pictures and notes are carried exactly", () => {
   expect(fromTipTap(toTipTap(doc))).toEqual(doc);
 });
 
-test("a boxed paragraph keeps its box, and an ordinary one carries no border field", () => {
+test("a side-by-side paragraph stays marked, and an ordinary one carries no field", () => {
   const doc: RichDocument = {
     paragraphs: [
-      { style_id: "body", content: [{ type: "text", text: "Boxed" }], border: true },
-      { style_id: "body", content: [{ type: "text", text: "Plain" }], drop_cap: true },
+      { style_id: "body", content: [{ type: "text", text: "Plain" }] },
       { style_id: "body", content: [{ type: "text", text: "Beside" }], parallel: true },
     ],
   };
   const back = fromTipTap(toTipTap(doc));
   expect(back).toEqual(doc);
-  expect("border" in back.paragraphs[1]).toBe(false);
-  expect("drop_cap" in back.paragraphs[0]).toBe(false);
+  expect("parallel" in back.paragraphs[0]).toBe(false);
 });
 
 test("adjacent runs with the same formatting are merged, different ones are not", () => {

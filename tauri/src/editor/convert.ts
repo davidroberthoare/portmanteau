@@ -4,7 +4,7 @@
 import type { ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, TextRun } from "../api";
 
 export interface PmMark {
-  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "border" | "link";
+  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "link";
   attrs?: { href: string };
 }
 export interface PmNode {
@@ -20,9 +20,9 @@ export interface PmDoc {
 }
 
 /** The order a text run lists its marks in (the Rust enum's order). */
-const MARK_ORDER: InlineMark[] = ["bold", "italic", "underline", "strikethrough", "highlight", "border"];
-const TO_PM: Record<InlineMark, PmMark["type"]> = { bold: "bold", italic: "italic", underline: "underline", strikethrough: "strike", highlight: "highlight", border: "border" };
-const FROM_PM: Record<string, InlineMark | undefined> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough", highlight: "highlight", border: "border" };
+const MARK_ORDER: InlineMark[] = ["bold", "italic", "underline", "strikethrough", "highlight"];
+const TO_PM: Record<InlineMark, PmMark["type"]> = { bold: "bold", italic: "italic", underline: "underline", strikethrough: "strike", highlight: "highlight" };
+const FROM_PM: Record<string, InlineMark | undefined> = { bold: "bold", italic: "italic", underline: "underline", strike: "strikethrough", highlight: "highlight" };
 
 const DEFAULT_PADDING = 10;
 
@@ -63,7 +63,7 @@ export function toTipTap(doc: RichDocument): PmDoc {
     type: "doc",
     content: doc.paragraphs.map((p): PmNode => {
       const content = p.content.map(inlineToPm).filter((n): n is PmNode => n !== null);
-      const attrs = { styleId: p.style_id, ...(p.border ? { border: true } : {}), ...(p.drop_cap ? { dropCap: true } : {}), ...(p.parallel ? { parallel: true } : {}) };
+      const attrs = { styleId: p.style_id, ...(p.parallel ? { parallel: true } : {}) };
       return content.length ? { type: "paragraph", attrs, content } : { type: "paragraph", attrs };
     }),
   };
@@ -117,7 +117,7 @@ export function fromTipTap(doc: PmDoc): RichDocument {
       else content.push(item);
     }
     const style_id = String(p.attrs?.styleId ?? "body");
-    return { style_id, content, ...(p.attrs?.border ? { border: true } : {}), ...(p.attrs?.dropCap ? { drop_cap: true } : {}), ...(p.attrs?.parallel ? { parallel: true } : {}) };
+    return { style_id, content, ...(p.attrs?.parallel ? { parallel: true } : {}) };
   });
   return { paragraphs };
 }
