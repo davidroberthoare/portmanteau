@@ -12,7 +12,7 @@ import { TextSelection } from "@tiptap/pm/state";
 import { docCharToPmPos } from "./positions";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
 import { extensions, HEADINGS } from "./schema";
-import { replaceContent } from "./sync";
+import { replaceContent, stable } from "./sync";
 import { ObjectBar } from "./ObjectBar";
 import { pastePicture } from "./InsertImage";
 import { openWebAddress } from "../api/dialogs";
@@ -71,14 +71,14 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
     [bare, loaded.sheet],
   );
   const say = useUi((s) => s.say);
-  const lastSaved = useRef(JSON.stringify(doc.content));
+  const lastSaved = useRef(stable(doc.content));
   const [title, setTitle] = useState(doc.title);
   const savedTitle = useRef(doc.title);
   const [zoom, setZoom] = useState(0.001); // set before the first paint, so the page never visibly shrinks
   const scroller = useRef<HTMLDivElement>(null);
 
   const autosave = useAutosave<ReturnType<typeof fromTipTap>>(async (content) => {
-    const text = JSON.stringify(content);
+    const text = stable(content);
     if (text === lastSaved.current) return;
     try {
       await api.documentUpdate({ id: doc.id, content });
@@ -312,9 +312,10 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   // Changes made elsewhere (an agent, search and replace, a restore) show up here too.
   useEffect(() => {
     const stop = onProjectChanged(({ revision }) => {
-      if (!useProject.getState().sawEvent(revision) || autosave.pending() || !editor) return;
+      const foreign = useProject.getState().sawEvent(revision);
+      if (!foreign || autosave.pending() || !editor) return;
       void api.documentGet({ id: doc.id }).then((fresh) => {
-        const text = JSON.stringify(fresh.content);
+        const text = stable(fresh.content);
         if (text === lastSaved.current || autosave.pending()) return;
         lastSaved.current = text;
         const top = scroller.current?.scrollTop;

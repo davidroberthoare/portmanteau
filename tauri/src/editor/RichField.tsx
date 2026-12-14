@@ -13,7 +13,7 @@ import { useSettings } from "../state/settings";
 import { MentionPopup } from "./MentionPopup";
 import { MiniToolbar } from "./MiniToolbar";
 import { useAutosave } from "./useAutosave";
-import { replaceContent } from "./sync";
+import { replaceContent, stable } from "./sync";
 
 /**
  * A small rich-text field (a document's synopsis or notes): the same schema and converters as
@@ -27,9 +27,9 @@ export function RichField({ label, placeholder, value, load, save }: {
   load: () => Promise<RichDocument>;
   save: (content: RichDocument) => Promise<void>;
 }) {
-  const lastSaved = useRef(JSON.stringify(value));
+  const lastSaved = useRef(stable(value));
   const autosave = useAutosave<RichDocument>(async (content) => {
-    const text = JSON.stringify(content);
+    const text = stable(content);
     if (text === lastSaved.current) return;
     await save(content);
     lastSaved.current = text;
@@ -62,7 +62,7 @@ export function RichField({ label, placeholder, value, load, save }: {
     const stop = onProjectChanged(({ revision }) => {
       if (!useProject.getState().sawEvent(revision) || autosave.pending() || !editor) return;
       void load().then((fresh) => {
-        const text = JSON.stringify(fresh);
+        const text = stable(fresh);
         if (text === lastSaved.current || autosave.pending()) return;
         lastSaved.current = text;
         replaceContent(editor, fresh);
