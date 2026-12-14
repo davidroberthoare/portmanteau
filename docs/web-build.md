@@ -22,13 +22,14 @@ this version.
 
 A project with no folder keeps them in `Workspace.memory_assets` (also what the zip carries). `portmanteau_export::set_memory_assets` mirrors them for the exporters (`load_picture` and the EPUB cover read from it when there is no folder). `image.add`, `project.set_cover` and `research.attach` take base64 `data` in that case (the page reads a picked file and sends it); the page turns the core's files into object URLs (`assetUrl` in the transport) for the editor and research previews. The desktop is unchanged unless `allow_memory_files(true)` is called, which only the web core does.
 
+## Project list and browser tests (done)
+
+Each project is stored under its own id (`project:<id>`, with an `index` and `current` in IndexedDB); the worker saves the open one after each change and before a switch. File › Projects in this browser… lists them (open, remove). `tauri/e2e/web.mjs` drives headless Chrome through the built site (Welcome project, typing and reload, two projects, PDF and zip downloads, a picture); the `web` CI job runs it. Locally: `CHROME_BIN=/usr/bin/chromium node e2e/web.mjs <built site folder>`.
+
 ## Not done
 
 - Dropping a picture file on the text (only research notes take dropped files).
-- One project per browser; a project list is not built.
 - Drag and drop of files, native-style dialogs (the browser's own confirm is used).
-- A headless-browser smoke test in CI (manual checks only so far: type, reload, compile PDF/EPUB/DOCX,
-  zip out and in).
 
 
 ## In plain language

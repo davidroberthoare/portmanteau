@@ -14,6 +14,8 @@ export interface FileMenuProps {
   onPackZip: () => void;
   onCheckpoint: () => void;
   onCompile: () => void;
+  /** The projects kept in this browser (web version only). */
+  onProjects?: () => void;
 }
 
 /** The last two parts of a path, e.g. "Portmanteau/book.portmanteau". */
@@ -48,6 +50,7 @@ export function FileMenu(p: FileMenuProps) {
         <div role="menu" className={css.menu}>
           {item(tr("New project…"), p.onNew, "Ctrl+N")}
           {item(tr("Open project…"), p.onOpen, "Ctrl+O")}
+          {p.onProjects && item(tr("Projects in this browser…"), p.onProjects)}
           {p.recent.length > 0 && <div className={css.menuHeading}>{tr("Open recent")}</div>}
           {p.recent.map((path) => (
             <button key={path} role="menuitem" className={css.menuItem} title={path} onClick={() => { setOpen(false); p.onOpenRecent(path); }}>

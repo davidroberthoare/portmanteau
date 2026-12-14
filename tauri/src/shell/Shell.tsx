@@ -23,6 +23,8 @@ import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
 import { useLabels } from "../state/labels";
 import { NewProjectDialog } from "./NewProjectDialog";
+import { ProjectsDialog } from "./ProjectsDialog";
+import { transport } from "../api/transport";
 import { projectActions } from "./projectActions";
 import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
 import { RecoveryDialog } from "./RecoveryDialog";
@@ -57,6 +59,7 @@ export function Shell() {
   const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView, compileFormat, split, setSplit, pinned, setPinned } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
   // Loaded once: choosing another language restarts the shell (App keys it) and must not re-read the old file.
   useEffect(() => { if (!useSettings.getState().settings) void api.appInfo().then((i) => useSettings.getState().load(i.options.theme), () => {}); }, []);
@@ -166,6 +169,7 @@ export function Shell() {
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
           onCompile={() => setView("compile")}
+          onProjects={transport().projects ? () => setProjectsOpen(true) : undefined}
         />
         <EditMenu selectedId={selectedId} />
         <InsertMenu />
@@ -310,6 +314,7 @@ export function Shell() {
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{pages === 1 ? tr("1 page") : trf("{n} pages", { n: pages })}</span>}
       </footer>
+      {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>
   );

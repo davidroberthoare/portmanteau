@@ -23,6 +23,16 @@ export async function keepGet<T>(key: string): Promise<T | null> {
   });
 }
 
+export async function keepDelete(key: string): Promise<void> {
+  const db = await open();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(STORE, "readwrite");
+    tx.objectStore(STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
 export async function keepPut(key: string, value: unknown): Promise<void> {
   const db = await open();
   return new Promise((resolve, reject) => {

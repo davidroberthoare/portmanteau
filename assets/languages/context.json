@@ -326,6 +326,7 @@
   "Open": "Button/menu item that opens something.",
   "Open in Research": "Button that opens a research note on the Research page.",
   "Open link": "Menu item that follows a link.",
+  "Open now": "Shown in place of buttons beside the project that is currently open.",
   "Open project zip…": "File menu item (web version): open a project saved as a zip file.",
   "Open project…": "File menu item: open a project folder.",
   "Open recent": "File menu submenu listing recently opened projects.",

@@ -63,7 +63,7 @@ It's the same app as the desktop one (the same screens, built from the same code
 - Your project is saved **inside the browser** every few seconds while you work, and is there again when you come back to the page on the same browser. Clearing the site's data removes it, so use **File › Export project as zip…** now and then as a backup; **File › Open project zip…** brings one back (a project zip made by the desktop app opens here too, and the other way round).
 - **Compile & export** works as usual and downloads the finished PDF, EPUB, Word file and so on.
 - **File › Import…** reads a Fountain, Final Draft, Word, Markdown or text manuscript, with the same review step as on the desktop.
-- Pictures inside text, cover pictures and research attachments work too; they are kept in the browser with the project and travel in the zip. An attachment's **Open** downloads it. There is one project per browser; use zips to keep more.
+- Pictures inside text, cover pictures and research attachments work too; they are kept in the browser with the project and travel in the zip. An attachment's **Open** downloads it. Several projects can be kept (**File › Projects in this browser…**).
 
 ## Translations wanted
 

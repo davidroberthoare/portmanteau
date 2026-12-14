@@ -154,6 +154,11 @@ impl Core {
         reply
     }
 
+    /// The open project's id and title, for the browser's project list.
+    pub fn identity(&self) -> (String, String) {
+        (self.ws.project.id.clone(), self.ws.project.title.clone())
+    }
+
     /// What the window needs besides the project (the Tauri command `app_info`).
     pub fn app_info(&self, options: Value) -> Value {
         let welcome = self.ws.path.is_none()
@@ -336,6 +341,12 @@ impl Engine {
         out
     }
 
+    /// The open project's id and title, as `id` + tab + `title`.
+    pub fn identity(&self) -> String {
+        let (id, title) = self.core.identity();
+        format!("{id}\t{title}")
+    }
+
     pub fn revision(&self) -> f64 {
         self.core.ws.revision as f64
     }
@@ -484,7 +495,10 @@ mod tests {
         let mut c = core();
         let reply = c.execute("image.add", json!({"data": base64::engine::general_purpose::STANDARD.encode(&png), "extension": "png"}));
         assert_eq!(reply["ok"], true, "{reply}");
-        let id = reply["data"]["image"]["asset_id"].as_str().unwrap().to_string();
+        let id = reply["data"]["image"]["asset_id"]
+            .as_str()
+            .unwrap()
+            .to_string();
         assert!(c.assets().iter().any(|(p, _)| *p == format!("assets/{id}")));
         assert!(portmanteau_export::read_memory_picture(&id).is_some());
         // Not a picture: refused and not kept.
@@ -503,7 +517,10 @@ mod tests {
         let att = c.execute("research.attach", json!({"id": nid, "name": "a.txt", "data": base64::engine::general_purpose::STANDARD.encode(b"hi")}));
         assert_eq!(att["ok"], true, "{att}");
         assert_eq!(c.assets().len(), 3);
-        assert_eq!(c.execute("research.detach", json!({"id": nid, "name": "a.txt"}))["ok"], true);
+        assert_eq!(
+            c.execute("research.detach", json!({"id": nid, "name": "a.txt"}))["ok"],
+            true
+        );
         assert_eq!(c.assets().len(), 2);
         assert_eq!(c.execute("research.delete", json!({"id": nid}))["ok"], true);
     }

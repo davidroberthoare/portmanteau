@@ -114,3 +114,6 @@ jobs:
         working-directory: tauri
       - run: cargo test -p portmanteau-web
       - run: scripts/build-web.sh "$RUNNER_TEMP/site"
+      - name: Browser tests (headless Chrome)
+        working-directory: tauri
+        run: CHROMEDRIVER="$CHROMEWEBDRIVER/chromedriver" node e2e/web.mjs "$RUNNER_TEMP/site"

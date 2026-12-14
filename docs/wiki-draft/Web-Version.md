@@ -7,7 +7,7 @@ It is the same program as the desktop one, with the same pages and the same shor
 ## Where your project lives
 
 - Your project is kept **inside the browser** and saved a moment after every change, so closing the tab loses nothing. Open the page again in the same browser and your project is there.
-- There is **one project per browser**. To keep several, or to keep a copy somewhere safe, use **File › Export project as zip…**: the zip downloads like any file. **File › Open project zip…** (or **Open project…**) brings one back. A zip from the desktop app opens in the browser, and the other way round.
+- You can keep **several projects** in the browser: **File › New project…** adds one, and **File › Projects in this browser…** lists them so you can open or remove one. To keep a copy somewhere safe, use **File › Export project as zip…**: the zip downloads like any file. **File › Open project zip…** (or **Open project…**) brings one back. A zip from the desktop app opens in the browser, and the other way round.
 - **Clearing the browser's site data deletes the project.** Export a zip now and then, especially in Safari on iPhone and iPad, which can clear storage of sites you have not visited for a while.
 - **Save** and **Save as…** in the web version do the obvious thing: Save confirms the copy in the browser; Save as downloads a zip.
 
@@ -17,7 +17,7 @@ Pictures, cover pictures and research attachments, writing in prose and script, 
 
 ## Limits
 
-There is one project per browser (use zips for more). Clicking **Open** on a research attachment downloads the file instead of opening it in another program. Dragging a picture file onto the text is not supported; use **Insert › Image…**.
+Clicking **Open** on a research attachment downloads the file instead of opening it in another program. Dragging a picture file onto the text is not supported; use **Insert › Image…**.
 
 ## How it is built (for the curious)
 

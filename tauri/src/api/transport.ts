@@ -17,6 +17,11 @@ export interface Transport {
   onProjectChanged(handler: (change: ProjectChanged) => void): Promise<() => void>;
   /** The address a picture or attachment is shown from: `path` is below the project's assets folder (`images/img-1.png`). */
   assetUrl(path: string): string;
+  /** The projects kept in this browser (the web version only; the desktop opens folders). */
+  projects?: {
+    list(): Promise<{ id: string; title: string; updated: number; current: boolean }[]>;
+    remove(id: string): Promise<void>;
+  };
 }
 
 export const tauriTransport: Transport = {

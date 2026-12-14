@@ -64,6 +64,11 @@ export async function assetBytes(path: string): Promise<Uint8Array | null> {
 /** What the page does before a command goes to the core: a picked file is read here, since the core has no disk. */
 async function execute(command: string, payload: Record<string, unknown>): Promise<unknown> {
   const path = payload.path;
+  if (command === "project.open" && typeof path === "string" && path.startsWith("browser:")) {
+    const reply = await rpc("project_switch", { id: path.slice("browser:".length) });
+    await refreshAssets();
+    return changed(command, reply);
+  }
   if ((command === "project.open_zip" || command === "project.open") && isUpload(path)) {
     const reply = await rpc("open_zip", { bytes: await uploadBytes(path) });
     await refreshAssets();
@@ -136,6 +141,10 @@ const uploadFileName = (path: string, fallback: string) => path.split(/[\\/]/).f
 export const webTransport: Transport = {
   call: (name, args) => call(name, args) as Promise<never>,
   assetUrl,
+  projects: {
+    list: () => rpc("projects_list"),
+    remove: async (id) => void (await rpc("project_remove", { id })),
+  },
   onProjectChanged: async (handler) => {
     handlers.add(handler);
     return () => void handlers.delete(handler);

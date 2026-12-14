@@ -744,7 +744,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -1027,7 +1027,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
+      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -3275,6 +3275,10 @@
       "translation": "",
       "used_in": "database.rs"
     },
+    "No projects are kept here yet.": {
+      "translation": "",
+      "used_in": "tauri/ProjectsDialog.tsx"
+    },
     "No prose to measure yet. Scripts are not analysed.": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -3518,7 +3522,7 @@
     "Open": {
       "context": "Button/menu item that opens something.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/Research.tsx"
+      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx"
     },
     "Open (named in its notes or synopsis)": {
       "translation": "",
@@ -3561,6 +3565,11 @@
       "context": "Menu item that follows a link.",
       "translation": "",
       "used_in": "links.rs, tauri/Toolbar.tsx"
+    },
+    "Open now": {
+      "context": "Shown in place of buttons beside the project that is currently open.",
+      "translation": "",
+      "used_in": "tauri/ProjectsDialog.tsx"
     },
     "Open project": {
       "translation": "",
@@ -3998,6 +4007,18 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Projects are kept in this browser only. Export a zip to keep a copy somewhere else.": {
+      "translation": "",
+      "used_in": "tauri/ProjectsDialog.tsx"
+    },
+    "Projects in this browser": {
+      "translation": "",
+      "used_in": "tauri/ProjectsDialog.tsx"
+    },
+    "Projects in this browser…": {
+      "translation": "",
+      "used_in": "tauri/FileMenu.tsx"
+    },
     "Proofing": {
       "context": "Button in the editor toolbar that opens the spelling and grammar panel; kept to one short word so it fits small screens.",
       "translation": "",
@@ -4111,7 +4132,7 @@
     "Remove": {
       "context": "Button that takes something out of a list.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, research.rs, tauri/Project.tsx, tauri/Settings.tsx"
+      "used_in": "mod.rs, project.rs, research.rs, tauri/Project.tsx, tauri/ProjectsDialog.tsx, tauri/Settings.tsx"
     },
     "Remove comment": {
       "translation": "",
@@ -4135,6 +4156,10 @@
     "Remove {name}": {
       "translation": "",
       "used_in": "tauri/Database.tsx, tauri/ObjectBar.tsx, tauri/Research.tsx"
+    },
+    "Remove “{title}” from this browser? This cannot be undone.": {
+      "translation": "",
+      "used_in": "tauri/ProjectsDialog.tsx"
     },
     "Repeat current": {
       "translation": "",
@@ -5653,7 +5678,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",
