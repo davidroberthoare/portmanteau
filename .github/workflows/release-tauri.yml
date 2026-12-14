@@ -1,14 +1,14 @@
 name: Release (Tauri)
 
-# Builds the installers of the Tauri app and attaches them to a DRAFT release for the owner
-# to check and publish. Runs only on tags `tauri-vX.Y.Z` until the switch-over, so the
-# releases of the egui app (release.yml, tags `vX.Y.Z`) are untouched. See docs/releasing.md.
+# Builds the installers of the Tauri app (the product since the switch-over, 2026-12-14) and
+# attaches them to a DRAFT release for the owner to check and publish. Runs on tags `vX.Y.Z`.
+# The old egui release workflow (release.yml) is manual-only now. See docs/releasing.md.
 # Every third-party action is pinned to a full commit SHA; release builds use no cache.
 
 on:
   push:
     tags:
-      - 'tauri-v*'
+      - 'v*'
 
 permissions:
   contents: read

@@ -97,7 +97,7 @@ npm run tauri build -- --debug --no-bundle    # then run target/debug/portmantea
 npm test                                       # unit tests of the web part
 ```
 
-It reads and writes the same project folders and the same settings file as the version above. Installers are built by the `release-tauri` workflow on tags named `tauri-vX.Y.Z` (`docs/releasing.md`).
+It reads and writes the same project folders and the same settings file as the version above. Installers are built by the `release-tauri` workflow on tags named `vX.Y.Z` (`docs/releasing.md`).
 
 ## Known gaps and what's next
 

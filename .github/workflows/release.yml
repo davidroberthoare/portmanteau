@@ -8,10 +8,9 @@ name: Release
 # version), and release builds use no cache, because this workflow signs what it
 # builds. To update a pin: `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`.
 
+# RETIRED (2026-12-14): the Tauri app is the product and release-tauri.yml builds on `v*` tags.
+# This workflow (the egui archives) is manual-only, for an egui build of an old tag.
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
     inputs:
       tag:

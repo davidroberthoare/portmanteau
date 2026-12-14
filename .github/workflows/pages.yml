@@ -7,10 +7,9 @@ name: Web version
 # Actions tab. Pages must be set to "GitHub Actions" as its source (repository
 # Settings > Pages). Every third-party action is pinned to a full commit SHA.
 
+# Manual-only since the switch to Tauri (2026-12-14): this still builds the OLD egui web
+# version. It returns to tag pushes once the Tauri app has a browser build (docs/web-build.md).
 on:
-  push:
-    tags:
-      - 'v*'
   workflow_dispatch:
 
 permissions:
