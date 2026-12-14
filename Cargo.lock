@@ -6455,7 +6455,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -6484,7 +6484,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-api"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -6499,7 +6499,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-cli"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "portmanteau-api",
  "portmanteau-core",
@@ -6511,7 +6511,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-config"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "portmanteau-core",
  "serde_json",
@@ -6519,7 +6519,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-core"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "harper-core",
@@ -6533,7 +6533,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-desktop"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "portmanteau-api",
@@ -6550,7 +6550,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-export"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "chrono",
  "krilla",
@@ -6563,7 +6563,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-import"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "portmanteau-core",
  "portmanteau-export",
@@ -6573,7 +6573,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-mcp"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "portmanteau-api",
  "portmanteau-core",
@@ -6583,7 +6583,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-update"
-version = "0.5.0"
+version = "0.6.0"
 dependencies = [
  "flate2",
  "minisign",

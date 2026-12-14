@@ -72,8 +72,8 @@
 .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .theme { display: flex; flex-direction: column; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--raised); color: var(--text); font: inherit; cursor: pointer; text-align: left; }
 .theme[aria-checked="true"] { outline: 2px solid var(--accent); }
-.swatches { display: flex; height: 18px; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
-.swatches i { flex: 1; }
+.swatches { display: flex; align-self: stretch; width: 100%; box-sizing: border-box; height: 18px; flex: none; border-radius: 4px; overflow: hidden; border: 1px solid var(--border); }
+.swatches i { display: block; flex: 1 1 0; min-width: 12px; height: 100%; }
 .stylePreview { background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 20px; margin: 8px 0 12px; overflow: visible; }
 .stylePreview p { margin-block-start: 0; margin-block-end: 0; outline-offset: 2px; }
 .stylePreview p.dropCap { display: flow-root; }
