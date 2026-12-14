@@ -54,7 +54,7 @@ export function RichField({ label, placeholder, value, load, save }: {
       },
       attributes: { spellcheck: "false", "aria-label": label, role: "textbox", "aria-multiline": "true", "data-placeholder": placeholder },
     },
-    onUpdate: ({ editor: e }) => autosave.change(fromTipTap(e.getJSON() as PmDoc)),
+    onUpdate: ({ editor: e }) => autosave.change((() => { const d = e.state.doc; return () => fromTipTap(d.toJSON() as PmDoc); })()),
     onBlur: () => void autosave.flush(),
   });
   useChecks(editor, { docId: label, text: () => (editor ? editor.state.doc.children.map((n) => n.textContent).join("\n") : ""), flush: autosave.flush, grammar: false, spelling, language, generation });

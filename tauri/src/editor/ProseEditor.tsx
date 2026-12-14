@@ -126,6 +126,8 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   // Writing activity for the statistics: typing and reading time, words added, edited and deleted.
   const activity = useMemo(() => new ActivityTracker(), []);
   const lastWords = useRef(0);
+  const atEnd = useRef(false);
+  const countTimer = useRef(0);
   const record = useCallback(() => {
     for (const b of activity.drain()) void api.statsRecord({ ...b, doc: doc.id }).catch(() => {});
   }, [activity, doc.id]);
@@ -203,12 +205,18 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
       attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
     },
     onUpdate: ({ editor: e }) => {
-      autosave.change(fromTipTap(e.getJSON() as PmDoc));
-      const words = countWords(e.getText());
+      // Nothing here walks the document: the save builds its JSON when it runs, and the words are counted after a pause.
+      autosave.change((() => { const d = e.state.doc; return () => fromTipTap(d.toJSON() as PmDoc); })());
+      activity.key(Date.now());
       const { $head } = e.state.selection;
-      activity.typed(Date.now(), words - lastWords.current, $head.parentOffset >= $head.parent.content.size);
-      lastWords.current = words;
-      setWordsNow(words);
+      atEnd.current = $head.parentOffset >= $head.parent.content.size;
+      window.clearTimeout(countTimer.current);
+      countTimer.current = window.setTimeout(() => {
+        const words = countWords(e.getText());
+        activity.words(Date.now(), words - lastWords.current, atEnd.current);
+        lastWords.current = words;
+        setWordsNow(words);
+      }, 500);
     },
     onBlur: () => void autosave.flush(),
   });

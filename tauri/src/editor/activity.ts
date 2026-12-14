@@ -29,10 +29,21 @@ export class ActivityTracker {
 
   /** A change to the text: `delta` is the change in word count; `atEnd` says the caret was at the end of its paragraph. */
   typed(now: number, delta: number, atEnd: boolean) {
+    this.key(now);
+    this.words(now, delta, atEnd);
+  }
+
+  /** A keystroke (cheap; counts the time spent typing). */
+  key(now: number) {
     const b = this.current(now);
     if (this.lastKey && now - this.lastKey <= TYPING_GAP_MS) b.typing_secs += Math.round((now - this.lastKey) / 1000);
     this.lastKey = now;
     this.lastAction = now;
+  }
+
+  /** The words added, edited or deleted since the last call (counted after a pause in typing). */
+  words(now: number, delta: number, atEnd: boolean) {
+    const b = this.current(now);
     if (delta > 0) { if (atEnd) b.added += delta; else b.edited += delta; }
     else if (delta < 0) b.deleted += -delta;
   }
