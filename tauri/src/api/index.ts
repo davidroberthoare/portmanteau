@@ -255,6 +255,7 @@ export const api = {
 export { onProjectChanged } from "./events";
 export type { ProjectChanged } from "./transport";
 export { useTransport } from "./transport";
+export const assetUrl = (path: string): string => transport().assetUrl(path);
 export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };
 
 export interface Totals { typing_secs: number; reading_secs: number; added: number; edited: number; deleted: number }

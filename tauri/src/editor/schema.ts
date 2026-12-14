@@ -13,6 +13,7 @@ import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
 import { UndoRedo } from "@tiptap/extensions";
 import { Plugin } from "@tiptap/pm/state";
+import { transport } from "../api/transport";
 import { Checks } from "./checks";
 import { linkPieces } from "./pasteLinks";
 import { Find } from "./find";
@@ -85,7 +86,7 @@ const Picture = Node.create({
     const size = `${a.width ? `width:calc(${a.width}*var(--pt));` : ""}${a.height ? `height:calc(${a.height}*var(--pt));` : ""}--pad:calc(${a.padding}*var(--pt));`;
     return [
       "img",
-      { class: "pm-picture", src: `pm-asset://localhost/${a.assetId}`, alt: a.altText || a.caption || "", title: a.caption || "", "data-align": a.align, "data-wrap": String(a.wrap), style: size, draggable: "false" },
+      { class: "pm-picture", src: transport().assetUrl(a.assetId), alt: a.altText || a.caption || "", title: a.caption || "", "data-align": a.align, "data-wrap": String(a.wrap), style: size, draggable: "false" },
     ];
   },
 });

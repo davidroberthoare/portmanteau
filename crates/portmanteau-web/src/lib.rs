@@ -25,6 +25,7 @@ pub struct Core {
 impl Core {
     /// Opens the project saved in this browser (`saved` is its zip) or the welcome project.
     pub fn new(settings_json: &str, saved: Option<&[u8]>) -> Core {
+        portmanteau_api::allow_memory_files(true);
         let mut settings: AppSettings = serde_json::from_str(settings_json).unwrap_or_default();
         settings.ensure_style_sheets();
         let mut ws = saved
@@ -99,6 +100,11 @@ impl Core {
             Err(e) => err("project.open_zip", &e),
         };
         self.finish(reply, before)
+    }
+
+    /// The files a project with no folder holds (pictures, covers, attachments), for the page to show.
+    pub fn assets(&self) -> &[(String, Vec<u8>)] {
+        &self.ws.memory_assets
     }
 
     /// The project and its pictures as a `.zip`: what the page keeps in the browser's storage.
@@ -318,6 +324,18 @@ impl Engine {
         out
     }
 
+    /// The project's files as an array of `[path, bytes]`.
+    pub fn assets(&self) -> js_sys::Array {
+        let out = js_sys::Array::new();
+        for (path, bytes) in self.core.assets() {
+            let pair = js_sys::Array::new();
+            pair.push(&JsValue::from_str(path));
+            pair.push(&js_sys::Uint8Array::from(bytes.as_slice()));
+            out.push(&pair);
+        }
+        out
+    }
+
     pub fn revision(&self) -> f64 {
         self.core.ws.revision as f64
     }
@@ -456,6 +474,38 @@ mod tests {
         assert!(c.welcome_localize("fr"));
         c.execute("project.update", json!({"author": "A"}));
         assert!(!c.welcome_localize("es"));
+    }
+
+    #[test]
+    fn a_picture_is_kept_in_memory_drawn_in_the_export_and_survives_the_zip() {
+        use base64::Engine;
+        // A 1x1 PNG.
+        let png = base64::engine::general_purpose::STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==").unwrap();
+        let mut c = core();
+        let reply = c.execute("image.add", json!({"data": base64::engine::general_purpose::STANDARD.encode(&png), "extension": "png"}));
+        assert_eq!(reply["ok"], true, "{reply}");
+        let id = reply["data"]["image"]["asset_id"].as_str().unwrap().to_string();
+        assert!(c.assets().iter().any(|(p, _)| *p == format!("assets/{id}")));
+        assert!(portmanteau_export::read_memory_picture(&id).is_some());
+        // Not a picture: refused and not kept.
+        let bad = c.execute("image.add", json!({"data": base64::engine::general_purpose::STANDARD.encode(b"hello"), "extension": "png"}));
+        assert_eq!(bad["ok"], false);
+        assert_eq!(c.assets().len(), 1);
+        // The zip carries it.
+        let zip = c.zip().unwrap();
+        let again = Core::new("", Some(&zip));
+        assert_eq!(again.assets().len(), 1);
+        // A cover and an attachment.
+        let cover = c.execute("project.set_cover", json!({"path": "cover.png", "data": base64::engine::general_purpose::STANDARD.encode(&png)}));
+        assert_eq!(cover["ok"], true, "{cover}");
+        let note = c.execute("research.add", json!({"title": "N"}));
+        let nid = note["data"]["id"].as_str().unwrap().to_string();
+        let att = c.execute("research.attach", json!({"id": nid, "name": "a.txt", "data": base64::engine::general_purpose::STANDARD.encode(b"hi")}));
+        assert_eq!(att["ok"], true, "{att}");
+        assert_eq!(c.assets().len(), 3);
+        assert_eq!(c.execute("research.detach", json!({"id": nid, "name": "a.txt"}))["ok"], true);
+        assert_eq!(c.assets().len(), 2);
+        assert_eq!(c.execute("research.delete", json!({"id": nid}))["ok"], true);
     }
 
     #[test]

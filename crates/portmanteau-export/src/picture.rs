@@ -12,6 +12,41 @@ use super::*;
 
 const MAX_PICTURE_BYTES: u64 = 30 * 1024 * 1024;
 
+thread_local! {
+    static MEMORY: std::cell::RefCell<std::collections::HashMap<String, Arc<Vec<u8>>>> = Default::default();
+}
+
+/// The files of a project that has no folder (the browser version), as (path below the project,
+/// bytes), e.g. `assets/images/img-1.png`. Pictures are read from here when there is no folder.
+pub fn set_memory_assets(files: &[(String, Vec<u8>)]) {
+    MEMORY.with(|m| *m.borrow_mut() = files.iter().map(|(p, b)| (p.clone(), Arc::new(b.clone()))).collect());
+}
+
+pub(crate) fn memory_asset(path: &str) -> Option<Arc<Vec<u8>>> {
+    MEMORY.with(|m| m.borrow().get(path).cloned())
+}
+
+/// A picture of a project that has no folder (see [`set_memory_assets`]).
+pub fn read_memory_picture(asset_id: &str) -> Option<Arc<LoadedPicture>> {
+    load_picture(None, asset_id)
+}
+
+fn decode_picture(bytes: Vec<u8>) -> Option<Arc<LoadedPicture>> {
+    let (ext, media, px) = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        ("png", "image/png", png_size(&bytes)?)
+    } else if bytes.starts_with(&[0xFF, 0xD8]) {
+        ("jpg", "image/jpeg", jpeg_size(&bytes)?)
+    } else {
+        return None;
+    };
+    // Refuse absurd sizes (a small file can declare a huge picture): at most
+    // 12,000 pixels a side and 60 million in all.
+    if !sane_px(px) {
+        return None;
+    }
+    Some(Arc::new(LoadedPicture { bytes, ext, media, px }))
+}
+
 #[derive(Debug)]
 pub struct LoadedPicture {
     pub bytes: Vec<u8>,
@@ -24,13 +59,16 @@ pub struct LoadedPicture {
 
 /// Read a picture from the project's `assets/` folder.
 pub(crate) fn load_picture(asset_root: Option<&Path>, asset_id: &str) -> Option<Arc<LoadedPicture>> {
-    let root = asset_root?;
     let relative = Path::new(asset_id);
     if relative.is_absolute()
         || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_)))
     {
         return None;
     }
+    let Some(root) = asset_root else {
+        let bytes = memory_asset(&format!("assets/{asset_id}"))?;
+        return (bytes.len() as u64 <= MAX_PICTURE_BYTES).then(|| decode_picture((*bytes).clone())).flatten();
+    };
     // `<project>/assets` and every step below it must be a real folder, and the
     // file itself an ordinary file: a link anywhere on the way means the picture
     // may live outside the project, so it is not read.
@@ -55,20 +93,7 @@ pub(crate) fn load_picture(asset_root: Option<&Path>, asset_id: &str) -> Option<
     if real != expected || fs::metadata(&real).ok()?.len() > MAX_PICTURE_BYTES {
         return None;
     }
-    let bytes = fs::read(&real).ok()?;
-    let (ext, media, px) = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
-        ("png", "image/png", png_size(&bytes)?)
-    } else if bytes.starts_with(&[0xFF, 0xD8]) {
-        ("jpg", "image/jpeg", jpeg_size(&bytes)?)
-    } else {
-        return None;
-    };
-    // Refuse absurd sizes (a small file can declare a huge picture): at most
-    // 12,000 pixels a side and 60 million in all.
-    if !sane_px(px) {
-        return None;
-    }
-    Some(Arc::new(LoadedPicture { bytes, ext, media, px }))
+    decode_picture(fs::read(&real).ok()?)
 }
 
 /// A picture of the project (`asset_id` as stored in an `ImageObject`), checked as for export:

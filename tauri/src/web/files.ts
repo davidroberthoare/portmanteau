@@ -9,6 +9,13 @@ const SCHEME = "upload://";
 export const isUpload = (path: unknown): path is string => typeof path === "string" && path.startsWith(SCHEME);
 export const uploadName = (path: string) => path.slice(path.indexOf("/", SCHEME.length) + 1);
 
+/** Keeps a File the page already has (a dropped one) and gives it a path. */
+export function registerUpload(file: File): string {
+  const path = `${SCHEME}${++counter}/${file.name}`;
+  uploads.set(path, file);
+  return path;
+}
+
 /** Opens the browser's file chooser; resolves null if the writer cancels. */
 export function pickUpload(accept: string): Promise<string | null> {
   return new Promise((resolve) => {

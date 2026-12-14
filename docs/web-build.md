@@ -1,6 +1,6 @@
 # Web build of the Tauri app — scope
 
-Written 2026-12-14. Status: **built the same day, except step 3 (pictures and attachments).**
+Written 2026-12-14. Status: **built the same day, including step 3 (pictures and attachments).**
 Replaces phase 4 (egui/WebAssembly) of `release-and-updates-plan.md`; `pages.yml` now publishes
 this version.
 
@@ -18,12 +18,13 @@ this version.
 - Open a project = pick a zip (`Open project…` and `Open project zip…` are the same here); Save as
   and Export zip download one; compiled files download.
 
+## Pictures and attachments (step 3, done)
+
+A project with no folder keeps them in `Workspace.memory_assets` (also what the zip carries). `portmanteau_export::set_memory_assets` mirrors them for the exporters (`load_picture` and the EPUB cover read from it when there is no folder). `image.add`, `project.set_cover` and `research.attach` take base64 `data` in that case (the page reads a picked file and sends it); the page turns the core's files into object URLs (`assetUrl` in the transport) for the editor and research previews. The desktop is unchanged unless `allow_memory_files(true)` is called, which only the web core does.
+
 ## Not done
 
-- **Step 3, pictures and attachments** (the `Insert image`, cover and `Add file` controls are hidden
-  via `filesAvailable()`). `image.add`, `research.attach` and `project.set_cover` answer "not
-  available". The Workspace already keeps `memory_assets` for a project with no folder; what is
-  missing is `read_picture` and the editor's `pm-asset` picture URLs reading from memory.
+- Dropping a picture file on the text (only research notes take dropped files).
 - One project per browser; a project list is not built.
 - Drag and drop of files, native-style dialogs (the browser's own confirm is used).
 - A headless-browser smoke test in CI (manual checks only so far: type, reload, compile PDF/EPUB/DOCX,

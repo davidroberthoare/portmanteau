@@ -15,11 +15,14 @@ export interface Transport {
   call<T>(name: string, args?: Record<string, unknown>): Promise<T>;
   /** Hear about project changes; returns the function that stops listening. */
   onProjectChanged(handler: (change: ProjectChanged) => void): Promise<() => void>;
+  /** The address a picture or attachment is shown from: `path` is below the project's assets folder (`images/img-1.png`). */
+  assetUrl(path: string): string;
 }
 
 export const tauriTransport: Transport = {
   call: (name, args) => invoke(name, args),
   onProjectChanged: (handler) => listen<ProjectChanged>("project-changed", (event) => handler(event.payload)),
+  assetUrl: (path) => `pm-asset://localhost/${path}`,
 };
 
 let current: Transport = tauriTransport;

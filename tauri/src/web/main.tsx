@@ -4,7 +4,7 @@
 import { useTransport } from "../api";
 import { useDialogs } from "../api/dialogs";
 import { tr } from "../i18n";
-import { webTransport } from "./client";
+import { refreshAssets, webTransport } from "./client";
 import { webDialogs } from "./dialogs";
 
 useTransport(webTransport);
@@ -14,7 +14,7 @@ const root = document.getElementById("root")!;
 root.textContent = tr("Loading…");
 root.style.cssText = "display:grid;place-items:center;height:100vh;font:16px system-ui,sans-serif;color:#666";
 
-void webTransport.call("app_info").then(async () => {
+void webTransport.call("app_info").then(refreshAssets).then(async () => {
   root.removeAttribute("style");
   root.textContent = "";
   await import("../main");

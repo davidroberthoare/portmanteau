@@ -13,11 +13,11 @@ It is the same program as the desktop one, with the same pages and the same shor
 
 ## What works
 
-Writing in prose and script, the binder, corkboard, outline, research notes, the database, search and replace, versions and checkpoints, spelling and grammar, statistics, themes and languages, importing Fountain, Final Draft, Word and text files, and **Compile and export** to PDF, EPUB, Word and the other formats, which download when ready.
+Pictures, cover pictures and research attachments, writing in prose and script, the binder, corkboard, outline, research notes, the database, search and replace, versions and checkpoints, spelling and grammar, statistics, themes and languages, importing Fountain, Final Draft, Word and text files, and **Compile and export** to PDF, EPUB, Word and the other formats, which download when ready.
 
-## What does not work yet
+## Limits
 
-Pictures inside text, cover pictures and file attachments on research notes. The buttons are hidden in the web version. (Pictures already inside a project zip are kept untouched.)
+There is one project per browser (use zips for more). Clicking **Open** on a research attachment downloads the file instead of opening it in another program. Dragging a picture file onto the text is not supported; use **Insert › Image…**.
 
 ## How it is built (for the curious)
 

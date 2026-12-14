@@ -145,6 +145,20 @@ pub(crate) fn cover_image(
     if raw.is_empty() {
         return None;
     }
+    // A project with no folder (the browser version) keeps its cover in memory.
+    if settings.asset_root.is_none() {
+        if let Some(bytes) = crate::picture::memory_asset(raw) {
+            let bytes = (*bytes).clone();
+            let ext = raw.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+            let (media, ext) = match ext.as_str() {
+                "jpg" | "jpeg" => ("image/jpeg", "jpg"),
+                "png" => ("image/png", "png"),
+                _ => return None,
+            };
+            let looks_right = if media == "image/png" { bytes.starts_with(&[0x89, b'P', b'N', b'G']) } else { bytes.starts_with(&[0xFF, 0xD8]) };
+            return looks_right.then_some((ext.to_string(), media, bytes));
+        }
+    }
     let mut path = std::path::PathBuf::from(raw);
     if let Some(root) = &settings.asset_root {
         // In a saved project, every cover (the project's or this format's) is a

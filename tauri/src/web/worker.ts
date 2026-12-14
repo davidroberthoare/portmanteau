@@ -20,6 +20,7 @@ type EngineT = {
   style_defaults_save(styles: string): void;
   welcome_localize(code: string): boolean;
   revision(): number;
+  assets(): [string, Uint8Array][];
 };
 
 let engine: EngineT;
@@ -59,6 +60,7 @@ function run(method: string, args: Record<string, any>): unknown {
       if (reply.ok) persistSoon();
       return reply;
     }
+    case "assets": return engine.assets().map(([path, bytes]) => ({ path, bytes }));
     case "app_info": return JSON.parse(engine.app_info(JSON.stringify(args.options ?? {})));
     case "settings_get": return JSON.parse(engine.settings_get());
     case "settings_update": {

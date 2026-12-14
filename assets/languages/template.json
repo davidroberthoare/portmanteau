@@ -3787,10 +3787,6 @@
       "translation": "",
       "used_in": "app.rs, compile.rs, project.rs, tauri/Compile.tsx, tauri/InsertImage.tsx, tauri/Project.tsx"
     },
-    "Pictures and attached files are not available in the browser version yet": {
-      "translation": "",
-      "used_in": "tauri/client.ts, tauri/dialogs.ts"
-    },
     "Pictures in this document": {
       "translation": "",
       "used_in": "inspector.rs, tauri/Inspector.tsx"
@@ -5122,7 +5118,7 @@
     },
     "That file is no longer available; choose it again": {
       "translation": "",
-      "used_in": "tauri/files.ts"
+      "used_in": "tauri/dialogs.ts, tauri/files.ts"
     },
     "That file is not a usable language": {
       "translation": "",

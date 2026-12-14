@@ -31,28 +31,62 @@ const handlers = new Set<(change: ProjectChanged) => void>();
 let seen = -1;
 const emit = (change: ProjectChanged) => handlers.forEach((h) => h(change));
 
-const notYet = (command: string) => ({
-  ok: false, command, revision: seen < 0 ? 0 : seen, data: null,
-  message: tr("Pictures and attached files are not available in the browser version yet"),
-});
+/** Pictures and attachments the page shows, as object URLs made from the core's files. */
+const urls = new Map<string, string>();
+const mimes: Record<string, string> = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp" };
+
+/** Asks the core for the project's files and makes an address for each one the page does not have yet. */
+export async function refreshAssets(): Promise<void> {
+  const files = await rpc<{ path: string; bytes: Uint8Array }[]>("assets");
+  const now = new Set<string>();
+  for (const { path, bytes } of files) {
+    now.add(path);
+    if (urls.has(path)) continue;
+    const ext = path.split(".").pop()?.toLowerCase() ?? "";
+    urls.set(path, URL.createObjectURL(new Blob([bytes as BlobPart], { type: mimes[ext] ?? "application/octet-stream" })));
+  }
+  for (const [path, url] of urls) if (!now.has(path)) { URL.revokeObjectURL(url); urls.delete(path); }
+}
+
+/** `images/img-1.png` or `research/<id>/<name>` (segments URL-encoded) to the address of that file. */
+export function assetUrl(path: string): string {
+  return urls.get(`assets/${path.split("/").map(decodeURIComponent).join("/")}`) ?? "";
+}
+
+export const extensionOf = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
+
+/** The bytes of one project file, for opening an attachment. */
+export async function assetBytes(path: string): Promise<Uint8Array | null> {
+  const files = await rpc<{ path: string; bytes: Uint8Array }[]>("assets");
+  return files.find((f) => f.path === path)?.bytes ?? null;
+}
 
 /** What the page does before a command goes to the core: a picked file is read here, since the core has no disk. */
 async function execute(command: string, payload: Record<string, unknown>): Promise<unknown> {
   const path = payload.path;
   if ((command === "project.open_zip" || command === "project.open") && isUpload(path)) {
-    return changed(command, await rpc("open_zip", { bytes: await uploadBytes(path) }));
+    const reply = await rpc("open_zip", { bytes: await uploadBytes(path) });
+    await refreshAssets();
+    return changed(command, reply);
   }
   if ((command === "document.import" || command === "document.import_preview") && isUpload(path)) {
     const { path: _drop, ...rest } = payload;
     const bytes = await uploadBytes(path);
     return changed(command, await rpc("execute", { command, payload: { ...rest, data: toBase64(bytes), name: uploadName(path) } }));
   }
-  if (["image.add", "research.attach", "project.set_cover"].includes(command) && (isUpload(path) || (command === "image.add" && !payload.data))) {
-    if (command === "project.set_cover" && path === "") return changed(command, await rpc("execute", { command, payload }));
-    return notYet(command);
+  if (isUpload(path) && ["image.add", "research.attach", "project.set_cover"].includes(command)) {
+    // The core has no disk: send the picked file's bytes with its name.
+    const { path: _drop, ...rest } = payload;
+    const name = uploadName(path);
+    const data = toBase64(await uploadBytes(path));
+    const more = command === "research.attach" ? { name } : { extension: extensionOf(name), path: name };
+    const reply = await rpc("execute", { command, payload: { ...rest, ...more, data } });
+    await refreshAssets();
+    return changed(command, reply);
   }
-  if (command === "image.add" || command === "research.attach") return notYet(command);
-  return changed(command, await rpc("execute", { command, payload }));
+  const reply = await rpc("execute", { command, payload });
+  if (["image.add", "research.detach", "research.delete", "project.set_cover", "document.import", "project.restore_checkpoint"].includes(command)) await refreshAssets();
+  return changed(command, reply);
 }
 
 /** Tells the views about a change, as the desktop bridge does: when the project's revision moved. */
@@ -101,6 +135,7 @@ const uploadFileName = (path: string, fallback: string) => path.split(/[\\/]/).f
 
 export const webTransport: Transport = {
   call: (name, args) => call(name, args) as Promise<never>,
+  assetUrl,
   onProjectChanged: async (handler) => {
     handlers.add(handler);
     return () => void handlers.delete(handler);

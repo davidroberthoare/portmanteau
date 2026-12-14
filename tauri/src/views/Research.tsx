@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, onProjectChanged, RESEARCH_KINDS } from "../api";
+import { api, assetUrl, onProjectChanged, RESEARCH_KINDS } from "../api";
 import type { ResearchNote } from "../api";
 import { confirm, filesAvailable, onFilesDropped, openAttachment, pickFile } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
@@ -157,7 +157,7 @@ export function Research() {
               {current.attachments.map((a) => (
                 <figure key={a} className={css.attachment}>
                   <button type="button" className={css.attachmentLink} title={tr("Open")} onClick={() => void openAttachment(current.id, a).catch((e: unknown) => say(String(e), true))}>
-                    {/\.(png|jpe?g|gif|webp)$/i.test(a) && <img src={`pm-asset://localhost/research/${encodeURIComponent(current.id)}/${encodeURIComponent(a)}`} alt="" />}
+                    {/\.(png|jpe?g|gif|webp)$/i.test(a) && <img src={assetUrl(`research/${encodeURIComponent(current.id)}/${encodeURIComponent(a)}`)} alt="" />}
                     <span>{a}</span>
                   </button>
                   <button type="button" className={css.linkButton} aria-label={trf("Remove {name}", { name: a })} title={trf("Remove {name}", { name: a })} onClick={() => void api.researchDetach({ id: current.id, name: a }).catch(fail)}>×</button>

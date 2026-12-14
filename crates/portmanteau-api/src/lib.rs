@@ -63,6 +63,18 @@ impl ApiResponse {
     }
 }
 
+/// Whether a project with no folder may keep pictures and attachments in memory (the browser
+/// version; on the desktop they need a saved project). Set once at start-up by the web build.
+static MEMORY_FILES: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+pub fn allow_memory_files(allow: bool) {
+    MEMORY_FILES.store(allow, std::sync::atomic::Ordering::Relaxed);
+}
+
+fn memory_files_allowed() -> bool {
+    MEMORY_FILES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub struct Workspace {
     pub project: Project,
     pub path: Option<PathBuf>,
@@ -211,6 +223,7 @@ impl Workspace {
     /// A project held entirely in memory, from the bytes of a project `.zip`.
     pub fn from_zip_bytes(bytes: &[u8]) -> Result<Self, String> {
         let unpacked = archive::unpack_zip(bytes)?;
+        portmanteau_export::set_memory_assets(&unpacked.assets);
         Ok(Self {
             project: unpacked.project,
             path: None,
@@ -391,6 +404,96 @@ impl Workspace {
         *self = other;
         self.revision = revision;
         self.spell = spell;
+        self.sync_memory_assets();
+    }
+
+    /// `image.add` for a project with no folder: the bytes come as base64 `data`.
+    fn add_memory_image(&mut self, command: &str, payload: &Value) -> ApiResponse {
+        let bytes = match Self::payload_bytes(payload) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return ApiResponse::err(command, "Picture data is required"),
+            Err(e) => return ApiResponse::err(command, e),
+        };
+        let ext = str_arg(payload, "extension").unwrap_or_else(|| "png".into()).to_ascii_lowercase();
+        if !matches!(ext.as_str(), "png" | "jpg" | "jpeg") {
+            return ApiResponse::err(command, "Only PNG and JPEG pictures can be placed in a document");
+        }
+        let stem = storage::safe_component(&portmanteau_core::new_id("img"));
+        let relative = format!("assets/images/{stem}.{ext}");
+        self.put_memory_asset(relative.clone(), bytes);
+        let asset_id = relative.trim_start_matches("assets/").to_string();
+        let Some(loaded) = portmanteau_export::read_memory_picture(&asset_id) else {
+            self.memory_assets.retain(|(p, _)| *p != relative);
+            self.sync_memory_assets();
+            return ApiResponse::err(command, "Only PNG and JPEG pictures can be placed in a document");
+        };
+        let standalone = payload.get("standalone").and_then(|v| v.as_bool()).unwrap_or(true);
+        let width = payload.get("width").and_then(|v| v.as_f64()).unwrap_or(324.0) as f32;
+        let (pw, ph) = (loaded.px.0.max(1) as f32, loaded.px.1.max(1) as f32);
+        let scale = if standalone { (width / pw).min(width * 1.4 / ph) } else { 20.0 / pw.max(ph) };
+        let image = portmanteau_core::ImageObject {
+            asset_id,
+            alt_text: str_arg(payload, "alt_text").unwrap_or_default().trim().to_string(),
+            caption: str_arg(payload, "caption").unwrap_or_default().trim().to_string(),
+            width: Some(pw * scale),
+            height: Some(ph * scale),
+            ..Default::default()
+        };
+        self.touch();
+        ApiResponse::ok(command, "Picture stored", json!({"image": image}))
+    }
+
+    /// `research.attach` for a project with no folder: the file comes as base64 `data` with its `name`.
+    fn attach_in_memory(&mut self, command: &str, payload: &Value) -> ApiResponse {
+        let (Some(id), Some(name)) = (str_arg(payload, "id"), str_arg(payload, "name")) else {
+            return ApiResponse::err(command, "A research note id and a file name are required");
+        };
+        let bytes = match Self::payload_bytes(payload) {
+            Ok(Some(bytes)) => bytes,
+            Ok(None) => return ApiResponse::err(command, "File data is required"),
+            Err(e) => return ApiResponse::err(command, e),
+        };
+        if !is_safe_attachment_name(&name) {
+            return ApiResponse::err(command, "That file name is not allowed");
+        }
+        if self.project.document(&id).is_none_or(|d| !self.project.in_research(d)) {
+            return ApiResponse::err(command, "That is not a research note");
+        }
+        self.put_memory_asset(format!("assets/research/{}/{name}", storage::safe_component(&id)), bytes);
+        let Some(doc) = self.project.document_mut(&id) else {
+            return ApiResponse::err(command, "Research note not found");
+        };
+        let meta = doc.research_meta();
+        if !meta.attachments.contains(&name) {
+            meta.attachments.push(name.clone());
+        }
+        doc.touch();
+        self.touch();
+        ApiResponse::ok(command, format!("Attached {name}"), json!({"id": id, "name": name}))
+    }
+
+    /// Tell the exporters which files a project with no folder holds (they draw its pictures).
+    pub fn sync_memory_assets(&self) {
+        portmanteau_export::set_memory_assets(&self.memory_assets);
+    }
+
+    /// Keep a file in memory (a project with no folder), replacing one of the same path.
+    fn put_memory_asset(&mut self, relative: String, bytes: Vec<u8>) {
+        self.memory_assets.retain(|(p, _)| *p != relative);
+        self.memory_assets.push((relative, bytes));
+        self.sync_memory_assets();
+    }
+
+    /// A file the page sent as base64 `data`, if the payload has it.
+    fn payload_bytes(payload: &Value) -> Result<Option<Vec<u8>>, String> {
+        use base64::Engine;
+        match str_arg(payload, "data") {
+            None => Ok(None),
+            Some(data) => base64::engine::general_purpose::STANDARD
+                .decode(data.trim())
+                .map(Some)
+                .map_err(|_| "The file data could not be read".to_string()),
+        }
     }
 
     /// Pass a change of the project's styles (from `old`) on to the output
@@ -549,6 +652,28 @@ impl Workspace {
                     .unwrap_or_default();
                 if !matches!(ext.as_str(), "png" | "jpg" | "jpeg") {
                     return ApiResponse::err(command, "A cover must be a .png or .jpg picture");
+                }
+                let memory = self.path.is_none() && memory_files_allowed();
+                if memory {
+                    let bytes = match Self::payload_bytes(&payload) {
+                        Ok(Some(bytes)) => bytes,
+                        Ok(None) => return ApiResponse::err(command, "Picture data is required"),
+                        Err(e) => return ApiResponse::err(command, e),
+                    };
+                    let stem = format.map_or_else(|| "cover".to_string(), |k| format!("cover-{}", k.short().to_ascii_lowercase()));
+                    let relative = format!("assets/images/{}.{ext}", storage::safe_component(&stem));
+                    self.put_memory_asset(relative.clone(), bytes);
+                    match format {
+                        Some(kind) => {
+                            let mut settings = self.project.settings_for(kind);
+                            settings.cover_image = relative.clone();
+                            self.project.set_settings(settings);
+                        }
+                        None => self.project.cover_image = relative.clone(),
+                    }
+                    self.project.touch();
+                    self.touch();
+                    return ApiResponse::ok(command, "Cover set", json!({"cover_image": relative}));
                 }
                 if !source.is_file() {
                     return ApiResponse::err(command, format!("No such file: {raw}"));
@@ -978,6 +1103,10 @@ impl Workspace {
                 // returned ImageObject in a document (`document.update` with `content`).
                 // A picture comes as a file path, or as `data` (base64, with its `extension`) when it
                 // was pasted from the clipboard and has no file.
+                // No folder and the browser's rules: the picture is kept in memory.
+                if self.path.is_none() && memory_files_allowed() {
+                    return self.add_memory_image(command, &payload);
+                }
                 let mut temporary: Option<PathBuf> = None;
                 let source = if let Some(data) = str_arg(&payload, "data") {
                     use base64::Engine;
@@ -1714,6 +1843,9 @@ impl Workspace {
                 ApiResponse::ok(command, "Research note updated", json!({"id": id}))
             }
             "research.attach" => {
+                if self.path.is_none() && memory_files_allowed() {
+                    return self.attach_in_memory(command, &payload);
+                }
                 let (Some(id), Some(path)) = (str_arg(&payload, "id"), str_arg(&payload, "path")) else {
                     return ApiResponse::err(command, "A research note id and a file path are required");
                 };
@@ -2514,6 +2646,11 @@ impl Workspace {
         }
         meta.attachments.retain(|a| a != name);
         doc.touch();
+        let held = format!("assets/research/{}/{name}", storage::safe_component(id));
+        if self.memory_assets.iter().any(|(p, _)| *p == held) {
+            self.memory_assets.retain(|(p, _)| *p != held);
+            self.sync_memory_assets();
+        }
         // Remove the stored file only when it is where it should be.
         if let Some(file) = self.research_file_path(id, name) {
             let _ = std::fs::remove_file(file);
@@ -2575,6 +2712,7 @@ impl Workspace {
                 }
             }
         }
+        self.sync_memory_assets();
         Ok(())
     }
 
@@ -2598,7 +2736,12 @@ impl Workspace {
     /// Remove a research note's stored files. Only the note's own folder is
     /// ever removed; a link standing in its place is removed as a link and
     /// nothing behind it is touched.
-    fn remove_research_files(&self, id: &str) {
+    fn remove_research_files(&mut self, id: &str) {
+        let held = format!("assets/research/{}/", storage::safe_component(id));
+        if self.memory_assets.iter().any(|(p, _)| p.starts_with(&held)) {
+            self.memory_assets.retain(|(p, _)| !p.starts_with(&held));
+            self.sync_memory_assets();
+        }
         let intended = self.research_assets_dir(id);
         match (self.checked_research_dir(id, false).ok(), intended) {
             (Some(dir), _) => {
