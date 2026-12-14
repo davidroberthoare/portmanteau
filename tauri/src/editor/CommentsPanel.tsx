@@ -6,7 +6,7 @@ import css from "./editor.module.css";
 export interface Found { from: number; to: number; text: string; quote: string }
 
 /** Every comment of the open document, in reading order: where it sits, the text it is on, what it says. */
-export function findComments(editor: Editor): Found[] {
+export function findComments(editor: { state: { doc: Editor["state"]["doc"] } }): Found[] {
   const out: Found[] = [];
   editor.state.doc.descendants((node, pos) => {
     if (!node.isText) return true;
@@ -83,7 +83,7 @@ export function CommentsPanel({ editor }: { editor: Editor }) {
         {state.found.map((c) => {
           const here = state.at >= c.from && state.at <= c.to;
           return (
-            <li key={c.from} data-current={here || undefined}>
+            <li key={c.from} data-from={c.from} data-current={here || undefined}>
               <button type="button" className={css.commentQuote} onClick={() => go(c)} title={tr("Show in the text")}>“{c.quote.length > 60 ? `${c.quote.slice(0, 60)}…` : c.quote}”</button>
               <textarea
                 rows={3}

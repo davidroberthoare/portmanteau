@@ -114,7 +114,7 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
           <Icon.FormatParallel size={ICON} />
         </button>
       )}
-      {toggle(tr("Add comment (Ctrl/Cmd+Alt+M)"), false, () => addComment(editor), <Icon.FormatNote size={ICON} />)}
+      {toggle(tr("Add comment (Ctrl/Cmd+Alt+M)"), false, () => addComment(editor), <Icon.FormatComment size={ICON} />)}
       {toggle(tr("Link"), s.link, openLink, <Icon.FormatLink size={ICON} />)}
       <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>
         <Icon.FormatImage size={ICON} />

@@ -27,5 +27,6 @@ export { Columns2Icon as FormatParallel } from "@solar-icons/react/bold-duotone/
 export { LinkIcon as FormatLink } from "@solar-icons/react/bold-duotone/link";
 export { GalleryIcon as FormatImage } from "@solar-icons/react/bold-duotone/gallery";
 export { NotesIcon as FormatNote } from "@solar-icons/react/bold-duotone/notes";
+export { ChatRoundDotsIcon as FormatComment } from "@solar-icons/react/bold-duotone/chat-round-dots";
 export { UndoLeftIcon as Undo } from "@solar-icons/react/bold-duotone/undo-left";
 export { UndoRightIcon as Redo } from "@solar-icons/react/bold-duotone/undo-right";

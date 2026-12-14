@@ -36,6 +36,13 @@ try {
     return (await call("comment.list", { id })).data;
   });
   check(listed.length === 1 && listed[0].comment === "Check this opening", `comment.list returns it (${JSON.stringify(listed)})`);
+  // Double-clicking the commented text opens the panel with the comment focused.
+  await b.execute(() => document.querySelector("aside[aria-label='Comments'] button[aria-label='Close']")?.click());
+  await sleep(300);
+  await (await b.$(".ProseMirror[data-page] .pm-comment")).doubleClick();
+  await sleep(600);
+  const focused = await b.execute(() => document.activeElement?.closest("aside[aria-label='Comments']") !== null && document.activeElement?.tagName === "TEXTAREA");
+  check(focused, "double-clicking a comment opens the panel and focuses its text");
   // Labels come from the project.
   await b.execute(async () => {
     await window.__TAURI_INTERNALS__.invoke("execute", { command: "project.update", payload: { labels: ["Flashback", "Twist"] } });

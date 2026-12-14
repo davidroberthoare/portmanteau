@@ -19,7 +19,7 @@ import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
 import { ContextMenu } from "./ContextMenu";
 import { ChecksPanel } from "./ChecksPanel";
-import { CommentsPanel } from "./CommentsPanel";
+import { CommentsPanel, findComments } from "./CommentsPanel";
 import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
@@ -193,6 +193,17 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
         }
         else void openWebAddress(href).catch((e: Error) => say(e.message, true));
         return true;
+      },
+      // Double-clicking commented text opens the comments panel with that comment ready to edit.
+      handleDoubleClick: (view, pos) => {
+        const $pos = view.state.doc.resolve(pos);
+        const marks = [...($pos.nodeBefore?.marks ?? []), ...($pos.nodeAfter?.marks ?? [])];
+        if (!marks.some((m) => m.type.name === "comment")) return false;
+        useUi.getState().setChecksOpen(false);
+        useUi.getState().setCommentsOpen(true);
+        const at = findComments(view).find((c) => pos >= c.from && pos <= c.to);
+        window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(`aside[aria-label='Comments'] li[data-from='${at?.from}'] textarea`)?.focus(), 80);
+        return false;
       },
       // A picture on the clipboard is stored in the project and placed at the caret.
       handlePaste: (_view, event) => {

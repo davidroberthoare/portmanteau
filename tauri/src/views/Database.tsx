@@ -137,7 +137,7 @@ export function Database() {
                   <button key={c} type="button" aria-pressed={current.color === c} aria-label={trf("Colour {n}", { n: c })} onClick={() => update({ id: current.id, color: c })} className={css.swatch} style={{ background: swatch(c) }} />
                 ))}
               </span>
-              <button type="button" onClick={() => void remove()}>{tr("Delete")}</button>
+              <button type="button" style={{ marginLeft: "auto" }} onClick={() => void remove()}>{tr("Delete")}</button>
             </div>
             <TagField tags={current.tags} onChange={(next) => update({ id: current.id, tags: next })} />
             {tags.some((t) => !current.tags.includes(t)) && (
