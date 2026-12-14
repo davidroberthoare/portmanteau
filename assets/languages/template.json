@@ -2905,7 +2905,7 @@
     "Loading…": {
       "context": "Shown while a page or a list is being prepared.",
       "translation": "",
-      "used_in": "tauri/Compile.tsx, tauri/PagedDocument.tsx, tauri/Settings.tsx, tauri/StatsWindow.tsx"
+      "used_in": "tauri/Compile.tsx, tauri/PagedDocument.tsx, tauri/Settings.tsx, tauri/StatsWindow.tsx, tauri/main.tsx"
     },
     "Logline": {
       "context": "Project field: the story in one or two sentences.",
