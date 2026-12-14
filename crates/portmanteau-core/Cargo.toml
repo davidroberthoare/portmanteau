@@ -22,3 +22,6 @@ ts = ["dep:ts-rs"]
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 uuid = { version = "1", features = ["js"] }
 chrono = { version = "0.4", features = ["wasmbind"] }
+# Grammar checking (harper -> burn -> rand) wants random numbers too; getrandom 0.3 needs this
+# feature and the `getrandom_backend="wasm_js"` rustflag (set in .cargo/config.toml).
+getrandom = { version = "0.3", features = ["wasm_js"] }
