@@ -2,15 +2,19 @@ import { useMemo, useState } from "react";
 import { api } from "../api";
 import type { DocumentRow } from "../api";
 import { movePayload } from "../binder/drop";
+import { dragGhost } from "../binder/ghost";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import { isScriptMedium, manuscriptRows } from "./manuscript";
+import { FilterBar, passes, StatusSelect, useFilter } from "./Filters";
 import css from "./views.module.css";
 
 /** Every chapter and scene as an index card, grouped by part; title and synopsis edit in place; drag to reorder. */
 export function Corkboard({ rows }: { rows: DocumentRow[] }) {
   const { selectedId, select, setView, say } = useUi();
-  const cards = useMemo(() => manuscriptRows(rows), [rows]);
+  const filter = useFilter();
+  const all = useMemo(() => manuscriptRows(rows), [rows]);
+  const cards = useMemo(() => all.filter(({ row }) => passes(row, filter)), [all, filter]);
   const [zoom, setZoom] = useState(1);
   const [drag, setDrag] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
@@ -34,19 +38,20 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
           <button type="button" className={css.primary} onClick={create}>{tr("+ New card")}</button>
           <button type="button" aria-label={tr("Smaller cards")} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}>−</button>
           <button type="button" aria-label={tr("Larger cards")} onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.2).toFixed(1)))}>+</button>
+          <FilterBar />
           <span>{trf("{count} cards", { count: cards.length })}</span>
         </div>
         <p>{tr("Every chapter and scene as a card. Edit titles and synopses in place, then drag cards to reorder the story.")}</p>
       </div>
       {cards.length === 0 && (
         <div className={css.empty}>
-          <h2>{tr("The board is empty")}</h2>
-          <p>{tr("Create a chapter to see it pinned here.")}</p>
+          <h2>{all.length ? tr("No cards match") : tr("The board is empty")}</h2>
+          <p>{all.length ? tr("Change the filters to see more.") : tr("Create a chapter to see it pinned here.")}</p>
         </div>
       )}
       {groups.map((g, i) => (
         <div key={i}>
-          {g.name && <h2 className={css.group}>{g.name}</h2>}
+          {(g.name || groups.length > 1) && <h2 className={css.group}>{g.name || tr("Draft")}</h2>}
           <div className={css.cards}>
             {g.cards.map(({ row }) => (
               <article
@@ -54,7 +59,7 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
                 className={`${css.card} ${css.cork} ${over === row.id ? css.dropBefore : ""}`}
                 aria-selected={selectedId === row.id}
                 draggable
-                onDragStart={(e) => { setDrag(row.id); e.dataTransfer.setData("text/plain", row.id); }}
+                onDragStart={(e) => { setDrag(row.id); e.dataTransfer.setData("text/plain", row.id); dragGhost(e); }}
                 onDragEnd={() => { setDrag(null); setOver(null); }}
                 onDragOver={(e) => { if (drag && movePayload(rows, drag, row.id, "before")) { e.preventDefault(); setOver(row.id); } }}
                 onDrop={(e) => {
@@ -83,7 +88,10 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
                 />
                 <div className={css.cardFoot}>
                   <span>{row.kind === "Scene" && isScriptMedium(row.medium) ? tr("Scene · script") : row.kind}</span>
-                  <span>{[row.status, trf("{n} words", { n: row.words })].filter(Boolean).join(" · ")}</span>
+                  <span className={css.cardRight}>
+                    <StatusSelect status={row.status} onChange={(status) => void api.documentUpdate({ id: row.id, status }).catch(fail)} />
+                    {trf("{n} words", { n: row.words })}
+                  </span>
                 </div>
               </article>
             ))}

@@ -6,4 +6,9 @@ export type TextRun = { text: string, marks?: Array<InlineMark>,
  * Where the text links to: a web address, or `note:<document id>` for
  * another document in the project.
  */
-link?: string | null, };
+link?: string | null, 
+/**
+ * A comment on this stretch of text (the writer's note to self, never
+ * printed). Runs with different comments stay separate runs.
+ */
+comment?: string | null, };

@@ -52,6 +52,8 @@ interface UiState {
   setStatsOpen: (open: boolean) => void;
   toggleGrammar: () => void;
   /** The spelling and grammar panel beside the page. */
+  commentsOpen: boolean;
+  setCommentsOpen: (open: boolean) => void;
   checksOpen: boolean;
   setChecksOpen: (open: boolean) => void;
   /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
@@ -113,6 +115,8 @@ export const useUi = create<UiState>((set, get) => ({
   setImportOpen: (importOpen) => set({ importOpen }),
   setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
+  commentsOpen: false,
+  setCommentsOpen: (commentsOpen) => set({ commentsOpen }),
   checksOpen: false,
   setChecksOpen: (checksOpen) => set({ checksOpen }),
   say: (text, error = false, action) => set({ message: { text, error, action } }),

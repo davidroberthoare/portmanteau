@@ -1,13 +1,41 @@
 import { Selection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 import { useState } from "react";
-import { api, type StyleSheet } from "../api";
+import { api, type ImageObject, type StyleSheet } from "../api";
 import { pickImage } from "../api/dialogs";
 import { tr } from "../i18n";
 import { Dialog } from "../shell/Dialog";
 import { useUi } from "../state/ui";
 import css from "./editor.module.css";
 import { PICTURE_WIDTHS } from "./ObjectBar";
+
+
+/** Puts a stored picture at the caret, on a paragraph of its own when `own`. */
+export function placeImage(editor: Editor, sheet: StyleSheet, image: ImageObject, own: boolean) {
+  const node = { type: "image", attrs: { assetId: image.asset_id, altText: image.alt_text, caption: image.caption, width: image.width ?? null, height: image.height ?? null, align: image.align ?? "center", wrap: image.wrap ?? false, padding: image.padding ?? 10 } };
+  const chain = editor.chain().focus();
+  if (own) {
+    // The picture gets a paragraph of its own: split around the caret, then step into the middle one.
+    if (editor.state.selection.$from.parent.content.size > 0) {
+      chain.splitBlock().splitBlock().command(({ tr: t }) => {
+        t.setSelection(Selection.near(t.doc.resolve(t.selection.from - 2)));
+        return true;
+      });
+    }
+    if (sheet.styles.some((st) => st.id === "image")) chain.updateAttributes("paragraph", { styleId: "image" });
+  }
+  chain.insertContent(node).run();
+}
+
+/** A picture on the clipboard (a screenshot, a copied image) becomes a stored picture at the caret. */
+export async function pastePicture(editor: Editor, sheet: StyleSheet, file: File) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const extension = file.type === "image/jpeg" ? "jpg" : "png";
+  const { image } = await api.imageAdd({ data: btoa(text), extension, standalone: true, width: 324 });
+  placeImage(editor, sheet, image, true);
+}
 
 /** Insert › Image: copies the file into the project, then places it at the caret. */
 export function InsertImage({ editor, sheet, onClose }: { editor: Editor; sheet: StyleSheet; onClose: () => void }) {
@@ -26,19 +54,7 @@ export function InsertImage({ editor, sheet, onClose }: { editor: Editor; sheet:
     if (!path.trim()) return setError(tr("Choose a picture file."));
     try {
       const { image } = await api.imageAdd({ path, standalone: own, width, alt_text: alt, caption });
-      const node = { type: "image", attrs: { assetId: image.asset_id, altText: image.alt_text, caption: image.caption, width: image.width ?? null, height: image.height ?? null, align: image.align ?? "center", wrap: image.wrap ?? false, padding: image.padding ?? 10 } };
-      const chain = editor.chain().focus();
-      if (own) {
-        // The picture gets a paragraph of its own: split around the caret, then step into the middle one.
-        if (editor.state.selection.$from.parent.content.size > 0) {
-          chain.splitBlock().splitBlock().command(({ tr: t }) => {
-            t.setSelection(Selection.near(t.doc.resolve(t.selection.from - 2)));
-            return true;
-          });
-        }
-        if (sheet.styles.some((st) => st.id === "image")) chain.updateAttributes("paragraph", { styleId: "image" });
-      }
-      chain.insertContent(node).run();
+      placeImage(editor, sheet, image, own);
       onClose();
     } catch (e) {
       setError((e as Error).message);

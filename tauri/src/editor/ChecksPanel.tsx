@@ -38,6 +38,13 @@ export function ChecksPanel({ editor, english, onDictionaryChanged }: { editor: 
     const next = issues.find((i) => i.from > done.from) ?? issues.find((i) => keyOf(i) !== keyOf(done));
     if (next) setOpen(keyOf(next));
   };
+  const step = (by: 1 | -1) => {
+    if (!issues.length) return;
+    const at = issues.findIndex((i) => keyOf(i) === open);
+    const next = issues[at < 0 ? (by > 0 ? 0 : issues.length - 1) : (at + by + issues.length) % issues.length];
+    choose(next);
+  };
+  const position = issues.findIndex((i) => keyOf(i) === open) + 1;
   const fail = (e: Error) => say(e.message, true);
   const replace = (i: Issue, text: string) => {
     editor.chain().focus().insertContentAt({ from: i.from, to: i.to }, text).run();
@@ -64,6 +71,13 @@ export function ChecksPanel({ editor, english, onDictionaryChanged }: { editor: 
           {tr("Check grammar too")}
         </label>
       )}
+      {issues.length > 1 && (
+        <div className={css.navButtons} role="group" aria-label={tr("Step through")}>
+          <button type="button" className={css.navButton} title={tr("Previous")} aria-label={tr("Previous")} onClick={() => step(-1)}>‹</button>
+          <button type="button" className={css.navButton} title={tr("Next")} aria-label={tr("Next")} onClick={() => step(1)}>›</button>
+          <span className={css.hint}>{position > 0 ? `${position} / ${issues.length}` : issues.length}</span>
+        </div>
+      )}
       {issues.length === 0 && <p className={css.hint}>{tr("Nothing to fix.")}</p>}
       <ul className={css.checksList}>
         {issues.map((i) => (
@@ -77,7 +91,7 @@ export function ChecksPanel({ editor, english, onDictionaryChanged }: { editor: 
                 {i.message && <p className={css.hint}>{i.message}</p>}
                 {suggestions?.length === 0 && <p className={css.hint}>{tr("No suggestions")}</p>}
                 {suggestions?.map((s) => <button key={s} type="button" onClick={() => replace(i, s)}>{s || tr("(remove)")}</button>)}
-                <button type="button" onClick={() => ignore(i)}>{tr("Ignore")}</button>
+                <button type="button" onClick={() => ignore(i)}>{i.kind === "spelling" ? tr("Ignore in this project") : tr("Ignore")}</button>
                 {i.kind === "spelling" && <button type="button" onClick={() => add(i)}>{tr("Add to dictionary")}</button>}
               </div>
             )}

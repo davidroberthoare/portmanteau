@@ -4,10 +4,10 @@ import type { Document, DocumentRow, ProjectInfo, ResearchNote } from "../api";
 import { RichField } from "../editor/RichField";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { useLabels } from "../state/labels";
 import css from "./Shell.module.css";
 
 export const STATUSES = ["To do", "Outline", "Draft", "In progress", "Revised", "Final"];
-export const LABELS = ["", "Opening", "Development", "Reveal", "Script", "Stage"];
 const MEDIA: [string, () => string][] = [["Prose", () => tr("Prose")], ["Screenplay", () => tr("Screenplay")], ["StagePlay", () => tr("Stage play")], ["TvScript", () => tr("TV script")], ["Note", () => tr("Note")]];
 type Tab = "document" | "notes" | "versions";
 
@@ -46,6 +46,7 @@ export function Inspector({ row, info, pages }: { row: DocumentRow | undefined; 
 function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: ProjectInfo | null; pages: number | null; tab: Tab }) {
   const [doc, reload] = useDocument(row.id);
   const say = useUi((s) => s.say);
+  const labels = useLabels((st) => st.labels);
   const update = (args: Parameters<typeof api.documentUpdate>[0]) => api.documentUpdate({ ...args, id: row.id }).then(reload, (e: Error) => say(e.message, true));
   if (!doc) return null;
   const pictures: string[] = [];
@@ -68,8 +69,9 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
         <label className={css.field}>
           <span className={css.factLabel}>{tr("Label")}</span>
           <select value={doc.label} onChange={(e) => void update({ id: row.id, label: e.target.value })}>
-            {!LABELS.includes(doc.label) && <option value={doc.label}>{doc.label}</option>}
-            {LABELS.map((s) => <option key={s} value={s}>{s ? tr(s) : tr("None")}</option>)}
+            {doc.label && !labels.includes(doc.label) && <option value={doc.label}>{doc.label}</option>}
+            <option value="">{tr("None")}</option>
+            {labels.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </label>
         <label className={css.field}>
@@ -89,9 +91,9 @@ function DocumentPanes({ row, info, pages, tab }: { row: DocumentRow; info: Proj
             save={(synopsis) => api.documentUpdate({ id: row.id, synopsis }).then(() => undefined)}
           />
         </div>
-        <label className={css.check}><input type="checkbox" checked={doc.include_in_export} onChange={(e) => void update({ id: row.id, include_in_export: e.target.checked })} />{tr("Include in compile")}</label>
-        <label className={css.check}><input type="checkbox" checked={doc.list_in_contents} onChange={(e) => void update({ id: row.id, list_in_contents: e.target.checked })} />{tr("List in Contents")}</label>
-        <label className={css.check}><input type="checkbox" checked={doc.show_title} onChange={(e) => void update({ id: row.id, show_title: e.target.checked })} />{tr("Show title in compile")}</label>
+        <label className={css.check} title={tr("Off leaves this document out of the compiled book altogether, like notes to self.")}><input type="checkbox" checked={doc.include_in_export} onChange={(e) => void update({ id: row.id, include_in_export: e.target.checked })} />{tr("Include in compile")}</label>
+        <label className={css.check} title={tr("Whether this document appears as a line in the table of contents.")}><input type="checkbox" checked={doc.list_in_contents} onChange={(e) => void update({ id: row.id, list_in_contents: e.target.checked })} />{tr("List in Contents")}</label>
+        <label className={css.check} title={tr("Prints this document’s title above its text. Switch it off when the text already begins with its own heading.")}><input type="checkbox" checked={doc.show_title} onChange={(e) => void update({ id: row.id, show_title: e.target.checked })} />{tr("Print title above text")}</label>
         <label className={css.field}>
           <span className={css.factLabel}>{tr("Word target")}</span>
           <input type="number" min={0} defaultValue={doc.word_target} key={doc.word_target} onBlur={(e) => void update({ id: row.id, word_target: Math.max(0, Math.floor(Number(e.target.value) || 0)) })} />

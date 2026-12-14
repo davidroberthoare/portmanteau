@@ -27,7 +27,7 @@ try {
   const label = await b.$("//label[span[text()='Label']]//select");
   await label.selectByIndex(1);
   await saved("the label is saved", (d) => d.label !== "");
-  for (const [name, key] of [["Include in compile", "include_in_export"], ["List in Contents", "list_in_contents"], ["Show title in compile", "show_title"]]) {
+  for (const [name, key] of [["Include in compile", "include_in_export"], ["List in Contents", "list_in_contents"], ["Print title above text", "show_title"]]) {
     const before = (await doc())[key];
     await (await b.$(`//label[contains(.,'${name}')]//input`)).click();
     await saved(`"${name}" is saved`, (d) => d[key] !== before);

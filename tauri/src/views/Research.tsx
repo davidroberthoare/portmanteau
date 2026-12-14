@@ -116,10 +116,12 @@ export function Research() {
           <h1>{tr("Research")}</h1>
           <div className={css.tools}>
             <button type="button" className={css.primary} onClick={add}>{tr("+ New note")}</button>
-            <button type="button" title={tr("Make a note from what is on the clipboard")} onClick={() => void paste()}>{tr("Paste clipping")}</button>
           </div>
         </div>
-        <input type="search" value={query} placeholder={tr("Search research")} aria-label={tr("Search research")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%" }} />
+        <div className={css.tools} style={{ marginLeft: 0 }}>
+            <button type="button" title={tr("Make a note from what is on the clipboard")} onClick={() => void paste()}>{tr("Paste clipping")}</button>
+        </div>
+        <input type="search" value={query} placeholder={tr("Search research")} aria-label={tr("Search research")} onChange={(e) => setQuery(e.target.value)} style={{ width: "100%", marginTop: 8 }} />
         <div className={css.chips}>
           <button type="button" aria-pressed={kind === ""} onClick={() => setKind("")}>{trf("All {n}", { n: notes.length })}</button>
           {RESEARCH_KINDS.filter((k) => counts(k) > 0).map((k) => (
@@ -146,8 +148,8 @@ export function Research() {
               <label>{tr("Kind")}<select value={current.kind} onChange={(e) => void api.researchUpdate({ id: current.id, kind: e.target.value }).catch(fail)}>
                 {RESEARCH_KINDS.map((k) => <option key={k} value={k}>{kindName(k)}</option>)}
               </select></label>
-              <label>{sourceLabel(current.kind).label}<input title={sourceLabel(current.kind).hint} placeholder={sourceLabel(current.kind).hint} key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
-              <button type="button" onClick={() => void remove()}>{tr("Delete note")}</button>
+              <label style={{ flex: 1, minWidth: 260 }}>{sourceLabel(current.kind).label}<input style={{ flex: 1, minWidth: 0 }} title={sourceLabel(current.kind).hint} placeholder={sourceLabel(current.kind).hint} key={current.id + current.source} defaultValue={current.source} onBlur={(e) => e.target.value !== current.source && void api.researchUpdate({ id: current.id, source: e.target.value }).catch(fail)} /></label>
+              <button type="button" style={{ marginLeft: "auto" }} onClick={() => void remove()}>{tr("Delete note")}</button>
             </div>
             <ProseEditor docId={current.id} bare />
             <div className={css.attachments}>

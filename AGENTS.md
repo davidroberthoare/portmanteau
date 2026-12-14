@@ -413,7 +413,7 @@ When you add a command, update **all** of these:
 | Command | Purpose | Example payload |
 | --- | --- | --- |
 | `project.info` | Summarise the open project | `{}` |
-| `project.update` | Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement) | `{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}` |
+| `project.update` | Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement) | `{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}` |
 | `document.import_preview` | Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings | `{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}` (a target is `heading:N`, `title`, `style:<id>`, `new:<Name>` = add a style of that name to the project's style sheet, `auto`, `skip`) |
 | `project.new` | Create a project; `starter_pages` (front, title, text, include) fill the Front and Back Matter folders | `{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}` |
 | `project.open` | Open a project folder package | `{"path":"..."}` |
@@ -423,6 +423,7 @@ When you add a command, update **all** of these:
 | `project.set_cover` | Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image; `format` sets or clears only that format's picture | `{"path":"/path/to/cover.jpg","format":"EPUB"}` |
 | `project.checkpoint` | Save a full version checkpoint | `{"label":"..."}` |
 | `project.restore_checkpoint` | Restore a checkpoint | `{"id":"cp-..."}` |
+| `checkpoint.diff` | Compare a checkpoint with the project now: documents added, removed or changed since, and with `document` the paragraph changes in one | `{"id":"cp-...","document":"doc-..."}` |
 | `project.checkpoints` | List the version checkpoints, newest first | `{}` |
 | `project.snapshots` | List document snapshots | `{}` |
 | `document.list` | List every binder document | `{}` |
@@ -434,6 +435,9 @@ When you add a command, update **all** of these:
 | `note.add` | Add a note at a character position (`at`; omitted = the end); prints as an endnote at the end of its chapter | `{"id":"doc-...","at":120,"text":"…"}` |
 | `note.update` | Change note N's text | `{"id":"doc-...","number":1,"text":"…"}` |
 | `note.remove` | Remove note N | `{"id":"doc-...","number":1}` |
+| `comment.list` | List a document's comments (notes on stretches of text, never printed): the commented text and the comment; written with `document.update` as a run's `comment` | `{"id":"doc-..."}` |
+| `document.split` | Start a new document at a paragraph: everything from paragraph N on moves into a new document right after this one (titled with that paragraph's text unless `title` is given); the original is snapshotted first | `{"id":"doc-...","paragraph":4}` |
+| `document.merge` | Append a document to the one before it (same folder and medium) and remove it; the earlier one is snapshotted first, the removed document is returned | `{"id":"doc-..."}` |
 | `document.delete` | Delete a document and its children; returns them as `removed` | `{"id":"doc-..."}` |
 | `document.restore` | Put back documents a delete removed (research attachments are not restored) | `{"documents":[...]}` |
 | `document.move` | Move a document up or down, to the end of a folder (`parent`), or to an exact spot: `parent` + `index` (0 = first), or `before` a sibling id. Folders cannot go into themselves | `{"id":"doc-...","direction":"up"}` or `{"id":"doc-...","parent":"doc-...","index":0}` or `{"id":"doc-...","before":"doc-..."}` |
@@ -462,7 +466,7 @@ When you add a command, update **all** of these:
 | `grammar.check` | Grammar problems (and with `style`, style suggestions) in a document (`id`) or some `text`; English only (Harper). Each issue: paragraph, byte range within it, text, kind, message, replacement `fixes` | `{"id":"doc-...","style":false,"language":"en_GB"}` (`paragraphs` limits it to those paragraph numbers) |
 | `spell.check` | Misspelled words (byte ranges within each paragraph's plain text) in a document (`id`) or some `text`; `paragraphs` limits it to those paragraph numbers; `language` overrides the current one | `{"id":"doc-...","paragraphs":[0,3]}` |
 | `spell.suggest` | Suggested spellings for a word | `{"word":"gardn","limit":6}` |
-| `spell.add` / `spell.ignore` | Add a word to the personal dictionary / ignore it until the app closes | `{"word":"Hoverfly"}` |
+| `spell.add` / `spell.ignore` | Add a word to the personal dictionary / ignore it in this project (saved with the project) | `{"word":"Hoverfly"}` |
 | `spell.language` | Read or set the spelling language (en_CA, en_US, en_GB, fr_FR, es_ES) | `{"language":"en_GB"}` |
 | `stats.analysis` | How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words, echoed words; for one document (id) or the whole manuscript | `{"id":"doc-..."}` |
 | `stats.record` | Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works | `{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}` |
@@ -518,7 +522,7 @@ commands write their own output regardless.
 ### MCP
 
 `portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools (from
-`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
+`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `list_comments`, `split_document`, `merge_document`, `compare_checkpoint`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
 
 Run it with `cargo run -p portmanteau-mcp` and speak JSON-RPC on stdin/stdout. It starts
 with the demonstration project in memory; persistence happens through the

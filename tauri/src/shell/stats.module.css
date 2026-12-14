@@ -6,8 +6,8 @@
 .body { overflow: auto; padding-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); min-height: 280px; }
 .body h3 { margin: var(--space-2) 0 0; font-size: var(--text-small); text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
 .note { margin: 0; padding: var(--space-2) var(--space-3); background: var(--accent-soft); border-radius: var(--radius); }
-.facts { display: flex; gap: var(--space-4); flex-wrap: wrap; }
-.fact { display: flex; flex-direction: column; min-width: 120px; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3) var(--space-4); }
+.fact { display: flex; flex-direction: column; min-width: 0; }
 .fact strong { font-size: 22px; }
 .fact span { color: var(--muted); font-size: var(--text-small); }
 .table { width: 100%; border-collapse: collapse; }

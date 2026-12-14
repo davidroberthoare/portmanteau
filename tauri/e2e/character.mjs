@@ -1,0 +1,40 @@
+// The new-character dialog: name focused and selected, Enter finishes, the caret lands in dialogue.
+import { spawn } from "node:child_process";
+import { remote } from "webdriverio";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+const here = dirname(fileURLToPath(import.meta.url));
+const app = resolve(here, "../../target/debug/portmanteau-desktop");
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+setTimeout(() => { console.error("FAIL: timed out"); process.exit(1); }, 90000).unref();
+const driver = spawn("tauri-driver", [], { env: { ...process.env, PORTMANTEAU_SHOTS: "1", PORTMANTEAU_DOC: "Cold Harbor" }, stdio: "inherit" });
+let failed = false;
+const check = (ok, what) => { console.log(`${ok ? "ok" : "FAIL"}: ${what}`); if (!ok) failed = true; };
+try {
+  await sleep(1500);
+  const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
+  await b.setWindowSize(1440, 930);
+  const editor = await b.$(".ProseMirror[data-page]");
+  await editor.waitForExist({ timeout: 15000 });
+  await sleep(800);
+  await editor.click();
+  await b.keys(["Control", "End"]); await b.keys(["Control"]);
+  await b.keys(["Enter"]);
+  await b.execute(() => { const s = document.querySelector("[aria-label='Paragraph style']"); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "character"); s.dispatchEvent(new Event("change", { bubbles: true })); });
+  await b.keys("Zedquill".split(""));
+  await (await b.$("ul[role=listbox]")).waitForExist({ timeout: 8000 });
+  await b.keys(["Enter"]);
+  await (await b.$("dialog[aria-label='New character']")).waitForExist({ timeout: 5000 });
+  await sleep(300);
+  const state = await b.execute(() => { const i = document.activeElement; return { label: i.getAttribute("aria-label"), value: i.value, sel: i.value.slice(i.selectionStart, i.selectionEnd) }; });
+  check(state.label === "Character name" && state.sel === state.value && state.value.startsWith("Zedqui"), `the name is focused and selected (${JSON.stringify(state)})`);
+  await b.saveScreenshot(resolve(here, "../../shots/tauri/character.png"));
+  await b.keys(["Enter"]);
+  await sleep(1000);
+  const styles = await b.execute(() => [...document.querySelectorAll(".ProseMirror[data-page] p")].slice(-2).map((p) => `${p.getAttribute("data-style")}:${p.textContent}`));
+  check(styles[0].startsWith("character:Zedqui") && styles[1].startsWith("dialogue"), `a dialogue line follows (${styles.join(" | ")})`);
+  const open = await b.execute(() => !!document.querySelector("dialog[aria-label='New character']"));
+  check(!open, "the dialog closed");
+  await b.deleteSession();
+} finally { driver.kill(); }
+process.exit(failed ? 1 : 0);

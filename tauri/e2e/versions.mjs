@@ -32,7 +32,11 @@ try {
   await (await b.$("//button[text()='Save checkpoint']")).click();
   await b.waitUntil(async () => (await b.execute(() => document.body.innerText)).includes("Milestone one"), { timeout: 5000 });
   check(true, "a saved checkpoint is listed");
-  await (await b.$("(//button[text()='Compare'])[1]")).click();
+  await (await b.$("(//ul[@aria-label='Checkpoints']//button[text()='Compare'])[1]")).click();
+  await (await b.$("dialog[aria-label='Compare checkpoint']")).waitForExist({ timeout: 5000 });
+  check((await b.execute(() => document.querySelector("dialog[aria-label='Compare checkpoint']").innerText)).includes("Restore this checkpoint"), "a checkpoint can be compared with the project");
+  await (await b.$("//dialog[@aria-label='Compare checkpoint']//button[text()='Close']")).click();
+  await (await b.$("(//ul[@aria-label='Snapshots']//button[text()='Compare'])[1]")).click();
   await (await b.$("dialog[aria-label='Compare version']")).waitForExist({ timeout: 5000 });
   const text = await b.execute(() => document.querySelector("dialog[aria-label='Compare version']").innerText);
   check(text.includes("0 added · 0 removed") && text.includes("Restore this version"), "comparing an unchanged version shows 0 changes and offers Restore");
@@ -46,7 +50,7 @@ try {
   }));
   check(wrote.ok === true, "a paragraph was added after the snapshot");
   await sleep(800);
-  await (await b.$("(//button[text()='Compare'])[1]")).click();
+  await (await b.$("(//ul[@aria-label='Snapshots']//button[text()='Compare'])[1]")).click();
   const dialog = () => b.execute(() => document.querySelector("dialog[aria-label='Compare version']")?.innerText ?? "");
   await b.waitUntil(async () => (await dialog()).includes("A brand new paragraph."), { timeout: 5000 }).catch(() => {});
   const tall = await b.execute(() => document.querySelector("dialog[aria-label='Compare version']").lastElementChild.getBoundingClientRect().height);

@@ -24,6 +24,15 @@ fn default_ui_scale() -> f32 {
     1.0
 }
 
+/// The labels every new project starts with.
+pub fn default_labels() -> Vec<String> {
+    ["Opening", "Development", "Reveal", "Script", "Stage"].map(String::from).to_vec()
+}
+
+fn default_ui_font() -> String {
+    "Liberation Sans".into()
+}
+
 fn default_prose_stylesheet() -> String {
     "prose".into()
 }
@@ -1270,6 +1279,14 @@ pub struct AppSettings {
     /// of the next one below it, to click or Page Down into.
     #[serde(default = "default_true")]
     pub show_neighbours: bool,
+    /// Pressing Enter at the end of a scene or chapter heading starts a new
+    /// document with that heading at the top.
+    #[serde(default = "default_true")]
+    pub split_on_heading: bool,
+    /// The typeface of the interface (menus, buttons, side panels): one of the
+    /// bundled fonts, "Liberation Sans" by default.
+    #[serde(default = "default_ui_font")]
+    pub ui_font: String,
     /// The Grammar panel also lists style suggestions (wordiness, repeated
     /// words, readability), not only mistakes.
     #[serde(default)]
@@ -1499,6 +1516,8 @@ impl Default for AppSettings {
             style_sheets: StyleSheet::industry_defaults(&styles),
             spellcheck: true,
             show_neighbours: true,
+            split_on_heading: true,
+            ui_font: default_ui_font(),
             grammar_style: false,
             custom_words: Vec::new(),
             language: default_language(),
@@ -1998,6 +2017,14 @@ pub struct Project {
     pub documents: Vec<Document>,
     #[serde(default)]
     pub items: Vec<DatabaseItem>,
+    /// The labels a document can carry in this project (Opening, Reveal…), one
+    /// colour-free word each. The writer edits the list on the Project page.
+    #[serde(default = "default_labels")]
+    pub labels: Vec<String>,
+    /// Words the writer told the spell checker to leave alone in this project.
+    /// They travel with the project (and its zip), not with the writer's settings.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ignored_words: Vec<String>,
     pub checkpoints: Vec<Checkpoint>,
     /// Typing and reading time and words added, in hourly buckets (`activity.rs`).
     #[serde(default)]
@@ -2048,6 +2075,8 @@ impl Project {
             updated: stamp,
             documents: Vec::new(),
             items: Vec::new(),
+            labels: default_labels(),
+            ignored_words: Vec::new(),
             checkpoints: Vec::new(),
             activity: Vec::new(),
             goals: WritingGoals { daily_words: 1200, ..WritingGoals::default() },

@@ -1,6 +1,8 @@
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEditorState, type Editor } from "@tiptap/react";
-import { tr } from "../i18n";
+import { useEffect, useState } from "react";
+import { api } from "../api";
+import { tr, trf } from "../i18n";
 import css from "./editor.module.css";
 
 export const PICTURE_WIDTHS: [string, number][] = [
@@ -27,6 +29,15 @@ export function noteContent(text: string) {
   return { paragraphs: text.split("\n").map((line) => ({ style_id: "body", content: line ? [{ type: "text" as const, text: line, marks: [] }] : [] })) };
 }
 
+/** Whether notes print at the foot of the page (footnotes) or at the end of the chapter (endnotes), as the Compile page says. */
+function useNotesAtFoot(active: boolean) {
+  const [foot, setFoot] = useState(false);
+  useEffect(() => {
+    if (active) void api.exportSettings("PDF").then((s) => setFoot(s.notes_at === "foot"), () => {});
+  }, [active]);
+  return foot;
+}
+
 /**
  * Shown while a picture or a note is selected: the picture's size, side, wrapping, caption and
  * description (what `document.picture` offers), or the note's text. Changes apply on leaving a field.
@@ -43,21 +54,29 @@ export function ObjectBar({ editor }: { editor: Editor }) {
     },
     equalityFn: (a, b) => !!a && !!b && a.kind === b.kind && a.attrs === b.attrs,
   });
+  const foot = useNotesAtFoot(picked.kind === "note");
   if (picked.kind === "note") {
+    let number = 1;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === "note" && pos < Number(picked.key)) number++;
+      return true;
+    });
+    const name = foot ? tr("Footnote") : tr("Endnote");
     return (
-      <div className={css.bar} role="group" aria-label={tr("Note")}>
-        <label>
-          {tr("Note")}
-          <textarea
-            key={picked.key}
-            autoFocus
-            rows={2}
-            defaultValue={noteText(picked.attrs.content)}
-            onBlur={(e) => editor.chain().updateAttributes("note", { content: noteContent(e.target.value) }).run()}
-          />
-        </label>
-        <span className={css.hint}>{tr("Printed at the end of the chapter")}</span>
-        <button type="button" onClick={() => editor.chain().focus().deleteSelection().run()}>{tr("Remove note")}</button>
+      <div className={css.noteBar} role="group" aria-label={name}>
+        <div className={css.noteHead}>
+          <strong>{trf("{name} {n}", { name, n: number })}</strong>
+          <span className={css.hint}>{foot ? tr("Printed at the foot of the page") : tr("Printed at the end of the chapter")}</span>
+          <button type="button" onClick={() => editor.chain().focus().deleteSelection().run()}>{trf("Remove {name}", { name: name.toLowerCase() })}</button>
+        </div>
+        <textarea
+          key={picked.key}
+          autoFocus
+          rows={3}
+          aria-label={name}
+          defaultValue={noteText(picked.attrs.content)}
+          onBlur={(e) => editor.chain().updateAttributes("note", { content: noteContent(e.target.value) }).run()}
+        />
       </div>
     );
   }
@@ -75,16 +94,29 @@ export function ObjectBar({ editor }: { editor: Editor }) {
       return true;
     }).run();
   const resize = (width: number) => set({ width, height: a.width && a.height ? (width * a.height) / a.width : null });
-  const nearest = PICTURE_WIDTHS.reduce((best, w) => (Math.abs(w[1] - (a.width ?? 0)) < Math.abs(best[1] - (a.width ?? 0)) ? w : best));
   return (
     <div className={css.bar} role="group" aria-label={tr("Picture")}>
       <label>
         {tr("Size")}
-        <select value={nearest[1]} onChange={(e) => resize(Number(e.target.value))}>
+        <select value={PICTURE_WIDTHS.some((w) => w[1] === Math.round(a.width ?? 0)) ? Math.round(a.width ?? 0) : ""} onChange={(e) => resize(Number(e.target.value))}>
+          {!PICTURE_WIDTHS.some((w) => w[1] === Math.round(a.width ?? 0)) && <option value="">{tr("Custom")}</option>}
           {PICTURE_WIDTHS.map(([name, w]) => (
             <option key={w} value={w}>{tr(name)}</option>
           ))}
         </select>
+        <input
+          type="number"
+          min={8}
+          max={1200}
+          step={6}
+          key={`w${picked.key}${a.width}`}
+          defaultValue={Math.round(a.width ?? 0)}
+          aria-label={tr("Width in points")}
+          title={tr("Width in points; the height follows")}
+          style={{ width: 70 }}
+          onBlur={(e) => { const w = Number(e.target.value); if (w >= 8 && Math.round(w) !== Math.round(a.width ?? 0)) resize(Math.min(1200, w)); }}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
       </label>
       <label>
         {tr("Side")}

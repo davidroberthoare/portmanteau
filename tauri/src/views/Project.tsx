@@ -27,7 +27,7 @@ export function Project({ info }: { info: ProjectInfo | null }) {
     if (path !== null) void api.setCover({ path }).then(() => say(clear ? tr("Cover removed") : tr("Cover set")), (e: Error) => say(e.message, true));
   };
   return (
-    <section className={css.page} style={{ maxWidth: 720 }}>
+    <section className={css.page} style={{ maxWidth: 760 }}>
       <div className={css.head}>
         <h1>{tr("Project")}</h1>
         <span className={css.muted}>{trf("{words} words", { words: info.words })}</span>
@@ -49,6 +49,20 @@ export function Project({ info }: { info: ProjectInfo | null }) {
         <div className={css.tools} style={{ marginLeft: 0 }}>
           <button type="button" onClick={() => save({ draft_date: "" })}>{tr("Use today's date")}</button>
         </div>
+      </div>
+      <div className={css.card} style={{ gap: 10, marginTop: 12 }}>
+        <h2 className={css.group}>{tr("Labels")}</h2>
+        <p className={css.muted} style={{ margin: 0 }}>{tr("The labels a document can carry in this project, one per line. Removing one does not change documents that already have it.")}</p>
+        <textarea
+          key={info.labels.join("\n")}
+          rows={Math.max(4, info.labels.length + 1)}
+          aria-label={tr("Labels")}
+          defaultValue={info.labels.join("\n")}
+          onBlur={(e) => {
+            const next = e.target.value.split("\n").map((l) => l.trim()).filter(Boolean);
+            if (next.join("\n") !== info.labels.join("\n")) save({ labels: next });
+          }}
+        />
       </div>
       <div className={css.card} style={{ gap: 10, marginTop: 12 }}>
         <h2 className={css.group}>{tr("Cover picture")}</h2>

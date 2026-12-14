@@ -525,6 +525,10 @@ pub struct TextRun {
     /// another document in the project.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
+    /// A comment on this stretch of text (the writer's note to self, never
+    /// printed). Runs with different comments stay separate runs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub comment: Option<String>,
 }
 
 impl TextRun {
@@ -533,6 +537,7 @@ impl TextRun {
             text: text.into(),
             marks: Vec::new(),
             link: None,
+            comment: None,
         }
     }
 
@@ -541,6 +546,7 @@ impl TextRun {
             text: text.into(),
             marks,
             link: None,
+            comment: None,
         }
     }
 }
@@ -1076,6 +1082,30 @@ impl RichDocument {
         changed
     }
 
+    /// Every comment, in reading order: the commented text and the comment.
+    pub fn comments(&self) -> Vec<(String, String)> {
+        let mut out: Vec<(String, String)> = Vec::new();
+        for paragraph in &self.paragraphs {
+            let mut last: Option<usize> = None;
+            for item in &paragraph.content {
+                match item {
+                    InlineContent::Text(run) if run.comment.is_some() => {
+                        let comment = run.comment.clone().unwrap_or_default();
+                        match last {
+                            Some(i) if out[i].1 == comment => out[i].0.push_str(&run.text),
+                            _ => {
+                                out.push((run.text.clone(), comment));
+                                last = Some(out.len() - 1);
+                            }
+                        }
+                    }
+                    _ => last = None,
+                }
+            }
+        }
+        out
+    }
+
     /// Every linked stretch, as a document-wide character range and its target.
     pub fn links(&self) -> Vec<(Range<usize>, String)> {
         let mut out = Vec::new();
@@ -1489,6 +1519,7 @@ fn split_content(
                         text: run.text[..split_byte].to_owned(),
                         marks: run.marks.clone(),
                         link: run.link.clone(),
+                        comment: run.comment.clone(),
                     }));
                 }
                 if split_byte < run.text.len() {
@@ -1496,6 +1527,7 @@ fn split_content(
                         text: run.text[split_byte..].to_owned(),
                         marks: run.marks.clone(),
                         link: run.link.clone(),
+                        comment: run.comment.clone(),
                     }));
                 }
             }
@@ -1538,6 +1570,7 @@ fn append_text(content: &mut Vec<InlineContent>, text: &str, marks: &[InlineMark
         text: text.to_string(),
         marks: marks.to_vec(),
         link: link.map(str::to_string),
+        comment: None,
     }));
 }
 

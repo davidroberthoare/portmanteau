@@ -83,6 +83,7 @@ function Preferences() {
         <h2 className={css.group}>{tr("Workspace")}</h2>
         <Switch label={tr("Show the binder")} value={settings.show_binder} on={(v) => set({ show_binder: v })} />
         <Switch label={tr("Show the neighbouring documents above and below the page")} value={settings.show_neighbours} on={(v) => set({ show_neighbours: v })} />
+        <Switch label={tr("Enter at the end of a scene or chapter heading starts a new document")} value={settings.split_on_heading} on={(v) => set({ split_on_heading: v })} />
         <Switch label={tr("Show the inspector")} value={settings.show_inspector} on={(v) => set({ show_inspector: v })} />
         <label className={css.formRow}>
           <span>{tr("Interface text size")}</span>
@@ -151,6 +152,12 @@ function Appearance() {
           </button>
         ))}
       </div>
+      <label className={css.formRow}>
+        <span>{tr("Interface font")}</span>
+        <select aria-label={tr("Interface font")} value={settings.ui_font} onChange={(e) => void update({ ui_font: e.target.value }).catch(fail)}>
+          {["Liberation Sans", "Liberation Serif", "DejaVu Sans"].map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+        </select>
+      </label>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button type="button" onClick={duplicate}>{tr("Duplicate")}</button>
         <button type="button" onClick={() => void importFile()}>{tr("Import…")}</button>

@@ -4,8 +4,8 @@
 import type { ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, TextRun } from "../api";
 
 export interface PmMark {
-  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "link";
-  attrs?: { href: string };
+  type: "bold" | "italic" | "underline" | "strike" | "highlight" | "link" | "comment";
+  attrs?: { href?: string; text?: string };
 }
 export interface PmNode {
   type: string;
@@ -45,6 +45,7 @@ function inlineToPm(c: InlineContent): PmNode | null {
       if (c.text === "") return null;
       const marks: PmMark[] = (c.marks ?? []).map((m) => ({ type: TO_PM[m] }));
       if (c.link) marks.push({ type: "link", attrs: { href: c.link } });
+      if (c.comment !== undefined && c.comment !== null) marks.push({ type: "comment", attrs: { text: c.comment } });
       return marks.length ? { type: "text", text: c.text, marks } : { type: "text", text: c.text };
     }
     case "hard_break":
@@ -80,14 +81,16 @@ function imageFromPm(a: Record<string, unknown>): InlineContent {
 }
 
 function sameFormat(a: TextRun, b: TextRun): boolean {
-  return (a.link ?? null) === (b.link ?? null) && JSON.stringify(a.marks ?? []) === JSON.stringify(b.marks ?? []);
+  return (a.link ?? null) === (b.link ?? null) && (a.comment ?? null) === (b.comment ?? null) && JSON.stringify(a.marks ?? []) === JSON.stringify(b.marks ?? []);
 }
 
 function textFromPm(n: PmNode): InlineContent & { type: "text" } {
   const marks: InlineMark[] = [];
   let link: string | undefined;
+  let comment: string | undefined;
   for (const m of n.marks ?? []) {
     if (m.type === "link") link = m.attrs?.href;
+    else if (m.type === "comment") comment = m.attrs?.text ?? "";
     else {
       const mark = FROM_PM[m.type];
       if (mark) marks.push(mark);
@@ -97,6 +100,7 @@ function textFromPm(n: PmNode): InlineContent & { type: "text" } {
   const run: Record<string, unknown> = { type: "text", text: n.text ?? "" };
   if (marks.length) run.marks = marks;
   if (link) run.link = link;
+  if (comment !== undefined) run.comment = comment;
   return run as unknown as InlineContent & { type: "text" };
 }
 

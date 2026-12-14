@@ -60,7 +60,7 @@ export function CheckPopover({ editor, popup, onClose, onDictionaryChanged }: { 
         ))
       )}
       <hr />
-      <button type="button" onClick={ignore}>{tr("Ignore")}</button>
+      <button type="button" onClick={ignore}>{issue.kind === "spelling" ? tr("Ignore in this project") : tr("Ignore")}</button>
       {issue.kind === "spelling" && <button type="button" onClick={add}>{tr("Add to dictionary")}</button>}
     </div>
   );

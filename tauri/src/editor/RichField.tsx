@@ -13,6 +13,7 @@ import { useSettings } from "../state/settings";
 import { MentionPopup } from "./MentionPopup";
 import { MiniToolbar } from "./MiniToolbar";
 import { useAutosave } from "./useAutosave";
+import { replaceContent } from "./sync";
 
 /**
  * A small rich-text field (a document's synopsis or notes): the same schema and converters as
@@ -64,7 +65,7 @@ export function RichField({ label, placeholder, value, load, save }: {
         const text = JSON.stringify(fresh);
         if (text === lastSaved.current || autosave.pending()) return;
         lastSaved.current = text;
-        editor.commands.setContent(toTipTap(fresh), { emitUpdate: false });
+        replaceContent(editor, fresh);
       }, () => {});
     });
     return () => void stop.then((f) => f());

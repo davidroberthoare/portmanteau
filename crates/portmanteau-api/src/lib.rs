@@ -332,9 +332,14 @@ impl Workspace {
             if word.is_empty() {
                 return ApiResponse::err(command, "A word is required");
             }
-            let list = if command == "spell.add" { &mut self.spell.custom } else { &mut self.spell.ignored };
-            if !list.contains(&word) {
-                list.push(word.clone());
+            if command == "spell.add" {
+                if !self.spell.custom.contains(&word) {
+                    self.spell.custom.push(word.clone());
+                }
+            } else if !self.project.ignored_words.contains(&word) {
+                // Kept with the project, so the exception survives a save, a reopen and a zip.
+                self.project.ignored_words.push(word.clone());
+                self.touch();
             }
             return ApiResponse::ok(command, if command == "spell.add" { "Added to the dictionary" } else { "Ignored" }, json!({"word": word}));
         }
@@ -348,7 +353,7 @@ impl Workspace {
         let checker = &mut guard.as_mut().expect("just set").1;
         checker.set_custom(self.spell.custom.iter().cloned());
         checker.set_project_words(self.project.items.iter().map(|i| i.title.as_str()));
-        for word in &self.spell.ignored {
+        for word in self.project.ignored_words.iter().chain(&self.spell.ignored) {
             checker.ignore(word);
         }
         if command == "spell.suggest" {
@@ -493,6 +498,15 @@ impl Workspace {
                 if let Some(v) = payload.get("draft_date").and_then(|v| v.as_str()) {
                     self.project.draft_date = v.into();
                 }
+                if let Some(list) = payload.get("labels").and_then(|v| v.as_array()) {
+                    let mut labels: Vec<String> = Vec::new();
+                    for label in list.iter().filter_map(|v| v.as_str()).map(|v| v.trim()) {
+                        if !label.is_empty() && !labels.iter().any(|l| l.eq_ignore_ascii_case(label)) {
+                            labels.push(label.to_string());
+                        }
+                    }
+                    self.project.labels = labels;
+                }
                 if let Some(goals) = payload.get("goals").and_then(|v| v.as_object()) {
                     let count = |key: &str, max: u64| goals.get(key).and_then(|v| v.as_u64()).map(|v| v.min(max) as u32);
                     let g = &mut self.project.goals;
@@ -579,6 +593,41 @@ impl Workspace {
                 } else {
                     ApiResponse::err(command, "Checkpoint not found")
                 }
+            }
+            "checkpoint.diff" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A checkpoint id is required");
+                };
+                let Some(cp) = self.project.checkpoints.iter().find(|c| c.id == id) else {
+                    return ApiResponse::err(command, "Checkpoint not found");
+                };
+                let Ok(then) = serde_json::from_str::<portmanteau_core::Project>(&cp.payload) else {
+                    return ApiResponse::err(command, "The checkpoint cannot be read");
+                };
+                // From the checkpoint to now: a document is added if only now has it, removed if only the checkpoint did.
+                let mut documents = Vec::new();
+                for now in self.project.documents.iter().filter(|d| !d.kind.is_folder()) {
+                    match then.document(&now.id) {
+                        None => documents.push(json!({"id": now.id, "title": now.title, "state": "added", "words_before": 0, "words_after": now.words()})),
+                        Some(old) if old.content != now.content || old.title != now.title => documents.push(json!({"id": now.id, "title": now.title, "state": "changed", "words_before": old.words(), "words_after": now.words()})),
+                        _ => {}
+                    }
+                }
+                for old in then.documents.iter().filter(|d| !d.kind.is_folder() && self.project.document(&d.id).is_none()) {
+                    documents.push(json!({"id": old.id, "title": old.title, "state": "removed", "words_before": old.words(), "words_after": 0}));
+                }
+                let mut data = json!({"id": cp.id, "label": cp.label, "created": cp.created, "words_before": cp.words, "words_after": self.project.words(), "documents": documents});
+                if let Some(doc_id) = str_arg(&payload, "document") {
+                    let empty = portmanteau_core::RichDocument::default();
+                    let old = then.document(&doc_id).map(|d| &d.content).unwrap_or(&empty);
+                    let new = self.project.document(&doc_id).map(|d| &d.content).unwrap_or(&empty);
+                    let lines = portmanteau_core::revision::paragraph_diff(old, new);
+                    let (added, removed) = portmanteau_core::diff_counts(&lines);
+                    data["lines"] = json!(lines);
+                    data["added"] = json!(added);
+                    data["removed"] = json!(removed);
+                }
+                ApiResponse::ok(command, "Changes since the checkpoint", data)
             }
             "project.checkpoints" => {
                 let list: Vec<Value> = self
@@ -927,14 +976,39 @@ impl Workspace {
             "image.add" => {
                 // Copy a picture file into the project and describe it; the caller places the
                 // returned ImageObject in a document (`document.update` with `content`).
-                let Some(path) = str_arg(&payload, "path") else {
-                    return ApiResponse::err(command, "A picture file path is required");
+                // A picture comes as a file path, or as `data` (base64, with its `extension`) when it
+                // was pasted from the clipboard and has no file.
+                let mut temporary: Option<PathBuf> = None;
+                let source = if let Some(data) = str_arg(&payload, "data") {
+                    use base64::Engine;
+                    let ext = str_arg(&payload, "extension").unwrap_or_else(|| "png".into()).to_ascii_lowercase();
+                    if !matches!(ext.as_str(), "png" | "jpg" | "jpeg") {
+                        return ApiResponse::err(command, "Only PNG and JPEG pictures can be placed in a document");
+                    }
+                    let Ok(bytes) = base64::engine::general_purpose::STANDARD.decode(data.trim()) else {
+                        return ApiResponse::err(command, "The picture data could not be read");
+                    };
+                    let file = std::env::temp_dir().join(format!("{}.{ext}", portmanteau_core::new_id("paste")));
+                    if std::fs::write(&file, bytes).is_err() {
+                        return ApiResponse::err(command, "The picture could not be written");
+                    }
+                    temporary = Some(file.clone());
+                    file
+                } else {
+                    let Some(path) = str_arg(&payload, "path") else {
+                        return ApiResponse::err(command, "A picture file path is required");
+                    };
+                    let source = PathBuf::from(path.trim());
+                    if !source.is_file() {
+                        return ApiResponse::err(command, "Choose an existing picture file");
+                    }
+                    source
                 };
-                let source = PathBuf::from(path.trim());
-                if !source.is_file() {
-                    return ApiResponse::err(command, "Choose an existing picture file");
+                let stored = self.store_project_image(&source, &portmanteau_core::new_id("img"));
+                if let Some(file) = temporary {
+                    let _ = std::fs::remove_file(file);
                 }
-                let stored = match self.store_project_image(&source, &portmanteau_core::new_id("img")) {
+                let stored = match stored {
                     Ok(stored) => stored,
                     Err(e) => return ApiResponse::err(command, e),
                 };
@@ -1140,6 +1214,81 @@ impl Workspace {
                 doc.touch();
                 self.touch();
                 ApiResponse::ok(command, "Note removed", json!({"id": id, "number": number}))
+            }
+            "document.split" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let at = payload.get("paragraph").and_then(|v| v.as_u64()).unwrap_or(0) as usize;
+                let Some(doc) = self.project.document(&id).filter(|d| !d.kind.is_folder()) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                if at == 0 || at >= doc.content.paragraphs.len() {
+                    return ApiResponse::err(command, "Choose a paragraph after the first one to start the new document");
+                }
+                let title = str_arg(&payload, "title").unwrap_or_else(|| doc.content.paragraphs[at].plain_text().trim().to_string());
+                let (parent, kind, medium, status, include) = (doc.parent.clone(), doc.kind, doc.medium, doc.status.clone(), doc.include_in_export);
+                // The text is kept whole in a snapshot, so a split can always be undone from History.
+                if let Some(d) = self.project.document_mut(&id) {
+                    d.snapshot("Before split", "");
+                }
+                let moved = self.project.document_mut(&id).map(|d| d.content.paragraphs.split_off(at)).unwrap_or_default();
+                let new_id = self.project.add_document(parent, &title, kind, medium);
+                self.project.move_after(&new_id, &id);
+                if let Some(d) = self.project.document_mut(&new_id) {
+                    d.content.paragraphs = moved;
+                    d.status = status;
+                    d.include_in_export = include;
+                    d.touch();
+                }
+                if let Some(d) = self.project.document_mut(&id) {
+                    d.touch();
+                }
+                self.touch();
+                ApiResponse::ok(command, "Document split", json!({"id": new_id, "from": id}))
+            }
+            "document.merge" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let Some(doc) = self.project.document(&id).filter(|d| !d.kind.is_folder()) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                if self.project.children(Some(&id)).iter().any(|_| true) {
+                    return ApiResponse::err(command, "A document with documents inside it cannot be merged");
+                }
+                let siblings: Vec<(String, bool)> = self.project.children(doc.parent.as_deref()).iter().map(|d| (d.id.clone(), d.kind.is_folder() || d.medium != doc.medium)).collect();
+                let Some(pos) = siblings.iter().position(|(s, _)| *s == id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let Some((previous, wrong)) = pos.checked_sub(1).map(|p| siblings[p].clone()) else {
+                    return ApiResponse::err(command, "There is no document before this one to merge into");
+                };
+                if wrong {
+                    return ApiResponse::err(command, "The document before this one is a folder or another kind of text");
+                }
+                let paragraphs = doc.content.paragraphs.clone();
+                let start = self.project.document(&previous).map(|d| d.content.paragraphs.len()).unwrap_or(0);
+                if let Some(d) = self.project.document_mut(&previous) {
+                    d.snapshot("Before merge", "");
+                    d.content.paragraphs.extend(paragraphs);
+                    d.touch();
+                }
+                // What was merged is returned like a delete's, so the writer can still get it back.
+                let removed = self.project.document(&id).cloned();
+                self.project.delete_document(&id);
+                self.touch();
+                ApiResponse::ok(command, "Documents merged", json!({"id": previous, "paragraph": start, "removed": removed}))
+            }
+            "comment.list" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A document id is required");
+                };
+                let Some(doc) = self.project.document(&id) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let list: Vec<Value> = doc.content.comments().into_iter().map(|(text, comment)| json!({"text": text, "comment": comment})).collect();
+                ApiResponse::ok(command, format!("{} comments", list.len()), Value::Array(list))
             }
             "document.delete" => {
                 let Some(id) = str_arg(&payload, "id") else {
@@ -2575,6 +2724,7 @@ impl Workspace {
             "draft_label": self.project.draft_label,
             "draft_date": self.project.draft_date,
             "cover_image": self.project.cover_image,
+            "labels": self.project.labels,
             "kind": self.project.kind,
             "words": self.project.words(),
             "documents": self.project.documents.len(),
@@ -3297,7 +3447,7 @@ fn string_list(values: &[Value]) -> Vec<String> {
 pub fn command_catalogue() -> Vec<Value> {
     let entries = [
         ("project.info", "Summarise the open project", "{}"),
-        ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
+        ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
         ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
         ("project.open", "Open a project folder package", r#"{"path":"..."}"#),
@@ -3307,6 +3457,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.set_cover", "Set the book's cover picture (a .png or .jpg; a saved project keeps its own copy) or clear it with an empty path. EPUB uses it unless that format names its own cover_image; `format` sets or clears only that format's picture", r#"{"path":"/path/to/cover.jpg","format":"EPUB"}"#),
         ("project.checkpoint", "Save a full version checkpoint", r#"{"label":"..."}"#),
         ("project.restore_checkpoint", "Restore a checkpoint", r#"{"id":"cp-..."}"#),
+        ("checkpoint.diff", "Compare a checkpoint with the project as it is now: the documents added, removed or changed since, and with `document` the paragraph-by-paragraph changes in one of them", r#"{"id":"cp-...","document":"doc-..."}"#),
         ("project.checkpoints", "List the project's version checkpoints, newest first (id, label, created, kind, words)", "{}"),
         ("project.snapshots", "List document snapshots", "{}"),
         ("document.list", "List every binder document", "{}"),
@@ -3324,6 +3475,9 @@ pub fn command_catalogue() -> Vec<Value> {
         ("note.add", "Add a note to a prose document at a character position (at; omitted = the end); it prints as an endnote at the end of its chapter", r#"{"id":"doc-...","at":120,"text":"See the harbour records."}"#),
         ("note.update", "Change the text of note number N (from 1, in reading order)", r#"{"id":"doc-...","number":1,"text":"..."}"#),
         ("note.remove", "Remove note number N", r#"{"id":"doc-...","number":1}"#),
+        ("comment.list", "List a document's comments (the writer's notes on stretches of text, never printed): the commented text and the comment. Comments are written with document.update (a run's `comment`)", r#"{"id":"doc-..."}"#),
+        ("document.split", "Start a new document at a paragraph: everything from paragraph N on moves into a new document right after this one (its title is that paragraph's text unless `title` is given). Snapshots the original first", r#"{"id":"doc-...","paragraph":4}"#),
+        ("document.merge", "Append a document to the one before it (same folder and medium) and remove it; the earlier document is snapshotted first and the removed document is returned", r#"{"id":"doc-..."}"#),
         ("document.delete", "Delete a document and its children (not the four fixed top-level folders). Returns what was removed, for document.restore", r#"{"id":"doc-..."}"#),
         ("document.restore", "Put back documents that document.delete removed (pass its `removed` list). Attached research files are not restored", r#"{"documents":[]}"#),
         ("document.move", "Move a document up, down, into a folder, or to an exact spot (parent + index, or before a sibling)", r#"{"id":"doc-...","parent":"doc-...","index":0}"#),
@@ -3332,7 +3486,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("snapshot.diff", "Compare a snapshot with the current document, paragraph by paragraph; each changed run carries a change number (hunk)", r#"{"document_id":"...","id":"snap-..."}"#),
         ("snapshot.revert", "Undo chosen changes (by number, from snapshot.diff) so those paragraphs read as in the snapshot, leaving the other changes; the current text is snapshotted first", r#"{"document_id":"...","id":"snap-...","changes":[0,2]}"#),
         ("item.add", "Add a story-database item", r#"{"kind":"Character","title":"...","notes":"...","tags":["..."]}"#),
-        ("image.add", "Copy a PNG or JPEG into the project (it must be saved) and return the ImageObject to place in a document", r#"{"path":"/path/to/picture.png","standalone":true,"width":324,"alt_text":"...","caption":"..."}"#),
+        ("image.add", "Copy a PNG or JPEG into the project (it must be saved) and return the ImageObject to place in a document; pass `data` (base64) with its `extension` instead of `path` for a picture without a file", r#"{"path":"/path/to/picture.png","standalone":true,"width":324,"alt_text":"...","caption":"..."}"#),
         ("item.list", "List the story-database items (characters, places, events, props), optionally only one kind", r#"{"kind":"Character"}"#),
         ("item.from_cues", "Add a Character to the story database for every name that speaks in the scripts' character cues and is not there yet (documents optionally limits it to some script documents; preview just lists the names and how often each speaks)", r#"{"preview":true}"#),
         ("item.update", "Change a story-database item (notes take plain text or a whole RichDocument)", r#"{"id":"item-...","title":"...","tags":["..."]}"#),
@@ -3354,7 +3508,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("spell.check", "Misspelled words (byte ranges within each paragraph's plain text) in a document (id) or some text; `paragraphs` limits it to those paragraph numbers", r#"{"id":"doc-...","language":"en_CA","paragraphs":[0,3]}"#),
         ("spell.suggest", "Suggested spellings for a word", r#"{"word":"gardn","limit":6}"#),
         ("spell.add", "Add a word to the personal dictionary (the desktop app keeps it in its settings)", r#"{"word":"Hoverfly"}"#),
-        ("spell.ignore", "Ignore a word until the app is closed", r#"{"word":"Hoverfly"}"#),
+        ("spell.ignore", "Ignore a word in this project (the exception is saved with the project)", r#"{"word":"Hoverfly"}"#),
         ("spell.language", "Read or set the spelling language (en_CA, en_US, en_GB, fr_FR, es_ES)", r#"{"language":"en_GB"}"#),
         ("stats.record", "Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works", r#"{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}"#),
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
@@ -4525,4 +4679,78 @@ fn an_import_can_go_into_a_sub_folder() {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[test]
+    fn ignored_words_belong_to_the_project() {
+        let mut ws = Workspace::demo();
+        let check = |ws: &mut Workspace| ws.execute("spell.check", json!({"text": "A zorbatrixqx word."})).data["count"].as_u64().unwrap();
+        assert_eq!(check(&mut ws), 1);
+        assert!(ws.execute("spell.ignore", json!({"word": "zorbatrixqx"})).ok);
+        assert_eq!(check(&mut ws), 0);
+        assert_eq!(ws.project.ignored_words, ["zorbatrixqx"]);
+        // It is part of the project file, so it survives a save and a reopen.
+        let json = serde_json::to_string(&ws.project).unwrap();
+        let back: portmanteau_core::Project = serde_json::from_str(&json).unwrap();
+        assert_eq!(back.ignored_words, ["zorbatrixqx"]);
+    }
+    #[test]
+    fn a_document_splits_at_a_heading_and_merges_back() {
+        let mut ws = Workspace::demo();
+        let chapter = ws.execute("document.create", json!({"title": "One", "kind": "Chapter", "medium": "Prose"})).data["id"].as_str().unwrap().to_string();
+        ws.execute("document.update", json!({"id": chapter, "text": "First.\nSecond.\nThird."}));
+        assert!(!ws.execute("document.split", json!({"id": chapter, "paragraph": 0})).ok, "the first paragraph cannot start a new document");
+        let split = ws.execute("document.split", json!({"id": chapter, "paragraph": 2}));
+        assert!(split.ok, "{}", split.message);
+        let second = split.data["id"].as_str().unwrap().to_string();
+        let text = |ws: &Workspace, id: &str| ws.project.document(id).unwrap().content.plain_text();
+        assert_eq!(text(&ws, &chapter), "First.\nSecond.");
+        assert_eq!(text(&ws, &second), "Third.");
+        assert_eq!(ws.project.document(&second).unwrap().title, "Third.");
+        let order: Vec<&str> = ws.project.children(ws.project.document(&chapter).unwrap().parent.as_deref()).iter().map(|d| d.id.as_str()).collect();
+        let at = order.iter().position(|d| *d == chapter).unwrap();
+        assert_eq!(order[at + 1], second, "the new document follows the original");
+        let merged = ws.execute("document.merge", json!({"id": second}));
+        assert!(merged.ok, "{}", merged.message);
+        assert_eq!(merged.data["paragraph"], 2);
+        assert_eq!(text(&ws, &chapter), "First.\nSecond.\nThird.");
+        assert!(ws.project.document(&second).is_none());
+        assert!(!ws.project.document(&chapter).unwrap().snapshots.is_empty(), "the merge is undoable from a snapshot");
+    }
+    #[test]
+    fn a_checkpoint_can_be_compared_with_the_project() {
+        let mut ws = Workspace::demo();
+        let chapter = ws.execute("document.create", json!({"title": "One", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
+        ws.execute("document.update", json!({"id": chapter, "text": "Before."}));
+        let cp = ws.execute("project.checkpoint", json!({"label": "start"})).data["id"].as_str().unwrap().to_string();
+        ws.execute("document.update", json!({"id": chapter, "text": "Before.\nAfter."}));
+        let fresh = ws.execute("document.create", json!({"title": "Two", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
+        let diff = ws.execute("checkpoint.diff", json!({"id": cp, "document": chapter}));
+        assert!(diff.ok, "{}", diff.message);
+        let states: Vec<(&str, &str)> = diff.data["documents"].as_array().unwrap().iter().map(|d| (d["id"].as_str().unwrap(), d["state"].as_str().unwrap())).collect();
+        assert!(states.contains(&(chapter.as_str(), "changed")) && states.contains(&(fresh.as_str(), "added")));
+        assert_eq!(diff.data["added"], 1);
+        assert!(!ws.execute("checkpoint.diff", json!({"id": "nope"})).ok);
+    }
+    #[test]
+    fn a_project_keeps_its_own_label_list() {
+        let mut ws = Workspace::demo();
+        assert!(ws.project.labels.contains(&"Opening".to_string()), "a new project starts with the usual labels");
+        assert!(ws.execute("project.update", json!({"labels": [" Cliffhanger ", "cliffhanger", "", "Flashback"]})).ok);
+        assert_eq!(ws.project.labels, ["Cliffhanger", "Flashback"]);
+        assert_eq!(ws.execute("project.info", json!({})).data["labels"], json!(["Cliffhanger", "Flashback"]));
+    }
+    #[test]
+    fn comments_ride_on_the_text_and_are_listed() {
+        let mut ws = Workspace::demo();
+        let chapter = ws.execute("document.create", json!({"title": "One", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
+        let content = json!({"paragraphs": [{"style_id": "body", "content": [
+            {"type": "text", "text": "Plain ", "marks": []},
+            {"type": "text", "text": "worrying", "marks": [], "comment": "Check this word"},
+            {"type": "text", "text": " end.", "marks": []}
+        ]}]});
+        assert!(ws.execute("document.update", json!({"id": chapter, "content": content})).ok);
+        let listed = ws.execute("comment.list", json!({"id": chapter}));
+        assert_eq!(listed.data, json!([{"text": "worrying", "comment": "Check this word"}]));
+        // The comment is never part of the text that exports or counts.
+        assert_eq!(ws.project.document(&chapter).unwrap().content.plain_text(), "Plain worrying end.");
+    }
 }

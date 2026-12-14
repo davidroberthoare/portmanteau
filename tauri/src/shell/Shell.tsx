@@ -21,6 +21,7 @@ import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
 import { FileMenu } from "./FileMenu";
 import { Inspector } from "./Inspector";
+import { useLabels } from "../state/labels";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { projectActions } from "./projectActions";
 import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
@@ -98,6 +99,7 @@ export function Shell() {
     };
   }, [actions, setView, setFocus]);
   // The window's title follows the project; closing with unsaved work asks first.
+  useEffect(() => { if (info?.labels) useLabels.getState().set(info.labels); }, [info?.labels]);
   useEffect(() => {
     if (info) setWindowTitle(`${info.dirty ? "• " : ""}${info.title || tr("Untitled")} — Portmanteau`);
   }, [info?.title, info?.dirty]);
@@ -296,10 +298,14 @@ export function Shell() {
       <ImportDialog />
       <footer className={css.status}>
         <span className={css.dot} style={{ background: info?.dirty ? "var(--accent)" : "var(--success)" }} />
-        <span>{info?.dirty ? tr("Unsaved changes") : tr("All changes saved")}</span>
-        <span title={info?.path ?? undefined}>
-          {info?.path ?? (app?.welcome ? tr("Welcome project · in memory, not saved yet") : tr("Not saved yet"))}
-        </span>
+        {info?.path ? (
+          <>
+            <span>{info.dirty ? tr("Unsaved changes") : tr("All changes saved")}</span>
+            <span title={info.path}>{info.path}</span>
+          </>
+        ) : (
+          <span>{app?.welcome ? tr("Welcome project · in memory, not saved yet") : tr("Not saved yet")}</span>
+        )}
         <span className={css.spacer} />
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{pages === 1 ? tr("1 page") : trf("{n} pages", { n: pages })}</span>}

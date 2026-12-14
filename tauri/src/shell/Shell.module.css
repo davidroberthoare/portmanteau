@@ -1,4 +1,5 @@
 .shell { display: grid; grid-template-rows: 44px minmax(0, 1fr) 27px; grid-template-columns: minmax(0, 1fr); height: 100%; overflow: hidden; }
+.topbar button { white-space: nowrap; }
 .topbar { display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-4); background: var(--panel); border-bottom: 1px solid var(--border); }
 .brand { flex: none; display: block; }
 .search { width: 240px; }

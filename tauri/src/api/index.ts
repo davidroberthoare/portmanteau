@@ -53,6 +53,7 @@ export interface ProjectInfo {
   draft_label: string;
   draft_date: string;
   cover_image: string;
+  labels: string[];
   goals: { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean };
   kind: string;
   words: number;
@@ -77,6 +78,18 @@ export const PROJECT_KINDS: ProjectKind[] = ["Novel", "Film", "Television", "The
 
 export interface Checkpoint { id: string; label: string; created: string; kind: string; words: number }
 export interface SnapshotRow { id: string; document_id: string; document: string; name: string; note: string; created: string; words: number }
+export interface CheckpointDiff {
+  id: string;
+  label: string;
+  created: string;
+  words_before: number;
+  words_after: number;
+  documents: { id: string; title: string; state: "added" | "removed" | "changed"; words_before: number; words_after: number }[];
+  lines?: SnapshotDiff["lines"];
+  added?: number;
+  removed?: number;
+}
+
 export interface SnapshotDiff {
   document_id: string; document: string; snapshot_id: string; snapshot: string; created: string;
   words_before: number; words_after: number; added: number; removed: number; changes: number;
@@ -96,6 +109,8 @@ export interface AppSettings {
   spellcheck: boolean;
   grammar_style: boolean;
   show_neighbours: boolean;
+  split_on_heading: boolean;
+  ui_font: string;
   language: string;
   show_binder: boolean;
   show_inspector: boolean;
@@ -138,6 +153,8 @@ export const api = {
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
   documentCreate: (args: { parent?: string; title?: string; kind?: string; medium?: string }) => ok(execute<{ id: string }>("document.create", args)),
+  documentSplit: (args: { id: string; paragraph: number; title?: string }) => ok(execute<{ id: string; from: string }>("document.split", args)),
+  documentMerge: (args: { id: string }) => ok(execute<{ id: string; paragraph: number }>("document.merge", args)),
   documentDelete: (args: { id: string }) => ok(execute<{ id: string; removed: unknown[] }>("document.delete", args)),
   documentRestore: (args: { documents: unknown[] }) => ok(execute<unknown>("document.restore", args)),
   documentMove: (args: { id: string; direction?: "up" | "down"; parent?: string | null; index?: number; before?: string }) => ok(execute<unknown>("document.move", args)),
@@ -161,6 +178,7 @@ export const api = {
   documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
   checkpoints: () => ok(execute<Checkpoint[]>("project.checkpoints")),
   checkpointSave: (args: { label?: string }) => ok(execute<{ id: string }>("project.checkpoint", args)),
+  checkpointDiff: (args: { id: string; document?: string }) => ok(execute<CheckpointDiff>("checkpoint.diff", args)),
   checkpointRestore: (args: { id: string }) => ok(execute<unknown>("project.restore_checkpoint", args)),
   snapshots: () => ok(execute<SnapshotRow[]>("project.snapshots")),
   snapshotDiff: (args: { document_id: string; id: string }) => ok(execute<SnapshotDiff>("snapshot.diff", args)),
@@ -189,10 +207,10 @@ export const api = {
     })),
   analysis: (args: { id?: string }) => ok(execute<TextAnalysis>("stats.analysis", args)),
   snapshotRestore: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.restore", args)),
-  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; goals?: Partial<Goals> }) =>
+  projectUpdate: (args: { title?: string; subtitle?: string; author?: string; genre?: string; logline?: string; contact?: string; draft_label?: string; draft_date?: string; labels?: string[]; goals?: Partial<Goals> }) =>
     ok(execute<unknown>("project.update", args)),
   /** Copies a PNG/JPEG into the (saved) project; the returned picture is placed by the editor. */
-  imageAdd: (args: { path: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
+  imageAdd: (args: { path?: string; data?: string; extension?: string; standalone?: boolean; width?: number; alt_text?: string; caption?: string }) =>
     ok(execute<{ image: ImageObject }>("image.add", args)),
   itemList: (args: { kind?: ItemKind } = {}) => ok(execute<{ items: DatabaseItem[] }>("item.list", args)),
   itemAdd: (args: { kind?: ItemKind; title: string; notes?: string; tags?: string[] }) => ok(execute<{ id: string }>("item.add", args)),

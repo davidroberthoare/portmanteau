@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import type { StyleSheet } from "../api";
 import { tr } from "../i18n";
 import css from "./editor.module.css";
+import { Dialog } from "../shell/Dialog";
 import { cueSuggestions, isCue, NEW_CHARACTER, type Line, type Suggestion } from "./script";
 import type { CueKeys } from "./schema";
 
@@ -31,41 +32,52 @@ export function CuePopup({
   sheet: StyleSheet;
   cast: string[];
   keys: MutableRefObject<CueKeys | null>;
-  addCharacter: (name: string) => void;
+  addCharacter: (name: string, notes?: string) => void;
 }) {
+  const [creating, setCreating] = useState<{ paragraph: number; name: string } | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const live = useRef<Open | null>(null);
   const dismissed = useRef(-1);
   live.current = open;
+
+  /** Put `name` in the cue at `paragraph` and move on to the next line (normally dialogue). */
+  const commit = useCallback(
+    (paragraph: number, name: string) => {
+      const { state, view } = editor;
+      const para = state.doc.child(paragraph);
+      let start = 0;
+      for (let i = 0; i < paragraph; i++) start += state.doc.child(i).nodeSize;
+      const tr1 = state.tr;
+      if (name) tr1.replaceWith(start + 1, start + 1 + para.content.size, state.schema.text(name));
+      // Reuse the next paragraph when it already has the wanted style, else add one.
+      const wanted = sheet.styles.find((s) => s.id === para.attrs.styleId)?.next_style ?? sheet.default_style;
+      const after = start + 1 + (name ? name.length : 0) + 1;
+      const doc = tr1.doc;
+      const next = paragraph + 1 < doc.childCount ? doc.child(paragraph + 1) : null;
+      if (!(next && next.attrs.styleId === wanted)) tr1.insert(after, state.schema.nodes.paragraph.create({ styleId: wanted }));
+      tr1.setSelection(Selection.near(tr1.doc.resolve(after + 1)));
+      dismissed.current = paragraph;
+      setOpen(null);
+      view.dispatch(tr1);
+      view.focus();
+    },
+    [editor, sheet],
+  );
 
   const accept = useCallback(
     (index: number) => {
       const o = live.current;
       const pick = o?.items[index];
       if (!o || !pick) return;
-      const { state, view } = editor;
-      const para = state.doc.child(o.paragraph);
-      let start = 0;
-      for (let i = 0; i < o.paragraph; i++) start += state.doc.child(i).nodeSize;
-      const typed = para.textContent.trim();
-      const name = pick.insert === NEW_CHARACTER ? typed : pick.insert;
-      if (pick.insert === NEW_CHARACTER && typed) addCharacter(typed);
-      const tr1 = state.tr;
-      if (name) tr1.replaceWith(start + 1, start + 1 + para.content.size, state.schema.text(name));
-      // Move on to the line that follows (normally dialogue): reuse the next paragraph when it
-      // already has the wanted style, else add one.
-      const wanted = sheet.styles.find((s) => s.id === para.attrs.styleId)?.next_style ?? sheet.default_style;
-      const after = start + 1 + (name ? name.length : 0) + 1;
-      const doc = tr1.doc;
-      const next = o.paragraph + 1 < doc.childCount ? doc.child(o.paragraph + 1) : null;
-      if (!(next && next.attrs.styleId === wanted)) tr1.insert(after, state.schema.nodes.paragraph.create({ styleId: wanted }));
-      tr1.setSelection(Selection.near(tr1.doc.resolve(after + 1)));
-      dismissed.current = o.paragraph;
-      setOpen(null);
-      view.dispatch(tr1);
-      view.focus();
+      const typed = editor.state.doc.child(o.paragraph).textContent.trim();
+      if (pick.insert === NEW_CHARACTER) {
+        setOpen(null);
+        setCreating({ paragraph: o.paragraph, name: typed });
+        return;
+      }
+      commit(o.paragraph, pick.insert);
     },
-    [editor, sheet, addCharacter],
+    [editor, commit],
   );
 
   useEffect(() => {
@@ -114,14 +126,44 @@ export function CuePopup({
       : null;
   }, [open, keys, accept]);
 
+  const finish = (name: string, notes: string) => {
+    const c = creating;
+    setCreating(null);
+    if (!c) return;
+    if (name.trim()) addCharacter(name.trim(), notes.trim());
+    commit(c.paragraph, name.trim());
+    // The dialog hands focus back to what had it before; take it for the new dialogue line.
+    for (const ms of [0, 60, 200]) window.setTimeout(() => editor.view.focus(), ms);
+  };
+  if (creating) return <NewCharacter initial={creating.name} onDone={finish} onCancel={() => { setCreating(null); editor.commands.focus(); }} />;
   if (!open) return null;
   return (
     <ul className={css.cue} style={{ left: open.x, top: open.y }} role="listbox" aria-label={tr("Character names")}>
       {open.items.map((item, i) => (
         <li key={item.insert} role="option" aria-selected={i === open.selected} className={i === open.selected ? css.cueOn : undefined} onMouseDown={(e) => { e.preventDefault(); accept(i); }}>
-          {item.insert === NEW_CHARACTER ? tr("+ New character") : item.label}
+          {item.insert === NEW_CHARACTER ? tr("+ New character") : item.label.toUpperCase()}
         </li>
       ))}
     </ul>
+  );
+}
+
+/** The small "new character" dialog: the name is selected so it can be retyped; Enter in either field finishes. */
+function NewCharacter({ initial, onDone, onCancel }: { initial: string; onDone: (name: string, notes: string) => void; onCancel: () => void }) {
+  const [name, setName] = useState(initial);
+  const [notes, setNotes] = useState("");
+  const nameRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const t = setTimeout(() => { nameRef.current?.focus(); nameRef.current?.select(); }, 0);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <Dialog title={tr("New character")} onClose={onCancel}>
+      <form onSubmit={(e) => { e.preventDefault(); onDone(name, notes); }} className={css.linkForm} style={{ flexDirection: "column" }}>
+        <input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} aria-label={tr("Character name")} />
+        <input value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr("Notes (optional)")} aria-label={tr("Notes")} />
+        <button type="submit">{tr("Add character")}</button>
+      </form>
+    </Dialog>
   );
 }

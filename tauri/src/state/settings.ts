@@ -28,6 +28,7 @@ function paint(settings: AppSettings, themes: Theme[]) {
   const theme = themes.find((t) => t.id === settings.theme) ?? BUILTIN_THEMES[0];
   applyTheme(theme);
   document.body.style.zoom = String(settings.ui_scale || 1);
+  document.documentElement.style.setProperty("--font-ui", `"${settings.ui_font || "Liberation Sans"}", "DejaVu Sans", sans-serif`);
 }
 
 export const useSettings = create<SettingsState>((set, get) => ({

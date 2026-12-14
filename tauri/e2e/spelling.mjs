@@ -30,7 +30,7 @@ try {
   await (await b.$("//aside[@aria-label='Spelling and grammar']//li/button[contains(.,'gardn')]")).click();
   await sleep(800);
   const offered = await b.execute(() => [...document.querySelectorAll("aside[aria-label='Spelling and grammar'] li[data-open] button")].map((e) => e.textContent));
-  check(offered.includes("garden") && offered.includes("Ignore"), "the panel offers the suggestions for the chosen word");
+  check(offered.includes("garden") && offered.includes("Ignore in this project"), "the panel offers the suggestions for the chosen word");
   await (await b.$(button)).click();
   await sleep(300);
   await (await b.$(".pm-spell")).click();

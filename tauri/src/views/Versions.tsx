@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, onProjectChanged } from "../api";
-import type { Checkpoint, SnapshotDiff, SnapshotRow } from "../api";
+import type { Checkpoint, CheckpointDiff, SnapshotDiff, SnapshotRow } from "../api";
 import { confirm } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
@@ -14,6 +14,8 @@ export function Versions() {
   const [days, setDays] = useState<{ date: string; added: number }[]>([]);
   const [label, setLabel] = useState("");
   const [diff, setDiff] = useState<SnapshotDiff | null>(null);
+  const [cpDiff, setCpDiff] = useState<CheckpointDiff | null>(null);
+  const [cpDoc, setCpDoc] = useState<string | null>(null);
   const fail = (e: Error) => say(e.message, true);
   const load = useCallback(() => {
     void api.checkpoints().then(setCheckpoints, fail);
@@ -26,6 +28,8 @@ export function Versions() {
     return () => void stop.then((f) => f());
   }, [load]);
   const compare = (s: { document_id: string; id: string }) => void api.snapshotDiff(s).then(setDiff, fail);
+  const compareCheckpoint = (c: { id: string }, document?: string) =>
+    void api.checkpointDiff({ id: c.id, document }).then((d) => { setCpDiff(d); setCpDoc(document ?? null); }, fail);
   const saveCheckpoint = () => void api.checkpointSave({ label: label.trim() || undefined }).then(() => { setLabel(""); say(tr("Checkpoint saved")); }, fail);
   const restoreCheckpoint = async (c: Checkpoint) => {
     if (!(await confirm(trf("Restore the whole project to “{label}”? Your current state is kept as a checkpoint first.", { label: c.label }), tr("Restore"), tr("Cancel"), tr("Restore")))) return;
@@ -41,7 +45,7 @@ export function Versions() {
     <section className={`${css.page} ${css.fill}`}>
       <div className={css.head}>
         <h1>{tr("Versions")}</h1>
-        <p>{tr("Checkpoints keep the whole project; snapshots keep one document. Nothing is ever lost by restoring.")}</p>
+        <p>{tr("A checkpoint is a copy of the whole project, snapshots included. A snapshot is a copy of one document. Restoring a checkpoint puts back everything as it was then; the state you leave is kept as a new checkpoint first, so nothing is lost.")}</p>
       </div>
       <h2 className={css.group}>{tr("Words added, last 14 days")}</h2>
       <div className={css.chart} role="img" aria-label={tr("Words added, last 14 days")}>
@@ -58,6 +62,7 @@ export function Versions() {
         {checkpoints.map((c) => (
           <li key={c.id}>
             <button type="button" style={{ cursor: "default" }}><strong>{c.label}</strong><span>{[c.created, c.kind, trf("{n} words", { n: c.words })].join(" · ")}</span></button>
+            <button type="button" className={css.linkButton} onClick={() => compareCheckpoint(c)}>{tr("Compare")}</button>
             <button type="button" className={css.linkButton} onClick={() => void restoreCheckpoint(c)}>{tr("Restore")}</button>
           </li>
         ))}
@@ -73,6 +78,35 @@ export function Versions() {
         ))}
         {snapshots.length === 0 && <li className={css.muted}>{tr("No snapshots yet. Take one from the binder or the inspector.")}</li>}
       </ul>
+      {cpDiff && (
+        <dialog open className={css.diff} aria-label={tr("Compare checkpoint")}>
+          <div className={css.head}>
+            <h2 style={{ margin: 0 }}>{trf("Changes since “{label}”", { label: cpDiff.label })}</h2>
+            <span className={css.muted}>{trf("{a} words then · {b} words now", { a: cpDiff.words_before, b: cpDiff.words_after })}</span>
+            <div className={css.tools}>
+              <button type="button" onClick={() => void restoreCheckpoint({ id: cpDiff.id, label: cpDiff.label } as Checkpoint).then(() => setCpDiff(null))}>{tr("Restore this checkpoint")}</button>
+              <button type="button" onClick={() => setCpDiff(null)}>{tr("Close")}</button>
+            </div>
+          </div>
+          <div className={css.diffBody}>
+            {cpDiff.documents.length === 0 && <p className={css.muted}>{tr("No differences")}</p>}
+            {cpDiff.documents.map((d) => (
+              <p key={d.id} style={{ display: "flex", gap: 10, alignItems: "baseline" }}>
+                <strong>{d.title || tr("Untitled")}</strong>
+                <span className={css.muted}>{d.state === "added" ? tr("added since") : d.state === "removed" ? tr("removed since") : tr("changed")} · {trf("{a} → {b} words", { a: d.words_before, b: d.words_after })}</span>
+                {d.state !== "removed" && <button type="button" className={css.linkButton} onClick={() => compareCheckpoint(cpDiff, cpDoc === d.id ? undefined : d.id)}>{cpDoc === d.id ? tr("Hide changes") : tr("Show changes")}</button>}
+              </p>
+            ))}
+            {cpDoc && cpDiff.lines && (
+              <div role="region" aria-label={tr("Changes in this document")}>
+                {cpDiff.lines.map((l, i) => (
+                  <p key={i} className={l.kind === "add" ? css.add : l.kind === "remove" ? css.remove : undefined}>{l.kind === "add" ? "+ " : l.kind === "remove" ? "− " : "  "}{l.text || " "}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        </dialog>
+      )}
       {diff && (
         <dialog open className={css.diff} aria-label={tr("Compare version")}>
           <div className={css.head}>

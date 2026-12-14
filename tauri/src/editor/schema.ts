@@ -23,6 +23,8 @@ export interface SchemaOptions {
   /** The style that follows `styleId` when Enter is pressed at the end of a paragraph. */
   nextStyle: (styleId: string) => string | undefined;
   /** Present in scripts: Tab and Ctrl+1…8 change the style; the cue popup takes keys first. */
+  /** Called after Enter at the end of a scene or chapter heading, with that paragraph's index. */
+  headingSplit?: (index: number) => void;
   script?: {
     cycle: (current: string, direction: 1 | -1) => string;
     byNumber: (number: number) => string | undefined;
@@ -106,6 +108,9 @@ const Note = Node.create({
   },
 });
 
+/** The styles that open a scene or a chapter: a new document may start at one. */
+export const HEADINGS = new Set(["scene-heading", "chapter-heading"]);
+
 /** Enter at the end of a paragraph starts the next style of the style sheet. */
 const NextStyle = (o: SchemaOptions) =>
   Extension.create({
@@ -118,8 +123,15 @@ const NextStyle = (o: SchemaOptions) =>
           const { $from } = selection;
           if (!selection.empty || $from.parent.type.name !== "paragraph") return false;
           if ($from.parentOffset !== $from.parent.content.size) return false;
-          const next = o.nextStyle($from.parent.attrs.styleId as string);
-          if (!next || next === $from.parent.attrs.styleId) return false;
+          const style = $from.parent.attrs.styleId as string;
+          const next = o.nextStyle(style);
+          const split = o.headingSplit && HEADINGS.has(style) && $from.parent.textContent.trim() !== "" && $from.index(0) > 0 ? $from.index(0) : -1;
+          if (split >= 0) {
+            const done = editor.chain().splitBlock().updateAttributes("paragraph", { styleId: next && next !== style ? next : o.defaultStyle }).run();
+            if (done) o.headingSplit?.(split);
+            return done;
+          }
+          if (!next || next === style) return false;
           return editor.chain().splitBlock().updateAttributes("paragraph", { styleId: next }).run();
         },
       };
@@ -203,6 +215,7 @@ const Keys = (o: SchemaOptions) =>
           return true;
         };
       }
+      keys["Mod-Alt-m"] = ({ editor }) => editor.view.dom.dispatchEvent(new CustomEvent("pm-comment")) || true;
       keys["Mod-k"] = ({ editor }) => editor.view.dom.dispatchEvent(new CustomEvent("pm-link")) || true;
       return keys;
     },
@@ -218,6 +231,18 @@ const Highlight = Mark.create({
   },
 });
 
+/** A comment on a stretch of text: the writer's note to self, kept with the text and never printed. */
+export const Comment = Mark.create({
+  name: "comment",
+  inclusive: false,
+  excludes: "",
+  addAttributes() {
+    return { text: { default: "", parseHTML: (el: HTMLElement) => el.getAttribute("data-comment") ?? "", renderHTML: (a: Record<string, unknown>) => ({ "data-comment": a.text as string }) } };
+  },
+  parseHTML: () => [{ tag: "span[data-comment]" }],
+  renderHTML: ({ HTMLAttributes }) => ["span", { ...HTMLAttributes, class: "pm-comment" }, 0],
+});
+
 export function extensions(o: SchemaOptions): AnyExtension[] {
   return [
     Document,
@@ -229,6 +254,7 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Underline,
     Strike,
     Highlight,
+    Comment,
     // Only web addresses are ever followed; clicking is handled by the editor, not the mark.
     Link.configure({ openOnClick: false, autolink: false, linkOnPaste: true, protocols: ["http", "https", { scheme: "item" }, { scheme: "note" }], defaultProtocol: "https" }),
     UndoRedo,

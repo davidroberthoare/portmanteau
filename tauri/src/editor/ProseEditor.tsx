@@ -11,11 +11,15 @@ import { useUi } from "../state/ui";
 import { TextSelection } from "@tiptap/pm/state";
 import { docCharToPmPos } from "./positions";
 import { fromTipTap, toTipTap, type PmDoc } from "./convert";
-import { extensions } from "./schema";
+import { extensions, HEADINGS } from "./schema";
+import { replaceContent } from "./sync";
 import { ObjectBar } from "./ObjectBar";
+import { pastePicture } from "./InsertImage";
 import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
+import { ContextMenu } from "./ContextMenu";
 import { ChecksPanel } from "./ChecksPanel";
+import { CommentsPanel } from "./CommentsPanel";
 import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
@@ -58,7 +62,14 @@ export function ProseEditor({ docId, side = false, rows, bare = false }: { docId
 }
 
 function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; rows?: DocumentRow[]; bare: boolean }) {
-  const { doc, sheet } = loaded;
+  const { doc } = loaded;
+  // A research note is not manuscript text: it gets a few plain styles instead of the project's sheet.
+  const sheet = useMemo(
+    () => (bare
+      ? ({ ...loaded.sheet, default_style: "body", styles: [["body", tr("Body")], ["h1", tr("Heading 1")], ["h2", tr("Heading 2")], ["h3", tr("Heading 3")]].map(([id, name]) => ({ id, name, format: {}, semantic_kind: null, next_style: null })) } as unknown as StyleSheet)
+      : loaded.sheet),
+    [bare, loaded.sheet],
+  );
   const say = useUi((s) => s.say);
   const lastSaved = useRef(JSON.stringify(doc.content));
   const [title, setTitle] = useState(doc.title);
@@ -85,12 +96,14 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   }, [isScript]);
   useEffect(loadCast, [loadCast]);
   const addCharacter = useCallback(
-    (name: string) => void api.itemAdd({ kind: "Character", title: name }).then(loadCast, (e: Error) => say(e.message, true)),
+    (name: string, notes?: string) => void api.itemAdd({ kind: "Character", title: name, ...(notes ? { notes } : {}) }).then(loadCast, (e: Error) => say(e.message, true)),
     [loadCast, say],
   );
+  const splitRef = useRef<(index: number) => void>(() => {});
   const exts = useMemo(
     () => [
       ...extensions({
+        headingSplit: side || bare ? undefined : (i) => splitRef.current(i),
         defaultStyle: sheet.default_style,
         nextStyle: (id) => sheet.styles.find((s) => s.id === id)?.next_style ?? undefined,
         script: isScript
@@ -106,6 +119,7 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   const [generation, setGeneration] = useState(0);
   const [find, setFind] = useState<{ replace: boolean } | null>(null);
   const [popup, setPopup] = useState<Popup | null>(null);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const showPopup = useRef(setPopup);
   showPopup.current = setPopup;
   useEffect(() => void api.spellLanguage().then((r) => setLanguage(r.language), () => {}), []);
@@ -150,6 +164,7 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
     return () => window.clearTimeout(t);
   }, [wordsNow, doc.id, side]);
   const checksOpen = useUi((s) => s.checksOpen);
+  const commentsOpen = useUi((s) => s.commentsOpen);
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
@@ -177,6 +192,14 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
         else void openWebAddress(href).catch((e: Error) => say(e.message, true));
         return true;
       },
+      // A picture on the clipboard is stored in the project and placed at the caret.
+      handlePaste: (_view, event) => {
+        const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type === "image/png" || f.type === "image/jpeg");
+        if (!file || !editorRef.current) return false;
+        event.preventDefault();
+        void pastePicture(editorRef.current, sheet, file).catch((e: Error) => say(e.message, true));
+        return true;
+      },
       attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
     },
     onUpdate: ({ editor: e }) => {
@@ -190,6 +213,53 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
     onBlur: () => void autosave.flush(),
   });
   editorRef.current = editor;
+  // Enter at the end of a scene or chapter heading: the heading and what follows move into a new document.
+  splitRef.current = (index) => {
+    if (useSettings.getState().settings?.split_on_heading === false) return;
+    void (async () => {
+      try {
+        await autosave.flush();
+        const { id } = await api.documentSplit({ id: doc.id, paragraph: index });
+        useUi.getState().setCaretAt({ docId: id, paragraph: 1, offset: 0 });
+        useUi.getState().select(id);
+      } catch (e) {
+        say((e as Error).message, true);
+      }
+    })();
+  };
+  // A document that began with a heading and no longer does: offer to join it to the one before it.
+  const [headless, setHeadless] = useState<{ previous: string } | null>(null);
+  const hadHeading = useRef(HEADINGS.has(doc.content.paragraphs[0]?.style_id ?? "") && Boolean(doc.content.paragraphs[0]?.content?.length));
+  const keepApart = useRef(false);
+  useEffect(() => {
+    if (side || bare || !editor) return;
+    let timer = 0;
+    const check = () => {
+      const first = editor.state.doc.firstChild;
+      const heading = Boolean(first && HEADINGS.has(first.attrs.styleId as string) && first.textContent.trim());
+      if (heading) { hadHeading.current = true; keepApart.current = false; setHeadless(null); return; }
+      if (!hadHeading.current || keepApart.current) return;
+      void api.documentList().then((list) => {
+        const me = list.find((r) => r.id === doc.id);
+        const before = list.filter((r) => r.parent === me?.parent);
+        const prior = before[before.findIndex((r) => r.id === doc.id) - 1];
+        setHeadless(me && prior && prior.kind !== "Folder" && prior.medium === me.medium ? { previous: prior.id } : null);
+      }, () => {});
+    };
+    const later = () => { window.clearTimeout(timer); timer = window.setTimeout(check, 1200); };
+    editor.on("update", later);
+    return () => { window.clearTimeout(timer); editor.off("update", later); };
+  }, [editor, side, bare, doc.id]);
+  const merge = async () => {
+    try {
+      await autosave.flush();
+      const done = await api.documentMerge({ id: doc.id });
+      useUi.getState().setCaretAt({ docId: done.id, paragraph: done.paragraph, offset: 0 });
+      useUi.getState().select(done.id);
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  };
   useEffect(() => {
     if (side) return;
     setMainEditor(editor);
@@ -239,12 +309,8 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
         const text = JSON.stringify(fresh.content);
         if (text === lastSaved.current || autosave.pending()) return;
         lastSaved.current = text;
-        // Swapping the whole text would send the caret to the end: put it back where it was.
-        const { from, to } = editor.state.selection;
         const top = scroller.current?.scrollTop;
-        editor.commands.setContent(toTipTap(fresh.content), { emitUpdate: false });
-        const size = editor.state.doc.content.size;
-        try { editor.commands.setTextSelection({ from: Math.min(from, size - 1), to: Math.min(to, size - 1) }); } catch { /* keep the default */ }
+        replaceContent(editor, fresh.content);
         if (scroller.current && top !== undefined) scroller.current.scrollTop = top;
       }, () => {});
     });
@@ -272,6 +338,22 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   return (
     <div
       className={css.wrap}
+      onContextMenu={(e) => {
+        const t = e.target as HTMLElement;
+        if (!t.closest(".ProseMirror")) { if (!t.closest("input, textarea")) e.preventDefault(); return; }
+        e.preventDefault();
+        const at = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+        const issue = at ? issueAt(checksKey.getState(editor.state) ?? [], at.pos) : null;
+        if (issue) {
+          setMenu(null);
+          const c = editor.view.coordsAtPos(issue.from);
+          setPopup({ issue, x: c.left, y: c.bottom + 4 });
+        } else {
+          setPopup(null);
+          if (at && editor.state.selection.empty) editor.commands.setTextSelection(at.pos);
+          setMenu({ x: e.clientX, y: e.clientY });
+        }
+      }}
       onKeyDown={(e) => {
         // Page Down at the very end, or Page Up at the very start, reads on into the neighbour.
         if (rows && (e.key === "PageDown" || e.key === "PageUp")) {
@@ -288,13 +370,21 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
         e.preventDefault();
       }}
     >
-      <style>{loaded.css}</style>
+      {!bare && <style>{loaded.css}</style>}
       <div className={css.titleRow}>
         <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         {!bare && !focus && <button type="button" className={css.focusButton} title={tr("Focus mode (F11)")} onClick={() => useUi.getState().setFocus(true)}>{tr("Focus")}</button>}
       </div>
       <Toolbar editor={editor} sheet={sheet} notes={!isScript} />
+      {headless && (
+        <div className={css.bar} role="status">
+          <span>{isScript ? tr("This scene no longer starts with a heading, so it reads as a continuation of the one before.") : tr("This chapter no longer starts with a heading, so it reads as a continuation of the one before.")}</span>
+          <button type="button" onClick={() => void merge()}>{tr("Merge into the previous document")}</button>
+          <button type="button" onClick={() => { keepApart.current = true; setHeadless(null); }}>{tr("Keep separate")}</button>
+        </div>
+      )}
       {find && <FindBar editor={editor} docId={doc.id} flush={autosave.flush} replace={find.replace} onClose={() => setFind(null)} />}
+      {menu && <ContextMenu editor={editor} x={menu.x} y={menu.y} onClose={() => setMenu(null)} />}
       {popup && <CheckPopover editor={editor} popup={popup} onClose={() => setPopup(null)} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       <ObjectBar editor={editor} />
       <MentionPopup editor={editor} />
@@ -308,10 +398,11 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
       )}
       <div className={css.pageRow}>
         <div className={css.scroller} ref={scroller}>
-          {prev && !focus && <Peek row={prev} way="previous" pt={`${(zoom * 4) / 3}px`} />}
+          {prev && <Peek row={prev} way="previous" pt={`${(zoom * 4) / 3}px`} />}
           <EditorContent editor={editor} className={`pm-editor ${css.paper} ${bare ? css.bare : ""}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
-          {next && !focus && <Peek row={next} way="next" pt={`${(zoom * 4) / 3}px`} />}
+          {next && <Peek row={next} way="next" pt={`${(zoom * 4) / 3}px`} />}
         </div>
+        {commentsOpen && !side && !checksOpen && <CommentsPanel editor={editor} />}
         {checksOpen && !side && <ChecksPanel editor={editor} english={language.startsWith("en_")} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       </div>
     </div>
