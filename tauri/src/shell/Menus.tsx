@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { openWebAddress } from "../api/dialogs";
+import { filesAvailable, openWebAddress } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useSettings } from "../state/settings";
 import { useUi, VIEWS, type View } from "../state/ui";
@@ -105,7 +105,7 @@ export function InsertMenu() {
       {(close) => (
         <>
           <Item close={close} label={tr("Footnote")} hint="Ctrl+Alt+F" run={() => insertInEditor("note")} />
-          <Item close={close} label={tr("Image…")} run={() => insertInEditor("image")} />
+          {filesAvailable() && <Item close={close} label={tr("Image…")} run={() => insertInEditor("image")} />}
           <Rule />
           <Item close={close} label={tr("New chapter")} run={() => void api.documentCreate({ kind: "Chapter", medium: "Prose" }).then(({ id }) => { setView("write"); select(id); }, fail)} />
           <Item close={close} label={tr("New research note")} run={() => void api.researchAdd({}).then(() => { setView("research"); say(tr("Research note added")); }, fail)} />

@@ -385,7 +385,7 @@ impl Workspace {
         ApiResponse::ok(command, format!("{} misspelled", issues.len()), json!({"count": issues.len(), "paragraphs": paragraphs.len(), "issues": issues}))
     }
 
-    fn replace_with(&mut self, other: Workspace) {
+    pub fn replace_with(&mut self, other: Workspace) {
         let revision = self.revision + 1;
         let spell = std::mem::take(&mut self.spell);
         *self = other;

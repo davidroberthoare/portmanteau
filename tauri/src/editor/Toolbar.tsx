@@ -6,6 +6,7 @@ import { openWebAddress } from "../api/dialogs";
 import { Dialog } from "../shell/Dialog";
 import css from "./editor.module.css";
 import { useUi } from "../state/ui";
+import { filesAvailable } from "../api/dialogs";
 import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
 import * as Icon from "../shell/icons";
@@ -116,9 +117,11 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
       )}
       {toggle(tr("Add comment (Ctrl/Cmd+Alt+M)"), false, () => addComment(editor), <Icon.FormatComment size={ICON} />)}
       {toggle(tr("Link"), s.link, openLink, <Icon.FormatLink size={ICON} />)}
-      <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>
-        <Icon.FormatImage size={ICON} />
-      </button>
+      {filesAvailable() && (
+        <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>
+          <Icon.FormatImage size={ICON} />
+        </button>
+      )}
       {notes && (
         <button
           type="button"

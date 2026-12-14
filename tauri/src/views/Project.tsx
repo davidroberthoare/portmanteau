@@ -1,6 +1,6 @@
 import { api } from "../api";
 import type { ProjectInfo } from "../api";
-import { pickImage } from "../api/dialogs";
+import { filesAvailable, pickImage } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import css from "./views.module.css";
@@ -64,13 +64,13 @@ export function Project({ info }: { info: ProjectInfo | null }) {
           }}
         />
       </div>
-      <div className={css.card} style={{ gap: 10, marginTop: 12 }}>
+      {filesAvailable() && <div className={css.card} style={{ gap: 10, marginTop: 12 }}>
         <h2 className={css.group}>{tr("Cover picture")}</h2>
         <div className={css.tools} style={{ marginLeft: 0 }}>
           <button type="button" onClick={() => void cover(false)}>{tr("Choose…")}</button>
           <button type="button" onClick={() => void cover(true)}>{tr("Remove")}</button>
         </div>
-      </div>
+      </div>}
       <div className={css.card} style={{ gap: 10, marginTop: 12 }}>
         <h2 className={css.group}>{tr("Goal")}</h2>
         <label className={css.formRow}>

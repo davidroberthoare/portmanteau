@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, onProjectChanged, PAPER_SIZES } from "../api";
 import type { PageLayout, CompilePreview, CompileSettings, DocumentRow, ExportFormat } from "../api";
-import { pickImage, pickProjectFolder } from "../api/dialogs";
+import { filesAvailable, pickImage, pickProjectFolder } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import { runCompile, saidCompiled } from "../shell/compiled";
@@ -177,8 +177,8 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             )}
             {format === "EPUB" && (
               <>
-                {check("include_cover", tr("Cover picture"))}
-                {s.include_cover && (
+                {filesAvailable() && check("include_cover", tr("Cover picture"))}
+                {filesAvailable() && s.include_cover && (
                   <div className={css.tools} style={{ marginLeft: 0 }}>
                     <span className={css.muted}>
                       {s.cover_image

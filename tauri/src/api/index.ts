@@ -1,7 +1,7 @@
 // The only module that knows about Tauri (tauri-migration.md §5.11).
 // Types in ./types are generated from Rust (`UPDATE_TS_BINDINGS=1 cargo test
 // -p portmanteau-api --features ts --test ts_bindings`); never edit them.
-import { invoke } from "@tauri-apps/api/core";
+import { transport } from "./transport";
 import { useProject } from "../state/project";
 import type { DatabaseItem } from "./types/DatabaseItem";
 import type { Document } from "./types/Document";
@@ -31,7 +31,7 @@ export interface Reply<T> {
 
 /** The one door to the Rust core. Views never call `invoke` themselves. */
 export function execute<T = unknown>(command: string, payload: object = {}): Promise<Reply<T>> {
-  return invoke<Reply<T>>("execute", { command, payload });
+  return transport().call<Reply<T>>("execute", { command, payload });
 }
 
 /** A failed reply becomes an exception, so views handle one path. */
@@ -125,24 +125,27 @@ export type ThemeColors = Record<string, string>;
 /** A theme file in the writer's `themes` folder. */
 export interface UserTheme { id: string; json: { name?: string; colors?: ThemeColors } }
 
+/** A named (non-project) command of the core. */
+const call = <T>(name: string, args?: Record<string, unknown>) => transport().call<T>(name, args);
+
 export const api = {
-  appInfo: () => invoke<AppInfo>("app_info"),
-  settingsGet: () => invoke<AppSettings>("settings_get"),
-  settingsUpdate: (patch: Partial<AppSettings>) => invoke<AppSettings>("settings_update", { patch }),
-  recoveryInfo: () => invoke<{ title: string; saved: string; original: string | null } | null>("recovery_info"),
-  recoveryKeep: () => invoke<void>("recovery_keep"),
-  recoveryAnswer: (answer: "restore" | "discard" | "later") => invoke<void>("recovery_answer", { answer }),
-  styleDefaultsGet: () => invoke<ElementStyles>("style_defaults_get"),
-  styleDefaultsSave: (styles: ElementStyles | null) => invoke<void>("style_defaults_save", { styles }),
-  themeSave: (id: string | null, name: string, colors: ThemeColors) => invoke<string>("theme_save", { id, name, colors }),
-  themeDelete: (id: string) => invoke<void>("theme_delete", { id }),
-  themeImport: (path: string) => invoke<string>("theme_import", { path }),
-  themeExport: (name: string, colors: ThemeColors, path: string) => invoke<void>("theme_export", { name, colors, path }),
-  languageImport: (path: string) => invoke<string>("language_import", { path }),
-  languageExport: (text: string, path: string) => invoke<void>("language_export", { text, path }),
-  welcomeLocalize: (code: string) => invoke<void>("welcome_localize", { code }),
-  languagesUser: () => invoke<{ id: string; json: unknown }[]>("languages_user"),
-  themesUser: () => invoke<UserTheme[]>("themes_user"),
+  appInfo: () => call<AppInfo>("app_info"),
+  settingsGet: () => call<AppSettings>("settings_get"),
+  settingsUpdate: (patch: Partial<AppSettings>) => call<AppSettings>("settings_update", { patch }),
+  recoveryInfo: () => call<{ title: string; saved: string; original: string | null } | null>("recovery_info"),
+  recoveryKeep: () => call<void>("recovery_keep"),
+  recoveryAnswer: (answer: "restore" | "discard" | "later") => call<void>("recovery_answer", { answer }),
+  styleDefaultsGet: () => call<ElementStyles>("style_defaults_get"),
+  styleDefaultsSave: (styles: ElementStyles | null) => call<void>("style_defaults_save", { styles }),
+  themeSave: (id: string | null, name: string, colors: ThemeColors) => call<string>("theme_save", { id, name, colors }),
+  themeDelete: (id: string) => call<void>("theme_delete", { id }),
+  themeImport: (path: string) => call<string>("theme_import", { path }),
+  themeExport: (name: string, colors: ThemeColors, path: string) => call<void>("theme_export", { name, colors, path }),
+  languageImport: (path: string) => call<string>("language_import", { path }),
+  languageExport: (text: string, path: string) => call<void>("language_export", { text, path }),
+  welcomeLocalize: (code: string) => call<void>("welcome_localize", { code }),
+  languagesUser: () => call<{ id: string; json: unknown }[]>("languages_user"),
+  themesUser: () => call<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
   projectNew: (args: { title: string; kind: ProjectKind; starter_pages?: { front: boolean; title: string; text: string; include: boolean }[] }) => ok(execute<ProjectInfo>("project.new", args)),
   projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
@@ -250,7 +253,8 @@ export const api = {
 };
 
 export { onProjectChanged } from "./events";
-export type { ProjectChanged } from "./events";
+export type { ProjectChanged } from "./transport";
+export { useTransport } from "./transport";
 export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };
 
 export interface Totals { typing_secs: number; reading_secs: number; added: number; edited: number; deleted: number }

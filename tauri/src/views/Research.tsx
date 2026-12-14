@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { api, onProjectChanged, RESEARCH_KINDS } from "../api";
 import type { ResearchNote } from "../api";
-import { confirm, openAttachment, pickFile } from "../api/dialogs";
+import { confirm, filesAvailable, onFilesDropped, openAttachment, pickFile } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
@@ -91,12 +90,11 @@ export function Research() {
   const currentId = useRef<string | undefined>(undefined);
   currentId.current = current?.id;
   useEffect(() => {
-    const stop = getCurrentWebview().onDragDropEvent((e) => {
-      if (e.payload.type !== "drop" || !currentId.current) return;
+    return onFilesDropped((paths) => {
+      if (!currentId.current) return;
       const id = currentId.current;
-      for (const path of e.payload.paths) void api.researchAttach({ id, path }).catch(fail);
+      for (const path of paths) void api.researchAttach({ id, path }).catch(fail);
     });
-    return () => void stop.then((f) => f());
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const attach = async () => {
     if (!current) return;
@@ -152,7 +150,7 @@ export function Research() {
               <button type="button" style={{ marginLeft: "auto" }} onClick={() => void remove()}>{tr("Delete note")}</button>
             </div>
             <ProseEditor docId={current.id} bare />
-            <div className={css.attachments}>
+            {filesAvailable() && <div className={css.attachments}>
               <strong>{tr("Attachments")}</strong>
               <button type="button" onClick={() => void attach()}>{tr("Add file…")}</button>
               {current.attachments.length === 0 && <span className={css.muted}>{tr("None")}</span>}
@@ -165,7 +163,7 @@ export function Research() {
                   <button type="button" className={css.linkButton} aria-label={trf("Remove {name}", { name: a })} title={trf("Remove {name}", { name: a })} onClick={() => void api.researchDetach({ id: current.id, name: a }).catch(fail)}>×</button>
                 </figure>
               ))}
-            </div>
+            </div>}
             <div className={css.attachments}>
               <strong>{tr("Mentioned in")}</strong>
               {mentions.length === 0 && <span className={css.muted}>{tr("Nowhere yet")}</span>}

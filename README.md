@@ -58,12 +58,12 @@ Everything below works today unless it says otherwise.
 
 ### The browser version
 
-It's the whole app running in your browser, including the PDF and EPUB maker, spell-check, find and replace, and the Welcome project.
+It's the same app as the desktop one (the same screens, built from the same code), running in your browser with the Rust engine compiled to WebAssembly in a background worker. That includes the PDF, EPUB and Word makers, spell-check and grammar, find and replace, versions, and the Welcome project. How it is built: `docs/web-build.md`.
 
 - Your project is saved **inside the browser** every few seconds while you work, and is there again when you come back to the page on the same browser. Clearing the site's data removes it, so use **File › Export project as zip…** now and then as a backup; **File › Open project zip…** brings one back (a project zip made by the desktop app opens here too, and the other way round).
 - **Compile & export** works as usual and downloads the finished PDF, EPUB, Word file and so on.
-- **File › Import…** (or dropping a file on the window) reads a Fountain, Final Draft, Word, Markdown or text manuscript, with the same review step as on the desktop.
-- Not there yet in the browser: pictures inside text and research attachments (the files in a project zip are carried along untouched, just not shown) and clipboard paste of research clippings. Where something needs the desktop app, the browser version says so instead of doing nothing.
+- **File › Import…** reads a Fountain, Final Draft, Word, Markdown or text manuscript, with the same review step as on the desktop.
+- Not there yet in the browser: pictures inside text, cover pictures and research attachments (the controls are hidden; the files in a project zip are carried along untouched). There is one project per browser; use zips to keep more.
 
 ## Translations wanted
 
@@ -86,9 +86,9 @@ cargo run -p portmanteau-cli -- commands      # list every command
 cargo run -p portmanteau-cli -- check-updates # ask GitHub for a newer release
 ```
 
-### The new interface (branch `tauri`)
+### The interface (Tauri and React)
 
-On the `tauri` branch the screens are being rebuilt with Tauri 2 and React, on the same engine (`docs/tauri-migration.md`, progress in `docs/tauri/parity.md`). You need Node.js 22 and the Tauri system libraries:
+The screens are built with Tauri 2 and React, on the same engine (`docs/tauri-migration.md`, progress in `docs/tauri/parity.md`). You need Node.js 22 and the Tauri system libraries:
 
 ```sh
 cd tauri
@@ -96,6 +96,8 @@ npm ci
 npm run tauri build -- --debug --no-bundle    # then run target/debug/portmanteau-desktop
 npm test                                       # unit tests of the web part
 ```
+
+The browser version: `scripts/build-web.sh <folder>` (needs the `wasm32-unknown-unknown` Rust target and the matching `wasm-bindgen-cli`).
 
 It reads and writes the same project folders and the same settings file as the version above. Installers are built by the `release-tauri` workflow on tags named `vX.Y.Z` (`docs/releasing.md`).
 

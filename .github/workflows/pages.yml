@@ -1,15 +1,17 @@
 name: Web version
 
-# Builds the browser version and publishes it to GitHub Pages
+# Builds the browser version (the Tauri app's front end plus the Rust core as WebAssembly, in a
+# Web Worker: docs/web-build.md) and publishes it to GitHub Pages
 # (an introduction page at https://davidroberthoare.github.io/portmanteau/ and
 # the app itself under /app/). Runs whenever a version tag
 # is pushed (so the web version matches the release) and on demand from the
 # Actions tab. Pages must be set to "GitHub Actions" as its source (repository
 # Settings > Pages). Every third-party action is pinned to a full commit SHA.
 
-# Manual-only since the switch to Tauri (2026-12-14): this still builds the OLD egui web
-# version. It returns to tag pushes once the Tauri app has a browser build (docs/web-build.md).
 on:
+  push:
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -28,6 +30,12 @@ jobs:
       - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
         with:
           targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Install the web part
+        working-directory: tauri
+        run: npm ci
       - name: Install wasm-bindgen (the version Cargo.lock uses)
         run: |
           version=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/[^0-9.]/, "", $3); print $3; exit}' Cargo.lock)

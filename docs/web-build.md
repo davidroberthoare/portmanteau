@@ -1,8 +1,34 @@
 # Web build of the Tauri app — scope
 
-Written 2026-12-14. Status: **scoped, not started.** Replaces phase 4 (egui/WebAssembly) of
-`release-and-updates-plan.md`, which built a browser version of the egui shell; that one is
-still what `pages.yml` publishes (manually) until this one exists.
+Written 2026-12-14. Status: **built the same day, except step 3 (pictures and attachments).**
+Replaces phase 4 (egui/WebAssembly) of `release-and-updates-plan.md`; `pages.yml` now publishes
+this version.
+
+## What exists
+
+- `tauri/src/api/transport.ts` and `dialogs.ts`: the seam. Desktop is the default; the web entry
+  `tauri/src/web/main.tsx` installs the web versions before the app starts.
+- `crates/portmanteau-web`: `Engine` (wasm-bindgen) over a plain-Rust `Core` that mirrors what
+  `bridge.rs` does (settings, welcome project, reply shape). Tested natively.
+- `tauri/src/web/worker.ts` owns the engine and writes the project (as a zip) and the settings to
+  IndexedDB 0.7 s after each change; `client.ts` is the page's transport (uploads, downloads,
+  change events, the writer's own themes and languages in local storage).
+- `scripts/build-web.sh <dir> [--release]`, `vite.web.config.ts`, `web.html`; `pages.yml` builds
+  it on `v*` tags and on demand; the `web` CI job builds it on every push.
+- Open a project = pick a zip (`Open project…` and `Open project zip…` are the same here); Save as
+  and Export zip download one; compiled files download.
+
+## Not done
+
+- **Step 3, pictures and attachments** (the `Insert image`, cover and `Add file` controls are hidden
+  via `filesAvailable()`). `image.add`, `research.attach` and `project.set_cover` answer "not
+  available". The Workspace already keeps `memory_assets` for a project with no folder; what is
+  missing is `read_picture` and the editor's `pm-asset` picture URLs reading from memory.
+- One project per browser; a project list is not built.
+- Drag and drop of files, native-style dialogs (the browser's own confirm is used).
+- A headless-browser smoke test in CI (manual checks only so far: type, reload, compile PDF/EPUB/DOCX,
+  zip out and in).
+
 
 ## In plain language
 

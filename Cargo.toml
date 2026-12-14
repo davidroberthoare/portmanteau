@@ -8,6 +8,7 @@ members = [
     "crates/portmanteau-cli",
     "crates/portmanteau-update",
     "crates/portmanteau-config",
+    "crates/portmanteau-web",
     "tauri/src-tauri",
 ]
 resolver = "2"

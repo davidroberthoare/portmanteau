@@ -87,3 +87,30 @@ jobs:
           npm test
       - name: Rust part
         run: cargo test -p portmanteau-desktop -p portmanteau-api -p portmanteau-mcp
+
+  web:
+    name: Web version builds (WebAssembly core + front end)
+    # docs/web-build.md: the same front end with the Rust core compiled to WebAssembly.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tauri/package-lock.json
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - name: Install wasm-bindgen (the version Cargo.lock uses)
+        run: |
+          version=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/[^0-9.]/, "", $3); print $3; exit}' Cargo.lock)
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/$version/wasm-bindgen-$version-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          mkdir -p "$HOME/bin"
+          mv wasm-bindgen-*/wasm-bindgen "$HOME/bin/"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+        working-directory: tauri
+      - run: cargo test -p portmanteau-web
+      - run: scripts/build-web.sh "$RUNNER_TEMP/site"

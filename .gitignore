@@ -6,3 +6,5 @@
 .DS_Store
 _site/
 /web-dist
+tauri/src/web/engine/
+tauri/dist-web/

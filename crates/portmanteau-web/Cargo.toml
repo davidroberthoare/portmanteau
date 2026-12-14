@@ -1,0 +1,19 @@
+[package]
+name = "portmanteau-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The Rust core of Portmanteau for the browser: the command bus behind a small WebAssembly interface"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+portmanteau-core = { path = "../portmanteau-core" }
+portmanteau-api = { path = "../portmanteau-api" }
+portmanteau-export = { path = "../portmanteau-export" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wasm-bindgen = "0.2"
+js-sys = "0.3"
