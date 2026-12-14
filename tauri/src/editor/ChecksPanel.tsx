@@ -60,9 +60,9 @@ export function ChecksPanel({ editor, english, onDictionaryChanged }: { editor: 
     void api.spellAdd({ word: i.word }).then(onDictionaryChanged, fail);
   };
   return (
-    <aside className={css.checksPanel} aria-label={tr("Spelling and grammar")}>
+    <aside className={css.checksPanel} aria-label={tr("Proofing")}>
       <div className={css.checksHead}>
-        <strong>{tr("Spelling and grammar")}</strong>
+        <strong>{tr("Proofing")}</strong>
         <button type="button" className={css.tool} aria-label={tr("Close")} title={tr("Close")} onClick={() => close(false)}>×</button>
       </div>
       {english && (

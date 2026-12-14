@@ -19,7 +19,7 @@ try {
   await b.saveScreenshot(shot("ui-write"));
   const js = (f, ...a) => b.execute(f, ...a);
   const click = (text) => js((t) => [...document.querySelectorAll("button")].find((e) => e.textContent.trim().startsWith(t) || e.getAttribute("aria-label") === t)?.click(), text);
-  await click("Spelling and grammar"); await sleep(800); await b.saveScreenshot(shot("ui-checks")); await click("Spelling and grammar");
+  await click("Proofing"); await sleep(800); await b.saveScreenshot(shot("ui-checks")); await click("Proofing");
   await click("Focus"); await sleep(600); await b.saveScreenshot(shot("ui-focus")); await click("Exit focus");
   const go = async (label, name) => { await js((l) => [...document.querySelectorAll("nav button")].find((e) => e.textContent.trim() === l)?.click(), label); await sleep(1800); await b.saveScreenshot(shot(name)); };
   await go("Compile", "ui-compile");

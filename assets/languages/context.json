@@ -374,6 +374,7 @@
   "Project opened": "Notice.",
   "Project restored": "Notice after restoring a checkpoint.",
   "Project saved": "Notice.",
+  "Proofing": "Button in the editor toolbar that opens the spelling and grammar panel; kept to one short word so it fits small screens.",
   "Prop": "Story database item kind: an object that matters in the story.",
   "Prose": "Document format: ordinary book text, as opposed to a script.",
   "Protagonist, ally, antagonist…": "Hint text in the Role box for a character.",

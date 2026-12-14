@@ -84,7 +84,7 @@ Grammar checking is for English only for now; with another spelling language the
 ## Small helpers
 
 - With nothing written yet a page shows "Begin at the beginning…"; with nothing selected you get **New chapter**.
-- **Spelling and grammar:** the toolbar shows "N problems" with Previous and Next buttons that step through them, opening each word's suggestions.
+- **Proofing:** the toolbar button shows the count of problems with Previous and Next buttons that step through them, opening each word's suggestions.
 - **Split view:** drag the handle between the two pages to size them.
 - **Previous / next document:** a small strip at the foot of the page jumps to the neighbouring documents (Settings turns it off).
 - The inspector (right) and the binder (left) appear in Write only; other pages use the whole window.

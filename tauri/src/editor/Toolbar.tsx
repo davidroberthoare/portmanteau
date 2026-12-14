@@ -137,7 +137,7 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
         {s.comments > 0 && <span className={css.badge}>{s.comments}</span>}
       </button>
       <button type="button" className={css.checksButton} aria-pressed={checksOpen} onMouseDown={(e) => e.preventDefault()} onClick={() => setChecksOpen(!checksOpen)}>
-        {tr("Spelling and grammar")}
+        {tr("Proofing")}
         {s.problems > 0 && <span className={css.badge}>{s.problems}</span>}
       </button>
       <span style={{ display: "inline-flex", gap: 2, flex: "none" }}>

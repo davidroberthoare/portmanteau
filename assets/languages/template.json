@@ -3998,6 +3998,11 @@
       "translation": "",
       "used_in": "model.rs"
     },
+    "Proofing": {
+      "context": "Button in the editor toolbar that opens the spelling and grammar panel; kept to one short word so it fits small screens.",
+      "translation": "",
+      "used_in": "tauri/ChecksPanel.tsx, tauri/Toolbar.tsx"
+    },
     "Prop": {
       "context": "Story database item kind: an object that matters in the story.",
       "translation": "",
@@ -4902,10 +4907,6 @@
       "context": "Menu section for spelling.",
       "translation": "",
       "used_in": "mod.rs, tauri/CheckPopover.tsx, tauri/ChecksPanel.tsx"
-    },
-    "Spelling and grammar": {
-      "translation": "",
-      "used_in": "tauri/ChecksPanel.tsx, tauri/Toolbar.tsx"
     },
     "Spelling language": {
       "context": "Setting: which dictionary to check spelling with.",
