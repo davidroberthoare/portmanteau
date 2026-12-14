@@ -53,8 +53,9 @@
 .popover button:hover { background: var(--hover); }
 .popover hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
 .popoverMessage { margin: 2px 8px 4px; color: var(--muted); font-size: var(--text-small); }
-.paper :global(.pm-spell), .field :global(.pm-spell) { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
-.paper :global(.pm-grammar), .field :global(.pm-grammar) { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }
+/* Drawn as a background so every webview shows them (WebKit on macOS ignored the wavy text-decoration). */
+.paper :global(.pm-spell), .field :global(.pm-spell) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3'%3E%3Cpath d='M0 2.5 L1.5 .5 L3 2.5 L4.5 .5 L6 2.5' fill='none' stroke='%23d6453d' stroke-width='1'/%3E%3C/svg%3E") repeat-x left bottom; padding-bottom: 2px; }
+.paper :global(.pm-grammar), .field :global(.pm-grammar) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Cpath d='M0 .5 H4 M0 3 H4' stroke='%233a6fd8' stroke-width='1'/%3E%3C/svg%3E") repeat-x left bottom; padding-bottom: 2px; }
 .field { min-height: 5em; padding: 6px 8px; background: var(--paper); color: var(--paper-text); border: 1px solid var(--border); border-radius: var(--radius); font: 13px var(--font-ui); }
 .field :global(.ProseMirror) { outline: none; min-height: 4.5em; white-space: pre-wrap; }
 .field :global(.ProseMirror p) { margin: 0 0 0.5em; }
@@ -79,7 +80,7 @@
 .checksWord { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; width: 100%; padding: 6px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .checksActions { display: flex; flex-wrap: wrap; gap: 4px; padding: 0 6px 8px; }
 .checksActions p { flex: 1 1 100%; margin: 0; }
-.spellMark { text-decoration: underline wavy #d6453d; text-decoration-skip-ink: none; }
+.spellMark { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='3'%3E%3Cpath d='M0 2.5 L1.5 .5 L3 2.5 L4.5 .5 L6 2.5' fill='none' stroke='%23d6453d' stroke-width='1'/%3E%3C/svg%3E") repeat-x left bottom; padding-bottom: 2px; }
 .grammarMark { text-decoration: underline double #3a6fd8; text-decoration-skip-ink: none; }
 .paper :global(p.is-editor-empty:first-child::before) { content: attr(data-placeholder); float: left; height: 0; color: var(--muted); pointer-events: none; }
 

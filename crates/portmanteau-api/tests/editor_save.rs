@@ -70,7 +70,8 @@ fn editor_fixtures_are_current() {
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&file, &text).unwrap();
     }
-    assert_eq!(std::fs::read_to_string(&file).unwrap_or_default(), text, "stale fixtures: run with UPDATE_TS_FIXTURES=1");
+    // A Windows checkout may turn the fixture's line endings into CRLF.
+    assert_eq!(std::fs::read_to_string(&file).unwrap_or_default().replace("\r\n", "\n"), text, "stale fixtures: run with UPDATE_TS_FIXTURES=1");
 }
 
 #[test]

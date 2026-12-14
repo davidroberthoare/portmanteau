@@ -1,1 +1,3 @@
 assets/languages/*.json text eol=lf
+tauri/tests/fixtures/* text eol=lf
+tauri/src/api/types/*.ts text eol=lf
