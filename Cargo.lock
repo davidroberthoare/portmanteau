@@ -6518,7 +6518,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "arboard",
  "base64 0.22.1",
@@ -6547,7 +6547,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-api"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -6562,7 +6562,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-cli"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "portmanteau-api",
  "portmanteau-core",
@@ -6574,7 +6574,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-config"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "portmanteau-core",
  "serde_json",
@@ -6582,7 +6582,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-core"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "getrandom 0.3.4",
@@ -6597,7 +6597,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-desktop"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "portmanteau-api",
@@ -6616,7 +6616,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-export"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "chrono",
  "krilla",
@@ -6629,7 +6629,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-import"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "portmanteau-core",
  "portmanteau-export",
@@ -6639,7 +6639,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-mcp"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "portmanteau-api",
  "portmanteau-core",
@@ -6649,7 +6649,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-update"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "flate2",
  "minisign",
@@ -6666,7 +6666,7 @@ dependencies = [
 
 [[package]]
 name = "portmanteau-web"
-version = "0.6.1"
+version = "0.6.2"
 dependencies = [
  "base64 0.22.1",
  "js-sys",
