@@ -29,8 +29,16 @@ const SHOTS = [
   { name: "script", env: { ...light, PORTMANTEAU_VIEW: "write", PORTMANTEAU_DOC: "Cold Harbor" } },
   { name: "corkboard", env: { ...light, PORTMANTEAU_VIEW: "corkboard" } },
   { name: "outline", env: { ...light, PORTMANTEAU_VIEW: "outline" } },
-  { name: "research", env: { ...light, PORTMANTEAU_VIEW: "research" } },
-  { name: "database", env: { ...light, PORTMANTEAU_VIEW: "database" } },
+  { name: "research", env: { ...light, PORTMANTEAU_VIEW: "research" }, steps: async (b) => { await (await b.$("//*[contains(text(),'Interview · harbour')]")).click(); await sleep(1000); } },
+  { name: "database", env: { ...light, PORTMANTEAU_VIEW: "database" }, steps: async (b) => { await clickText(b, "button, li, [role=button]", "Mara Venn"); await sleep(800); } },
+  { name: "import", env: { ...light, PORTMANTEAU_VIEW: "write", PORTMANTEAU_DOC: "Chapter One" }, steps: async (b) => {
+    await clickText(b, "button", "File");
+    await clickText(b, "button, [role=menuitem]", "Import");
+    const field = await b.$("dialog[open] input[aria-label=File]");
+    await field.setValue("/tmp/the-salt-road.docx");
+    await b.keys("Enter");
+    await sleep(1800);
+  } },
   { name: "history", env: { ...light, PORTMANTEAU_VIEW: "history" } },
   { name: "project", env: { ...light, PORTMANTEAU_VIEW: "project" } },
   { name: "search", env: { ...light, PORTMANTEAU_VIEW: "search" } },

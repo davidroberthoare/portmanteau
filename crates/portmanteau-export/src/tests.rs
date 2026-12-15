@@ -1286,6 +1286,25 @@ fn the_pdf_draws_a_picture_that_sits_on_its_own_line() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+#[test]
+fn a_picture_typed_beside_text_still_prints_on_a_line_of_its_own() {
+    let (mut p, dir) = picture_project("inline");
+    for doc in p.documents.iter_mut() {
+        for para in doc.content.paragraphs.iter_mut().filter(|para| para.has_image()) {
+            para.content.insert(0, InlineContent::Text(TextRun::with_marks("Lead-in ", vec![])));
+            para.content.push(InlineContent::Text(TextRun::with_marks(" and after.", vec![])));
+        }
+    }
+    let mut s = p.settings_for(ExportKind::Pdf);
+    s.asset_root = Some(dir.clone());
+    let layout = pdf_layout(&p, &s);
+    let images: Vec<_> = layout.pages.iter().flat_map(|page| &page.images).collect();
+    assert_eq!(images.len(), 1, "the picture is drawn, not a placeholder");
+    let text: String = layout.pages.iter().flat_map(|page| page.items.iter()).map(|i| format!("{:?}", i)).collect();
+    assert!(text.contains("Lead-in") && text.contains("and after."), "the words around it survive");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Writes a picture-bearing PDF/DOCX/EPUB for a human to look at. Run with
 /// `PM_DUMP=/some/dir cargo test -p portmanteau-export dump_picture_exports -- --ignored`
 /// and `PM_PICTURE=/path/to/picture.png`.

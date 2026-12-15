@@ -25,12 +25,15 @@
 .paper :global(.ProseMirror) { outline: none; min-height: 40vh; white-space: pre-wrap; }
 .paper :global(.ProseMirror p) { margin-block: 0; }
 .paper a { color: var(--accent); text-decoration: underline; cursor: pointer; }
-.paper :global(.pm-picture) { vertical-align: middle; max-width: 100%; height: auto; object-fit: cover; }
-.paper :global(p > .pm-picture:only-child[data-align="center"]) { display: block; margin: 0 auto; }
-.paper :global(p > .pm-picture:only-child[data-align="right"]) { display: block; margin-left: auto; }
-.paper :global(p > .pm-picture:only-child[data-align="left"]) { display: block; }
-.paper :global(.pm-picture[data-wrap="true"][data-align="left"]) { float: left; margin: 0 var(--pad) var(--pad) 0; }
-.paper :global(.pm-picture[data-wrap="true"][data-align="right"]) { float: right; margin: 0 0 var(--pad) var(--pad); }
+.paper :global(.pm-pic) { position: relative; display: inline-block; max-width: 100%; vertical-align: middle; cursor: grab; }
+.paper :global(.pm-pic .pm-picture) { display: block; max-width: 100%; height: auto; object-fit: cover; }
+.paper :global(.pm-anchor) { position: absolute; left: -20px; top: 2px; color: var(--muted); opacity: 0.45; line-height: 0; pointer-events: none; }
+.paper :global(.pm-pic:hover .pm-anchor), .paper :global(.ProseMirror-selectednode .pm-anchor) { opacity: 0.9; color: var(--accent); }
+.paper :global(p > .pm-pic:only-child[data-align="center"]) { display: block; width: fit-content; margin: 0 auto; }
+.paper :global(p > .pm-pic:only-child[data-align="right"]) { display: block; width: fit-content; margin-left: auto; }
+.paper :global(p > .pm-pic:only-child[data-align="left"]) { display: block; width: fit-content; }
+.paper :global(.pm-pic[data-wrap="true"][data-align="left"]) { float: left; margin: 0 var(--pad) var(--pad) 0; }
+.paper :global(.pm-pic[data-wrap="true"][data-align="right"]) { float: right; margin: 0 0 var(--pad) var(--pad); }
 .paper :global(.ProseMirror-selectednode) { outline: 2px solid var(--accent); outline-offset: 1px; }
 .paper :global(.ProseMirror) { counter-reset: pmnote; }
 .paper :global(.pm-note) { counter-increment: pmnote; color: var(--accent); font-size: 0.7em; cursor: pointer; }

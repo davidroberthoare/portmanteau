@@ -58,6 +58,15 @@ const Para = (o: SchemaOptions) =>
     },
   });
 
+/** A tiny anchor, drawn so no font has to carry the glyph. */
+const ANCHOR_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="3.5" r="1.6"/><path d="M8 5.2v8.3M5 8h6M2.5 10.5c.4 2 2.7 3 5.5 3s5.1-1 5.5-3"/></svg>';
+
+/** The attributes of the `img` that shows a picture (sizes are in points; --pt is the editor's pixels per point, zoom included). */
+function pictureAttributes(a: Record<string, unknown>): Record<string, string> {
+  const size = `${a.width ? `width:calc(${a.width}*var(--pt));` : ""}${a.height ? `height:calc(${a.height}*var(--pt));` : ""}`;
+  return { src: transport().assetUrl(String(a.assetId)), alt: String(a.altText || a.caption || ""), title: String(a.caption || ""), "data-align": String(a.align), "data-wrap": String(a.wrap), style: size };
+}
+
 /** A picture inside the text. Its file is shown through the asset scheme in a later step. */
 const Picture = Node.create({
   name: "image",
@@ -65,6 +74,7 @@ const Picture = Node.create({
   inline: true,
   atom: true,
   selectable: true,
+  draggable: true,
   addAttributes() {
     return {
       assetId: { default: "" },
@@ -82,12 +92,38 @@ const Picture = Node.create({
   },
   renderHTML({ node }) {
     const a = node.attrs;
-    // Sizes are in points; --pt is the editor's pixels per point (zoom included).
-    const size = `${a.width ? `width:calc(${a.width}*var(--pt));` : ""}${a.height ? `height:calc(${a.height}*var(--pt));` : ""}--pad:calc(${a.padding}*var(--pt));`;
-    return [
-      "img",
-      { class: "pm-picture", src: transport().assetUrl(a.assetId), alt: a.altText || a.caption || "", title: a.caption || "", "data-align": a.align, "data-wrap": String(a.wrap), style: size, draggable: "false" },
-    ];
+    return ["img", { class: "pm-picture", ...pictureAttributes(a) }];
+  },
+  // The picture sits in a wrapper that also carries a small anchor mark, so a picture alone on an
+  // otherwise empty-looking line is not deleted by mistake. Dragging the wrapper moves the picture.
+  addNodeView() {
+    return ({ node: first }) => {
+      const dom = document.createElement("span");
+      const img = document.createElement("img");
+      img.className = "pm-picture";
+      img.draggable = false;
+      const anchor = document.createElement("span");
+      anchor.className = "pm-anchor";
+      anchor.setAttribute("aria-hidden", "true");
+      anchor.innerHTML = ANCHOR_SVG;
+      dom.append(img, anchor);
+      const paint = (attrs: Record<string, unknown>) => {
+        dom.className = "pm-pic";
+        dom.dataset.align = String(attrs.align);
+        dom.dataset.wrap = String(attrs.wrap);
+        dom.setAttribute("style", `--pad:calc(${attrs.padding}*var(--pt));`);
+        for (const [k, v] of Object.entries(pictureAttributes(attrs))) img.setAttribute(k, String(v));
+      };
+      paint(first.attrs);
+      return {
+        dom,
+        update: (next) => {
+          if (next.type.name !== "image") return false;
+          paint(next.attrs);
+          return true;
+        },
+      };
+    };
   },
 });
 

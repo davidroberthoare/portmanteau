@@ -961,6 +961,7 @@ const FOOT_RULE_GAP: f32 = 10.0;
 /// Lay out the compiled manuscript. This is the single source of truth for
 /// pagination, including the page estimate shown on the Compile screen.
 pub fn pdf_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
+    let project = &*crate::prepared(project);
     let plan = project.compile_plan(settings);
     if plan.kind.is_script() {
         script_layout(project, settings)
@@ -1069,6 +1070,7 @@ impl PageCounts {
 /// on from one another can share a page, so counts are pages *touched* and may
 /// sum to more than the manuscript's pages.
 pub fn page_counts(project: &Project) -> PageCounts {
+    let project = &*crate::prepared(project);
     let mut kinds: Vec<portmanteau_core::CompileType> = Vec::new();
     for doc in project.documents.iter().filter(|doc| !doc.kind.is_folder()) {
         let kind = portmanteau_core::CompileType::from_medium(doc.medium);

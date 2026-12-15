@@ -25,3 +25,5 @@ Nothing is added until you have looked. A review window shows:
 For a script, **Add the characters in the cues to the Database** adds a Character for every speaker that has no entry yet. (You can do the same any time with **Characters from scripts** on the Database page.) Your choices are remembered for next time. Warnings (for example "a picture could not be read") are listed rather than hidden.
 
 After importing, the new documents appear in the binder, ready to edit. Take a [checkpoint](Versions-Checkpoints-and-Snapshots) first if you are importing into a project you care about.
+
+![The import review for a Word document](images/import-review.png)

@@ -64,6 +64,20 @@ pub struct ExportInfo {
     pub files: Vec<String>,
 }
 
+/// The project as compiled: every picture on a paragraph of its own (see
+/// `RichDocument::separate_pictures`). Borrowed as it is when nothing needs it.
+pub(crate) fn prepared(project: &Project) -> std::borrow::Cow<'_, Project> {
+    let mixed = |doc: &Document| doc.content.paragraphs.iter().any(|p| p.has_mixed_picture());
+    if !project.documents.iter().any(mixed) {
+        return std::borrow::Cow::Borrowed(project);
+    }
+    let mut copy = project.clone();
+    for doc in copy.documents.iter_mut() {
+        doc.content.separate_pictures();
+    }
+    std::borrow::Cow::Owned(copy)
+}
+
 pub fn default_filename(project: &Project, kind: ExportKind) -> String {
     let base = slugify(&project.title);
     let base = if base.is_empty() { "manuscript" } else { base.as_str() };
@@ -186,6 +200,7 @@ fn export_single(
     settings: &ExportSettings,
     output: Option<&Path>,
 ) -> Result<ExportInfo, String> {
+    let project = &*prepared(project);
     let path = output_path(project, settings, output);
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(parent) = path.parent() {

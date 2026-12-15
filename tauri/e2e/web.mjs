@@ -127,6 +127,27 @@ try {
   await (await b.$("dialog[open] button[type=submit]")).click();
   await waitFor(async () => (await b.execute(() => document.querySelector("img.pm-picture")?.naturalWidth ?? 0)) === 40, "the picture to be drawn");
   check(true, "an inserted picture is drawn");
+  check(await b.execute(() => !!document.querySelector(".pm-pic > .pm-anchor")), "a picture carries its anchor mark");
+  // Dragging the picture onto another paragraph moves it there (HTML5 drag, played by hand).
+  const pic = await b.$("img.pm-picture");
+  await pic.click();
+  const moved = await b.execute(() => {
+    const wrap = document.querySelector(".pm-pic");
+    const paragraphs = [...wrap.closest("[contenteditable=true]").querySelectorAll("p")].filter((p) => p.textContent.trim().length > 10 && !p.contains(wrap));
+    const target = paragraphs[paragraphs.length - 1];
+    if (!wrap || !target) return "no target";
+    const seen = [];
+    for (const t of ["dragstart", "dragover", "drop"]) document.addEventListener(t, (e) => setTimeout(() => seen.push(t + (e.defaultPrevented ? "!" : "")), 0), { once: true });
+    const data = new DataTransfer();
+    const at = target.getBoundingClientRect();
+    const spot = { bubbles: true, cancelable: true, dataTransfer: data, clientX: at.left + 30, clientY: at.top + at.height / 2 };
+    wrap.dispatchEvent(new DragEvent("dragstart", spot));
+    target.dispatchEvent(new DragEvent("dragover", spot));
+    target.dispatchEvent(new DragEvent("drop", spot));
+    const pics = document.querySelectorAll(".pm-pic");
+    return pics.length === 1 && pics[0].parentElement.textContent.trim().length > 10 ? "moved" : "not moved: " + JSON.stringify({ n: pics.length, parent: pics[0]?.parentElement?.textContent.slice(0, 30), seen, hit: document.elementFromPoint(spot.clientX, spot.clientY)?.tagName, vw: innerWidth + "x" + innerHeight, types: data.types, at: [at.left, at.top], target: target.textContent.slice(0, 20) });
+  });
+  check(moved === "moved", `a picture can be dragged into a paragraph (${moved})`);
 } catch (e) {
   console.error(e);
   failed = true;

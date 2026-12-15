@@ -402,6 +402,13 @@ pub struct RichParagraph {
 }
 
 impl RichParagraph {
+    /// Whether a picture shares this paragraph with text (or another picture).
+    pub fn has_mixed_picture(&self) -> bool {
+        let pictures = self.content.iter().filter(|i| matches!(i, InlineContent::Image(_))).count();
+        pictures > 0
+            && (pictures > 1 || self.content.iter().any(|i| matches!(i, InlineContent::Text(r) if !r.text.trim().is_empty())))
+    }
+
     pub fn empty(style_id: impl Into<String>) -> Self {
         Self {
             style_id: style_id.into(),
@@ -639,6 +646,44 @@ impl Default for ImageObject {
 }
 
 impl RichDocument {
+    /// Gives every picture a paragraph of its own: a paragraph that holds a picture and text (or
+    /// two pictures) is cut at each picture. Exports draw a picture only when it stands alone, and
+    /// the editor lets a writer type beside one, so this is applied before compiling.
+    /// Returns whether anything changed.
+    pub fn separate_pictures(&mut self) -> bool {
+        if !self.paragraphs.iter().any(RichParagraph::has_mixed_picture) {
+            return false;
+        }
+        let mut out = Vec::with_capacity(self.paragraphs.len() + 2);
+        for paragraph in std::mem::take(&mut self.paragraphs) {
+            if !paragraph.has_mixed_picture() {
+                out.push(paragraph);
+                continue;
+            }
+            let style = paragraph.style_id.clone();
+            let mut run: Vec<InlineContent> = Vec::new();
+            let flush = |run: &mut Vec<InlineContent>, out: &mut Vec<RichParagraph>| {
+                let has_text = run.iter().any(|i| matches!(i, InlineContent::Text(r) if !r.text.trim().is_empty()));
+                if has_text {
+                    out.push(RichParagraph { style_id: style.clone(), content: std::mem::take(run), parallel: false });
+                } else {
+                    run.clear();
+                }
+            };
+            for item in paragraph.content {
+                if matches!(item, InlineContent::Image(_)) {
+                    flush(&mut run, &mut out);
+                    out.push(RichParagraph { style_id: style.clone(), content: vec![item], parallel: false });
+                } else {
+                    run.push(item);
+                }
+            }
+            flush(&mut run, &mut out);
+        }
+        self.paragraphs = out;
+        true
+    }
+
     pub fn empty(style_id: impl Into<String>) -> Self {
         Self {
             paragraphs: vec![RichParagraph::empty(style_id)],
