@@ -180,6 +180,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "A new version is available": {
+      "translation": "",
+      "used_in": "tauri/UpdateDialog.tsx"
+    },
     "A quieter hour": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
@@ -892,7 +896,7 @@
     "Check for Updates…": {
       "context": "Help menu item: look for a newer version of the program.",
       "translation": "",
-      "used_in": "app.rs"
+      "used_in": "app.rs, tauri/Menus.tsx"
     },
     "Check for updates automatically": {
       "translation": "",
@@ -1266,6 +1270,10 @@
     "Could not attach the file": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Could not check for updates. Are you online?": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
     },
     "Could not copy the image into the project: {error}": {
       "translation": "",
@@ -1755,6 +1763,10 @@
       "context": "Button that downloads something (an update, or the file in the web version).",
       "translation": "",
       "used_in": "update.rs"
+    },
+    "Downloading the update": {
+      "translation": "",
+      "used_in": "tauri/UpdateDialog.tsx"
     },
     "Downloading…": {
       "context": "Update progress: the new version is being downloaded.",
@@ -2646,7 +2658,7 @@
     },
     "Install and restart": {
       "translation": "",
-      "used_in": "update.rs"
+      "used_in": "tauri/UpdateDialog.tsx, update.rs"
     },
     "Installing…": {
       "context": "Update progress: the downloaded version is being put in place.",
@@ -2816,7 +2828,7 @@
     "Later": {
       "context": "Button that postpones, as in the update notice.",
       "translation": "",
-      "used_in": "update.rs"
+      "used_in": "tauri/UpdateDialog.tsx, update.rs"
     },
     "Layout": {
       "context": "Compile tab: page size, margins, headers and footers.",
@@ -3863,9 +3875,17 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Portmanteau is up to date.": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
+    },
     "Portmanteau {version} is available": {
       "translation": "",
       "used_in": "update.rs"
+    },
+    "Portmanteau {version} is ready to install.": {
+      "translation": "",
+      "used_in": "tauri/Shell.tsx, tauri/UpdateDialog.tsx"
     },
     "Portmanteau {version} is the newest version.": {
       "translation": "",
@@ -4814,7 +4834,7 @@
     "Skip this version": {
       "context": "Update notice button: do not offer this version again.",
       "translation": "",
-      "used_in": "update.rs"
+      "used_in": "tauri/UpdateDialog.tsx, update.rs"
     },
     "Skipped": {
       "context": "Notice that something was skipped.",
@@ -5321,6 +5341,10 @@
       "translation": "",
       "used_in": "tauri/RecoveryDialog.tsx"
     },
+    "The update could not be installed": {
+      "translation": "",
+      "used_in": "tauri/UpdateDialog.tsx"
+    },
     "The update is installed, but your project could not be saved. Save it, then quit and start Portmanteau again.": {
       "translation": "",
       "used_in": "update.rs"
@@ -5694,7 +5718,7 @@
     },
     "Update available": {
       "translation": "",
-      "used_in": "update.rs"
+      "used_in": "tauri/Shell.tsx, update.rs"
     },
     "Use File > Open project zip… to open a project in the browser.": {
       "translation": "",
@@ -6157,6 +6181,10 @@
     "Your project was restored from this browser.": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Your projects are not touched. The app restarts when the update is installed.": {
+      "translation": "",
+      "used_in": "tauri/UpdateDialog.tsx"
     },
     "Your themes": {
       "context": "Appearance heading above the themes the writer made.",

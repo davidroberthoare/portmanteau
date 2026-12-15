@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "../api";
 import { filesAvailable, openWebAddress } from "../api/dialogs";
+import { updatesSupported } from "../api/updates";
+import { useUpdate } from "../state/update";
 import { tr, trf } from "../i18n";
 import { useSettings } from "../state/settings";
 import { useUi, VIEWS, type View } from "../state/ui";
@@ -153,6 +155,13 @@ function supportSentence(say: (text: string, error?: boolean) => void) {
 }
 
 /** Help: the guides on the web and the About window. */
+/** Help › Check for Updates…: always asks, and says what it found. */
+async function checkUpdates(say: (text: string, error?: boolean) => void) {
+  const outcome = await useUpdate.getState().checkNow();
+  if (outcome === "available") useUpdate.getState().open(true);
+  else say(outcome === "current" ? tr("Portmanteau is up to date.") : tr("Could not check for updates. Are you online?"), outcome === "error");
+}
+
 export function HelpMenu({ version }: { version: string }) {
   const ref = useRef<HTMLDialogElement>(null);
   const say = useUi((s) => s.say);
@@ -163,6 +172,7 @@ export function HelpMenu({ version }: { version: string }) {
         {(close) => (
           <>
             <Item close={close} label={tr("Help and guides…")} run={() => void openWebAddress(WIKI_URL).catch((e: Error) => say(e.message, true))} />
+            {updatesSupported() && <Item close={close} label={tr("Check for Updates…")} run={() => void checkUpdates(say)} />}
             <Item close={close} label={tr("About Portmanteau")} run={() => { setShown(true); setTimeout(() => ref.current?.showModal(), 0); }} />
           </>
         )}

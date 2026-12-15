@@ -5,6 +5,8 @@ fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(bridge::State::new())
         .register_uri_scheme_protocol("pm-asset", |ctx, request| {
             use tauri::Manager;

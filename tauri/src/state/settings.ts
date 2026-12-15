@@ -9,7 +9,7 @@ interface SettingsState {
   /** Built-in and the writer's own interface languages. */
   languages: Language[];
   /** Reads the preferences and the writer's theme files, and paints the window with them. */
-  load: (themeOverride?: string | null) => Promise<void>;
+  load: (themeOverride?: string | null, langOverride?: string | null) => Promise<void>;
   /** Saves a change and applies it at once. */
   update: (patch: Partial<AppSettings>) => Promise<void>;
 }
@@ -35,7 +35,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
   settings: null,
   themes: BUILTIN_THEMES,
   languages: allLanguages([]),
-  load: async (themeOverride) => {
+  load: async (themeOverride, langOverride) => {
     const [loaded, user, files] = await Promise.all([api.settingsGet(), api.themesUser().catch((): UserTheme[] => []), api.languagesUser().catch(() => [])]);
     let settings = themeOverride ? { ...loaded, theme: themeOverride } : loaded;
     const languages = allLanguages(userLanguages(files));
@@ -45,6 +45,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
       settings = await api.settingsUpdate({ language_chosen: true, ...(found ? { interface_language: found.code } : {}) }).catch(() => settings);
       if (found) followWithSpelling(found.code);
     }
+    if (langOverride) settings = { ...settings, interface_language: langOverride };
     setLanguage(languages.find((l) => l.code === settings.interface_language));
     const themes = allThemes(user);
     set({ settings, themes, languages });

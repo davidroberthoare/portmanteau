@@ -18,4 +18,6 @@ portmanteau-core = { path = "../../crates/portmanteau-core" }
 serde = { version = "1", features = ["derive"] }
 portmanteau-api = { path = "../../crates/portmanteau-api" }
 tauri-plugin-opener = "2.7.3"
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
 portmanteau-export = { path = "../../crates/portmanteau-export" }

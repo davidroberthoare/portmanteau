@@ -24,6 +24,8 @@ import { Inspector } from "./Inspector";
 import { useLabels } from "../state/labels";
 import { NewProjectDialog } from "./NewProjectDialog";
 import { ProjectsDialog } from "./ProjectsDialog";
+import { UpdateDialog } from "./UpdateDialog";
+import { useUpdate } from "../state/update";
 import { transport } from "../api/transport";
 import { projectActions } from "./projectActions";
 import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
@@ -61,8 +63,13 @@ export function Shell() {
   const [newOpen, setNewOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
+  const update = useUpdate((st) => st.available);
+  const updateOpen = useUpdate((st) => st.dialogOpen);
+  // Once the preferences are known: a quiet check for a newer version (at most daily, and only if allowed).
+  const checked = useRef(false);
+  useEffect(() => { if (prefs && !checked.current) { checked.current = true; void useUpdate.getState().checkQuietly(); } }, [prefs]);
   // Loaded once: choosing another language restarts the shell (App keys it) and must not re-read the old file.
-  useEffect(() => { if (!useSettings.getState().settings) void api.appInfo().then((i) => useSettings.getState().load(i.options.theme), () => {}); }, []);
+  useEffect(() => { if (!useSettings.getState().settings) void api.appInfo().then((i) => useSettings.getState().load(i.options.theme, i.options.lang), () => {}); }, []);
   const live = useMemo(() => ({ info, app }), [info, app]);
   const actions = useMemo(
     () => projectActions({
@@ -197,6 +204,11 @@ export function Shell() {
         >
           {tr("Compile")}
         </button>
+        {update && (
+          <button type="button" className={css.pagedToggle} title={trf("Portmanteau {version} is ready to install.", { version: update.version })} onClick={() => useUpdate.getState().open(true)}>
+            {tr("Update available")}
+          </button>
+        )}
         <GoalMeter />
         <input className={css.search} type="search" placeholder={tr("Search the project")} aria-label={tr("Search the project")} value={searchText} onChange={(e) => setSearchText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") setView("search"); }} />
       </header>
@@ -314,6 +326,7 @@ export function Shell() {
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{pages === 1 ? tr("1 page") : trf("{n} pages", { n: pages })}</span>}
       </footer>
+      {updateOpen && <UpdateDialog />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>

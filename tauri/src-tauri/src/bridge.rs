@@ -151,6 +151,8 @@ pub struct StartOptions {
     pub view: Option<String>,
     pub doc: Option<String>,
     pub theme: Option<String>,
+    /// An interface language code (`fr`), for screenshots.
+    pub lang: Option<String>,
     /// A test or screenshot run: nothing from an earlier session is restored.
     pub shots: bool,
 }
@@ -158,7 +160,7 @@ pub struct StartOptions {
 impl StartOptions {
     pub fn from_env() -> Self {
         let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
-        StartOptions { view: var("PORTMANTEAU_VIEW"), doc: var("PORTMANTEAU_DOC"), theme: var("PORTMANTEAU_THEME"), shots: std::env::var("PORTMANTEAU_SHOTS").is_ok() }
+        StartOptions { view: var("PORTMANTEAU_VIEW"), doc: var("PORTMANTEAU_DOC"), theme: var("PORTMANTEAU_THEME"), lang: var("PORTMANTEAU_LANG"), shots: std::env::var("PORTMANTEAU_SHOTS").is_ok() }
     }
 }
 

@@ -8,7 +8,7 @@ Download the file for your system from the Releases page.
 - **Windows:** unzip it anywhere you can write to and run `portmanteau.exe`. If SmartScreen says "Windows protected your PC", choose **More info > Run anyway**.
 - **Linux:** unpack the `.tar.gz` anywhere you can write to and run `portmanteau`.
 
-When a new version is out, an update icon appears in the top bar; it downloads, checks and installs the new version from inside the app.
+When a new version is out, an **Update available** button appears in the top bar (or use **Help > Check for Updates…**); it downloads, checks and installs the new version from inside the app.
 
 ## Your first launch
 
