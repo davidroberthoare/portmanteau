@@ -62,3 +62,15 @@ A theme file looks like this. Any colour you leave out takes the Light theme's v
 ```
 
 The colour names (such as `bg`, `panel`, `raised`, `hover`, `border`, `text`, `muted`, `accent`, `accent_soft`, `on_accent`, `folder`, `success`, `info`, `danger`, `special`, `warning`, `paper`, `paper_text`, `heading`, `scene_heading`, `character`, `find_match`, `find_current`) are listed, with descriptions, in the editor. Colours are `#rrggbb`, or `#rrggbbaa` when you want transparency (used by the find highlights).
+
+## Theme gallery
+
+The same chapter of the sample project *The Salt Road* in a few of the built-in themes:
+
+![Dark](images/theme-dark.png)
+
+![Nord](images/theme-nord.png)
+
+![Dracula](images/theme-dracula.png)
+
+![Solarized light](images/theme-solarized-light.png)

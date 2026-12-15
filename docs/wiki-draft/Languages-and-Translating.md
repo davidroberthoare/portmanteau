@@ -48,3 +48,11 @@ Please send it back so everyone can use it: open a pull request adding the file 
 
 - The bundled fonts cover Latin scripts only. Languages written in other scripts (Chinese, Arabic, Cyrillic and so on) would show empty boxes for now, and right-to-left layout isn't supported.
 - A few technical messages are still English-only.
+
+## Examples
+
+The interface in French and in Spanish (the project's own text stays as written):
+
+![French](images/lang-fr-write.png)
+
+![Spanish corkboard](images/lang-es-corkboard.png)
