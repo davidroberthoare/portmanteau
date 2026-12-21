@@ -278,15 +278,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
-name = "arbitrary"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3bc62ac97cc33321f50863d514c3bc38a453947a8f9e781137e47c7401020aed"
-dependencies = [
- "derive_arbitrary",
-]
-
-[[package]]
 name = "arboard"
 version = "3.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2364,17 +2355,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "derive_arbitrary"
-version = "1.5.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1b034bd7d5f032402a2479444dcc6f74e36a03f31854d41680fb240ef682a1ac"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 3.0.9",
 ]
 
 [[package]]
@@ -6557,7 +6537,7 @@ dependencies = [
  "serde",
  "serde_json",
  "ts-rs",
- "zip 2.6.1",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -6624,7 +6604,7 @@ dependencies = [
  "serde",
  "serde_json",
  "skrifa 0.42.1",
- "zip 2.6.1",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -6634,7 +6614,7 @@ dependencies = [
  "portmanteau-core",
  "portmanteau-export",
  "roxmltree",
- "zip 2.6.1",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -6661,7 +6641,7 @@ dependencies = [
  "sha2 0.10.9",
  "tar",
  "ureq",
- "zip 2.6.1",
+ "zip 9.9.0",
 ]
 
 [[package]]
@@ -11433,21 +11413,6 @@ dependencies = [
 
 [[package]]
 name = "zip"
-version = "2.6.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1dcb24d0152526ae49b9b96c1dcf71850ca1e0b882e4e28ed898a93c41334744"
-dependencies = [
- "arbitrary",
- "crc32fast",
- "crossbeam-utils",
- "flate2",
- "indexmap 2.14.2",
- "memchr",
- "zopfli",
-]
-
-[[package]]
-name = "zip"
 version = "7.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cc12baa6db2b15a140161ce53d72209dacea594230798c24774139b54ecaa980"
@@ -11480,6 +11445,7 @@ checksum = "07db37dec4a7c468df4723fba4cadb4822d1d0f10dbea367100b6a6881b2a9c9"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
+ "flate2",
  "getrandom 0.4.3",
  "indexmap 2.14.2",
  "libc",
@@ -11488,6 +11454,7 @@ dependencies = [
  "typed-path 0.13.0",
  "windows-sys 0.61.2",
  "zeroize",
+ "zopfli",
 ]
 
 [[package]]

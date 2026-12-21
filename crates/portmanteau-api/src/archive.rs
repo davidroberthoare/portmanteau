@@ -57,7 +57,7 @@ pub fn unpack_zip(bytes: &[u8]) -> Result<Unpacked, String> {
             return Err("The zip contains a link, which a project never does".into());
         }
         let Some(name) = entry.enclosed_name() else {
-            return Err(format!("The zip has an unsafe file name: {}", entry.name()));
+            return Err(format!("The zip has an unsafe file name: {}", entry.name().unwrap_or_default()));
         };
         let path = name.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("/");
         if path.starts_with("__MACOSX/") || path.ends_with(".DS_Store") {

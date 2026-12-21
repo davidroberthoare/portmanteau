@@ -14,7 +14,7 @@ fn epub_file(bytes: &[u8], name: &str) -> String {
 
 fn epub_names(bytes: &[u8]) -> Vec<String> {
     let archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
-    archive.file_names().map(str::to_owned).collect()
+    archive.file_names().flatten().map(|n| n.to_string()).collect()
 }
 
 /// The CSS declarations that apply to the paragraph or heading containing
@@ -459,7 +459,7 @@ fn epub_embeds_a_cover_only_when_the_file_exists() {
     let bytes = epub_manuscript(&p, &with_cover);
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
     let names: Vec<String> = (0..archive.len())
-        .map(|i| archive.by_index(i).unwrap().name().to_string())
+        .map(|i| archive.by_index(i).unwrap().name().unwrap().to_string())
         .collect();
     assert!(names.iter().any(|n| n == "OEBPS/cover-image/cover.png"));
     assert!(names.iter().any(|n| n == "OEBPS/cover.xhtml"));
@@ -472,7 +472,7 @@ fn epub_embeds_a_cover_only_when_the_file_exists() {
     let bytes = epub_manuscript(&p, &p.settings_for(ExportKind::Epub));
     let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
     let names: Vec<String> = (0..archive.len())
-        .map(|i| archive.by_index(i).unwrap().name().to_string())
+        .map(|i| archive.by_index(i).unwrap().name().unwrap().to_string())
         .collect();
     assert!(!names.iter().any(|n| n.contains("cover")));
 
@@ -663,9 +663,9 @@ fn output_text(kind: ExportKind, project: &Project, settings: &ExportSettings) -
             let bytes = epub_manuscript(project, settings);
             let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
             let names: Vec<String> = archive
-                .file_names()
+                .file_names().flatten()
                 .filter(|name| name.ends_with(".xhtml") && !name.ends_with("nav.xhtml"))
-                .map(str::to_owned)
+                .map(|n| n.to_string())
                 .collect();
             names
                 .iter()
@@ -1163,7 +1163,7 @@ fn epub_uses_the_project_cover_unless_the_format_has_its_own_or_it_is_switched_o
         let bytes = epub_manuscript(&p, settings);
         let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
         let found = (0..archive.len())
-            .any(|i| archive.by_index(i).unwrap().name() == "OEBPS/cover-image/cover.png");
+            .any(|i| archive.by_index(i).unwrap().name().unwrap() == "OEBPS/cover-image/cover.png");
         found
     };
     let mut settings = p.settings_for(ExportKind::Epub);
