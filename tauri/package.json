@@ -46,7 +46,7 @@
     "jsdom": "^31.0.1",
     "typescript": "^5",
     "vite": "^6",
-    "vitest": "^3",
+    "vitest": "^4.1.12",
     "webdriverio": "^10.2.0"
   }
 }
