@@ -5,10 +5,10 @@
 Download the file for your system from the Releases page.
 
 - **Mac:** open the `.dmg` and drag **Portmanteau** onto the **Applications** shortcut, then open it from Applications. The first time, macOS warns that it can't verify the developer (the app isn't signed with a paid Apple certificate). Right-click the app, choose **Open**, then **Open** again; or use **System Settings > Privacy & Security > Open Anyway**. Run it from Applications rather than from the disk image or a download folder, or the in-app update can't replace it.
-- **Windows:** unzip it anywhere you can write to and run `portmanteau.exe`. If SmartScreen says "Windows protected your PC", choose **More info > Run anyway**.
-- **Linux:** unpack the `.tar.gz` anywhere you can write to and run `portmanteau`.
+- **Windows:** run the `-setup.exe` installer. If SmartScreen says "Windows protected your PC", choose **More info > Run anyway**.
+- **Linux:** install the `.deb`, or make the `.AppImage` executable and run it.
 
-When a new version is out, an **Update available** button appears in the top bar (or use **Help > Check for Updates…**); it downloads, checks and installs the new version from inside the app.
+When a new version is out, an **Update available** button appears in the top bar (or use **Help > Check for Updates…**); it downloads, checks and installs the new version from inside the app. Version 0.6.1 and earlier can't do this: install the newer version by hand once.
 
 ## Your first launch
 
