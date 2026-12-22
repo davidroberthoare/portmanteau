@@ -2,6 +2,10 @@
 
 Send your writing to a friend, a beta reader or an editor, and get their comments or changes back into your book. It works by sending files (email, a USB stick, a shared folder), or links if you set up a sharing server of your own. No account is needed. You always have the final say.
 
+![A reader's copy: the chapter with a comment beside it](images/sharing-reader.png)
+
+The same guide is built into Portmanteau: **Help › How sharing works**, or the button on any sharing window.
+
 ## Send it
 
 1. **File › Share with someone…**
@@ -42,7 +46,7 @@ Choosing **Not now** changes nothing. Once you apply, the changes you left untic
 ## By link instead of a file
 
 Choose **As a link** when sharing. The first time, enter your server's address and key (see
-[setting one up](https://github.com/davidroberthoare/portmanteau/blob/main/docs/sharing-server.md)).
+[setting one up](https://github.com/davidroberthoare/portmanteau/blob/master/docs/sharing-server.md)).
 You get a link to send.
 
 - They click it: the copy opens in their browser. **Send comments back** or **Send changes back** sends it straight to you.

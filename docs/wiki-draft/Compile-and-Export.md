@@ -66,6 +66,10 @@ The preview draws the output's actual pages, not an approximation. Use **Prev / 
 - Writing a novel and a script in one project? Compile twice, once "as" each kind.
 - Check **Contents** before sending a manuscript out: that research notes and your author notes are not ticked.
 
+## Comments in a Word file
+
+When compiling to **Word**, tick **Comments, for an editor to answer in Word** and your comments go with the manuscript. Bring the editor's file back with **File › Open what someone sent back…**. See [Sharing with others](Sharing-with-Others).
+
 ## Setting up a format
 
 Compile shows the options on the left and a live page preview on the right, the way Word's Print page does. For PDF and Word you also get:

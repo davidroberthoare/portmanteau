@@ -20,14 +20,22 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 
 - One rich-text editor for prose and scripts. Paragraph styles (with "next style" rules, like Enter after a character cue giving dialogue) decide how things look; bold, italic, underline, strikethrough, highlight, borders, drop caps, side-by-side paragraphs (for an original and its translation), links and pictures are supported. Projects own their style sheets and you can edit them.
 - Footnotes and endnotes, and comments on any stretch of text (with replies and "resolved") that never print.
-- Send chapters (or the whole project) to someone as a file. They comment or edit in the browser or the app; you bring their comments back and choose which changes to keep.
-- Working with an editor in Word: export with your comments, and bring theirs back onto the same words.
-- With a small [sharing server](docs/sharing-server.md) of your own, send a link instead: copies are encrypted before they leave, and the reply comes back with one click.
 - Screenplay, TV and stage formats, with dual dialogue and character-name suggestions from the story database.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.
 - Split view, the editor pinned beside other pages, the previous and next documents shown around the page, and a distraction-free focus mode.
 - Offline spell-checking (Canadian, British and American English, French, Spanish; Canadian is the default), offline English grammar checking and a personal dictionary.
 - Find and replace in the open document, and across the whole project with options for case, whole words and regular expressions.
+
+### Share and get feedback
+
+![A reader's copy: the chapter with a comment beside it](docs/wiki-draft/images/sharing-reader.png)
+
+- Send chapters, or the whole project, to a friend, beta reader or editor. Let them **only comment**, or **edit** and then tick which of their changes to keep. They need nothing installed: a copy opens in the browser or the app.
+- Comment conversations carry on from round to round, and readers never see each other's.
+- Send a file, or, with a small [sharing server](docs/sharing-server.md) on your own web host, a link: copies are encrypted before they leave, the reply comes back with one click, and you can stop sharing at any time.
+- Working with an editor in Word: export with your comments, and bring their comments and replies back onto the same words.
+- **Help › How sharing works** explains it all in plain language, offline.
+- There is no live co-editing: two people do not type in one document at once.
 
 ### Plan and keep track
 
@@ -54,12 +62,12 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 
 - On the desktop your work stays on your own disk, in a plain folder of small files that you can back up or put under version control; in the browser it stays in the browser. No accounts, no telemetry.
 - The desktop app writes over your project only when you save. It asks before closing with unsaved changes, and keeps a safety copy in case it stops unexpectedly.
-- The only thing the desktop program does on the network is check GitHub for a newer version of itself (at most daily, and from **Help › Check for Updates…**). It sends nothing about you or your writing, and you can turn it off in Settings. The browser version keeps working offline once the page has loaded.
+- On the network, the desktop program checks GitHub for a newer version of itself (at most daily, and from **Help › Check for Updates…**). That sends nothing about you or your writing, and you can turn it off in Settings. It talks to a sharing server only if you set one up or open a shared link, and what it sends there is encrypted. The browser version keeps working offline once the page has loaded.
 - A first launch opens a small **Welcome to Portmanteau** project with instructions and a sample of everything; after that the app reopens the last project you used.
 
 ## Install, or try it in your browser
 
-- **In your browser:** open **https://davidroberthoare.github.io/portmanteau/app/** (the site's front page, with an introduction, is at https://davidroberthoare.github.io/portmanteau/). Your project is kept in the browser (see below). Nothing is uploaded anywhere.
+- **In your browser:** open **https://davidroberthoare.github.io/portmanteau/app/** (the site's front page, with an introduction, is at https://davidroberthoare.github.io/portmanteau/). Your project is kept in the browser (see below). Nothing is uploaded unless you share by link.
 - **On your computer:** download the file for your system from the [Releases page](https://github.com/davidroberthoare/portmanteau/releases): a `.deb` or `.AppImage` for Linux, a `-setup.exe` installer for Windows, and a `.dmg` for macOS (`aarch64` for Apple silicon, `x64` for Intel). The builds aren't signed with an Apple or Microsoft certificate, so macOS and Windows will warn the first time you open the app; `docs/releasing.md` explains how to get past that.
 - **Updates:** from version 0.6.2 the desktop app shows an **Update available** button when a new version is out, and installs it when you say so, after checking the download's signature. Older copies need the new version installed by hand once. The browser version updates when you reload the page.
 
