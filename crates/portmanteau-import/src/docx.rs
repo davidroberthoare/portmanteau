@@ -226,7 +226,7 @@ fn read_binary(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str
     (bytes.len() as u64 <= limit).then_some(bytes)
 }
 
-fn is(node: &Node, name: &str) -> bool {
+pub(crate) fn is(node: &Node, name: &str) -> bool {
     node.is_element()
         && node.tag_name().name() == name
         && node.tag_name().namespace().is_none_or(|ns| ns == W)
@@ -237,7 +237,7 @@ fn count(document: &roxmltree::Document, name: &str) -> usize {
 }
 
 /// The outcome of reading one zip entry.
-enum ZipPart {
+pub(crate) enum ZipPart {
     Text(String),
     Missing,
     /// Present but not readable: damaged, or not UTF-8 text.
@@ -246,7 +246,7 @@ enum ZipPart {
 }
 
 impl ZipPart {
-    fn text(self) -> Option<String> {
+    pub(crate) fn text(self) -> Option<String> {
         match self {
             ZipPart::Text(text) => Some(text),
             _ => None,
@@ -257,7 +257,7 @@ impl ZipPart {
 /// Read one entry, never more than `MAX_PART_BYTES` of *decompressed* output.
 /// The size the zip header claims is the attacker's to choose, so the cap is
 /// applied to the bytes that actually come out.
-fn read_part(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str) -> ZipPart {
+pub(crate) fn read_part(archive: &mut zip::ZipArchive<std::io::Cursor<&[u8]>>, name: &str) -> ZipPart {
     let Ok(file) = archive.by_name(name) else { return ZipPart::Missing };
     let mut bytes = Vec::new();
     if file.take(MAX_PART_BYTES + 1).read_to_end(&mut bytes).is_err() {
@@ -283,7 +283,7 @@ pub(crate) fn parse_xml(xml: &str) -> Result<roxmltree::Document<'_>, roxmltree:
     )
 }
 
-fn attr<'a>(node: &Node<'a, '_>, name: &str) -> Option<&'a str> {
+pub(crate) fn attr<'a>(node: &Node<'a, '_>, name: &str) -> Option<&'a str> {
     node.attributes().find(|a| a.name() == name).map(|a| a.value())
 }
 

@@ -28,6 +28,7 @@ mod web;
 pub use web::editor_css;
 mod epub;
 mod docx;
+mod docx_comments;
 mod layout;
 mod script_title;
 mod fdx;

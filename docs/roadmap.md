@@ -119,6 +119,10 @@ Being explored again (owner, 2026-12-21), with beta readers who comment as the
 first case and no simultaneous editing. The options, the reasons and the proposed
 first version are in `docs/collaboration-options.md`. Beta-reader rounds are
 built (`docs/beta-review-plan.md`, branch `beta-reader-review`).
+Shared edits, links through a private relay, desktop exchange and Word comments were built
+on 2026-12-22 (stacked branches `shared-edits`, `share-links`, `desktop-exchange`,
+`word-comments`; not yet tried by two real people). Still open: a password on links, merging a newer version into a co-writer's
+copy, Word tracked changes, word-by-word merging within a paragraph.
 
 ## Statistics, goals and encouragement (first version 2026-11-26)
 

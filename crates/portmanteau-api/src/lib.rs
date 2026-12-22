@@ -834,10 +834,16 @@ impl Workspace {
                         use base64::Engine;
                         base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| "The file data is not valid base64".to_string())
                     }
-                    (None, Some(path)) => read_capped(Path::new(&path), review::MAX_FILE),
+                    (None, Some(path)) => read_capped(Path::new(&path), review::MAX_WORD_FILE),
                     (None, None) => Err("Choose the comments file".into()),
                 };
-                match bytes.and_then(|bytes| review::import_comments(&mut self.project, &bytes)) {
+                // A Word file is a zip; a reader's comments file is not.
+                let done = bytes.and_then(|bytes| match bytes.starts_with(b"PK") {
+                    true => portmanteau_import::docx_comments(&bytes).and_then(|file| review::import_word(&mut self.project, file)),
+                    false if bytes.len() > review::MAX_FILE => Err("That file is too large to be a comments file".into()),
+                    false => review::import_comments(&mut self.project, &bytes),
+                });
+                match done {
                     Ok(done) => {
                         if done.added + done.updated > 0 {
                             self.touch(); // tells the window to read the project again
@@ -3539,6 +3545,7 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
         ("include_scene_numbers", &mut settings.include_scene_numbers),
         ("include_synopsis", &mut settings.include_synopsis),
         ("include_notes", &mut settings.include_notes),
+        ("include_comments", &mut settings.include_comments),
         ("include_hyperlinks", &mut settings.include_hyperlinks),
         ("mirror_margins", &mut settings.mirror_margins),
         ("chapters_start_right", &mut settings.chapters_start_right),
@@ -5713,6 +5720,41 @@ fn an_import_can_go_into_a_sub_folder() {
         let back = sam.execute("review.return", json!({"as_data": true}));
         let done = ws.execute("review.import", json!({"data": back.data["data"]}));
         assert_eq!(done.data["added"], 1, "{}", done.message);
+    }
+
+    #[test]
+    fn comments_go_out_to_word_and_come_back_once() {
+        let mut ws = Workspace::demo();
+        ws.project.author = "Ada Marlowe".into();
+        let chapter = commented_chapter(&mut ws, &["The tide went out at noon.", "Nobody saw it go."]);
+        let mine = add_comment(&mut ws, &chapter, "tide", "Which tide?");
+        ws.execute("comment.reply", json!({"id": chapter, "comment": mine, "text": "The spring one."}));
+        let spanning = add_comment(&mut ws, &chapter, "noon.\nNobody", "Too abrupt");
+        ws.execute("export.settings.update", json!({"format": "DOCX", "include_comments": true}));
+        let path = std::env::temp_dir().join(format!("pm-word-{}.docx", std::process::id()));
+        let done = ws.execute("export.run", json!({"format": "DOCX", "path": path.display().to_string()}));
+        assert!(done.ok, "{}", done.message);
+        let read = portmanteau_import::docx_comments(&std::fs::read(&path).unwrap()).unwrap();
+        let brief: Vec<(&str, &str, &str, usize)> = read.comments.iter().map(|c| (c.author.as_str(), c.quote.as_str(), c.text.as_str(), c.replies.len())).collect();
+        assert_eq!(brief, [("Ada Marlowe", "tide", "Which tide?", 1), ("Ada Marlowe", "noon.\nNobody", "Too abrupt", 0)]);
+
+        // Their own comments coming home add nothing.
+        let same = ws.execute("review.import", json!({"path": path.display().to_string()}));
+        assert_eq!((same.data["added"].as_u64(), same.data["updated"].as_u64()), (Some(0), Some(0)), "{}", same.message);
+
+        // In a project that lost them (or an editor's new ones) they land on the same words.
+        for id in [&mine, &spanning] {
+            ws.execute("comment.delete", json!({"id": chapter, "comment": id}));
+        }
+        let back = ws.execute("review.import", json!({"path": path.display().to_string()}));
+        assert_eq!(back.data["added"], 2, "{}", back.message);
+        let listed = comments_of(&mut ws, &chapter);
+        let passages: Vec<&str> = listed.iter().map(|c| c["passage"].as_str().unwrap()).collect();
+        assert_eq!(passages, ["tide", "noon.\nNobody"]);
+        assert_eq!(listed[0]["author"], "");
+        assert_eq!(listed[0]["replies"][0]["text"], "The spring one.");
+        let again = ws.execute("review.import", json!({"path": path.display().to_string()}));
+        assert_eq!(again.data["added"], 0);
     }
 
     #[test]

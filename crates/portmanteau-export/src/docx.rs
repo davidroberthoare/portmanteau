@@ -1,3 +1,4 @@
+use crate::docx_comments::{self, end_mark, start_mark};
 use crate::{prose_groups, Prose};
 use super::*;
 
@@ -72,7 +73,11 @@ pub(crate) fn docx_prose_runs(paragraph: &ProseParagraph, fallback_font: &str) -
                         properties.push_str("<w:u w:val=\"single\"/>");
                     }
                 }
-                let text_run = docx_text_run(&paragraph.transform(&run.text), &properties);
+                // Where comments start and end; `docx_comments::place` turns these into ranges.
+                let mut text_run = docx_text_run(&paragraph.transform(&run.text), &properties);
+                for id in &run.comments {
+                    text_run = format!("{}{text_run}{}", start_mark(id), end_mark(id));
+                }
                 match href {
                     // A field, not a relationship: no extra package part to keep in step.
                     Some(href) => out.push_str(&format!(
@@ -647,6 +652,7 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
         }
     }
 
+    let comments = docx_comments::place(project, &mut body, settings.include_comments);
     let (page_w, page_h) = paper_twips(settings);
     let margins = page_margins(project, settings);
     let (mt, mr, mb, ml) = (
@@ -735,6 +741,15 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             picture.ext
         ));
     }
+    if comments.is_some() {
+        for (name, kind, rel) in [
+            ("comments.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.comments+xml", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments"),
+            ("commentsExtended.xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.commentsExtended+xml", "http://schemas.microsoft.com/office/2011/relationships/commentsExtended"),
+        ] {
+            furniture_types.push_str(&format!("<Override PartName=\"/word/{name}\" ContentType=\"{kind}\"/>"));
+            furniture_rels.push_str(&format!("<Relationship Id=\"rId{name}\" Type=\"{rel}\" Target=\"{name}\"/>"));
+        }
+    }
     let content_types = format!(r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
 {media_types}
@@ -783,6 +798,10 @@ pub(crate) fn try_docx_manuscript(project: &Project, settings: &ExportSettings) 
             ("docProps/core.xml", &core),
         ] {
             zip_add(&mut zip, name, opts, data.as_bytes())?;
+        }
+        if let Some(parts) = &comments {
+            zip_add(&mut zip, "word/comments.xml", opts, parts.comments.as_bytes())?;
+            zip_add(&mut zip, "word/commentsExtended.xml", opts, parts.extended.as_bytes())?;
         }
         for (index, picture) in media.files.iter().enumerate() {
             let name = format!("word/media/img{}.{}", index + 1, picture.ext);

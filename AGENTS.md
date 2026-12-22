@@ -294,7 +294,7 @@ When you add a command, update **all** of these:
 | `review.return` | In a copy someone sent you: write what goes back (a comments file, or the edited copy) to `path`; with `as_data` return it as base64 (`review.create` takes `as_data` too) | `{"path":"Novel-comments-from-Sam.json"}` |
 | `review.changes` | What a co-writer changed in the copy they sent back (`path` or `data`): text by paragraph, titles and other fields, new/deleted/moved chapters, database items; `conflict` where both changed it. Changes nothing | `{"path":"Novel-changes-from-Sam.zip"}` |
 | `review.apply` | Apply the changes whose ids are in `accept`; the rest are turned down and not offered again. Takes a checkpoint | `{"path":"…","accept":["doc-…|text|0"]}` |
-| `review.import` | Add a reader's comments file (`path` or base64 `data`); the file is checked first, the text is never changed, and a checkpoint is taken | `{"path":"Novel-comments-from-Sam.json"}` |
+| `review.import` | Add a reader's comments file, or the comments of a Word file (`path` or base64 `data`); the file is checked first, the text is never changed, and a checkpoint is taken | `{"path":"Novel-comments-from-Sam.json"}` |
 | `comment.list` | List a document's comments (notes on stretches of text, never printed) in reading order, detached ones last: the record plus `start`, `end`, `attached` and `passage` | `{"id":"doc-..."}` |
 | `comment.add` | Comment on text; `start`/`end` are characters over the whole document, as `search.find` counts them | `{"id":"doc-...","start":120,"end":134,"text":"…"}` |
 | `comment.update` | Change a comment's `text`, or `resolved` | `{"id":"doc-...","comment":"cmt-...","resolved":true}` |

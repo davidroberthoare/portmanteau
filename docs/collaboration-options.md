@@ -1,6 +1,7 @@
 # Collaboration: the options
 
-Written 2026-12-21. Status: **beta-reader rounds are built** (`beta-review-plan.md`).
+Written 2026-12-21. Status (2026-12-22): **all five steps below are built**, plus Word comments (not tracked changes).
+See `beta-review-plan.md` for the first step and `tauri/notes.md` for the rest.
 Owner decisions (2026-12-21): one owner with the final say; Word comments are secondary; with shared
 edits one can send just the text or the whole project. Simultaneous
 editing is out of scope by the owner's choice. Sizes and server figures are estimates.

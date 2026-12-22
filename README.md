@@ -21,6 +21,7 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 - One rich-text editor for prose and scripts. Paragraph styles (with "next style" rules, like Enter after a character cue giving dialogue) decide how things look; bold, italic, underline, strikethrough, highlight, borders, drop caps, side-by-side paragraphs (for an original and its translation), links and pictures are supported. Projects own their style sheets and you can edit them.
 - Footnotes and endnotes, and comments on any stretch of text (with replies and "resolved") that never print.
 - Send chapters (or the whole project) to someone as a file. They comment or edit in the browser or the app; you bring their comments back and choose which changes to keep.
+- Working with an editor in Word: export with your comments, and bring theirs back onto the same words.
 - With a small [sharing server](docs/sharing-server.md) of your own, send a link instead: copies are encrypted before they leave, and the reply comes back with one click.
 - Screenplay, TV and stage formats, with dual dialogue and character-name suggestions from the story database.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.

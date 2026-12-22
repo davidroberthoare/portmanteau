@@ -68,6 +68,7 @@ export type Returned = { path: string } | { data: string };
 
 /** What `review.import` did. */
 export interface ImportedComments {
+  warning: string;
   reader: string;
   added: number;
   updated: number;

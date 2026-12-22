@@ -11,6 +11,7 @@
 //! layer decides where the documents go.
 
 mod docx;
+mod docx_comments;
 mod encoding;
 mod fdx;
 mod fountain;
@@ -22,6 +23,7 @@ mod plain_text;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+pub use docx_comments::{docx_comments, WordComment, WordComments, WordReply};
 pub use mapping::{SourceStyle, Target, NEW_PREFIX};
 
 use portmanteau_core::{DocKind, Medium, RichDocument};

@@ -1185,6 +1185,10 @@
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx, tauri/Toolbar.tsx"
     },
+    "Comments added. That file also has tracked changes, which were not brought in.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Comments are never printed.": {
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx"
@@ -1196,6 +1200,10 @@
     "Comments on the text (Ctrl/Cmd+Alt+M adds one)": {
       "translation": "",
       "used_in": "tauri/Toolbar.tsx"
+    },
+    "Comments, for an editor to answer in Word": {
+      "translation": "",
+      "used_in": "tauri/Compile.tsx"
     },
     "Common words like the and was are left out.": {
       "translation": "",

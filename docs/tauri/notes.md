@@ -550,3 +550,11 @@ same link, and each side of an editing link leaves an encrypted note of the chap
 (`share/exchange.ts`, `shell/Exchange.tsx`). Verified in `e2e/links.mjs` and `e2e/links-desktop.mjs`.
 Not verified: the desktop folder picker when a pasted link opens; two real computers. Limit: a newer
 version is a new copy, not merged into the co-writer's old one.
+
+## 2026-12-22: Word comments
+
+DOCX export can carry comments and reply threads (`include_comments`, `portmanteau-export/src/docx_comments.rs`);
+`review.import` takes a Word file and places its comments by the words they were on
+(`portmanteau-import/src/docx_comments.rs`). Verified: a round trip in the Rust tests and `wordcraft-cli
+inspect`. Not verified: Microsoft Word, LibreOffice or Google Docs opening it. Not done: tracked changes,
+comments in script formats, comments on documents made by `document.import`.

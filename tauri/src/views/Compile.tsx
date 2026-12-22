@@ -197,6 +197,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             {check("include_scene_numbers", tr("Scene numbers"))}
             {check("include_synopsis", tr("Synopses"))}
             {check("include_notes", tr("Author’s notes"))}
+            {format === "DOCX" && check("include_comments", tr("Comments, for an editor to answer in Word"))}
             {LINK_FORMATS.includes(format) && check("include_hyperlinks", tr("Keep links as links"))}
             {format === "PDF" && (
               <label className={css.formRow}>

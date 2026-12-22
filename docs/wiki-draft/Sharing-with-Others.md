@@ -60,6 +60,13 @@ Share by link with **Edit** allowed. One of you owns the project; the other send
 - A comment-only copy stops accidental changes. It is not copy protection.
 - There is no live co-editing: two people cannot type in the same document at once.
 
+## Editors who use Word
+
+- **Out:** in **Compile**, choose Word and tick **Comments, for an editor to answer in Word**.
+- **Back:** **File › Open what someone sent back…** and choose their Word file. Their comments and replies are put on the same words in your chapters. Comments whose words are no longer there are listed so none are lost.
+- Only comments come back. Changes they made to the text, tracked or not, are not brought in. Screenplay formats do not carry comments to Word.
+- A comment you have deleted comes back if you open the same Word file again.
+
 ## Comments of your own
 
 Select some text and choose **Comment** (Ctrl+Alt+M). Comments carry a date, can be replied to and resolved, and are never printed.

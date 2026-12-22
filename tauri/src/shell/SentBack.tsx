@@ -58,7 +58,9 @@ export async function bringHome(source: Returned, edited: boolean): Promise<Sent
     return null;
   }
   const done = await api.reviewImport(source);
-  say(newComments(done.added + done.updated, done.reader));
+  say(done.warning === "tracked"
+    ? tr("Comments added. That file also has tracked changes, which were not brought in.")
+    : newComments(done.added + done.updated, done.reader));
   show(done.documents[0]);
   return done.missing.length > 0 ? { kind: "missing", missing: done.missing } : null;
 }

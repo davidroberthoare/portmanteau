@@ -1885,6 +1885,9 @@ pub struct ExportSettings {
     pub include_scene_numbers: bool,
     pub include_synopsis: bool,
     pub include_notes: bool,
+    /// Put the comments in the file (Word only), for an editor to answer.
+    #[serde(default)]
+    pub include_comments: bool,
     /// Write links in the text as links, in the formats that can carry them
     /// (see `ExportKind::writes_hyperlinks`).
     #[serde(default = "default_true")]
@@ -1981,6 +1984,7 @@ impl Default for ExportSettings {
             include_scene_numbers: true,
             include_synopsis: false,
             include_notes: false,
+            include_comments: false,
             include_hyperlinks: true,
             output_path: String::new(),
             output_filename: String::new(),

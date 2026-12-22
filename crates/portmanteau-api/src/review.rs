@@ -7,6 +7,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use portmanteau_import::{WordComment, WordComments};
 use portmanteau_core::*;
 use serde::{Deserialize, Serialize};
 
@@ -208,6 +209,8 @@ pub fn review_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, Strin
 
 const FORMAT: &str = "portmanteau-comments";
 pub const MAX_FILE: usize = 5 * 1024 * 1024;
+/// A Word file with comments may also hold pictures.
+pub const MAX_WORD_FILE: usize = 50 * 1024 * 1024;
 const MAX_COMMENTS: usize = 5_000;
 const MAX_TITLE_CHARS: usize = 1_000;
 
@@ -340,6 +343,8 @@ pub struct Imported {
     pub missing: Vec<Missing>,
     /// The chapters that got something new.
     pub documents: Vec<String>,
+    /// Something the writer should know about the file (tracked changes left out).
+    pub warning: String,
 }
 
 #[derive(Serialize)]
@@ -451,5 +456,106 @@ fn add_comments(project: &mut Project, bytes: &[u8], checkpoint: bool) -> Result
     }
     project.documents = next;
     project.touch();
+    Ok(out)
+}
+
+/// Where in the project a passage from outside is: the document and character range.
+/// The surroundings decide between several matches; without them, only a passage
+/// that occurs once is placed.
+fn find_passage(project: &Project, quote: &str, before: &str, after: &str) -> Option<(String, usize, usize)> {
+    if quote.trim().is_empty() {
+        return None;
+    }
+    let shared = |a: &mut dyn Iterator<Item = char>, b: &mut dyn Iterator<Item = char>| a.zip(b).take_while(|(x, y)| x == y).count();
+    let length = quote.chars().count();
+    let mut found: Vec<(usize, String, usize)> = Vec::new();
+    for doc in &project.documents {
+        let text = doc.content.editor_text();
+        for (byte, _) in text.match_indices(quote) {
+            let score = shared(&mut text[..byte].chars().rev(), &mut before.chars().rev())
+                + shared(&mut text[byte + quote.len()..].chars(), &mut after.chars());
+            found.push((score, doc.id.clone(), text[..byte].chars().count()));
+        }
+    }
+    let only = found.len() == 1;
+    let (score, id, start) = found.into_iter().max_by_key(|f| f.0)?;
+    (only || score >= 8).then_some((id, start, start + length))
+}
+
+/// An id that is the same each time the same Word comment is read, so it is added once.
+fn word_id(comment: &WordComment) -> String {
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64;
+    for byte in [&comment.author, &comment.created, &comment.text, &comment.quote].iter().flat_map(|s| s.bytes().chain([0])) {
+        hash = (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("cmt-w{hash:016x}")
+}
+
+/// Add the comments of a Word file to the chapters whose words they are on. The text
+/// is never changed, and a checkpoint is taken first.
+pub fn import_word(project: &mut Project, file: WordComments) -> Result<Imported, String> {
+    let cut = |text: &str, max: usize| text.chars().take(max).collect::<String>();
+    let mut out = Imported::default();
+    if file.tracked_changes {
+        out.warning = "tracked".into();
+    }
+    if file.comments.is_empty() {
+        return Err("That Word file has no comments in it".into());
+    }
+    out.reader = file.comments.iter().map(|c| c.author.trim()).find(|a| !a.is_empty()).map_or_else(|| "Word".into(), |a| cut(a, MAX_NAME_CHARS));
+    project.checkpoint(format!("Before comments from {}", out.reader), "review");
+    let own = project.author.trim().to_string();
+    // The writer's own name, coming back from their export, means them.
+    let name = |author: &str| if author.trim() == own { String::new() } else { cut(author.trim(), MAX_NAME_CHARS) };
+    for comment in file.comments.into_iter().take(MAX_COMMENTS) {
+        let id = word_id(&comment);
+        let replies: Vec<Reply> = comment
+            .replies
+            .iter()
+            .map(|r| Reply { id: new_id("reply"), author: name(&r.author), created: r.created.clone(), text: cut(&r.text, MAX_MESSAGE_CHARS) })
+            .collect();
+        // The same comment already here (read before, or the writer's own come back).
+        let have = project.documents.iter_mut().find_map(|d| {
+            let doc = d.id.clone();
+            d.comments.iter_mut().find(|c| c.id == id || (c.text == comment.text && c.quote == comment.quote)).map(|c| (doc, c))
+        });
+        if let Some((doc, have)) = have {
+            let mut fresh = false;
+            for reply in replies {
+                if !have.replies.iter().any(|r| r.text == reply.text) {
+                    have.replies.push(reply);
+                    fresh = true;
+                }
+            }
+            if fresh {
+                out.updated += 1;
+                out.documents.push(doc);
+            }
+            continue;
+        }
+        let place = find_passage(project, &comment.quote, &comment.before, &comment.after);
+        let Some((doc_id, start, end)) = place else {
+            out.missing.push(Missing { title: String::new(), quote: cut(&comment.quote, MAX_TITLE_CHARS), text: cut(&comment.text, MAX_MESSAGE_CHARS) });
+            continue;
+        };
+        if let Some(doc) = project.document_mut(&doc_id) {
+            let mut new = Comment::new(cut(&comment.text, MAX_MESSAGE_CHARS), comment.quote.clone());
+            new.id = id.clone();
+            new.author = name(&comment.author);
+            if !comment.created.is_empty() {
+                new.created = comment.created.clone();
+            }
+            new.resolved = comment.resolved;
+            new.replies = replies;
+            doc.comments.push(new);
+            doc.content.mark_comment(start, end, &id);
+            out.added += 1;
+            out.documents.push(doc_id);
+        }
+    }
+    out.documents.dedup();
+    if out.added + out.updated > 0 {
+        project.touch();
+    }
     Ok(out)
 }
