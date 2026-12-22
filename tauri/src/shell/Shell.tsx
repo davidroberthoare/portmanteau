@@ -33,7 +33,7 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ShareDialog } from "./ShareDialog";
 import { ReviewShell } from "./ReviewShell";
-import { MissingComments, openReaderComments } from "./ReaderComments";
+import { ChangesDialog, CopyWelcome, MissingComments, openSentBack, sendBack, type SentBack } from "./SentBack";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
 import { runCompile, saidCompiled } from "./compiled";
@@ -65,7 +65,9 @@ export function Shell() {
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
-  const [missing, setMissing] = useState<Awaited<ReturnType<typeof openReaderComments>>>([]);
+  const [sentBack, setSentBack] = useState<SentBack>(null);
+  // The copy whose welcome has been read.
+  const [welcomed, setWelcomed] = useState("");
   const [projectsOpen, setProjectsOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
   const update = useUpdate((st) => st.available);
@@ -187,8 +189,8 @@ export function Shell() {
           onSave={() => void actions.save()}
           onSaveAs={() => void actions.saveAs()}
           onImport={() => useUi.getState().setImportOpen(true)}
-          onShare={() => setShareOpen(true)}
-          onReaderComments={() => void openReaderComments().then(setMissing)}
+          onShare={info?.review ? undefined : () => setShareOpen(true)}
+          onSentBack={info?.review ? undefined : () => void openSentBack().then(setSentBack)}
           onOpenZip={() => void actions.openZip()}
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
@@ -198,6 +200,7 @@ export function Shell() {
         <EditMenu selectedId={selectedId} />
         <InsertMenu />
         <ViewMenu />
+        {info?.review && <button type="button" className={css.reviewSend} title={trf("Copy for {reader} to work on", { reader: info.review.reader })} onClick={() => void sendBack(info)}>{tr("Send changes back")}</button>}
         <HelpMenu version={app?.version ?? ""} />
         {view === "write" && (
           <button type="button" className={css.pagedToggle} aria-pressed={prefs?.paged_view === true} onClick={() => void useSettings.getState().update({ paged_view: !prefs?.paged_view })}>
@@ -345,7 +348,9 @@ export function Shell() {
       </footer>
       {updateOpen && <UpdateDialog />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
-      {missing.length > 0 && <MissingComments missing={missing} onClose={() => setMissing([])} />}
+      {sentBack?.kind === "missing" && <MissingComments missing={sentBack.missing} onClose={() => setSentBack(null)} />}
+      {sentBack?.kind === "changes" && <ChangesDialog path={sentBack.path} proposal={sentBack.proposal} onClose={() => setSentBack(null)} />}
+      {info?.review && welcomed !== info.review.id && <CopyWelcome info={info} onClose={() => setWelcomed(info.review!.id)} />}
       {shareOpen && <ShareDialog rows={rows} title={info?.title ?? ""} onClose={() => setShareOpen(false)} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>

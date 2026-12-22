@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { api, type DocumentRow, type ProjectInfo, type ReviewInfo } from "../api";
-import { pickSavePath } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import logo from "../../src-tauri/icons/64x64.png";
 import type { projectActions } from "./projectActions";
-import { fileSlug, shareableRows } from "./share";
+import { sendBack } from "./SentBack";
+import { shareableRows } from "./share";
 import css from "./Shell.module.css";
 import { Toast } from "./Toast";
 
@@ -27,21 +27,6 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
     if (info.dirty && info.path) void api.projectSave({}).catch((e: Error) => say(e.message, true));
   }, [info.dirty, info.path, say]);
 
-  const sendBack = async () => {
-    try {
-      const path = await pickSavePath(tr("Save your comments"), `${fileSlug(info.title || tr("Untitled"))}-comments-from-${fileSlug(review.reader)}.json`);
-      if (!path) return;
-      await api.reviewReturn({ path });
-      // "Your name" is what a new project is called before the author writes theirs.
-      const author = info.author.trim();
-      say(author && author !== "Your name"
-        ? trf("Saved. Now email that file to {author}.", { author })
-        : tr("Saved. Now email that file to the author."));
-    } catch (e) {
-      say((e as Error).message, true);
-    }
-  };
-
   return (
     <div className={`${css.shell} ${css.reviewShell}`}>
       <header className={css.topbar}>
@@ -50,7 +35,7 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
         <span className={css.muted}>{trf("Copy for {reader} to comment on", { reader: review.reader })}</span>
         <span className={css.spacer} />
         {!info.path && <button type="button" className={css.pagedToggle} onClick={() => void actions.save()}>{tr("Save")}</button>}
-        <button type="button" className={css.reviewSend} onClick={() => void sendBack()}>{tr("Send comments back")}</button>
+        <button type="button" className={css.reviewSend} onClick={() => void sendBack(info)}>{tr("Send comments back")}</button>
         {onProjects && <button type="button" className={css.pagedToggle} onClick={onProjects}>{tr("Projects in this browser…")}</button>}
         <button type="button" className={css.pagedToggle} onClick={() => void actions.openZip()}>{tr("Open project zip…")}</button>
       </header>

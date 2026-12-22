@@ -114,4 +114,17 @@
 .reviewList .commentCount { align-self: center; }
 .missing { display: flex; flex-direction: column; gap: var(--space-2); max-width: 480px; max-height: 50vh; overflow: auto; padding: 0; list-style: none; }
 .missing li { display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; }
+.choice { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; }
+.choice label { display: flex; align-items: center; gap: 6px; }
+.choice input { accent-color: var(--accent); }
+.changes { display: flex; flex-direction: column; gap: var(--space-2); width: min(620px, 80vw); }
+.changes ul { display: flex; flex-direction: column; gap: var(--space-2); max-height: 52vh; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.changes li { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.changes li[data-conflict] { border-color: var(--accent); }
+.changes li label { display: flex; align-items: center; gap: 8px; }
+.changes p { margin: 2px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.version { margin-top: 4px; }
+.conflict { font-size: var(--text-small); color: var(--accent); }
+.removed { background: color-mix(in srgb, var(--danger) 22%, transparent); color: inherit; }
+.added { background: color-mix(in srgb, var(--success) 28%, transparent); color: inherit; }
 .reviewSend { min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--on-accent); cursor: pointer; }

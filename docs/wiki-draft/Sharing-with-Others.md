@@ -1,34 +1,45 @@
 # Sharing with others
 
-Send chapters to a friend or beta reader, and get their comments back into your book. It works by sending files (email, a USB stick, a shared folder). Nothing is uploaded and no account is needed.
+Send your writing to a friend, a beta reader or an editor, and get their comments or changes back into your book. It works by sending files (email, a USB stick, a shared folder). Nothing is uploaded and no account is needed. You always have the final say.
 
-## Get comments from a reader
-
-**You:**
+## Send it
 
 1. **File › Share with someone…**
-2. Type their name, tick the chapters, add a message if you like, and choose **Save the file…**
-3. Send them the file.
+2. Type their name.
+3. Choose what they can do:
+   - **Read and comment**: they cannot change your text.
+   - **Edit**: they can change things, and you choose afterwards which changes to keep. Send **just the text of the chapters**, or **the whole project** (with notes, research and characters).
+4. Tick the chapters, add a message if you like, and choose **Save the file…**
+5. Send them the file.
 
-**They** (nothing to install is needed):
+## What they do
+
+Nothing needs installing.
 
 1. Open the [web version](Web-Version), or Portmanteau on their computer.
 2. **File › Open project zip…** and choose your file.
-3. Select some words and choose **Comment**. They can reply and edit their own comments, but cannot change your text.
-4. Choose **Send comments back** and email you the small file it saves.
+3. To comment: select some words and choose **Comment**. To edit (if you allowed it): just type.
+4. Choose **Send comments back** (or **Send changes back**) and email you the file it saves.
 
-**You** again:
+## Bring it home
 
-- **File › Open a reader's comments…** and choose their file. Their comments appear in your chapters under their name, ready to answer, resolve or delete.
+**File › Open what someone sent back…** and choose their file.
+
+- **Comments** appear in your chapters under their name, ready to answer, resolve or delete.
+- **Changes** are listed one by one, yours beside theirs, with the differing words marked. Ticked ones are applied. Anything that clashes with your own version starts unticked. A checkpoint is saved first, so you can always go back (see [Versions](Versions-Checkpoints-and-Snapshots)).
+
+Choosing **Not now** changes nothing. Once you apply, the changes you left unticked are set aside and are not offered again.
 
 ## Good to know
 
-- The file you send holds only the chapters you ticked. Your notes, synopses, research, characters, history, statistics and comments stay with you.
-- Each reader gets their own file, so readers do not see each other's comments.
-- You can keep writing while they read. Comments find their passage again. If you rewrote it, the comment is listed under **Passage changed** with the old words.
-- Opening a newer file from the same reader adds only what is new. A comment you deleted does not come back.
-- Anyone who has the file can read what is in it, so send it the way you would send the manuscript itself.
-- Their copy stops accidental changes. It is not copy protection.
+- A copy for comments, or of just the text, holds only what you ticked. Your notes, synopses, research, characters, history and statistics stay with you.
+- A whole-project copy holds everything except your history and statistics.
+- Each person gets their own file, so they do not see each other's comments.
+- You can keep writing while they work. If you both edit the same paragraph, you choose which to keep.
+- They can send you a newer file later; you are only asked about what is new.
+- Anyone who has a file can read what is in it, so send it the way you would send the manuscript itself.
+- A comment-only copy stops accidental changes. It is not copy protection.
+- There is no live co-editing: two people cannot type in the same document at once.
 
 ## Comments of your own
 

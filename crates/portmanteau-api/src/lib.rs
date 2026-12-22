@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 
 pub mod archive;
 mod compact;
+pub mod merge;
 pub mod review;
 pub mod storage;
 
@@ -231,9 +232,84 @@ impl Workspace {
         Ok((review::review_zip(&copy, self.all_assets()?)?, record))
     }
 
-    /// The comments file of a review copy (`review.return`).
+    /// What goes back from a copy someone sent (`review.return`): the edited copy
+    /// as a .zip when it could be edited, otherwise a small comments file.
     pub fn review_return_bytes(&self) -> Result<Vec<u8>, String> {
-        review::comments_file(&self.project)
+        match &self.project.review {
+            Some(info) if info.can_edit => review::edited_zip(&self.project, self.all_assets()?),
+            _ => review::comments_file(&self.project),
+        }
+    }
+
+    /// The `review.changes` and `review.apply` commands, on a returned copy.
+    fn returned_copy(&mut self, command: &str, payload: &Value) -> ApiResponse {
+        let bytes = match (str_arg(payload, "data"), str_arg(payload, "path")) {
+            (Some(data), _) => {
+                use base64::Engine;
+                base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| "The file data is not valid base64".to_string())
+            }
+            (None, Some(path)) => std::fs::read(&path).map_err(|e| format!("Could not read {path}: {e}")),
+            (None, None) => Err("Choose the file they sent back".into()),
+        };
+        let unpacked = match bytes.and_then(|b| archive::unpack_zip(&b)) {
+            Ok(unpacked) => unpacked,
+            Err(e) => return ApiResponse::err(command, e),
+        };
+        if command == "review.changes" {
+            return match merge::propose(&self.project, unpacked.project) {
+                Ok(proposal) => {
+                    let mut data = serde_json::to_value(&proposal).unwrap_or(Value::Null);
+                    data["revision"] = json!(self.revision);
+                    ApiResponse::ok(command, format!("{} changes from {}", proposal.changes.len(), proposal.reader), data)
+                }
+                Err(e) => ApiResponse::err(command, e),
+            };
+        }
+        if payload.get("revision").and_then(Value::as_u64).is_some_and(|r| r != self.revision) {
+            return ApiResponse::err(command, "The project changed since these changes were listed. Open the file again");
+        }
+        let accept: Vec<String> = payload
+            .get("accept")
+            .and_then(Value::as_array)
+            .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        let applied = match merge::apply(&mut self.project, unpacked.project, &accept) {
+            Ok(applied) => applied,
+            Err(e) => return ApiResponse::err(command, e),
+        };
+        self.keep_new_pictures(unpacked.assets);
+        self.touch();
+        let message = format!("Applied {} changes from {}", applied.accepted, applied.reader);
+        ApiResponse::ok(command, message, serde_json::to_value(&applied).unwrap_or(Value::Null))
+    }
+
+    /// Pictures the text now shows that came with a returned copy. Nothing already
+    /// here is replaced, and only plain file names inside `assets/images` are used.
+    fn keep_new_pictures(&mut self, assets: storage::PackageFiles) {
+        let used = review::pictures_of(&self.project);
+        for (path, bytes) in assets {
+            let plain = path.strip_prefix("assets/images/").is_some_and(|name| is_safe_attachment_name(name));
+            if !plain || !used.contains(&path) {
+                continue;
+            }
+            match &self.path {
+                Some(dir) => {
+                    let target = dir.join(&path);
+                    if !target.exists() {
+                        let made = target.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&target, bytes));
+                        if let Err(e) = made {
+                            self.log.push(format!("Could not keep a picture: {e}"));
+                        }
+                    }
+                }
+                None => {
+                    if !self.memory_assets.iter().any(|(p, _)| *p == path) {
+                        self.memory_assets.push((path, bytes));
+                    }
+                }
+            }
+        }
+        self.sync_memory_assets();
     }
 
     /// Remember a review copy that was written.
@@ -738,7 +814,7 @@ impl Workspace {
                 let Some(path) = str_arg(&payload, "path") else {
                     return ApiResponse::err(command, "A path for the comments file is required");
                 };
-                match review::comments_file(&self.project).and_then(|bytes| write_whole(Path::new(&path), bytes)) {
+                match self.review_return_bytes().and_then(|bytes| write_whole(Path::new(&path), bytes)) {
                     Ok(message) => ApiResponse::ok(command, message.clone(), json!({"message": message})),
                     Err(e) => ApiResponse::err(command, e),
                 }
@@ -763,6 +839,7 @@ impl Workspace {
                     Err(e) => ApiResponse::err(command, e),
                 }
             }
+            "review.changes" | "review.apply" => self.returned_copy(command, &payload),
             "review.create" => {
                 let Some(path) = str_arg(&payload, "path") else {
                     return ApiResponse::err(command, "A path for the .zip file is required");
@@ -3820,6 +3897,8 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.info", "Summarise the open project", "{}"),
         ("review.return", "In a copy someone sent you: write your comments to a small file to send back", r#"{"path":"Novel-comments-from-Sam.json"}"#),
         ("review.import", "Add the comments in a file a reader sent back (`path`, or `data` as base64)", r#"{"path":"Novel-comments-from-Sam.json"}"#),
+        ("review.changes", "List what a co-writer changed in the copy they sent back (`path` or base64 `data`), without changing anything", r#"{"path":"Novel-changes-from-Sam.zip"}"#),
+        ("review.apply", "Apply chosen changes (ids from review.changes) from a returned copy; the rest are turned down. Comments and replies are added. A checkpoint is taken first", r#"{"path":"Novel-changes-from-Sam.zip","accept":["doc-...|text|0"],"revision":12}"#),
         ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
@@ -5438,6 +5517,116 @@ fn an_import_can_go_into_a_sub_folder() {
         let added = listed.iter().find(|c| c["id"] == theirs.as_str()).unwrap();
         assert_eq!((added["author"].as_str(), added["replies"][0]["author"].as_str()), (Some("Sam"), Some("Sam")));
         assert!(listed.iter().find(|c| c["id"] == own.as_str()).unwrap()["replies"].as_array().unwrap().is_empty());
+    }
+
+    /// A copy of `chapter` that may be edited, opened as the co-writer would.
+    fn editable_copy(ws: &mut Workspace, chapter: &str, whole: bool) -> Workspace {
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "can_edit": true, "whole": whole})).unwrap();
+        ws.keep_review(record);
+        Workspace::from_zip_bytes(&bytes).unwrap()
+    }
+
+    fn returned(copy: &Workspace) -> Value {
+        use base64::Engine;
+        json!({"data": base64::engine::general_purpose::STANDARD.encode(copy.review_return_bytes().unwrap())})
+    }
+
+    fn set_lines(ws: &mut Workspace, id: &str, lines: &[&str]) {
+        let paragraphs: Vec<Value> = lines.iter().map(|t| json!({"style_id": "body", "content": [{"type": "text", "text": t}]})).collect();
+        let reply = ws.execute("document.update", json!({"id": id, "content": {"paragraphs": paragraphs}}));
+        assert!(reply.ok, "{}", reply.message);
+    }
+
+    fn lines_of(ws: &Workspace, id: &str) -> String {
+        ws.project.document(id).unwrap().content.plain_text()
+    }
+
+    fn changes(ws: &mut Workspace, file: &Value) -> Vec<Value> {
+        let reply = ws.execute("review.changes", file.clone());
+        assert!(reply.ok, "{}", reply.message);
+        reply.data["changes"].as_array().unwrap().clone()
+    }
+
+    fn ids(list: &[Value], keep: impl Fn(&Value) -> bool) -> Vec<Value> {
+        list.iter().filter(|c| keep(c)).map(|c| c["id"].clone()).collect()
+    }
+
+    #[test]
+    fn their_edits_are_offered_and_the_authors_are_kept() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["One.", "Two.", "Three.", "Four."]);
+        let mut sam = editable_copy(&mut ws, &chapter, false);
+        set_lines(&mut sam, &chapter, &["One, by Sam.", "Two.", "Three by Sam.", "Four.", "Five by Sam."]);
+        set_lines(&mut ws, &chapter, &["One.", "Two, by me.", "Three by me.", "Four."]);
+        let note = add_comment(&mut ws, &chapter, "Four", "Check");
+
+        let before = serde_json::to_string(&ws.project).unwrap();
+        let file = returned(&sam);
+        let list = changes(&mut ws, &file);
+        assert_eq!(serde_json::to_string(&ws.project).unwrap(), before, "listing changes nothing");
+        let brief: Vec<(&str, &str, bool)> = list.iter().map(|c| (c["before"].as_str().unwrap(), c["after"].as_str().unwrap(), c["conflict"].as_bool().unwrap())).collect();
+        assert_eq!(brief, [("One.", "One, by Sam.", false), ("Three by me.", "Three by Sam.", true), ("", "Five by Sam.", false)]);
+
+        let mut apply = file.clone();
+        apply["accept"] = Value::Array(ids(&list, |c| c["conflict"] == false));
+        let done = ws.execute("review.apply", apply);
+        assert!(done.ok, "{}", done.message);
+        assert_eq!(lines_of(&ws, &chapter), "One, by Sam.\nTwo, by me.\nThree by me.\nFour.\nFive by Sam.");
+        assert_eq!(ws.project.checkpoints[0].label, "Before changes from Sam");
+        assert_eq!(comments_of(&mut ws, &chapter).iter().find(|c| c["id"] == note.as_str()).unwrap()["passage"], "Four");
+        // What was turned down is not offered again; a later edit of theirs is.
+        assert!(changes(&mut ws, &file).is_empty());
+        set_lines(&mut sam, &chapter, &["One, by Sam.", "Two, Sam too.", "Three by Sam.", "Four.", "Five by Sam."]);
+        let next = changes(&mut ws, &returned(&sam));
+        assert_eq!(next.len(), 1);
+        assert_eq!((next[0]["after"].as_str(), next[0]["conflict"].as_bool()), (Some("Two, Sam too."), Some(true)));
+    }
+
+    #[test]
+    fn a_whole_project_comes_back_with_new_chapters_notes_and_characters() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["One."]);
+        let doomed = commented_chapter(&mut ws, &["Old."]);
+        let parent = ws.project.document(&chapter).unwrap().parent.clone();
+        let mut sam = editable_copy(&mut ws, &chapter, true);
+        let new = sam.execute("document.create", json!({"parent": parent, "title": "Sam's chapter", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
+        set_lines(&mut sam, &new, &["Hello."]);
+        sam.execute("document.update", json!({"id": chapter, "title": "Renamed", "synopsis": "What happens"}));
+        sam.execute("document.delete", json!({"id": doomed}));
+        sam.execute("item.add", json!({"kind": "Character", "title": "Newcomer"}));
+        add_comment(&mut sam, &chapter, "One", "I like this");
+
+        let file = returned(&sam);
+        let list = changes(&mut ws, &file);
+        let mut kinds: Vec<&str> = list.iter().map(|c| c["kind"].as_str().unwrap()).collect();
+        kinds.sort();
+        assert_eq!(kinds, ["delete", "field", "field", "item_new", "new"], "{list:?}");
+        assert!(list.iter().all(|c| c["conflict"] == false));
+        let mut apply = file.clone();
+        apply["accept"] = Value::Array(ids(&list, |_| true));
+        assert!(ws.execute("review.apply", apply).ok);
+        assert_eq!(lines_of(&ws, &new), "Hello.");
+        assert_eq!(ws.project.document(&chapter).unwrap().title, "Renamed");
+        assert!(ws.project.document(&doomed).is_none());
+        assert!(ws.project.items.iter().any(|i| i.title == "Newcomer"));
+        assert_eq!(comments_of(&mut ws, &chapter)[0]["author"], "Sam");
+        assert_eq!(ws.project.documents.iter().filter(|d| d.title == "Research").count(), 1);
+        assert!(changes(&mut ws, &file).is_empty());
+    }
+
+    #[test]
+    fn a_returned_copy_must_be_one_that_was_sent() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["One."]);
+        let mut sam = editable_copy(&mut ws, &chapter, false);
+        set_lines(&mut sam, &chapter, &["Changed."]);
+        let file = returned(&sam);
+        assert!(!sam.execute("review.changes", file.clone()).ok, "not inside a copy");
+        let mut other = Workspace::demo();
+        assert!(!other.execute("review.changes", file.clone()).ok);
+        ws.project.reviews.clear();
+        assert!(!ws.execute("review.apply", file).ok);
+        assert_eq!(lines_of(&ws, &chapter), "One.");
     }
 
     #[test]

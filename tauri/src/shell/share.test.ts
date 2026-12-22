@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { DocumentRow } from "../api";
-import { fileSlug, shareableRows } from "./share";
+import { changedMiddle, fileSlug, shareableRows } from "./share";
 
 const row = (id: string, parent: string | null, title = id, kind: DocumentRow["kind"] = "Chapter") => ({ id, parent, title, kind }) as DocumentRow;
 
@@ -17,4 +17,10 @@ test("lists the book's folders and chapters, never research", () => {
 test("file names keep accents and drop the rest", () => {
   expect(fileSlug(" Zoë's book: part 2! ")).toBe("Zoë-s-book-part-2");
   expect(fileSlug("///")).toBe("copy");
+});
+
+test("marks only the words that differ", () => {
+  expect(changedMiddle("The tide went out.", "The tide came in.")).toEqual([["The tide ", "went out.", ""], ["The tide ", "came in.", ""]]);
+  expect(changedMiddle("a b c", "a c")[0][1]).toBe("b ");
+  expect(changedMiddle("", "new")[1]).toEqual(["", "new", ""]);
 });

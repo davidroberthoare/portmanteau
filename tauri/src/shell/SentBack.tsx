@@ -1,0 +1,192 @@
+import { useState } from "react";
+import { api, type ImportedComments, type ProjectInfo, type ReturnedChange, type ReturnedProposal } from "../api";
+import { pickFile, pickSavePath } from "../api/dialogs";
+import { tr, trf } from "../i18n";
+import { useUi } from "../state/ui";
+import { Dialog } from "./Dialog";
+import { changedMiddle, fileSlug } from "./share";
+import css from "./Shell.module.css";
+
+/** What is left to show after "Open what someone sent back…". */
+export type SentBack =
+  | { kind: "missing"; missing: ImportedComments["missing"] }
+  | { kind: "changes"; path: string; proposal: ReturnedProposal }
+  | null;
+
+/** Goes to a chapter, with its comments open. */
+function show(document: string | undefined) {
+  if (!document) return;
+  const ui = useUi.getState();
+  ui.select(document);
+  ui.setView("write");
+  ui.setChecksOpen(false);
+  ui.setCommentsOpen(true);
+}
+
+const newComments = (count: number, reader: string) => (count === 0
+  ? trf("Nothing new from {reader}.", { reader })
+  : trf("{count} new comments from {reader}", { count, reader }));
+
+/**
+ * *File > Open what someone sent back…*: a reader's comments are added at once; an
+ * edited copy is listed for the writer to choose from.
+ */
+export async function openSentBack(): Promise<SentBack> {
+  const say = useUi.getState().say;
+  const path = await pickFile(tr("Open what someone sent back"));
+  if (!path) return null;
+  try {
+    if (/\.zip$/i.test(path)) {
+      const proposal = await api.reviewChanges({ path });
+      if (proposal.changes.length > 0) return { kind: "changes", path, proposal };
+      // No edits to choose between: just bring in what they said.
+      const done = await api.reviewApply({ path, accept: [], revision: proposal.revision });
+      say(newComments(done.comments, done.reader));
+      return null;
+    }
+    const done = await api.reviewImport({ path });
+    say(newComments(done.added + done.updated, done.reader));
+    show(done.documents[0]);
+    return done.missing.length > 0 ? { kind: "missing", missing: done.missing } : null;
+  } catch (e) {
+    say((e as Error).message, true);
+    return null;
+  }
+}
+
+/** *Send comments back* / *Send changes back*, from a copy someone sent. */
+export async function sendBack(info: ProjectInfo) {
+  const review = info.review;
+  if (!review) return;
+  const say = useUi.getState().say;
+  const name = `${fileSlug(info.title || tr("Untitled"))}-${review.can_edit ? "changes" : "comments"}-from-${fileSlug(review.reader)}${review.can_edit ? ".portmanteau.zip" : ".json"}`;
+  try {
+    const path = await pickSavePath(review.can_edit ? tr("Save your changes") : tr("Save your comments"), name);
+    if (!path) return;
+    await api.reviewReturn({ path });
+    // "Your name" is what a new project is called before the author writes theirs.
+    const author = info.author.trim();
+    say(author && author !== "Your name"
+      ? trf("Saved. Now email that file to {author}.", { author })
+      : tr("Saved. Now email that file to the author."));
+  } catch (e) {
+    say((e as Error).message, true);
+  }
+}
+
+/** Shown once when a copy that may be edited is opened: what it is and what to do. */
+export function CopyWelcome({ info, onClose }: { info: ProjectInfo; onClose: () => void }) {
+  return (
+    <Dialog title={tr("A copy for you to work on")} onClose={onClose}>
+      {info.review?.message && <p className={css.reviewMessage}>{info.review.message}</p>}
+      <p>{tr("Change anything you like and add comments. When you are done, choose Send changes back.")}</p>
+      <div className={css.buttons}>
+        <button type="button" className={css.primary} onClick={onClose}>{tr("Start")}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+/** Comments whose chapter has since been deleted, shown so that nothing is lost unseen. */
+export function MissingComments({ missing, onClose }: { missing: ImportedComments["missing"]; onClose: () => void }) {
+  return (
+    <Dialog title={tr("Comments on chapters you no longer have")} onClose={onClose}>
+      <ul className={css.missing}>
+        {missing.map((m, i) => (
+          <li key={i}>
+            <strong>{m.title || tr("Untitled")}</strong>
+            <em>“{m.quote}”</em>
+            <span>{m.text}</span>
+          </li>
+        ))}
+      </ul>
+      <div className={css.buttons}>
+        <button type="button" className={css.primary} onClick={onClose}>{tr("Close")}</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function what(change: ReturnedChange): string {
+  switch (change.kind) {
+    case "text": return tr("Text");
+    case "new": return tr("New chapter");
+    case "delete": return tr("They removed this");
+    case "restore": return tr("You deleted this, but they worked on it");
+    case "move": return tr("Moved to another folder");
+    case "order": return tr("Chapter order");
+    case "item": return tr("Database entry");
+    case "item_new": return tr("New database entry");
+    case "item_delete": return tr("They removed this database entry");
+    default: return ({
+      title: tr("Title"), synopsis: tr("Synopsis"), notes: tr("Notes"), label: tr("Label"), status: tr("Status"),
+      include_in_export: tr("Include in compile"), show_title: tr("Show title"), list_in_contents: tr("List in contents"), word_target: tr("Word target"),
+    } as Record<string, string>)[change.field] ?? change.field;
+  }
+}
+
+/** One version of a passage, with the part that differs marked. */
+function Version({ label, parts, mark }: { label: string; parts: [string, string, string]; mark: string }) {
+  return (
+    <div className={css.version}>
+      <span className={css.factLabel}>{label}</span>
+      <p>{parts[0]}{parts[1] && <mark className={mark}>{parts[1]}</mark>}{parts[2]}</p>
+    </div>
+  );
+}
+
+/** Their edits, one by one. Ticked ones are applied; a change both made starts unticked. */
+export function ChangesDialog({ path, proposal, onClose }: { path: string; proposal: ReturnedProposal; onClose: () => void }) {
+  const [chosen, setChosen] = useState(() => new Set(proposal.changes.filter((c) => !c.conflict).map((c) => c.id)));
+  const [busy, setBusy] = useState(false);
+  const say = useUi((s) => s.say);
+  const toggle = (id: string, on: boolean) => {
+    const next = new Set(chosen);
+    if (on) next.add(id); else next.delete(id);
+    setChosen(next);
+  };
+  const apply = async () => {
+    setBusy(true);
+    try {
+      const done = await api.reviewApply({ path, accept: [...chosen], revision: proposal.revision });
+      say(trf("Applied {count} changes from {reader}", { count: done.accepted, reader: done.reader }));
+      onClose();
+    } catch (e) {
+      say((e as Error).message, true);
+      setBusy(false);
+    }
+  };
+  return (
+    <Dialog title={trf("Changes from {reader}", { reader: proposal.reader })} onClose={onClose}>
+      <div className={css.changes}>
+        <p className={css.muted}>{tr("Ticked changes are applied. The rest are set aside. A checkpoint is saved first, so you can always go back.")}</p>
+        <div className={css.buttons}>
+          <button type="button" onClick={() => setChosen(new Set(proposal.changes.map((c) => c.id)))}>{tr("Tick all")}</button>
+          <button type="button" onClick={() => setChosen(new Set())}>{tr("Untick all")}</button>
+        </div>
+        <ul>
+          {proposal.changes.map((change) => {
+            const [before, after] = changedMiddle(change.before, change.after);
+            return (
+              <li key={change.id} data-conflict={change.conflict || undefined}>
+                <label>
+                  <input type="checkbox" checked={chosen.has(change.id)} onChange={(e) => toggle(change.id, e.target.checked)} />
+                  <strong>{change.title || tr("Untitled")}</strong>
+                  <span className={css.muted}>{what(change)}</span>
+                </label>
+                {change.conflict && <p className={css.conflict}>{tr("This clashes with your version. Tick to use theirs; leave it unticked to keep yours.")}</p>}
+                {change.before && <Version label={tr("Yours")} parts={before} mark={css.removed} />}
+                {change.after && <Version label={tr("Theirs")} parts={after} mark={css.added} />}
+              </li>
+            );
+          })}
+        </ul>
+        {proposal.comments > 0 && <p className={css.muted}>{trf("{count} new comments will be added too.", { count: proposal.comments })}</p>}
+        <div className={css.buttons}>
+          <button type="button" onClick={onClose}>{tr("Not now")}</button>
+          <button type="button" className={css.primary} disabled={busy} onClick={() => void apply()}>{tr("Apply ticked changes")}</button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

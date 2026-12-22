@@ -160,6 +160,10 @@
       "translation": "",
       "used_in": "tauri/Versions.tsx"
     },
+    "A copy for you to work on": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "A folder of small, useful things. Start with one note, or paste a clipping.": {
       "translation": "",
       "used_in": "research.rs"
@@ -476,6 +480,10 @@
       "translation": "",
       "used_in": "database.rs, tauri/Database.tsx"
     },
+    "Applied {count} changes from {reader}": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Applies to every editor and new projects.": {
       "translation": "",
       "used_in": "settings.rs"
@@ -493,6 +501,10 @@
       "context": "Button in the link dialog that applies the link to the selected text.",
       "translation": "",
       "used_in": "links.rs"
+    },
+    "Apply ticked changes": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Apply to current project": {
       "translation": "",
@@ -794,6 +806,10 @@
       "translation": "",
       "used_in": "compile.rs, tauri/CompileAdvanced.tsx, tauri/ObjectBar.tsx, tauri/StyleFields.tsx"
     },
+    "Change anything you like and add comments. When you are done, choose Send changes back.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Change the filters to see more.": {
       "translation": "",
       "used_in": "tauri/Corkboard.tsx"
@@ -805,6 +821,10 @@
     "Change {number}": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Changes from {reader}": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Changes in this document": {
       "translation": "",
@@ -849,6 +869,10 @@
     "Chapter numbers": {
       "translation": "",
       "used_in": "compile.rs, tauri/Compile.tsx"
+    },
+    "Chapter order": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Chapter titles": {
       "translation": "",
@@ -1040,7 +1064,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/ReaderComments.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
+      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/SentBack.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -1146,7 +1170,7 @@
     },
     "Comments on chapters you no longer have": {
       "translation": "",
-      "used_in": "tauri/ReaderComments.tsx"
+      "used_in": "tauri/SentBack.tsx"
     },
     "Comments on the text (Ctrl/Cmd+Alt+M adds one)": {
       "translation": "",
@@ -1258,6 +1282,10 @@
     "Copy for {reader} to comment on": {
       "translation": "",
       "used_in": "tauri/ReviewShell.tsx"
+    },
+    "Copy for {reader} to work on": {
+      "translation": "",
+      "used_in": "tauri/Shell.tsx"
     },
     "Copy some text first.": {
       "translation": "",
@@ -1538,6 +1566,10 @@
       "context": "Page and binder name for the story database: characters, places, events, props.",
       "translation": "",
       "used_in": "app.rs, database.rs, find.rs, tauri/Database.tsx, tauri/Rail.tsx"
+    },
+    "Database entry": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Dataset": {
       "context": "Research source label for Data notes: where the figures come from.",
@@ -1868,6 +1900,10 @@
       "context": "Menu name (Edit menu) and a button to change something.",
       "translation": "",
       "used_in": "app.rs, appearance_preview.rs, compile.rs, tauri/CommentsPanel.tsx, tauri/ContextMenu.tsx, tauri/Menus.tsx"
+    },
+    "Edit (you choose which changes to keep)": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Edit > Undo, or Ctrl+Z, brings it back.": {
       "translation": "",
@@ -2630,7 +2666,7 @@
     "Include in compile": {
       "context": "Checkbox: whether this document is part of the compiled output.",
       "translation": "",
-      "used_in": "binder.rs, inspector.rs, tauri/Binder.tsx, tauri/Inspector.tsx, tauri/Outline.tsx"
+      "used_in": "binder.rs, inspector.rs, tauri/Binder.tsx, tauri/Inspector.tsx, tauri/Outline.tsx, tauri/SentBack.tsx"
     },
     "Include synopses": {
       "translation": "",
@@ -2740,6 +2776,10 @@
       "translation": "",
       "used_in": "rich_toolbar.rs"
     },
+    "Just the text of the chapters": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Justify": {
       "context": "Text alignment choice: justified (straight left and right edges).",
       "translation": "",
@@ -2787,7 +2827,7 @@
     "Label": {
       "context": "Inspector field: a coloured tag attached to a document (Opening, Development…). Not a form label.",
       "translation": "",
-      "used_in": "inspector.rs, outline.rs, tauri/Inspector.tsx, tauri/Outline.tsx"
+      "used_in": "inspector.rs, outline.rs, tauri/Inspector.tsx, tauri/Outline.tsx, tauri/SentBack.tsx"
     },
     "Label (optional)": {
       "translation": "",
@@ -2938,6 +2978,10 @@
       "context": "Inspector checkbox: whether this document gets a line in the compiled table of contents (it can print without being listed).",
       "translation": "",
       "used_in": "inspector.rs, tauri/Inspector.tsx"
+    },
+    "List in contents": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Live preview": {
       "context": "Heading of the preview that updates as settings change.",
@@ -3132,6 +3176,10 @@
       "translation": "",
       "used_in": "binder.rs, tauri/Binder.tsx"
     },
+    "Moved to another folder": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Name": {
       "context": "Label for a name field.",
       "translation": "",
@@ -3153,7 +3201,7 @@
     "New chapter": {
       "context": "Button or menu item creating a chapter.",
       "translation": "",
-      "used_in": "app.rs, mod.rs, tauri/Menus.tsx, tauri/Shell.tsx"
+      "used_in": "app.rs, mod.rs, tauri/Menus.tsx, tauri/SentBack.tsx, tauri/Shell.tsx"
     },
     "New chapter or scene": {
       "translation": "",
@@ -3167,6 +3215,10 @@
     "New comment": {
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx"
+    },
+    "New database entry": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "New document": {
       "context": "Binder context-menu item: create a new document inside the selected folder.",
@@ -3399,6 +3451,10 @@
       "translation": "",
       "used_in": "tauri/Database.tsx"
     },
+    "Not now": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Not opened": {
       "context": "Title of a notice when a link could not be opened.",
       "translation": "",
@@ -3420,7 +3476,7 @@
     "Notes": {
       "context": "Notes attached to a document (never printed). Inspector tab name.",
       "translation": "",
-      "used_in": "compile.rs, database.rs, find.rs, inspector.rs, tauri/CuePopup.tsx, tauri/Database.tsx, tauri/Inspector.tsx"
+      "used_in": "compile.rs, database.rs, find.rs, inspector.rs, tauri/CuePopup.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/SentBack.tsx"
     },
     "Notes (optional)": {
       "translation": "",
@@ -3466,7 +3522,7 @@
     },
     "Nothing new from {reader}.": {
       "translation": "",
-      "used_in": "tauri/ReaderComments.tsx"
+      "used_in": "tauri/SentBack.tsx"
     },
     "Nothing of this kind is in the chosen part of the book.": {
       "translation": "",
@@ -3598,14 +3654,6 @@
       "translation": "",
       "used_in": "app.rs"
     },
-    "Open a reader's comments": {
-      "translation": "",
-      "used_in": "tauri/ReaderComments.tsx"
-    },
-    "Open a reader's comments…": {
-      "translation": "",
-      "used_in": "tauri/FileMenu.tsx"
-    },
     "Open a second editor beside this one, for another document or another part of this one": {
       "translation": "",
       "used_in": "app.rs, tauri/Shell.tsx"
@@ -3666,6 +3714,14 @@
       "context": "Tooltip: go to this database item.",
       "translation": "",
       "used_in": "database.rs"
+    },
+    "Open what someone sent back": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
+    "Open what someone sent back…": {
+      "translation": "",
+      "used_in": "tauri/FileMenu.tsx"
     },
     "Open writing statistics": {
       "context": "Tooltip of the daily-goal meter in the top bar.",
@@ -4142,6 +4198,10 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Read and comment": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Read-only page preview": {
       "translation": "",
       "used_in": "mod.rs"
@@ -4562,13 +4622,17 @@
       "translation": "",
       "used_in": "appearance.rs"
     },
+    "Save your changes": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Save your changes?": {
       "translation": "",
       "used_in": "app.rs"
     },
     "Save your comments": {
       "translation": "",
-      "used_in": "tauri/ReviewShell.tsx"
+      "used_in": "tauri/SentBack.tsx"
     },
     "Save your project first (File › Save project as…), then install.": {
       "translation": "",
@@ -4580,11 +4644,11 @@
     },
     "Saved. Now email that file to the author.": {
       "translation": "",
-      "used_in": "tauri/ReviewShell.tsx"
+      "used_in": "tauri/SentBack.tsx"
     },
     "Saved. Now email that file to {author}.": {
       "translation": "",
-      "used_in": "tauri/ReviewShell.tsx"
+      "used_in": "tauri/SentBack.tsx"
     },
     "Saved. Now send that file to {reader}.": {
       "translation": "",
@@ -4747,6 +4811,10 @@
       "translation": "",
       "used_in": "tauri/Database.tsx"
     },
+    "Send changes back": {
+      "translation": "",
+      "used_in": "tauri/Shell.tsx"
+    },
     "Send comments back": {
       "translation": "",
       "used_in": "tauri/ReviewShell.tsx"
@@ -4891,6 +4959,10 @@
     "Show the progress meter in the top bar": {
       "translation": "",
       "used_in": "tauri/StatsWindow.tsx"
+    },
+    "Show title": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Show title in compile": {
       "translation": "",
@@ -5097,6 +5169,11 @@
       "translation": "",
       "used_in": "labels.rs"
     },
+    "Start": {
+      "context": "Button that closes the welcome message of a shared copy.",
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Start chapters on right-hand pages": {
       "translation": "",
       "used_in": "compile.rs"
@@ -5121,7 +5198,7 @@
     "Status": {
       "context": "Inspector field: how finished a document is (To do, Draft, Final).",
       "translation": "",
-      "used_in": "inspector.rs, outline.rs, palette.rs, tauri/Filters.tsx, tauri/Inspector.tsx, tauri/Outline.tsx"
+      "used_in": "inspector.rs, outline.rs, palette.rs, tauri/Filters.tsx, tauri/Inspector.tsx, tauri/Outline.tsx, tauri/SentBack.tsx"
     },
     "Step through": {
       "translation": "",
@@ -5189,7 +5266,7 @@
     "Synopsis": {
       "context": "A one or two sentence summary of a document (shown on corkboard cards).",
       "translation": "",
-      "used_in": "find.rs, inspector.rs, mod.rs, tauri/Corkboard.tsx, tauri/Inspector.tsx"
+      "used_in": "find.rs, inspector.rs, mod.rs, tauri/Corkboard.tsx, tauri/Inspector.tsx, tauri/SentBack.tsx"
     },
     "TV script": {
       "translation": "",
@@ -5235,7 +5312,7 @@
     "Text": {
       "context": "Document kind or search part: ordinary text.",
       "translation": "",
-      "used_in": "find.rs, import_review.rs, model.rs, palette.rs"
+      "used_in": "find.rs, import_review.rs, model.rs, palette.rs, tauri/SentBack.tsx"
     },
     "Text boxes, buttons, tabs and the toolbar background.": {
       "translation": "",
@@ -5449,6 +5526,10 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "The whole project": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "The whole project was rolled back to this checkpoint": {
       "translation": "",
       "used_in": "history.rs"
@@ -5466,6 +5547,11 @@
     "Their name": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Theirs": {
+      "context": "Label over the other person's version of a passage.",
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Theme": {
       "context": "The set of interface colours.",
@@ -5509,9 +5595,17 @@
       "translation": "",
       "used_in": "app.rs"
     },
-    "They can read and comment. Your notes, synopses, research, characters, history and comments are not included.": {
+    "They get your chapters, notes, research, characters and comments. Your history and statistics are not included.": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
+    },
+    "They removed this": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
+    "They removed this database entry": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "This browser has no local storage available": {
       "translation": "",
@@ -5520,6 +5614,10 @@
     "This chapter no longer starts with a heading, so it reads as a continuation of the one before.": {
       "translation": "",
       "used_in": "tauri/ProseEditor.tsx"
+    },
+    "This clashes with your version. Tick to use theirs; leave it unticked to keep yours.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "This document has no text to print yet.": {
       "translation": "",
@@ -5589,6 +5687,14 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "Tick all": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
+    "Ticked changes are applied. The rest are set aside. A checkpoint is saved first, so you can always go back.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Ticked details are set on the project, replacing what it has. Edit them first if the file got one wrong.": {
       "translation": "",
       "used_in": "import_review.rs"
@@ -5618,7 +5724,7 @@
     "Title": {
       "context": "A document's title; also a sort order.",
       "translation": "",
-      "used_in": "database.rs, import_review.rs, project.rs, research.rs, tauri/Corkboard.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/NewProjectDialog.tsx, tauri/Project.tsx, tauri/ProseEditor.tsx"
+      "used_in": "database.rs, import_review.rs, project.rs, research.rs, tauri/Corkboard.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/NewProjectDialog.tsx, tauri/Project.tsx, tauri/ProseEditor.tsx, tauri/SentBack.tsx"
     },
     "Title page": {
       "translation": "",
@@ -5803,10 +5909,14 @@
       "translation": "",
       "used_in": "tauri/RecoveryDialog.tsx"
     },
+    "Untick all": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/ReaderComments.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",
@@ -5955,9 +6065,17 @@
       "translation": "",
       "used_in": "mod.rs"
     },
+    "What can they do?": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "What did you find, and why does it matter to the story?": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "What do they get?": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "What each style in the file becomes. Your choices are remembered for the next file from the same program. Choose “Create new style” when none of your styles fits: a style with the same name is added to this project and the paragraphs use it.": {
       "translation": "",
@@ -6064,7 +6182,7 @@
     "Word target": {
       "context": "Inspector field: the number of words a document aims for.",
       "translation": "",
-      "used_in": "inspector.rs, tauri/Inspector.tsx"
+      "used_in": "inspector.rs, tauri/Inspector.tsx, tauri/SentBack.tsx"
     },
     "Word variety": {
       "translation": "",
@@ -6242,6 +6360,10 @@
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx"
     },
+    "You deleted this, but they worked on it": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "You did what you set out to do.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -6283,6 +6405,10 @@
       "translation": "",
       "used_in": "project.rs"
     },
+    "Your notes, synopses, research, characters, history and comments are not included.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Your own themes are the .json files in the themes folder beside the settings.": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
@@ -6303,6 +6429,11 @@
     "Your themes are the .json files in {folder}": {
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "Yours": {
+      "context": "Label over the author's current version of a passage.",
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Zip file": {
       "context": "File type name in the open/save dialog for project zip files.",
@@ -6677,7 +6808,11 @@
     },
     "{count} new comments from {reader}": {
       "translation": "",
-      "used_in": "tauri/ReaderComments.tsx"
+      "used_in": "tauri/SentBack.tsx"
+    },
+    "{count} new comments will be added too.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "{count} open comments": {
       "translation": "",

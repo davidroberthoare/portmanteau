@@ -16,7 +16,7 @@ const MAX_MESSAGE_CHARS: usize = 5_000;
 const MAX_NAME_CHARS: usize = 200;
 
 /// Whether `doc` is a research note or sits in the Research folder.
-fn is_research(project: &Project, doc: &Document) -> bool {
+pub(crate) fn is_research(project: &Project, doc: &Document) -> bool {
     doc.research.is_some()
         || ancestors(project, doc).iter().chain([&doc]).any(|d| d.is_special_folder() && d.title == "Research")
 }
@@ -50,8 +50,8 @@ pub fn refusal(project: &Project, command: &str) -> Option<&'static str> {
     if command == "review.create" {
         return Some("A copy someone sent you cannot be shared on");
     }
-    if command == "review.import" {
-        return Some("Open these comments in the original project");
+    if matches!(command, "review.import" | "review.changes" | "review.apply") {
+        return Some("Open this in the original project");
     }
     (!info.can_edit && !ALLOWED.contains(&command)).then_some("This copy is for reading and commenting")
 }
@@ -168,6 +168,15 @@ fn sign(author: &mut String, name: &str) {
     }
 }
 
+/// The package paths of every picture the project's text shows.
+pub fn pictures_of(project: &Project) -> BTreeSet<String> {
+    let mut used = BTreeSet::new();
+    for doc in &project.documents {
+        pictures(&doc.content, &mut used);
+    }
+    used
+}
+
 /// Every picture the copy's text shows, as package paths (`assets/images/…`).
 fn pictures(doc: &RichDocument, out: &mut BTreeSet<String>) {
     for paragraph in &doc.paragraphs {
@@ -232,6 +241,18 @@ struct FileComment {
     quote: String,
     before: String,
     after: String,
+}
+
+/// An edited copy as the zip to send back: the copy without its own history.
+pub fn edited_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, String> {
+    let mut out = copy.clone();
+    out.checkpoints.clear();
+    out.activity.clear();
+    out.reviews.clear();
+    for doc in &mut out.documents {
+        doc.snapshots.clear();
+    }
+    review_zip(&out, assets)
 }
 
 /// The comments of a review copy as the file to send back.
@@ -330,6 +351,15 @@ pub struct Missing {
 
 /// Add a reader's comments to the project. The text itself is never changed.
 pub fn import_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, String> {
+    add_comments(project, bytes, true)
+}
+
+/// The same, inside a change that has already taken its own checkpoint.
+pub fn merge_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, String> {
+    add_comments(project, bytes, false)
+}
+
+fn add_comments(project: &mut Project, bytes: &[u8], checkpoint: bool) -> Result<Imported, String> {
     let file = read_comments_file(project, bytes)?;
     // Only a copy this project sent: its record says who it was for and which chapters
     // it held. The file's own idea of the reader's name is never used.
@@ -411,7 +441,9 @@ pub fn import_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, 
     if out.added + out.updated == 0 {
         return Ok(out);
     }
-    project.checkpoint(format!("Before comments from {reader}"), "review");
+    if checkpoint {
+        project.checkpoint(format!("Before comments from {reader}"), "review");
+    }
     for doc in &mut next {
         if out.documents.contains(&doc.id) {
             doc.touch();

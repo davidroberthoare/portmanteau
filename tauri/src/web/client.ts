@@ -74,7 +74,7 @@ async function execute(command: string, payload: Record<string, unknown>): Promi
     await refreshAssets();
     return changed(command, reply);
   }
-  if ((command === "document.import" || command === "document.import_preview" || command === "review.import") && isUpload(path)) {
+  if ((command === "document.import" || command === "document.import_preview" || command.startsWith("review.")) && isUpload(path)) {
     const { path: _drop, ...rest } = payload;
     const bytes = await uploadBytes(path);
     return changed(command, await rpc("execute", { command, payload: { ...rest, data: toBase64(bytes), name: uploadName(path) } }));

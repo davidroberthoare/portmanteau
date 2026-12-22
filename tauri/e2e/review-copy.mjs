@@ -30,7 +30,7 @@ try {
   };
   await click("File");
   await click("Share with someone");
-  const name = await b.$("dialog[open] input:not([type=checkbox])");
+  const name = await b.$("dialog[open] input:not([type=checkbox]):not([type=radio])");
   await name.waitForExist({ timeout: 5000 });
   await name.setValue("Sam");
   await b.waitUntil(async () => (await name.getValue()) === "Sam", { timeout: 5000 });

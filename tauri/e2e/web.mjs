@@ -178,7 +178,7 @@ try {
   const files = (end) => b.execute((e) => window.__files.filter((f) => f.name.endsWith(e)).length, end);
   await (await b.$("//*[@role='treeitem'][contains(.,'Sample chapter')]")).click();
   await menu("Share with someone");
-  await (await b.$("dialog[open] input:not([type=checkbox])")).setValue("Sam");
+  await (await b.$("dialog[open] input:not([type=checkbox]):not([type=radio])")).setValue("Sam");
   await click("Save the file", "dialog[@open]//button");
   await waitFor(async () => (await files(".zip")) === 1, "the copy for the reader");
   await b.execute(() => { window.__want = ".zip"; });
@@ -205,9 +205,44 @@ try {
   await waitFor(async () => !(await text()).includes("Copy for Sam"), "the author's project");
   await sleep(800);
   await b.execute(() => { window.__want = ".json"; });
-  await menu("Open a reader");
+  await menu("Open what someone");
   await waitFor(async () => (await text()).includes("From the browser"), "the comment in the author's project");
   check((await text()).includes("Sam"), "the author sees the comment under the reader's name");
+
+  // 8. Shared edits: send a copy to work on, change it, bring the change home.
+  const dialog = () => b.execute(() => document.querySelector("dialog[open]")?.innerText ?? "");
+  await menu("Share with someone");
+  await (await b.$("dialog[open] input:not([type=checkbox]):not([type=radio])")).setValue("Kim");
+  await (await b.$("//dialog[@open]//label[contains(.,'Edit (you choose')]")).click();
+  await click("Save the file", "dialog[@open]//button");
+  await waitFor(async () => (await files("-for-Kim.portmanteau.zip")) === 1, "the copy to edit");
+  await b.execute(() => { window.__want = "-for-Kim.portmanteau.zip"; });
+  await menu("Open project zip");
+  await waitFor(async () => (await dialog()).includes("A copy for you to work on"), "the welcome to the copy");
+  await click("Start", "dialog[@open]//button");
+  await (await b.$("//*[@role='treeitem'][contains(.,'Sample chapter')]")).click();
+  await sleep(800);
+  await (await b.$("//p[contains(.,'This is a sample chapter')]")).click();
+  await b.keys(["End"]);
+  await b.keys(" Kim was here.".split(""));
+  await waitFor(async () => (await text()).includes("Kim was here."), "Kim's words");
+  await sleep(1200);
+  await click("Send changes back");
+  await waitFor(async () => (await files("-changes-from-Kim.portmanteau.zip")) === 1, "the edited copy");
+  check(true, "a copy to edit can be changed and sent back");
+  await menu("Projects in this browser");
+  await waitFor(async () => (await dialog()).includes("Welcome to Portmanteau"), "the project list");
+  await (await b.$("//dialog[@open]//li[contains(.,'Welcome to Portmanteau') and not(contains(.,'(Sam)')) and not(contains(.,'(Kim)'))]//button[normalize-space(.)='Open']")).click();
+  await waitFor(async () => !(await text()).includes("Send changes back"), "the author's project again");
+  await sleep(800);
+  check(!(await text()).includes("Kim was here."), "the author's text is untouched until they say so");
+  await b.execute(() => { window.__want = "-changes-from-Kim.portmanteau.zip"; });
+  await menu("Open what someone");
+  await waitFor(async () => (await dialog()).includes("Changes from Kim"), "the list of changes");
+  await b.saveScreenshot("../shots/tauri/web-changes.png");
+  await click("Apply ticked changes", "dialog[@open]//button");
+  await waitFor(async () => (await text()).includes("Kim was here."), "the change in the author's project");
+  check(true, "the author applies the change");
 } catch (e) {
   console.error(e);
   failed = true;

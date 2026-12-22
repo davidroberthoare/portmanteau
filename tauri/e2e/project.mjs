@@ -14,9 +14,14 @@ try {
   await sleep(1500);
   const b = await remote({ hostname: "127.0.0.1", port: 4444, logLevel: "error", capabilities: { "tauri:options": { application: app } } });
   await (await b.$("//label[contains(.,'Author')]//input")).waitForExist({ timeout: 15000 });
+  await sleep(1000);
+  // Select and type over, as a person would. setValue clears first, which can save an empty
+  // name and redraw the field while the letters are still arriving.
   const author = await b.$("//label[contains(.,'Author')]//input");
-  await author.waitForExist({ timeout: 5000 });
-  await author.setValue("Ada Marlowe");
+  await author.click();
+  await b.execute(() => document.activeElement.select());
+  await b.keys("Ada Marlowe".split(""));
+  await b.waitUntil(async () => (await author.getValue()) === "Ada Marlowe", { timeout: 5000 });
   await b.execute(() => document.activeElement.blur());
   await sleep(800);
   await b.saveScreenshot("../shots/tauri/project.png");

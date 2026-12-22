@@ -20,7 +20,7 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 
 - One rich-text editor for prose and scripts. Paragraph styles (with "next style" rules, like Enter after a character cue giving dialogue) decide how things look; bold, italic, underline, strikethrough, highlight, borders, drop caps, side-by-side paragraphs (for an original and its translation), links and pictures are supported. Projects own their style sheets and you can edit them.
 - Footnotes and endnotes, and comments on any stretch of text (with replies and "resolved") that never print.
-- Send chapters to a beta reader as a file; they comment in the browser or the app, and their comments come back into your book.
+- Send chapters (or the whole project) to someone as a file. They comment or edit in the browser or the app; you bring their comments back and choose which changes to keep.
 - Screenplay, TV and stage formats, with dual dialogue and character-name suggestions from the story database.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.
 - Split view, the editor pinned beside other pages, the previous and next documents shown around the page, and a distraction-free focus mode.

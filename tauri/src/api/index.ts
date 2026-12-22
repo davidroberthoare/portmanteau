@@ -45,6 +45,24 @@ async function ok<T>(pending: Promise<Reply<T>>): Promise<T> {
   return reply.data;
 }
 
+/** One thing a co-writer changed (`review.changes`). */
+export interface ReturnedChange {
+  id: string;
+  kind: "text" | "field" | "new" | "delete" | "restore" | "move" | "order" | "item" | "item_new" | "item_delete";
+  title: string;
+  field: string;
+  before: string;
+  after: string;
+  conflict: boolean;
+}
+
+export interface ReturnedProposal {
+  reader: string;
+  changes: ReturnedChange[];
+  comments: number;
+  revision: number;
+}
+
 /** What `review.import` did. */
 export interface ImportedComments {
   reader: string;
@@ -169,6 +187,12 @@ export const api = {
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
   reviewReturn: (args: { path: string }) => ok(execute<{ message: string }>("review.return", args)),
+  reviewChanges: (args: { path: string }) => ok(execute<ReturnedProposal>("review.changes", args)),
+  reviewApply: async (args: { path: string; accept: string[]; revision: number }) => {
+    const reply = await execute<{ reader: string; accepted: number; comments: number; documents: string[] }>("review.apply", args);
+    if (!reply.ok) throw new Error(reply.message);
+    return reply.data;
+  },
   // Not marked as our own change, so the open editor and every list read the project again.
   reviewImport: async (args: { path: string }) => {
     const reply = await execute<ImportedComments>("review.import", args);

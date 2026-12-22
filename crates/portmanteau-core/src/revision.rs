@@ -100,6 +100,12 @@ fn group(ops: &[Op]) -> Vec<(Hunk, Range<usize>)> {
     hunks
 }
 
+/// The changes between two lists of paragraphs given as whatever text decides
+/// whether two are the same.
+pub fn hunks_by(old: &[String], new: &[String]) -> Vec<Hunk> {
+    group(&align(old, new)).into_iter().map(|(hunk, _)| hunk).collect()
+}
+
 /// The changes between two versions, in order.
 pub fn hunks(old: &RichDocument, new: &RichDocument) -> Vec<Hunk> {
     group(&align(&keys(old), &keys(new))).into_iter().map(|(hunk, _)| hunk).collect()

@@ -29,3 +29,14 @@ export function shareableRows(rows: DocumentRow[]): Shareable[] {
 export function fileSlug(text: string): string {
   return text.trim().replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "copy";
 }
+
+/** Two versions of a passage, each split into what they share before and after and what differs. */
+export function changedMiddle(before: string, after: string): [[string, string, string], [string, string, string]] {
+  const a = before.split(/(\s+)/), b = after.split(/(\s+)/);
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let end = 0;
+  while (end < a.length - start && end < b.length - start && a[a.length - 1 - end] === b[b.length - 1 - end]) end++;
+  const split = (t: string[]): [string, string, string] => [t.slice(0, start).join(""), t.slice(start, t.length - end).join(""), t.slice(t.length - end).join("")];
+  return [split(a), split(b)];
+}

@@ -523,3 +523,13 @@ reader's comments file is checked and merged by `review.import`, which finds eac
 quote and surroundings. Verified: Rust round-trip tests with two readers, `e2e/review-copy.mjs`
 (desktop) and a full round in `e2e/web.mjs` (browser). Not verified: a round between two real people
 and machines. The desktop reader still has to pick a folder when opening a zip.
+
+## 2026-12-21: shared edits
+
+A copy can be sent for editing (just the chapters' text, or the whole project). It opens as an ordinary
+project with **Send changes back**. **Open what someone sent back** takes either a comments file or an
+edited zip; edits are listed with `review.changes` and the ticked ones applied with `review.apply` after a
+checkpoint. Text merges paragraph by paragraph; a paragraph both changed starts unticked. Turned-down
+changes are not offered again. Verified: Rust merge tests, a full round in the browser (`e2e/web.mjs`).
+Not verified: a round between two machines; the desktop file pickers. Limits: two edits to different
+sentences of one paragraph count as a clash; a snapshot or setting they made does not travel.
