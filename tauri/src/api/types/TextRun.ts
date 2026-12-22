@@ -8,7 +8,7 @@ export type TextRun = { text: string, marks?: Array<InlineMark>,
  */
 link?: string | null, 
 /**
- * A comment on this stretch of text (the writer's note to self, never
- * printed). Runs with different comments stay separate runs.
+ * Ids of the comments on this stretch of text (`Document::comments`),
+ * sorted. Never printed. Runs with different comments stay separate runs.
  */
-comment?: string | null, };
+comments?: Array<string>, };

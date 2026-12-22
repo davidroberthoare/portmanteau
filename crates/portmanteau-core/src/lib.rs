@@ -7,6 +7,7 @@
 
 pub mod activity;
 pub mod analysis;
+pub mod comments;
 pub mod compile;
 pub mod find;
 pub mod model;
@@ -21,6 +22,7 @@ pub mod spell_dict;
 pub mod text;
 
 pub use activity::{ActivityRecord, ActivityTotals};
+pub use comments::{Comment, Reply, ReviewRecord, MAX_COMMENT_CHARS};
 pub use compile::*;
 pub use find::{FindHit, FindOptions, FindQuery, FindSource, Finder, HitField, ReplaceScope, SearchGroup};
 pub use model::*;

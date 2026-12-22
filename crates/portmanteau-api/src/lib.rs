@@ -33,6 +33,8 @@ pub struct DocumentRow {
     pub list_in_contents: bool,
     /// The synopsis as plain text (the corkboard's card).
     pub synopsis: String,
+    /// Comments not yet resolved.
+    pub open_comments: u32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -405,6 +407,111 @@ impl Workspace {
         self.revision = revision;
         self.spell = spell;
         self.sync_memory_assets();
+    }
+
+    /// The `comment.*` commands. `id` is the document; `comment` is a comment's id.
+    fn comment_command(&mut self, command: &str, payload: &Value) -> ApiResponse {
+        let Some(id) = str_arg(payload, "id") else {
+            return ApiResponse::err(command, "A document id is required");
+        };
+        let Some(doc) = self.project.document(&id) else {
+            return ApiResponse::err(command, "Document not found");
+        };
+        if command == "comment.list" {
+            let ranges = doc.content.comment_ranges();
+            let text: Vec<char> = doc.content.editor_text().chars().collect();
+            let mut list: Vec<(usize, Value)> = doc
+                .comments
+                .iter()
+                .map(|c| {
+                    let at = ranges.iter().find(|(other, ..)| *other == c.id);
+                    let mut row = serde_json::to_value(c).unwrap_or(Value::Null);
+                    row["start"] = json!(at.map(|r| r.1));
+                    row["end"] = json!(at.map(|r| r.2));
+                    row["attached"] = json!(at.is_some());
+                    row["passage"] = json!(at.map(|r| text[r.1..r.2].iter().collect::<String>()));
+                    (at.map_or(usize::MAX, |r| r.1), row)
+                })
+                .collect();
+            // Reading order, detached ones last (the sort keeps their order).
+            list.sort_by_key(|(start, _)| *start);
+            let list: Vec<Value> = list.into_iter().map(|(_, row)| row).collect();
+            return ApiResponse::ok(command, format!("{} comments", list.len()), Value::Array(list));
+        }
+        // The text of a comment or reply.
+        let text = match payload.get("text").and_then(Value::as_str) {
+            Some(t) if t.trim().is_empty() => return ApiResponse::err(command, "A comment cannot be empty"),
+            Some(t) if t.chars().count() > MAX_COMMENT_CHARS => return ApiResponse::err(command, "That comment is too long"),
+            other => other.map(str::to_string),
+        };
+        if command == "comment.add" {
+            let Some(text) = text else {
+                return ApiResponse::err(command, "A comment needs some text");
+            };
+            let (Some(start), Some(end)) = (payload.get("start").and_then(Value::as_u64), payload.get("end").and_then(Value::as_u64)) else {
+                return ApiResponse::err(command, "start and end (character positions) are required");
+            };
+            let (start, end) = (start as usize, end as usize);
+            let all: Vec<char> = doc.content.editor_text().chars().collect();
+            if start >= end || end > all.len() {
+                return ApiResponse::err(command, "Choose some text to comment on");
+            }
+            let comment = Comment::new(text, all[start..end].iter().collect::<String>());
+            let doc = self.project.document_mut(&id).expect("found above");
+            if !doc.content.mark_comment(start, end, &comment.id) {
+                return ApiResponse::err(command, "Choose some text to comment on");
+            }
+            doc.comments.push(comment.clone());
+            doc.touch();
+            self.touch();
+            return ApiResponse::ok(command, "Comment added", serde_json::to_value(comment).unwrap_or(Value::Null));
+        }
+        let Some(wanted) = str_arg(payload, "comment") else {
+            return ApiResponse::err(command, "A comment id is required");
+        };
+        let doc = self.project.document_mut(&id).expect("found above");
+        let Some(index) = doc.comments.iter().position(|c| c.id == wanted) else {
+            return ApiResponse::err(command, "Comment not found");
+        };
+        let message = match command {
+            "comment.update" => {
+                let resolved = payload.get("resolved").and_then(Value::as_bool);
+                if text.is_none() && resolved.is_none() {
+                    return ApiResponse::err(command, "Give the new text or resolved");
+                }
+                let comment = &mut doc.comments[index];
+                if let Some(text) = text {
+                    comment.text = text;
+                }
+                if let Some(resolved) = resolved {
+                    comment.resolved = resolved;
+                }
+                "Comment updated"
+            }
+            "comment.reply" => {
+                let Some(text) = text else {
+                    return ApiResponse::err(command, "A reply needs some text");
+                };
+                doc.comments[index].replies.push(Reply::new(text));
+                "Reply added"
+            }
+            _ => {
+                let gone = doc.comments.remove(index);
+                doc.content.unmark_comment(&gone.id);
+                // A reader's comment the author deletes must not return with their next file.
+                if let Some(record) = self.project.reviews.iter_mut().find(|r| Some(&r.id) == gone.review_id.as_ref()) {
+                    record.dismissed.push(gone.id);
+                }
+                "Comment deleted"
+            }
+        };
+        let data = self.project.document(&id).and_then(|d| d.comments.iter().find(|c| c.id == wanted));
+        let data = data.map_or_else(|| json!({"id": wanted}), |c| serde_json::to_value(c).unwrap_or(Value::Null));
+        if let Some(doc) = self.project.document_mut(&id) {
+            doc.touch();
+        }
+        self.touch();
+        ApiResponse::ok(command, message, data)
     }
 
     /// `image.add` for a project with no folder: the bytes come as base64 `data`.
@@ -800,6 +907,7 @@ impl Workspace {
                         show_title: d.show_title,
                         list_in_contents: d.list_in_contents,
                         synopsis: d.synopsis.editor_text(),
+                        open_comments: d.comments.iter().filter(|c| !c.resolved).count() as u32,
                     })
                     .collect();
                 ApiResponse::ok(command, "Documents", serde_json::to_value(list).unwrap_or(Value::Null))
@@ -1065,6 +1173,7 @@ impl Workspace {
                         Ok(rich) => doc.content = rich,
                         Err(e) => return ApiResponse::err(command, format!("content: {e}")),
                     }
+                    doc.drop_orphan_comment_marks();
                 }
                 if let Some(v) = payload.get("text").and_then(|v| v.as_str()) {
                     if doc.medium.is_script() {
@@ -1362,10 +1471,24 @@ impl Workspace {
                     d.snapshot("Before split", "");
                 }
                 let moved = self.project.document_mut(&id).map(|d| d.content.paragraphs.split_off(at)).unwrap_or_default();
+                // A comment whose text all moved goes with it; one spanning the cut stays behind.
+                let moved_text = portmanteau_core::RichDocument { paragraphs: moved };
+                let in_moved: Vec<String> = moved_text.comment_ranges().into_iter().map(|r| r.0).collect();
+                let mut going = Vec::new();
+                if let Some(d) = self.project.document_mut(&id) {
+                    let staying: Vec<String> = d.content.comment_ranges().into_iter().map(|r| r.0).collect();
+                    let (gone, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut d.comments)
+                        .into_iter()
+                        .partition(|c| in_moved.contains(&c.id) && !staying.contains(&c.id));
+                    d.comments = kept;
+                    going = gone;
+                }
                 let new_id = self.project.add_document(parent, &title, kind, medium);
                 self.project.move_after(&new_id, &id);
                 if let Some(d) = self.project.document_mut(&new_id) {
-                    d.content.paragraphs = moved;
+                    d.content = moved_text;
+                    d.comments = going;
+                    d.drop_orphan_comment_marks();
                     d.status = status;
                     d.include_in_export = include;
                     d.touch();
@@ -1397,10 +1520,12 @@ impl Workspace {
                     return ApiResponse::err(command, "The document before this one is a folder or another kind of text");
                 }
                 let paragraphs = doc.content.paragraphs.clone();
+                let comments = doc.comments.clone();
                 let start = self.project.document(&previous).map(|d| d.content.paragraphs.len()).unwrap_or(0);
                 if let Some(d) = self.project.document_mut(&previous) {
                     d.snapshot("Before merge", "");
                     d.content.paragraphs.extend(paragraphs);
+                    d.comments.extend(comments);
                     d.touch();
                 }
                 // What was merged is returned like a delete's, so the writer can still get it back.
@@ -1409,15 +1534,8 @@ impl Workspace {
                 self.touch();
                 ApiResponse::ok(command, "Documents merged", json!({"id": previous, "paragraph": start, "removed": removed}))
             }
-            "comment.list" => {
-                let Some(id) = str_arg(&payload, "id") else {
-                    return ApiResponse::err(command, "A document id is required");
-                };
-                let Some(doc) = self.project.document(&id) else {
-                    return ApiResponse::err(command, "Document not found");
-                };
-                let list: Vec<Value> = doc.content.comments().into_iter().map(|(text, comment)| json!({"text": text, "comment": comment})).collect();
-                ApiResponse::ok(command, format!("{} comments", list.len()), Value::Array(list))
+            "comment.list" | "comment.add" | "comment.update" | "comment.reply" | "comment.delete" => {
+                self.comment_command(command, &payload)
             }
             "document.delete" => {
                 let Some(id) = str_arg(&payload, "id") else {
@@ -1566,6 +1684,7 @@ impl Workspace {
                 match self.project.document_mut(&doc_id) {
                     Some(doc) => {
                         if doc.restore_snapshot(&snap_id) {
+                            doc.drop_orphan_comment_marks();
                             self.touch();
                             ApiResponse::ok(command, "Snapshot restored", json!({"id": doc_id}))
                         } else {
@@ -1597,6 +1716,7 @@ impl Workspace {
                 // The text as it is now is kept, so this can itself be undone.
                 doc.snapshot(format!("Before undoing changes from “{}”", snap.name), "Taken before undoing changes");
                 doc.content = portmanteau_core::revision::revert_hunks(&snap.content, &doc.content, &wanted);
+                doc.drop_orphan_comment_marks();
                 doc.touch();
                 self.touch();
                 ApiResponse::ok(command, format!("{} change(s) undone", wanted.len()), json!({"id": doc_id, "undone": wanted}))
@@ -3618,7 +3738,11 @@ pub fn command_catalogue() -> Vec<Value> {
         ("note.add", "Add a note to a prose document at a character position (at; omitted = the end); it prints as an endnote at the end of its chapter", r#"{"id":"doc-...","at":120,"text":"See the harbour records."}"#),
         ("note.update", "Change the text of note number N (from 1, in reading order)", r#"{"id":"doc-...","number":1,"text":"..."}"#),
         ("note.remove", "Remove note number N", r#"{"id":"doc-...","number":1}"#),
-        ("comment.list", "List a document's comments (the writer's notes on stretches of text, never printed): the commented text and the comment. Comments are written with document.update (a run's `comment`)", r#"{"id":"doc-..."}"#),
+        ("comment.list", "List a document's comments (notes on stretches of text, never printed) in reading order, detached ones (their passage was deleted) last: id, author, date, text, quote, replies, resolved, start and end character positions and the passage now", r#"{"id":"doc-..."}"#),
+        ("comment.add", "Comment on a stretch of a document's text; start and end are character positions as search.find counts them", r#"{"id":"doc-...","start":120,"end":134,"text":"…"}"#),
+        ("comment.update", "Change a comment's text, or resolve or reopen it", r#"{"id":"doc-...","comment":"cmt-...","resolved":true}"#),
+        ("comment.reply", "Reply to a comment", r#"{"id":"doc-...","comment":"cmt-...","text":"…"}"#),
+        ("comment.delete", "Delete a comment (the text stays)", r#"{"id":"doc-...","comment":"cmt-..."}"#),
         ("document.split", "Start a new document at a paragraph: everything from paragraph N on moves into a new document right after this one (its title is that paragraph's text unless `title` is given). Snapshots the original first", r#"{"id":"doc-...","paragraph":4}"#),
         ("document.merge", "Append a document to the one before it (same folder and medium) and remove it; the earlier document is snapshotted first and the removed document is returned", r#"{"id":"doc-..."}"#),
         ("document.delete", "Delete a document and its children (not the four fixed top-level folders). Returns what was removed, for document.restore", r#"{"id":"doc-..."}"#),
@@ -4881,19 +5005,114 @@ fn an_import_can_go_into_a_sub_folder() {
         assert_eq!(ws.project.labels, ["Cliffhanger", "Flashback"]);
         assert_eq!(ws.execute("project.info", json!({})).data["labels"], json!(["Cliffhanger", "Flashback"]));
     }
+    /// A new chapter holding these paragraphs.
+    fn commented_chapter(ws: &mut Workspace, paragraphs: &[&str]) -> String {
+        let id = ws.execute("document.create", json!({"title": "One", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
+        let paragraphs: Vec<Value> = paragraphs.iter().map(|t| json!({"style_id": "body", "content": [{"type": "text", "text": t}]})).collect();
+        assert!(ws.execute("document.update", json!({"id": id, "content": {"paragraphs": paragraphs}})).ok);
+        id
+    }
+
+    fn add_comment(ws: &mut Workspace, id: &str, passage: &str, text: &str) -> String {
+        let all = ws.project.document(id).unwrap().content.editor_text();
+        let start = all[..all.find(passage).expect("passage")].chars().count();
+        let reply = ws.execute("comment.add", json!({"id": id, "start": start, "end": start + passage.chars().count(), "text": text}));
+        assert!(reply.ok, "{}", reply.message);
+        reply.data["id"].as_str().unwrap().to_string()
+    }
+
+    fn comments_of(ws: &mut Workspace, id: &str) -> Vec<Value> {
+        ws.execute("comment.list", json!({"id": id})).data.as_array().unwrap().clone()
+    }
+
     #[test]
     fn comments_ride_on_the_text_and_are_listed() {
         let mut ws = Workspace::demo();
-        let chapter = ws.execute("document.create", json!({"title": "One", "kind": "Chapter"})).data["id"].as_str().unwrap().to_string();
-        let content = json!({"paragraphs": [{"style_id": "body", "content": [
-            {"type": "text", "text": "Plain ", "marks": []},
-            {"type": "text", "text": "worrying", "marks": [], "comment": "Check this word"},
-            {"type": "text", "text": " end.", "marks": []}
-        ]}]});
+        let chapter = commented_chapter(&mut ws, &["Été 🌊 worrying end."]);
+        let comment = add_comment(&mut ws, &chapter, "worrying", "Check this word");
+        add_comment(&mut ws, &chapter, "rrying end", "Overlaps the first");
+        let listed = comments_of(&mut ws, &chapter);
+        assert_eq!(listed.len(), 2);
+        assert_eq!((listed[0]["id"].as_str(), listed[0]["start"].as_u64(), listed[0]["end"].as_u64()), (Some(comment.as_str()), Some(6), Some(14)));
+        assert_eq!(listed[0]["passage"], "worrying");
+        assert_eq!(listed[1]["passage"], "rrying end");
+        // Comment text is never part of the text that exports or counts.
+        let doc = ws.project.document(&chapter).unwrap();
+        assert_eq!(doc.content.plain_text(), "Été 🌊 worrying end.");
+        assert_eq!(doc.words(), 3);
+        let dir = std::env::temp_dir().join(format!("pm-comments-{}", std::process::id()));
+        let out = ws.execute("export.run", json!({"format": "TXT", "path": dir.display().to_string()}));
+        assert!(out.ok, "{}", out.message);
+        let all: String = std::fs::read_dir(&dir).unwrap().flatten().map(|e| std::fs::read_to_string(e.path()).unwrap()).collect();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(all.contains("worrying end") && !all.contains("Check this word"), "{all}");
+
+        assert!(ws.execute("comment.reply", json!({"id": chapter, "comment": comment, "text": "Done"})).ok);
+        assert!(ws.execute("comment.update", json!({"id": chapter, "comment": comment, "resolved": true})).ok);
+        let listed = comments_of(&mut ws, &chapter);
+        assert_eq!(listed[0]["replies"][0]["text"], "Done");
+        assert_eq!(listed[0]["resolved"], true);
+        let rows = ws.execute("document.list", json!({})).data;
+        assert_eq!(rows.as_array().unwrap().iter().find(|r| r["id"] == chapter.as_str()).unwrap()["open_comments"], 1);
+        assert!(ws.execute("comment.delete", json!({"id": chapter, "comment": comment})).ok);
+        assert_eq!(comments_of(&mut ws, &chapter).len(), 1);
+        for bad in [json!({"id": chapter, "start": 0, "end": 0, "text": "x"}), json!({"id": chapter, "start": 0, "end": 999, "text": "x"}), json!({"id": chapter, "start": 0, "end": 3, "text": "  "})] {
+            assert!(!ws.execute("comment.add", bad).ok);
+        }
+    }
+
+    #[test]
+    fn a_comment_can_cross_paragraphs_and_is_kept_when_its_passage_goes() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The first line.", "The second line."]);
+        add_comment(&mut ws, &chapter, "line.\nThe", "Across");
+        assert_eq!(comments_of(&mut ws, &chapter)[0]["passage"], "line.\nThe");
+        // The editor saves the text without the passage: the comment is detached, not lost.
+        let content = json!({"paragraphs": [{"style_id": "body", "content": [{"type": "text", "text": "Other words."}]}]});
         assert!(ws.execute("document.update", json!({"id": chapter, "content": content})).ok);
-        let listed = ws.execute("comment.list", json!({"id": chapter}));
-        assert_eq!(listed.data, json!([{"text": "worrying", "comment": "Check this word"}]));
-        // The comment is never part of the text that exports or counts.
-        assert_eq!(ws.project.document(&chapter).unwrap().content.plain_text(), "Plain worrying end.");
+        let listed = comments_of(&mut ws, &chapter);
+        assert_eq!((listed[0]["attached"].as_bool(), listed[0]["quote"].as_str()), (Some(false), Some("line.\nThe")));
+        // An id with no record (a comment deleted while the editor still held it) is dropped on save.
+        let content = json!({"paragraphs": [{"style_id": "body", "content": [{"type": "text", "text": "Other words.", "comments": ["cmt-gone"]}]}]});
+        assert!(ws.execute("document.update", json!({"id": chapter, "content": content})).ok);
+        assert!(ws.project.document(&chapter).unwrap().content.comment_ranges().is_empty());
+    }
+
+    #[test]
+    fn comments_follow_split_merge_and_snapshots() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["Alpha one.", "Beta two."]);
+        let stays = add_comment(&mut ws, &chapter, "Alpha", "a");
+        let moves = add_comment(&mut ws, &chapter, "two", "b");
+        let spans = add_comment(&mut ws, &chapter, "one.\nBeta", "c");
+        let new = ws.execute("document.split", json!({"id": chapter, "paragraph": 1})).data["id"].as_str().unwrap().to_string();
+        let ids = |ws: &mut Workspace, id: &str| comments_of(ws, id).iter().map(|c| c["id"].as_str().unwrap().to_string()).collect::<Vec<_>>();
+        assert_eq!(ids(&mut ws, &chapter), [stays.clone(), spans.clone()]);
+        assert_eq!(ids(&mut ws, &new), [moves.clone()]);
+        assert_eq!(comments_of(&mut ws, &new)[0]["passage"], "two");
+        assert!(ws.project.document(&new).unwrap().content.comment_ranges().iter().all(|r| r.0 == moves));
+        assert!(ws.execute("document.merge", json!({"id": new})).ok);
+        assert_eq!(ids(&mut ws, &chapter), [stays.clone(), spans.clone(), moves.clone()]);
+        // A snapshot holds only text: ids of comments deleted since do not come back.
+        assert!(ws.execute("document.snapshot", json!({"id": chapter, "name": "s"})).ok);
+        let snap = ws.project.document(&chapter).unwrap().snapshots[0].id.clone();
+        assert!(ws.execute("comment.delete", json!({"id": chapter, "comment": stays})).ok);
+        assert!(ws.execute("snapshot.restore", json!({"document_id": chapter, "id": snap})).ok);
+        assert!(ws.project.document(&chapter).unwrap().content.comment_ranges().iter().all(|r| r.0 != stays));
+    }
+
+    #[test]
+    fn comments_survive_saving_and_reopening() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["Plain words only."]);
+        add_comment(&mut ws, &chapter, "words", "One");
+        add_comment(&mut ws, &chapter, "words", "Two");
+        let dir = std::env::temp_dir().join(format!("pm-comment-save-{}.portmanteau", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        ws.save(Some(dir.clone())).unwrap();
+        let mut back = Workspace::open(&dir).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(comments_of(&mut back, &chapter), comments_of(&mut ws, &chapter));
+        assert_eq!(comments_of(&mut back, &chapter).len(), 2);
     }
 }

@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use crate::{ParagraphStyle, RichDocument, StyleSheet};
+use crate::{Comment, ParagraphStyle, ReviewRecord, RichDocument, StyleSheet};
 
 pub use crate::script::ElementKind;
 pub use crate::text::{count_words, reading_minutes, truncate_words};
@@ -219,6 +219,10 @@ pub struct Document {
     pub content: RichDocument,
     pub synopsis: RichDocument,
     pub notes: RichDocument,
+    /// Comments on the body text; the text runs point to them by id.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<Comment>>", optional))]
+    pub comments: Vec<Comment>,
     pub label: String,
     pub status: String,
     pub include_in_export: bool,
@@ -283,6 +287,7 @@ impl Document {
             }),
             synopsis: RichDocument::empty("body"),
             notes: RichDocument::empty("body"),
+            comments: Vec::new(),
             label: String::new(),
             status: "To do".into(),
             include_in_export: true,
@@ -383,6 +388,12 @@ impl Document {
 
     pub fn touch(&mut self) {
         self.updated = now_stamp();
+    }
+
+    /// Takes away text pointers to comments this document no longer has.
+    pub fn drop_orphan_comment_marks(&mut self) {
+        let known: std::collections::HashSet<&str> = self.comments.iter().map(|c| c.id.as_str()).collect();
+        self.content.keep_comments(&|id| known.contains(id));
     }
 
     /// This note's research details, created on first use.
@@ -2048,6 +2059,9 @@ pub struct Project {
     pub style_sheets: Vec<StyleSheet>,
     #[serde(default)]
     pub formats: Vec<ExportSettings>,
+    /// Review copies sent to readers.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub reviews: Vec<ReviewRecord>,
 }
 
 impl Project {
@@ -2086,6 +2100,7 @@ impl Project {
             style_sheets: StyleSheet::industry_defaults(&styles),
             styles,
             formats: Vec::new(),
+            reviews: Vec::new(),
         };
         project.ensure_folders();
         project
@@ -2864,6 +2879,7 @@ impl Project {
                 restored.checkpoints = std::mem::take(&mut self.checkpoints);
                 restored.asset_root = self.asset_root.take();
                 restored.activity = std::mem::take(&mut self.activity);
+                restored.reviews = std::mem::take(&mut self.reviews);
                 *self = restored;
                 self.touch();
                 return true;

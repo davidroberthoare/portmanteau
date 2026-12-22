@@ -1397,3 +1397,9 @@ Research: of rust_grammar, grammarcraft, LingoTweaker, nlprule, grammaria, gramf
 - The Write toolbar's Grammar button opens `ui/editor/grammar.rs`'s strip. The check runs on the whole document after a 0.6 s pause; a fix is applied only if the flagged words are still where the check saw them (`SpellAction::Replace` path, so marks are kept). Ignore is for the session.
 - Not done: underlines in the text (the squiggle code takes one span list for spelling; grammar needs a second colour), a right-click menu on a flagged phrase, grammar in the inspector's synopsis/notes and in research notes, a per-rule off switch, project names exempted from rules, the browser build (the library should compile for wasm but the CI wasm job has not run on it yet), French and Spanish.
 - Cost: the first open builds Harper's rules (about a second), a chapter checks in well under a second. harper-core adds about 100 crates to the build.
+
+## 2026-12-21: comments are records (beta-reader review)
+
+Breaking change, no migration (old comments are dropped): a text run's `comment` string is now
+`comments`, a list of comment ids; `Document.comments` holds the records (author, date, text,
+quote, replies, resolved); `Project.reviews` records review copies sent out.

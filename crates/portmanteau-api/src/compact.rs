@@ -251,7 +251,7 @@ mod tests {
     #[test]
     fn a_comment_on_plain_text_is_kept() {
         let mut noted = TextRun::plain("worrying");
-        noted.comment = Some("Check this word".into());
+        noted.comments = vec!["cmt-1a2b3c4d".into()];
         let doc = RichDocument {
             paragraphs: vec![
                 p(vec![InlineContent::Text(noted.clone())]),

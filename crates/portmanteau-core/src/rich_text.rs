@@ -532,10 +532,11 @@ pub struct TextRun {
     /// another document in the project.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<String>,
-    /// A comment on this stretch of text (the writer's note to self, never
-    /// printed). Runs with different comments stay separate runs.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub comment: Option<String>,
+    /// Ids of the comments on this stretch of text (`Document::comments`),
+    /// sorted. Never printed. Runs with different comments stay separate runs.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[cfg_attr(feature = "ts", ts(as = "Option<Vec<String>>", optional))]
+    pub comments: Vec<String>,
 }
 
 impl TextRun {
@@ -544,7 +545,7 @@ impl TextRun {
             text: text.into(),
             marks: Vec::new(),
             link: None,
-            comment: None,
+            comments: Vec::new(),
         }
     }
 
@@ -553,14 +554,14 @@ impl TextRun {
             text: text.into(),
             marks,
             link: None,
-            comment: None,
+            comments: Vec::new(),
         }
     }
 
-    /// Text with nothing attached to it (no marks, link or comment): the form
+    /// Text with nothing attached to it (no marks, link or comments): the form
     /// saved as a bare string.
     pub fn is_plain(&self) -> bool {
-        self.marks.is_empty() && self.link.is_none() && self.comment.is_none()
+        self.marks.is_empty() && self.link.is_none() && self.comments.is_empty()
     }
 }
 
@@ -1133,26 +1134,87 @@ impl RichDocument {
         changed
     }
 
-    /// Every comment, in reading order: the commented text and the comment.
-    pub fn comments(&self) -> Vec<(String, String)> {
-        let mut out: Vec<(String, String)> = Vec::new();
-        for paragraph in &self.paragraphs {
-            let mut last: Option<usize> = None;
-            for item in &paragraph.content {
-                match item {
-                    InlineContent::Text(run) if run.comment.is_some() => {
-                        let comment = run.comment.clone().unwrap_or_default();
-                        match last {
-                            Some(i) if out[i].1 == comment => out[i].0.push_str(&run.text),
-                            _ => {
-                                out.push((run.text.clone(), comment));
-                                last = Some(out.len() - 1);
-                            }
+    /// Puts comment `id` on all text in a document-wide character range
+    /// (paragraphs joined by one newline). False when the range holds no text.
+    pub fn mark_comment(&mut self, start: usize, end: usize, id: &str) -> bool {
+        let (start, end) = (start.min(end), start.max(end));
+        let mut marked = false;
+        let mut document_offset = 0usize;
+        for paragraph in &mut self.paragraphs {
+            let paragraph_len = content_char_count(&paragraph.content);
+            let local_start = start.saturating_sub(document_offset).min(paragraph_len);
+            let local_end = end.saturating_sub(document_offset).min(paragraph_len);
+            if local_start < local_end {
+                let (left_and_middle, right) = split_content(&paragraph.content, local_end);
+                let (left, mut middle) = split_content(&left_and_middle, local_start);
+                for item in &mut middle {
+                    if let InlineContent::Text(run) = item {
+                        if !run.comments.iter().any(|c| c == id) {
+                            run.comments.push(id.to_string());
+                            run.comments.sort();
                         }
+                        marked = true;
                     }
-                    _ => last = None,
+                }
+                let mut content = left;
+                content.append(&mut middle);
+                content.extend(right);
+                paragraph.content = join_runs(content);
+            }
+            document_offset += paragraph_len + 1;
+        }
+        marked
+    }
+
+    /// Takes comment `id` off all text, footnotes included.
+    pub fn unmark_comment(&mut self, id: &str) {
+        self.keep_comments(&|other| other != id);
+    }
+
+    /// Removes every comment id that fails `keep`, footnotes included.
+    pub fn keep_comments(&mut self, keep: &dyn Fn(&str) -> bool) {
+        for paragraph in &mut self.paragraphs {
+            let mut changed = false;
+            for item in &mut paragraph.content {
+                match item {
+                    InlineContent::Text(run) => {
+                        let before = run.comments.len();
+                        run.comments.retain(|id| keep(id));
+                        changed |= run.comments.len() != before;
+                    }
+                    InlineContent::Note(note) => note.content.keep_comments(keep),
+                    InlineContent::HardBreak | InlineContent::Image(_) => {}
                 }
             }
+            if changed {
+                paragraph.content = join_runs(std::mem::take(&mut paragraph.content));
+            }
+        }
+    }
+
+    /// Where each comment's text is: (id, first start, last end), in reading
+    /// order, counted like `mark_comment`.
+    pub fn comment_ranges(&self) -> Vec<(String, usize, usize)> {
+        let mut out: Vec<(String, usize, usize)> = Vec::new();
+        let mut offset = 0usize;
+        for paragraph in &self.paragraphs {
+            for item in &paragraph.content {
+                let len = match item {
+                    InlineContent::Text(run) => {
+                        let len = run.text.chars().count();
+                        for id in &run.comments {
+                            match out.iter_mut().find(|(other, ..)| other == id) {
+                                Some(found) => found.2 = offset + len,
+                                None => out.push((id.clone(), offset, offset + len)),
+                            }
+                        }
+                        len
+                    }
+                    InlineContent::HardBreak | InlineContent::Image(_) | InlineContent::Note(_) => 1,
+                };
+                offset += len;
+            }
+            offset += 1;
         }
         out
     }
@@ -1570,7 +1632,7 @@ fn split_content(
                         text: run.text[..split_byte].to_owned(),
                         marks: run.marks.clone(),
                         link: run.link.clone(),
-                        comment: run.comment.clone(),
+                        comments: run.comments.clone(),
                     }));
                 }
                 if split_byte < run.text.len() {
@@ -1578,7 +1640,7 @@ fn split_content(
                         text: run.text[split_byte..].to_owned(),
                         marks: run.marks.clone(),
                         link: run.link.clone(),
-                        comment: run.comment.clone(),
+                        comments: run.comments.clone(),
                     }));
                 }
             }
@@ -1612,7 +1674,7 @@ fn append_text(content: &mut Vec<InlineContent>, text: &str, marks: &[InlineMark
         return;
     }
     if let Some(InlineContent::Text(previous)) = content.last_mut() {
-        if previous.marks == marks && previous.link.as_deref() == link {
+        if previous.marks == marks && previous.link.as_deref() == link && previous.comments.is_empty() {
             previous.text.push_str(text);
             return;
         }
@@ -1621,7 +1683,7 @@ fn append_text(content: &mut Vec<InlineContent>, text: &str, marks: &[InlineMark
         text: text.to_string(),
         marks: marks.to_vec(),
         link: link.map(str::to_string),
-        comment: None,
+        comments: Vec::new(),
     }));
 }
 
@@ -1641,10 +1703,27 @@ fn inherited_link(left: &[InlineContent], right: &[InlineContent]) -> Option<Str
 fn append_content(target: &mut Vec<InlineContent>, mut additional: Vec<InlineContent>) {
     for item in additional.drain(..) {
         match item {
-            InlineContent::Text(run) => append_text(target, &run.text, &run.marks, run.link.as_deref()),
+            // Commented runs are kept as they are: `append_text` only knows marks and links.
+            InlineContent::Text(run) if run.comments.is_empty() => append_text(target, &run.text, &run.marks, run.link.as_deref()),
             other => target.push(other),
         }
     }
+}
+
+/// Joins neighbouring text runs that look the same, the form the editor saves.
+fn join_runs(content: Vec<InlineContent>) -> Vec<InlineContent> {
+    let mut out: Vec<InlineContent> = Vec::new();
+    for item in content {
+        match (out.last_mut(), item) {
+            (Some(InlineContent::Text(a)), InlineContent::Text(b))
+                if a.marks == b.marks && a.link == b.link && a.comments == b.comments =>
+            {
+                a.text.push_str(&b.text);
+            }
+            (_, item) => out.push(item),
+        }
+    }
+    out
 }
 
 fn toggle_content_mark(

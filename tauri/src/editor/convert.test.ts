@@ -57,3 +57,10 @@ test("adjacent runs with the same formatting are merged, different ones are not"
     { type: "text", text: "c", marks: ["bold"] },
   ]);
 });
+
+test("a run can carry several comments, sorted, and keeps them apart from its neighbours", () => {
+  const doc: RichDocument = {
+    paragraphs: [{ style_id: "body", content: [{ type: "text", text: "a ", comments: ["cmt-1"] }, { type: "text", text: "both", comments: ["cmt-1", "cmt-2"] }] }],
+  };
+  expect(fromTipTap(toTipTap(doc))).toEqual(doc);
+});

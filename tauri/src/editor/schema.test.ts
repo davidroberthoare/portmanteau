@@ -62,3 +62,13 @@ test("only web addresses can be links", () => {
   expect(JSON.stringify(runs)).not.toContain("javascript");
   editor.destroy();
 });
+
+test("two comments can lie on the same text, and one can be taken off alone", () => {
+  const editor = make(toTipTap({ paragraphs: [{ style_id: "body", content: [{ type: "text", text: "hello world" }] }] }));
+  const type = editor.schema.marks.comment;
+  editor.view.dispatch(editor.state.tr.addMark(1, 6, type.create({ id: "cmt-b" })).addMark(1, 12, type.create({ id: "cmt-a" })));
+  const runs = () => fromTipTap(editor.getJSON() as never).paragraphs[0].content.map((c) => (c.type === "text" ? [c.text, c.comments] : c.type));
+  expect(runs()).toEqual([["hello", ["cmt-a", "cmt-b"]], [" world", ["cmt-a"]]]);
+  editor.view.dispatch(editor.state.tr.removeMark(1, 12, type.create({ id: "cmt-b" })));
+  expect(runs()).toEqual([["hello world", ["cmt-a"]]]);
+});

@@ -268,15 +268,15 @@ const Highlight = Mark.create({
   },
 });
 
-/** A comment on a stretch of text: the writer's note to self, kept with the text and never printed. */
+/** Points the text at a comment kept on the document. Several can lie on the same text (`excludes: ""`); never printed. */
 export const Comment = Mark.create({
   name: "comment",
   inclusive: false,
   excludes: "",
   addAttributes() {
-    return { text: { default: "", parseHTML: (el: HTMLElement) => el.getAttribute("data-comment") ?? "", renderHTML: (a: Record<string, unknown>) => ({ "data-comment": a.text as string }) } };
+    return { id: { default: "", parseHTML: (el: HTMLElement) => el.getAttribute("data-comment-id") ?? "", renderHTML: (a: Record<string, unknown>) => ({ "data-comment-id": a.id as string }) } };
   },
-  parseHTML: () => [{ tag: "span[data-comment]" }],
+  parseHTML: () => [{ tag: "span[data-comment-id]" }],
   renderHTML: ({ HTMLAttributes }) => ["span", { ...HTMLAttributes, class: "pm-comment" }, 0],
 });
 

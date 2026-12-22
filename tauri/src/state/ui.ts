@@ -54,6 +54,12 @@ interface UiState {
   /** The spelling and grammar panel beside the page. */
   commentsOpen: boolean;
   setCommentsOpen: (open: boolean) => void;
+  /** A comment being written but not yet saved: the document and the text it will be on. */
+  commentDraft: { docId: string; from: number; to: number } | null;
+  setCommentDraft: (draft: { docId: string; from: number; to: number } | null) => void;
+  /** A comment the panel should bring into view (double-clicked in the text). */
+  commentFocus: string | null;
+  setCommentFocus: (id: string | null) => void;
   checksOpen: boolean;
   setChecksOpen: (open: boolean) => void;
   /** Text handed to the Search page from the top bar, and a match the editor should select once its document has loaded. */
@@ -116,7 +122,11 @@ export const useUi = create<UiState>((set, get) => ({
   setStatsOpen: (statsOpen) => set({ statsOpen }),
   toggleGrammar: () => set((s) => ({ grammar: !s.grammar })),
   commentsOpen: false,
-  setCommentsOpen: (commentsOpen) => set({ commentsOpen }),
+  setCommentsOpen: (commentsOpen) => set(commentsOpen ? { commentsOpen } : { commentsOpen, commentDraft: null }),
+  commentDraft: null,
+  setCommentDraft: (commentDraft) => set({ commentDraft }),
+  commentFocus: null,
+  setCommentFocus: (commentFocus) => set({ commentFocus }),
   checksOpen: false,
   setChecksOpen: (checksOpen) => set({ checksOpen }),
   say: (text, error = false, action) => set({ message: { text, error, action } }),

@@ -1,103 +1,196 @@
 import { useEditorState, type Editor } from "@tiptap/react";
+import { useEffect, useRef, useState } from "react";
+import { api, type CommentRow } from "../api";
+import { confirm } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { commentIdsAt, commentRange, markComment, unmarkComment } from "./comments";
+import { pmPosToDocChar } from "./positions";
 import css from "./editor.module.css";
 
-export interface Found { from: number; to: number; text: string; quote: string }
+/** A passage as one short line: no picture or footnote markers. */
+const quoted = (text: string) => {
+  const clean = text.replace(/[\uE000\uFFFC]/g, "").replace(/[\n\u2028]+/g, " ");
+  return clean.length > 60 ? `${clean.slice(0, 60)}…` : clean;
+};
 
-/** Every comment of the open document, in reading order: where it sits, the text it is on, what it says. */
-export function findComments(editor: { state: { doc: Editor["state"]["doc"] } }): Found[] {
-  const out: Found[] = [];
-  editor.state.doc.descendants((node, pos) => {
-    if (!node.isText) return true;
-    const mark = node.marks.find((m) => m.type.name === "comment");
-    if (!mark) return true;
-    const last = out[out.length - 1];
-    const text = (mark.attrs.text as string) ?? "";
-    if (last && last.to === pos && last.text === text) {
-      last.to = pos + node.nodeSize;
-      last.quote += node.text ?? "";
-    } else out.push({ from: pos, to: pos + node.nodeSize, text, quote: node.text ?? "" });
-    return true;
-  });
-  return out;
-}
+const who = (author: string) => author || tr("You");
 
-let counted: { doc: unknown; n: number } | null = null;
-/** How many comments the document holds; walks the text only when it changed since the last call (this runs on every keystroke). */
-export function countComments(editor: Editor): number {
-  const doc = editor.state.doc;
-  if (counted?.doc === doc) return counted.n;
-  let n = 0;
-  doc.descendants((node) => {
-    if (node.isText && node.marks.some((m) => m.type.name === "comment")) n++;
-    return true;
-  });
-  counted = { doc, n };
-  return n;
-}
-
-/** The comment at the caret (or the word there, when nothing is selected): puts a new, empty comment on it. */
-export function addComment(editor: Editor) {
-  let { from, to } = editor.state.selection;
-  if (from === to) {
-    const $pos = editor.state.doc.resolve(from);
-    const text = $pos.parent.textContent;
-    let a = $pos.parentOffset;
-    let b = a;
-    while (a > 0 && /\S/.test(text[a - 1])) a--;
-    while (b < text.length && /\S/.test(text[b])) b++;
-    if (a === b) return false;
-    from = $pos.start() + a;
-    to = $pos.start() + b;
-  }
-  editor.chain().focus().setTextSelection({ from, to }).setMark("comment", { text: "" }).run();
-  useUi.getState().setCommentsOpen(true);
-  return true;
-}
-
-/** The side panel of comments: edit what each says, jump to it, or remove it (the text stays). */
-export function CommentsPanel({ editor }: { editor: Editor }) {
-  const close = useUi((s) => s.setCommentsOpen);
-  const state = useEditorState({
-    editor,
-    selector: ({ editor: e }) => ({ found: findComments(e), at: e.state.selection.from }),
-    equalityFn: (a, b) => !!b && a.at === b.at && JSON.stringify(a.found) === JSON.stringify(b.found),
-  });
-  const setText = (c: Found, text: string) => {
-    const type = editor.schema.marks.comment;
-    const tr1 = editor.state.tr.removeMark(c.from, c.to, type).addMark(c.from, c.to, type.create({ text }));
-    editor.view.dispatch(tr1);
+/** A box for writing: Ctrl/Cmd+Enter saves, Escape leaves. */
+function Compose({ label, initial = "", save, cancel }: { label: string; initial?: string; save: (text: string) => Promise<void>; cancel: () => void }) {
+  const [text, setText] = useState(initial);
+  const [busy, setBusy] = useState(false);
+  const send = () => {
+    if (busy || !text.trim()) return;
+    setBusy(true);
+    void save(text).finally(() => setBusy(false));
   };
-  const remove = (c: Found) => editor.view.dispatch(editor.state.tr.removeMark(c.from, c.to, editor.schema.marks.comment));
-  const go = (c: Found) => editor.chain().focus().setTextSelection({ from: c.from, to: c.to }).scrollIntoView().run();
+  return (
+    <div className={css.compose}>
+      <textarea
+        rows={3}
+        autoFocus
+        value={text}
+        aria-label={label}
+        placeholder={tr("Write a comment…")}
+        onChange={(e) => setText(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
+          else if (e.key === "Escape") { e.preventDefault(); cancel(); }
+        }}
+      />
+      <div className={css.commentActions}>
+        <button type="button" className={css.linkButton} onClick={cancel}>{tr("Cancel")}</button>
+        <button type="button" className={css.linkButton} disabled={busy || !text.trim()} onClick={send}>{tr("Save")}</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The side panel of comments: who said what about which passage. `flush` saves what is typed, so the
+ * core sees the same text the editor does; `reload` re-reads the list.
+ */
+export function CommentsPanel({ editor, docId, comments, reload, flush }: {
+  editor: Editor;
+  docId: string;
+  comments: CommentRow[];
+  reload: () => Promise<void>;
+  flush: () => Promise<void>;
+}) {
+  const close = useUi((s) => s.setCommentsOpen);
+  const draft = useUi((s) => (s.commentDraft?.docId === docId ? s.commentDraft : null));
+  const setDraft = useUi((s) => s.setCommentDraft);
+  const focused = useUi((s) => s.commentFocus);
+  const setFocused = useUi((s) => s.setCommentFocus);
+  // The entry to mark: the one asked for, until the caret moves into other commented text.
+  const [current, setCurrent] = useState<string | null>(null);
+  const atCaret = useEditorState({ editor, selector: ({ editor: e }) => commentIdsAt(e.state.doc, e.state.selection.from)[0] ?? null });
+  useEffect(() => { if (atCaret) setCurrent(atCaret); }, [atCaret]);
+  const say = useUi((s) => s.say);
+  const [showResolved, setShowResolved] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [replying, setReplying] = useState<string | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  // Where the unsaved comment goes moves with the text typed around it.
+  const target = useRef(draft);
+  target.current = draft;
+  useEffect(() => {
+    const map = ({ transaction }: { transaction: { docChanged: boolean; mapping: { map: (pos: number, assoc?: number) => number } } }) => {
+      const at = target.current;
+      if (!at || !transaction.docChanged) return;
+      const next = { docId: at.docId, from: transaction.mapping.map(at.from, 1), to: transaction.mapping.map(at.to, -1) };
+      target.current = next;
+      setDraft(next);
+    };
+    editor.on("transaction", map);
+    return () => void editor.off("transaction", map);
+  }, [editor, setDraft]);
+  useEffect(() => {
+    if (!focused) return;
+    if (comments.find((c) => c.id === focused)?.resolved) setShowResolved(true);
+    const entry = list.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(focused)}"]`);
+    if (!entry) return; // the list or the resolved ones are not shown yet
+    setCurrent(focused);
+    entry.scrollIntoView({ block: "nearest" });
+    entry.focus();
+    setFocused(null); // once: a later reload must not pull the keyboard back here
+  }, [focused, comments, showResolved, setFocused]);
+
+  const run = async (work: () => Promise<unknown>) => {
+    try {
+      await work();
+      await reload();
+    } catch (e) {
+      say((e as Error).message, true);
+    }
+  };
+  const add = (text: string) => run(async () => {
+    await flush();
+    const at = target.current;
+    if (!at) return;
+    const made = await api.commentAdd({ id: docId, start: pmPosToDocChar(editor.state.doc, at.from), end: pmPosToDocChar(editor.state.doc, at.to), text });
+    // Typing while the command ran has moved the target.
+    const now = target.current ?? at;
+    markComment(editor, now.from, now.to, made.id);
+    setDraft(null);
+  });
+  const remove = async (c: CommentRow) => {
+    if (!(await confirm(tr("Delete this comment?"), tr("Delete"), tr("Cancel"), tr("Delete")))) return;
+    await run(async () => {
+      await api.commentDelete({ id: docId, comment: c.id });
+      unmarkComment(editor, c.id);
+    });
+  };
+  const go = (c: CommentRow) => {
+    const range = commentRange(editor.state.doc, c.id);
+    if (range) editor.chain().focus().setTextSelection(range).scrollIntoView().run();
+  };
+
+  const shown = comments.filter((c) => showResolved || !c.resolved);
+  const placed = shown.filter((c) => c.attached);
+  const lost = shown.filter((c) => !c.attached);
+  const resolvedCount = comments.filter((c) => c.resolved).length;
+
+  const entry = (c: CommentRow) => (
+    <li key={c.id} data-id={c.id} tabIndex={-1} data-current={current === c.id || undefined} data-resolved={c.resolved || undefined}>
+      {c.attached ? (
+        <button type="button" className={css.commentQuote} onClick={() => go(c)} title={tr("Show in the text")}>“{quoted(c.passage ?? c.quote)}”</button>
+      ) : (
+        <span className={css.commentQuote}>“{quoted(c.quote)}”</span>
+      )}
+      <span className={css.commentHead}><strong>{who(c.author)}</strong> <span>{c.created}</span></span>
+      {editing === c.id ? (
+        <Compose label={tr("Edit comment")} initial={c.text} cancel={() => setEditing(null)} save={(text) => run(async () => { await api.commentUpdate({ id: docId, comment: c.id, text }); setEditing(null); })} />
+      ) : (
+        <p className={css.commentText}>{c.text}</p>
+      )}
+      {c.replies.map((r) => (
+        <div key={r.id} className={css.commentReply}>
+          <span className={css.commentHead}><strong>{who(r.author)}</strong> <span>{r.created}</span></span>
+          <p className={css.commentText}>{r.text}</p>
+        </div>
+      ))}
+      {replying === c.id && (
+        <Compose label={tr("Reply")} cancel={() => setReplying(null)} save={(text) => run(async () => { await api.commentReply({ id: docId, comment: c.id, text }); setReplying(null); })} />
+      )}
+      <div className={css.commentActions}>
+        <button type="button" className={css.linkButton} onClick={() => setReplying(c.id)}>{tr("Reply")}</button>
+        <button type="button" className={css.linkButton} onClick={() => void run(() => api.commentUpdate({ id: docId, comment: c.id, resolved: !c.resolved }))}>{c.resolved ? tr("Reopen") : tr("Resolve")}</button>
+        {c.author === "" && <button type="button" className={css.linkButton} onClick={() => setEditing(c.id)}>{tr("Edit")}</button>}
+        <button type="button" className={css.linkButton} onClick={() => void remove(c)}>{tr("Delete")}</button>
+      </div>
+    </li>
+  );
+
   return (
     <aside className={css.checksPanel} aria-label={tr("Comments")}>
       <div className={css.checksHead}>
         <strong>{tr("Comments")}</strong>
         <button type="button" className={css.tool} aria-label={tr("Close")} title={tr("Close")} onClick={() => close(false)}>×</button>
       </div>
-      <p className={css.hint} style={{ margin: 0 }}>{tr("Notes to yourself on the text. They are never printed.")}</p>
-      {state.found.length === 0 && <p className={css.hint}>{tr("No comments yet. Select some text and choose Comment.")}</p>}
-      <ul className={css.commentList}>
-        {state.found.map((c) => {
-          const here = state.at >= c.from && state.at <= c.to;
-          return (
-            <li key={c.from} data-from={c.from} data-current={here || undefined}>
-              <button type="button" className={css.commentQuote} onClick={() => go(c)} title={tr("Show in the text")}>“{c.quote.length > 60 ? `${c.quote.slice(0, 60)}…` : c.quote}”</button>
-              <textarea
-                rows={3}
-                value={c.text}
-                autoFocus={c.text === ""}
-                placeholder={tr("Write a comment…")}
-                aria-label={trf("Comment on “{text}”", { text: c.quote.slice(0, 30) })}
-                onChange={(e) => setText(c, e.target.value)}
-              />
-              <button type="button" className={css.linkButton} onClick={() => remove(c)}>{tr("Remove comment")}</button>
-            </li>
-          );
-        })}
-      </ul>
+      <p className={css.hint} style={{ margin: 0 }}>{tr("Comments are never printed.")}</p>
+      {resolvedCount > 0 && (
+        <label className={css.hint}>
+          <input type="checkbox" checked={showResolved} onChange={(e) => setShowResolved(e.target.checked)} /> {trf("Show resolved ({count})", { count: resolvedCount })}
+        </label>
+      )}
+      <div className={css.commentScroll} ref={list}>
+        {draft && (
+          <div className={css.commentDraft}>
+            <span className={css.commentQuote}>“{quoted(editor.state.doc.textBetween(draft.from, draft.to, " "))}”</span>
+            <Compose label={tr("New comment")} cancel={() => setDraft(null)} save={add} />
+          </div>
+        )}
+        {!draft && comments.length === 0 && <p className={css.hint}>{tr("No comments yet. Select some text and choose Comment.")}</p>}
+        <ul className={css.commentList}>{placed.map(entry)}</ul>
+        {lost.length > 0 && (
+          <>
+            <h3 className={css.commentHeading}>{tr("Passage changed")}</h3>
+            <ul className={css.commentList}>{lost.map(entry)}</ul>
+          </>
+        )}
+      </div>
     </aside>
   );
 }

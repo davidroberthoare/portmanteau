@@ -18,6 +18,8 @@ import type { RichParagraph } from "./types/RichParagraph";
 import type { StyleSheet } from "./types/StyleSheet";
 import type { PageMargins } from "./types/PageMargins";
 import type { TextRun } from "./types/TextRun";
+import type { Comment } from "./types/Comment";
+import type { Reply as CommentReply } from "./types/Reply";
 
 /** What every command answers; `data` is typed per command by the wrappers below. */
 export interface Reply<T> {
@@ -179,6 +181,12 @@ export const api = {
     medium?: string;
   }) => ok(execute<Document>("document.update", args)),
   documentSnapshot: (args: { id: string; name?: string }) => ok(execute<unknown>("document.snapshot", args)),
+  commentList: (args: { id: string }) => ok(execute<CommentRow[]>("comment.list", args)),
+  /** `start`/`end` are characters over the whole document (`pmPosToDocChar`). */
+  commentAdd: (args: { id: string; start: number; end: number; text: string }) => ok(execute<Comment>("comment.add", args)),
+  commentUpdate: (args: { id: string; comment: string; text?: string; resolved?: boolean }) => ok(execute<unknown>("comment.update", args)),
+  commentReply: (args: { id: string; comment: string; text: string }) => ok(execute<unknown>("comment.reply", args)),
+  commentDelete: (args: { id: string; comment: string }) => ok(execute<unknown>("comment.delete", args)),
   checkpoints: () => ok(execute<Checkpoint[]>("project.checkpoints")),
   checkpointSave: (args: { label?: string }) => ok(execute<{ id: string }>("project.checkpoint", args)),
   checkpointDiff: (args: { id: string; document?: string }) => ok(execute<CheckpointDiff>("checkpoint.diff", args)),
@@ -256,7 +264,10 @@ export { onProjectChanged } from "./events";
 export type { ProjectChanged } from "./transport";
 export { useTransport } from "./transport";
 export const assetUrl = (path: string): string => transport().assetUrl(path);
-export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun };
+export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun, Comment, CommentReply };
+
+/** One row of `comment.list`: the record, where it is now (null when its passage is gone) and that text. */
+export type CommentRow = Comment & { start: number | null; end: number | null; attached: boolean; passage: string | null };
 
 export interface Totals { typing_secs: number; reading_secs: number; added: number; edited: number; deleted: number }
 export interface Goals { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean }

@@ -748,7 +748,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -1121,16 +1121,16 @@
       "translation": "",
       "used_in": "agent.rs"
     },
-    "Comment on “{text}”": {
-      "translation": "",
-      "used_in": "tauri/CommentsPanel.tsx"
-    },
     "Comments": {
       "context": "Button and panel title in the editor: notes to oneself attached to stretches of text, never printed.",
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx, tauri/Toolbar.tsx"
     },
-    "Comments: notes to yourself on the text (Ctrl/Cmd+Alt+M adds one)": {
+    "Comments are never printed.": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
+    },
+    "Comments on the text (Ctrl/Cmd+Alt+M adds one)": {
       "translation": "",
       "used_in": "tauri/Toolbar.tsx"
     },
@@ -1569,7 +1569,7 @@
     "Delete": {
       "context": "Button or menu item that removes something.",
       "translation": "",
-      "used_in": "appearance.rs, binder.rs, database.rs, research.rs, tauri/Binder.tsx, tauri/Database.tsx, tauri/Research.tsx, tauri/Settings.tsx"
+      "used_in": "appearance.rs, binder.rs, database.rs, research.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/Research.tsx, tauri/Settings.tsx"
     },
     "Delete document": {
       "translation": "",
@@ -1583,6 +1583,10 @@
     "Delete these {n} items and everything inside them?": {
       "translation": "",
       "used_in": "tauri/Binder.tsx"
+    },
+    "Delete this comment?": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Delete this note and its files?": {
       "translation": "",
@@ -1841,11 +1845,15 @@
     "Edit": {
       "context": "Menu name (Edit menu) and a button to change something.",
       "translation": "",
-      "used_in": "app.rs, appearance_preview.rs, compile.rs, tauri/ContextMenu.tsx, tauri/Menus.tsx"
+      "used_in": "app.rs, appearance_preview.rs, compile.rs, tauri/CommentsPanel.tsx, tauri/ContextMenu.tsx, tauri/Menus.tsx"
     },
     "Edit > Undo, or Ctrl+Z, brings it back.": {
       "translation": "",
       "used_in": "binder.rs"
+    },
+    "Edit comment": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Edit link…": {
       "context": "Menu item that opens the link dialog for an existing link.",
@@ -3130,6 +3138,10 @@
       "translation": "",
       "used_in": "app.rs, tauri/CuePopup.tsx, tauri/Menus.tsx"
     },
+    "New comment": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
+    },
     "New document": {
       "context": "Binder context-menu item: create a new document inside the selected folder.",
       "translation": "",
@@ -3391,10 +3403,6 @@
     "Notes print": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
-    },
-    "Notes to yourself on the text. They are never printed.": {
-      "translation": "",
-      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Nothing catalogued yet": {
       "context": "Empty-state message in the database.",
@@ -3745,6 +3753,10 @@
       "context": "Script element: a short direction in brackets under a character's name, e.g. (whispering).",
       "translation": "",
       "used_in": "mod.rs, script.rs, tauri/CompileStyles.tsx"
+    },
+    "Passage changed": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Paste": {
       "context": "Edit menu: paste the clipboard's text at the cursor.",
@@ -4154,10 +4166,6 @@
       "translation": "",
       "used_in": "mod.rs, project.rs, research.rs, tauri/Project.tsx, tauri/ProjectsDialog.tsx, tauri/Settings.tsx"
     },
-    "Remove comment": {
-      "translation": "",
-      "used_in": "tauri/CommentsPanel.tsx"
-    },
     "Remove link": {
       "context": "Menu item that turns a link back into plain text.",
       "translation": "",
@@ -4180,6 +4188,11 @@
     "Remove “{title}” from this browser? This cannot be undone.": {
       "translation": "",
       "used_in": "tauri/ProjectsDialog.tsx"
+    },
+    "Reopen": {
+      "context": "A button under a resolved comment: mark it as not dealt with again.",
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Repeat current": {
       "translation": "",
@@ -4248,7 +4261,7 @@
     "Reply": {
       "context": "Command desk: the answer a command gave.",
       "translation": "",
-      "used_in": "tauri/CommandDesk.tsx"
+      "used_in": "tauri/CommandDesk.tsx, tauri/CommentsPanel.tsx"
     },
     "Research": {
       "context": "Page, binder section and note type for gathered background material.",
@@ -4291,6 +4304,11 @@
     "Reset this format to base style": {
       "translation": "",
       "used_in": "compile.rs, tauri/Compile.tsx"
+    },
+    "Resolve": {
+      "context": "A button under a comment: mark it as dealt with.",
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Response": {
       "context": "Command desk: heading for the box showing the result of a command.",
@@ -4402,7 +4420,7 @@
     "Save": {
       "context": "Button that saves the project (also the confirm button of the Save as window).",
       "translation": "",
-      "used_in": "app.rs, tauri/FileMenu.tsx, tauri/Shell.tsx"
+      "used_in": "app.rs, tauri/CommentsPanel.tsx, tauri/FileMenu.tsx, tauri/Shell.tsx"
     },
     "Save a checkpoint": {
       "context": "Heading/button for saving a whole-project checkpoint.",
@@ -4765,6 +4783,10 @@
     "Show or hide Replace": {
       "translation": "",
       "used_in": "find_bar.rs, search.rs"
+    },
+    "Show resolved ({count})": {
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
     },
     "Show the binder": {
       "context": "Tooltip: open the left panel.",
@@ -6133,6 +6155,11 @@
       "translation": "",
       "used_in": "tauri/Compile.tsx"
     },
+    "You": {
+      "context": "The author name shown on the writer's own comments.",
+      "translation": "",
+      "used_in": "tauri/CommentsPanel.tsx"
+    },
     "You did what you set out to do.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -6565,6 +6592,10 @@
     "{count} documents in this compile · {words} words": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "{count} open comments": {
+      "translation": "",
+      "used_in": "tauri/Binder.tsx"
     },
     "{count} snapshots · project checkpoint {state}": {
       "translation": "",

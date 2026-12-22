@@ -196,6 +196,7 @@ export function Binder({ rows, kind }: { rows: DocumentRow[]; kind?: string }) {
               {isFolder ? <Icon.Folder size={16} className={css.folderIcon} /> : <Icon.Document size={16} className={css.rowWords} />}
               <span className={css.rowTitle}>{row.title || tr("Untitled")}</span>
               {!row.include_in_export && <span className={css.rowWords}>{tr("(excluded)")}</span>}
+              {row.open_comments > 0 && <span className={css.commentCount} title={trf("{count} open comments", { count: row.open_comments })}>{row.open_comments}</span>}
               {!isFolder && <span className={css.rowWords}>{row.words}</span>}
             </button>
           );

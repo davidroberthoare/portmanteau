@@ -19,7 +19,8 @@ import { openWebAddress } from "../api/dialogs";
 import { CheckPopover, type Popup } from "./CheckPopover";
 import { ContextMenu } from "./ContextMenu";
 import { ChecksPanel } from "./ChecksPanel";
-import { CommentsPanel, findComments } from "./CommentsPanel";
+import { CommentsPanel } from "./CommentsPanel";
+import { addComment, commentIdsAt, dropForeignComments, useComments } from "./comments";
 import { checksKey, issueAt } from "./checks";
 import { useChecks } from "./useChecks";
 import { useSettings } from "../state/settings";
@@ -74,6 +75,10 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   const lastSaved = useRef(stable(doc.content));
   const [title, setTitle] = useState(doc.title);
   const savedTitle = useRef(doc.title);
+  const { comments, reload: reloadComments } = useComments(doc.id);
+  const knownComments = useRef(new Set<string>());
+  knownComments.current = new Set(comments.map((c) => c.id));
+  useEffect(() => () => { if (useUi.getState().commentDraft?.docId === doc.id) useUi.getState().setCommentDraft(null); }, [doc.id]);
   const [zoom, setZoom] = useState(0.001); // set before the first paint, so the page never visibly shrinks
   const scroller = useRef<HTMLDivElement>(null);
 
@@ -196,15 +201,14 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
       },
       // Double-clicking commented text opens the comments panel with that comment ready to edit.
       handleDoubleClick: (view, pos) => {
-        const $pos = view.state.doc.resolve(pos);
-        const marks = [...($pos.nodeBefore?.marks ?? []), ...($pos.nodeAfter?.marks ?? [])];
-        if (!marks.some((m) => m.type.name === "comment")) return false;
+        const [id] = commentIdsAt(view.state.doc, pos);
+        if (!id) return false;
         useUi.getState().setChecksOpen(false);
         useUi.getState().setCommentsOpen(true);
-        const at = findComments(view).find((c) => pos >= c.from && pos <= c.to);
-        window.setTimeout(() => document.querySelector<HTMLTextAreaElement>(`aside[aria-label='Comments'] li[data-from='${at?.from}'] textarea`)?.focus(), 80);
+        useUi.getState().setCommentFocus(id);
         return false;
       },
+      transformPasted: (slice) => dropForeignComments(slice, knownComments.current),
       // A picture on the clipboard is stored in the project and placed at the caret.
       handlePaste: (_view, event) => {
         const file = [...(event.clipboardData?.files ?? [])].find((f) => f.type === "image/png" || f.type === "image/jpeg");
@@ -391,11 +395,13 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
       }}
     >
       {!bare && <style>{loaded.css}</style>}
+      {/* A resolved comment keeps its place but loses its highlight. */}
+      <style>{comments.filter((c) => c.resolved).map((c) => `.pm-editor span[data-comment-id="${CSS.escape(c.id)}"] { background: transparent; border-bottom: 0; cursor: text; }`).join("\n")}</style>
       <div className={css.titleRow}>
         <input className={css.title} value={title} placeholder={tr("Untitled")} aria-label={tr("Title")} onChange={(e) => setTitle(e.target.value)} onBlur={saveTitle} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
         {!bare && !focus && <button type="button" className={css.focusButton} title={tr("Focus mode (F11)")} onClick={() => useUi.getState().setFocus(true)}>{tr("Focus")}</button>}
       </div>
-      <Toolbar editor={editor} sheet={sheet} notes={!isScript} />
+      <Toolbar editor={editor} sheet={sheet} notes={!isScript} openComments={comments.filter((c) => !c.resolved).length} onComment={side ? undefined : () => void addComment(editor, doc.id)} />
       {headless && (
         <div className={css.bar} role="status">
           <span>{isScript ? tr("This scene no longer starts with a heading, so it reads as a continuation of the one before.") : tr("This chapter no longer starts with a heading, so it reads as a continuation of the one before.")}</span>
@@ -422,7 +428,7 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
           <EditorContent editor={editor} className={`pm-editor ${css.paper} ${bare ? css.bare : ""}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
           {next && <Peek row={next} way="next" pt={`${(zoom * 4) / 3}px`} />}
         </div>
-        {commentsOpen && !side && !checksOpen && <CommentsPanel editor={editor} />}
+        {commentsOpen && !side && !checksOpen && <CommentsPanel editor={editor} docId={doc.id} comments={comments} reload={reloadComments} flush={autosave.flush} />}
         {checksOpen && !side && <ChecksPanel editor={editor} english={language.startsWith("en_")} onDictionaryChanged={() => setGeneration((g) => g + 1)} />}
       </div>
     </div>

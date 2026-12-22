@@ -9,4 +9,8 @@ export type DocumentRow = { id: string, parent: string | null, title: string, ki
 /**
  * The synopsis as plain text (the corkboard's card).
  */
-synopsis: string, };
+synopsis: string, 
+/**
+ * Comments not yet resolved.
+ */
+open_comments: number, };

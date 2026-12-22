@@ -11,7 +11,6 @@ import { InsertImage } from "./InsertImage";
 import { DUAL_CHARACTER } from "./script";
 import * as Icon from "../shell/icons";
 import { checksKey } from "./checks";
-import { addComment, countComments } from "./CommentsPanel";
 
 /** Only web addresses are linked; a bare "example.com" gets https://. */
 export function normaliseUrl(input: string): string | null {
@@ -23,7 +22,15 @@ export function normaliseUrl(input: string): string | null {
 
 const ICON = 18;
 
-export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: StyleSheet; notes: boolean }) {
+export function Toolbar({ editor, sheet, notes, openComments, onComment }: {
+  editor: Editor;
+  sheet: StyleSheet;
+  notes: boolean;
+  /** Comments not yet resolved. */
+  openComments: number;
+  /** Starts a comment on the selection; left out where comments are not offered (the second editor). */
+  onComment?: () => void;
+}) {
   const checksOpen = useUi((st) => st.checksOpen);
   const commentsOpen = useUi((st) => st.commentsOpen);
   const setCommentsOpen = useUi((st) => st.setCommentsOpen);
@@ -56,7 +63,6 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
       link: e.isActive("link"),
       style: (e.getAttributes("paragraph").styleId as string | undefined) ?? sheet.default_style,
       problems: (checksKey.getState(e.state) ?? []).length,
-      comments: countComments(e),
       canUndo: e.can().undo(),
       canRedo: e.can().redo(),
     }),
@@ -73,7 +79,7 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
   };
   useEffect(() => {
     const dom = editor.view.dom;
-    const comment = () => void addComment(editor);
+    const comment = () => onComment?.();
     dom.addEventListener("pm-comment", comment);
     dom.addEventListener("pm-link", openLink);
     return () => { dom.removeEventListener("pm-link", openLink); dom.removeEventListener("pm-comment", comment); };
@@ -115,7 +121,7 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
           <Icon.FormatParallel size={ICON} />
         </button>
       )}
-      {toggle(tr("Add comment (Ctrl/Cmd+Alt+M)"), false, () => addComment(editor), <Icon.FormatComment size={ICON} />)}
+      {onComment && toggle(tr("Add comment (Ctrl/Cmd+Alt+M)"), false, onComment, <Icon.FormatComment size={ICON} />)}
       {toggle(tr("Link"), s.link, openLink, <Icon.FormatLink size={ICON} />)}
       {filesAvailable() && (
         <button type="button" className={css.tool} title={tr("Insert image…")} aria-label={tr("Insert image…")} onMouseDown={(e) => e.preventDefault()} onClick={() => setImageOpen(true)}>
@@ -135,9 +141,9 @@ export function Toolbar({ editor, sheet, notes }: { editor: Editor; sheet: Style
         </button>
       )}
       <span className={css.gap} />
-      <button type="button" className={css.checksButton} aria-pressed={commentsOpen} title={tr("Comments: notes to yourself on the text (Ctrl/Cmd+Alt+M adds one)")} onMouseDown={(e) => e.preventDefault()} onClick={() => setCommentsOpen(!commentsOpen)}>
+      <button type="button" className={css.checksButton} aria-pressed={commentsOpen} title={tr("Comments on the text (Ctrl/Cmd+Alt+M adds one)")} onMouseDown={(e) => e.preventDefault()} onClick={() => setCommentsOpen(!commentsOpen)}>
         {tr("Comments")}
-        {s.comments > 0 && <span className={css.badge}>{s.comments}</span>}
+        {openComments > 0 && <span className={css.badge}>{openComments}</span>}
       </button>
       <button type="button" className={css.checksButton} aria-pressed={checksOpen} onMouseDown={(e) => e.preventDefault()} onClick={() => setChecksOpen(!checksOpen)}>
         {tr("Proofing")}

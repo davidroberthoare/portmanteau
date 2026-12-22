@@ -23,6 +23,7 @@
 .row[aria-selected="true"] { background: var(--accent-soft); }
 .rowTitle { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowWords { color: var(--muted); font-size: var(--text-small); }
+.commentCount { min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: 11px; line-height: 16px; text-align: center; }
 .folderIcon { color: var(--folder); }
 .status { display: flex; align-items: center; gap: var(--space-2); padding: 0 14px; background: var(--panel); border-top: 1px solid var(--border); color: var(--muted); font-size: var(--text-small); }
 .dot { width: 7px; height: 7px; border-radius: 50%; }
