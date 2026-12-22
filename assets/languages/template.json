@@ -4286,6 +4286,7 @@
       "used_in": "tauri/Inspector.tsx"
     },
     "Privacy": {
+      "context": "Heading in the built-in guide to sharing: what is and is not seen by others",
       "translation": "",
       "used_in": "tauri/SharingHelp.tsx"
     },
