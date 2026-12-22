@@ -5404,6 +5404,43 @@ fn an_import_can_go_into_a_sub_folder() {
     }
 
     #[test]
+    fn a_comments_file_cannot_choose_its_name_or_reach_beyond_its_copy() {
+        use base64::Engine;
+        let send = |file: &Value| json!({"data": base64::engine::general_purpose::STANDARD.encode(file.to_string())});
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The tide went out."]);
+        let private = commented_chapter(&mut ws, &["Not shared."]);
+        let own = add_comment(&mut ws, &chapter, "out", "My note");
+        let mut sam = copy_for(&mut ws, &chapter, "Sam");
+        let theirs = add_comment(&mut sam, &chapter, "tide", "Which tide?");
+        sam.execute("comment.reply", json!({"id": chapter, "comment": theirs, "text": "Still asking"}));
+        let good: Value = serde_json::from_slice(&review::comments_file(&sam.project).unwrap()).unwrap();
+
+        let mut unknown = good.clone();
+        unknown["review_id"] = json!("review-12345678");
+        assert!(!ws.execute("review.import", send(&unknown)).ok, "a copy that was never sent");
+
+        let mut forged = good.clone();
+        forged["reader"] = json!("Your Editor");
+        forged["documents"][0]["comments"][0]["replies"][0]["author"] = json!("Your Editor");
+        // A second comment aimed at a chapter Sam was never sent, and a reply to the author's own.
+        let mut beyond = forged["documents"][0].clone();
+        beyond["id"] = json!(private);
+        beyond["comments"][0]["id"] = json!("cmt-aaaa1111");
+        forged["documents"].as_array_mut().unwrap().push(beyond);
+        let mut at_mine = forged["documents"][0]["comments"][0].clone();
+        at_mine["id"] = json!(own);
+        forged["documents"][0]["comments"].as_array_mut().unwrap().push(at_mine);
+        let done = ws.execute("review.import", send(&forged)).data;
+        assert_eq!((done["added"].as_u64(), done["skipped"].as_u64()), (Some(1), Some(2)));
+        assert!(comments_of(&mut ws, &private).is_empty());
+        let listed = comments_of(&mut ws, &chapter);
+        let added = listed.iter().find(|c| c["id"] == theirs.as_str()).unwrap();
+        assert_eq!((added["author"].as_str(), added["replies"][0]["author"].as_str()), (Some("Sam"), Some("Sam")));
+        assert!(listed.iter().find(|c| c["id"] == own.as_str()).unwrap()["replies"].as_array().unwrap().is_empty());
+    }
+
+    #[test]
     fn a_comment_only_copy_takes_comments_and_nothing_else() {
         let (ws, chapter) = secretive();
         let (bytes, _) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter]})).unwrap();

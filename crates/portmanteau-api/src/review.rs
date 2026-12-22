@@ -209,6 +209,7 @@ struct CommentsFile {
     version: u32,
     review_id: String,
     project_id: String,
+    /// For people reading the file; the name used is the one on the author's record.
     reader: String,
     documents: Vec<FileDocument>,
 }
@@ -330,32 +331,39 @@ pub struct Missing {
 /// Add a reader's comments to the project. The text itself is never changed.
 pub fn import_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, String> {
     let file = read_comments_file(project, bytes)?;
-    let record = project.reviews.iter().find(|r| r.id == file.review_id);
-    let reader = record.map(|r| r.reader.clone()).unwrap_or_else(|| Some(file.reader.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Reader".into()));
-    let dismissed: HashSet<String> = record.map(|r| r.dismissed.iter().cloned().collect()).unwrap_or_default();
-    let known = record.is_some();
+    // Only a copy this project sent: its record says who it was for and which chapters
+    // it held. The file's own idea of the reader's name is never used.
+    let record = project
+        .reviews
+        .iter()
+        .find(|r| r.id == file.review_id)
+        .ok_or_else(|| "This project has no record of sharing that copy, so its comments cannot be accepted".to_string())?;
+    let reader = record.reader.clone();
+    let shared: Option<HashSet<String>> = (!record.whole).then(|| record.documents.iter().cloned().collect());
+    let may_reply_to_own = record.can_edit;
+    let dismissed: HashSet<String> = project.reviews.iter().flat_map(|r| r.dismissed.iter().cloned()).collect();
 
     let mut out = Imported { reader: reader.clone(), ..Default::default() };
     let mut next = project.documents.clone();
     for doc in &file.documents {
         for comment in &doc.comments {
-            if dismissed.contains(&comment.id) {
+            let outside = shared.as_ref().is_some_and(|ids| !ids.contains(&doc.id));
+            if outside || dismissed.contains(&comment.id) {
                 out.skipped += 1;
                 continue;
             }
             let replies = comment.replies.iter().map(|r| {
                 let mut reply = r.clone();
-                if reply.author.is_empty() {
-                    reply.author = reader.clone();
-                }
-                reply.author = reply.author.chars().take(MAX_NAME_CHARS).collect();
+                reply.author = reader.clone();
                 reply
             });
             let here = next.iter_mut().find(|d| d.comments.iter().any(|c| c.id == comment.id));
             if let Some(target) = here {
                 let id = target.id.clone();
                 let mine = target.comments.iter_mut().find(|c| c.id == comment.id).expect("just found");
-                if mine.review_id.as_ref().is_some_and(|r| *r != file.review_id) {
+                // Another reader's comment, or (in a copy for commenting only, which
+                // never held them) one of the author's: not this file's to touch.
+                if mine.review_id.as_ref().map_or(!may_reply_to_own, |r| *r != file.review_id) {
                     out.skipped += 1;
                     continue;
                 }
@@ -410,9 +418,6 @@ pub fn import_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, 
         }
     }
     project.documents = next;
-    if !known {
-        project.reviews.push(ReviewRecord { id: file.review_id.clone(), reader, created: now_stamp(), ..Default::default() });
-    }
     project.touch();
     Ok(out)
 }
