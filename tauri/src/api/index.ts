@@ -54,6 +54,8 @@ export interface ReturnedChange {
   before: string;
   after: string;
   conflict: boolean;
+  /** Only formatting differs, so `before` and `after` read the same. */
+  formatting: boolean;
 }
 
 export interface ReturnedProposal {

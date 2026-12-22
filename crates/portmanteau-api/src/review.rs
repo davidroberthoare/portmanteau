@@ -251,21 +251,23 @@ fn pictures(doc: &RichDocument, out: &mut BTreeSet<String>) {
     }
 }
 
-/// The zip of a review copy: its files plus, unless it is the whole project, only
-/// the pictures its text uses.
+/// The zip of a review copy: its files plus only the pictures and attachments it
+/// shows or lists. A project folder keeps files that were deleted from the text, and
+/// those never go.
 pub fn review_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, String> {
-    if copy.review.as_ref().is_some_and(|r| r.whole) {
-        // An attached file goes only if the copy still lists it.
-        let listed: BTreeSet<String> = copy
-            .documents
-            .iter()
-            .flat_map(|d| d.research.iter().flat_map(|r| &r.attachments).map(|name| format!("assets/research/{}/{name}", crate::storage::safe_component(&d.id))))
-            .collect();
-        return archive::pack_zip(copy, assets.into_iter().filter(|(path, _)| !path.starts_with("assets/research/") || listed.contains(path)).collect());
-    }
     let mut used = BTreeSet::new();
     for doc in &copy.documents {
         pictures(&doc.content, &mut used);
+        pictures(&doc.synopsis, &mut used);
+        pictures(&doc.notes, &mut used);
+        let folder = crate::storage::safe_component(&doc.id);
+        used.extend(doc.research.iter().flat_map(|r| &r.attachments).map(|name| format!("assets/research/{folder}/{name}")));
+    }
+    for item in &copy.items {
+        pictures(&item.notes, &mut used);
+    }
+    if !copy.cover_image.is_empty() {
+        used.insert(format!("assets/{}", copy.cover_image.trim_start_matches("assets/")));
     }
     archive::pack_zip(copy, assets.into_iter().filter(|(path, _)| used.contains(path)).collect())
 }
@@ -572,8 +574,13 @@ pub fn import_word(project: &mut Project, file: WordComments) -> Result<Imported
     out.reader = file.comments.iter().map(|c| c.author.trim()).find(|a| !a.is_empty()).map_or_else(|| "Word".into(), |a| cut(a, MAX_NAME_CHARS));
     project.checkpoint(format!("Before comments from {}", out.reader), "review");
     let own = project.author.trim().to_string();
-    // The writer's own name, coming back from their export, means them.
-    let name = |author: &str| if author.trim() == own { String::new() } else { cut(author.trim(), MAX_NAME_CHARS) };
+    // A file can claim any name, so nothing new from it counts as the writer's own (an
+    // empty author). What the writer said themselves is recognised below by its words.
+    let name = |author: &str| match author.trim() {
+        "" => "Word".to_string(),
+        a if a == own => format!("{} (Word)", cut(a, MAX_NAME_CHARS)),
+        a => cut(a, MAX_NAME_CHARS),
+    };
     for comment in file.comments.into_iter().take(MAX_COMMENTS) {
         let id = word_id(&comment);
         let replies: Vec<Reply> = comment

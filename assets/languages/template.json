@@ -3802,6 +3802,10 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Only the formatting is different.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Only web links are opened from here.": {
       "translation": "",
       "used_in": "app.rs"

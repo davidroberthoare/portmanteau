@@ -5539,6 +5539,34 @@ fn an_import_can_go_into_a_sub_folder() {
     }
 
     #[test]
+    fn a_shared_project_takes_no_leftover_files_and_hides_no_change() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The tide went out."]);
+        ws.memory_assets.push(("assets/images/deleted-long-ago.png".into(), vec![1]));
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "can_edit": true, "whole": true})).unwrap();
+        assert!(archive::unpack_zip(&bytes).unwrap().assets.iter().all(|(p, _)| !p.contains("deleted-long-ago")));
+        ws.keep_review(record);
+
+        // A link slipped onto unchanged words, and a word made italic, are both said.
+        let mut sam = Workspace::from_zip_bytes(&bytes).unwrap();
+        let mut content = sam.project.document(&chapter).unwrap().content.clone();
+        let InlineContent::Text(run) = &mut content.paragraphs[0].content[0] else { panic!("text") };
+        run.link = Some("https://example.com/x".into());
+        sam.project.document_mut(&chapter).unwrap().content = content.clone();
+        let proposal = ws.execute("review.changes", returned(&sam));
+        let change = &proposal.data["changes"][0];
+        assert!(change["after"].as_str().unwrap().contains("<https://example.com/x>"), "{change}");
+        assert_eq!(change["formatting"], false);
+
+        let InlineContent::Text(run) = &mut content.paragraphs[0].content[0] else { panic!("text") };
+        run.link = None;
+        run.marks.push(InlineMark::Italic);
+        sam.project.document_mut(&chapter).unwrap().content = content;
+        let proposal = ws.execute("review.changes", returned(&sam));
+        assert_eq!(proposal.data["changes"][0]["formatting"], true, "{}", proposal.data);
+    }
+
+    #[test]
     fn a_reader_gets_their_own_conversations_back_and_nobody_elses() {
         let mut ws = Workspace::demo();
         ws.project.author = "Ada".into();
@@ -5919,7 +5947,8 @@ fn an_import_can_go_into_a_sub_folder() {
         let listed = comments_of(&mut ws, &chapter);
         let passages: Vec<&str> = listed.iter().map(|c| c["passage"].as_str().unwrap()).collect();
         assert_eq!(passages, ["tide", "noon.\nNobody"]);
-        assert_eq!(listed[0]["author"], "");
+        // Once lost, a file cannot bring them back as the writer's own word: anyone can type a name.
+        assert_eq!(listed[0]["author"], "Ada Marlowe (Word)");
         assert_eq!(listed[0]["replies"][0]["text"], "The spring one.");
         let again = ws.execute("review.import", json!({"path": path.display().to_string()}));
         assert_eq!(again.data["added"], 0);

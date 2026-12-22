@@ -202,6 +202,7 @@ export function ChangesDialog({ source, proposal, onClose }: { source: Returned;
                   <span className={css.muted}>{what(change)}</span>
                 </label>
                 {change.conflict && <p className={css.conflict}>{tr("This clashes with your version. Tick to use theirs; leave it unticked to keep yours.")}</p>}
+                {change.formatting && <p className={css.muted}>{tr("Only the formatting is different.")}</p>}
                 {change.before && <Version label={tr("Yours")} parts={before} mark={css.removed} />}
                 {change.after && <Version label={tr("Theirs")} parts={after} mark={css.added} />}
               </li>

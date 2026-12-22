@@ -581,3 +581,7 @@ their files; an existing file is never replaced, and removals are not carried (m
 ## 2026-12-22: attachments optional, upload progress
 
 `review.create` takes `attachments` (default true; whole-project copies). Link uploads use XMLHttpRequest for progress (`share/relay.ts`, `shell/UploadProgress.tsx`); replies sent back by a reader show no bar.
+
+## 2026-12-22: security fixes before 0.7.0
+
+A whole-project copy now takes only the pictures and attachments it shows or lists. A name in a Word file never becomes the writer (it is labelled "(Word)"). Returned changes spell out note text, web addresses and pictures, and say when only formatting differs.

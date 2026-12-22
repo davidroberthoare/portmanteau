@@ -31,6 +31,8 @@ pub struct Change {
     pub after: String,
     /// Both changed it.
     pub conflict: bool,
+    /// What differs cannot be seen in `before` and `after`: only formatting.
+    pub formatting: bool,
 }
 
 /// How to carry one change out.
@@ -53,10 +55,41 @@ fn keys(doc: &RichDocument) -> Vec<String> {
     plain.paragraphs.iter().map(|p| serde_json::to_string(p).unwrap_or_default()).collect()
 }
 
-/// Text as the writer would read it, for showing a change.
+/// Text as the writer would read it, for showing a change. Whatever accepting it
+/// would bring in is spelled out: note text, web addresses, pictures.
 fn shown(paragraphs: &[RichParagraph]) -> String {
-    let doc = RichDocument { paragraphs: paragraphs.to_vec() };
-    doc.editor_text().replace('\u{FFFC}', "▣").replace('\u{E000}', "*").replace('\u{2028}', "\n")
+    let line = |paragraph: &RichParagraph| {
+        let mut out = String::new();
+        let mut link: Option<&str> = None;
+        for item in &paragraph.content {
+            let here = match item {
+                InlineContent::Text(run) => run.link.as_deref().filter(|l| !l.starts_with("item:") && !l.starts_with(portmanteau_core::rich_text::NOTE_LINK)),
+                _ => None,
+            };
+            // One address after the whole stretch it covers, however many runs that is.
+            if link != here {
+                if let Some(done) = link {
+                    out.push_str(&format!(" <{done}>"));
+                }
+                link = here;
+            }
+            match item {
+                InlineContent::Text(run) => out.push_str(&run.text),
+                InlineContent::HardBreak => out.push('\n'),
+                InlineContent::Image(image) => {
+                    let file = image.asset_id.rsplit('/').next().unwrap_or_default();
+                    let words = [file, &image.caption, &image.alt_text].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join(" · ");
+                    out.push_str(&format!("▣ [{words}]"));
+                }
+                InlineContent::Note(note) => out.push_str(&format!(" [* {}]", shown(&note.content.paragraphs))),
+            }
+        }
+        if let Some(done) = link {
+            out.push_str(&format!(" <{done}>"));
+        }
+        out
+    };
+    paragraphs.iter().map(line).collect::<Vec<_>>().join("\n")
 }
 
 fn whole_text(doc: &RichDocument) -> String {
@@ -136,14 +169,17 @@ fn text_changes(title: &str, id: &str, base: &RichDocument, mine: &RichDocument,
             continue; // both made the same change
         }
         let replacement = theirs.paragraphs[their_range].to_vec();
+        let (before, after) = (shown(&mine.paragraphs[mine_range.clone()]), shown(&replacement));
         out.push((
+
             Change {
                 id: format!("{id}|text|{}", range.start),
                 kind: "text",
                 title: title.to_string(),
                 field: "",
-                before: shown(&mine.paragraphs[mine_range.clone()]),
-                after: shown(&replacement),
+                formatting: before == after,
+                before,
+                after,
                 conflict: mine_here,
             },
             Step::Text { doc: id.to_string(), mine: mine_range, paragraphs: replacement },
@@ -231,8 +267,14 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
             for name in attached(&doc) {
                 after.push_str(&format!("\n[{name}]"));
             }
+            let source = doc.research.as_ref().map_or(String::new(), |r| r.source.clone());
+            for extra in [whole_text(&doc.synopsis), whole_text(&doc.notes), doc.label.clone(), doc.status.clone(), source] {
+                if !extra.is_empty() {
+                    after.push_str(&format!("\n\n{extra}"));
+                }
+            }
             (
-                Change { id: format!("{}|{kind}", doc.id), kind, title: doc.title.clone(), field: "", before: String::new(), after, conflict },
+                Change { id: format!("{}|{kind}", doc.id), kind, title: doc.title.clone(), field: "", before: String::new(), after, conflict, formatting: false },
                 Step::Add { doc: Box::new(doc) },
             )
         };
@@ -252,7 +294,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
                         continue;
                     }
                     out.push((
-                        Change { id: format!("{id}|{f}"), kind: "field", title: name.clone(), field: f, before: my_shown, after: their_shown, conflict: my != old },
+                        Change { id: format!("{id}|{f}"), kind: "field", title: name.clone(), field: f, formatting: my_shown == their_shown, before: my_shown, after: their_shown, conflict: my != old },
                         Step::Field { doc: id.clone(), field: f, theirs: Box::new(theirs_doc.clone()) },
                     ));
                 }
@@ -262,7 +304,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
                     let have = attached(&m).join("\n");
                     let after = attached(&m).iter().chain(&new).cloned().collect::<Vec<_>>().join("\n");
                     out.push((
-                        Change { id: format!("{id}|attachments"), kind: "field", title: name.clone(), field: "attachments", before: have, after, conflict: false },
+                        Change { id: format!("{id}|attachments"), kind: "field", title: name.clone(), field: "attachments", before: have, after, conflict: false, formatting: false },
                         Step::Attach { doc: id.clone(), names: new },
                     ));
                 }
@@ -270,7 +312,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
                 if was != now && here != now {
                     let folder = |p: &Option<String>| p.as_deref().and_then(|p| mine.document(p).or_else(|| theirs.document(p))).map(|d| d.title.clone()).unwrap_or_default();
                     out.push((
-                        Change { id: format!("{id}|move"), kind: "move", title: name.clone(), field: "", before: folder(&here), after: folder(&now), conflict: here != was },
+                        Change { id: format!("{id}|move"), kind: "move", title: name.clone(), field: "", before: folder(&here), after: folder(&now), conflict: here != was, formatting: false },
                         Step::Move { doc: id.clone(), parent: now },
                     ));
                 }
@@ -286,7 +328,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
         }
         let Some(m) = mine.document(&b.id) else { continue };
         out.push((
-            Change { id: format!("{}|delete", b.id), kind: "delete", title: m.title.clone(), field: "", before: whole_text(&m.content), after: String::new(), conflict: changed(b, m) },
+            Change { id: format!("{}|delete", b.id), kind: "delete", title: m.title.clone(), field: "", before: whole_text(&m.content), after: String::new(), conflict: changed(b, m), formatting: false },
             Step::Delete { doc: b.id.clone() },
         ));
     }
@@ -315,7 +357,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
         let key = here.clone().unwrap_or_default();
         let title = here.as_deref().and_then(|p| mine.document(p)).map(|d| d.title.clone()).unwrap_or_default();
         out.push((
-            Change { id: format!("{key}|order"), kind: "order", title, field: "", before: listing(&mine_now), after: listing(&their_now), conflict: mine_now != was },
+            Change { id: format!("{key}|order"), kind: "order", title, field: "", before: listing(&mine_now), after: listing(&their_now), conflict: mine_now != was, formatting: false },
             Step::Order { parent: here, sequence: their_now },
         ));
     }
@@ -333,8 +375,9 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
                 (Some(b), None) if item_key(t) != item_key(b) => ("item_new", true),
                 _ => continue,
             };
+            let (before, after) = (m.map(item_shown).unwrap_or_default(), item_shown(t));
             out.push((
-                Change { id: format!("{}|{kind}", t.id), kind, title: t.title.clone(), field: "", before: m.map(item_shown).unwrap_or_default(), after: item_shown(t), conflict },
+                Change { id: format!("{}|{kind}", t.id), kind, title: t.title.clone(), field: "", formatting: before == after, before, after, conflict },
                 Step::Item { item: Box::new(t.clone()) },
             ));
         }
@@ -344,7 +387,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
             }
             let Some(m) = mine.items.iter().find(|i| i.id == b.id) else { continue };
             out.push((
-                Change { id: format!("{}|item_delete", b.id), kind: "item_delete", title: m.title.clone(), field: "", before: item_shown(m), after: String::new(), conflict: item_key(m) != item_key(b) },
+                Change { id: format!("{}|item_delete", b.id), kind: "item_delete", title: m.title.clone(), field: "", before: item_shown(m), after: String::new(), conflict: item_key(m) != item_key(b), formatting: false },
                 Step::ItemDelete { id: b.id.clone() },
             ));
         }
