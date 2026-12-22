@@ -5615,6 +5615,37 @@ fn an_import_can_go_into_a_sub_folder() {
     }
 
     #[test]
+    fn a_returned_copy_cannot_reach_what_was_not_sent_or_touch_the_fixed_folders() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["One."]);
+        let private = commented_chapter(&mut ws, &["Secret."]);
+        let draft = ws.project.documents.iter().find(|d| d.is_special_folder() && d.title == "Draft").unwrap().id.clone();
+        let items = ws.project.items.len();
+        let mut sam = editable_copy(&mut ws, &chapter, false);
+        // A doctored copy: claims to be the whole project, carries a chapter it was never
+        // sent, a database entry, and a renamed Draft folder.
+        sam.project.review.as_mut().unwrap().whole = true;
+        let mut extra = ws.project.document(&private).unwrap().clone();
+        extra.content = RichDocument::from_plain_text("Overwritten.", "body");
+        sam.project.documents.push(extra);
+        sam.project.items.push(portmanteau_core::DatabaseItem::new(portmanteau_core::ItemKind::Character, "Intruder"));
+        if let Some(d) = sam.project.documents.iter_mut().find(|d| d.title == "Draft") {
+            d.id = draft.clone();
+            d.title = "Mine now".into();
+        }
+        for round in 0..2 {
+            let list = changes(&mut ws, &returned(&sam));
+            assert!(list.is_empty(), "round {round}: {list:?}");
+            let mut apply = returned(&sam);
+            apply["accept"] = json!([]);
+            assert!(ws.execute("review.apply", apply).ok);
+        }
+        assert_eq!(lines_of(&ws, &private), "Secret.");
+        assert_eq!(ws.project.items.len(), items);
+        assert_eq!(ws.project.document(&draft).unwrap().title, "Draft");
+    }
+
+    #[test]
     fn a_returned_copy_must_be_one_that_was_sent() {
         let mut ws = Workspace::demo();
         let chapter = commented_chapter(&mut ws, &["One."]);

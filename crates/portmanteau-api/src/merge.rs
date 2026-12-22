@@ -179,7 +179,20 @@ fn sound_id(id: &str) -> bool {
     !id.is_empty() && id.len() <= 60 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
 }
 
-fn compare(base: &Project, mine: &Project, theirs: &Project) -> Vec<(Change, Step)> {
+/// The returned file says what it likes; only what was sent, and what is new, is heard.
+/// Whether the database travelled comes from this project's own record.
+fn confine(mine: &Project, base: &Project, theirs: &mut Project, whole: bool) {
+    let shared: HashSet<&str> = base.documents.iter().map(|d| d.id.as_str()).collect();
+    theirs.documents.retain(|d| shared.contains(d.id.as_str()) || mine.document(&d.id).is_none());
+    if whole {
+        let sent: HashSet<&str> = base.items.iter().map(|i| i.id.as_str()).collect();
+        theirs.items.retain(|i| sent.contains(i.id.as_str()) || !mine.items.iter().any(|m| m.id == i.id));
+    } else {
+        theirs.items.clear();
+    }
+}
+
+fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec<(Change, Step)> {
     let mut out = Vec::new();
     let find = |project: &'_ Project, id: &str| -> Option<Document> { project.document(id).cloned() };
     // Their fixed folders are mine, whatever ids a copy gave them.
@@ -194,7 +207,9 @@ fn compare(base: &Project, mine: &Project, theirs: &Project) -> Vec<(Change, Ste
     // Documents they added or changed, in their reading order (folders before what is in them).
     for theirs_doc in theirs.ordered_documents() {
         let id = theirs_doc.id.clone();
-        if !sound_id(&id) || theirs_doc.is_special_folder() {
+        // The fixed folders are the author's: not renamed or moved, whatever a file claims.
+        let fixed = |p: &Project| p.document(&id).is_some_and(Document::is_special_folder);
+        if !sound_id(&id) || theirs_doc.is_special_folder() || fixed(mine) || fixed(base) {
             continue;
         }
         let mine_doc = find(mine, &id);
@@ -290,7 +305,7 @@ fn compare(base: &Project, mine: &Project, theirs: &Project) -> Vec<(Change, Ste
     }
 
     // The story database travels only with the whole project.
-    if theirs.review.as_ref().is_some_and(|r| r.whole) {
+    if whole {
         let item_key = |i: &DatabaseItem| format!("{}\n{:?}\n{}\n{}", i.title, i.kind, i.tags.join(","), keys(&i.notes).concat());
         let item_shown = |i: &DatabaseItem| [i.title.clone(), i.tags.join(", "), whole_text(&i.notes)].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n");
         for t in theirs.items.iter().filter(|i| sound_id(&i.id)) {
@@ -323,13 +338,14 @@ fn compare(base: &Project, mine: &Project, theirs: &Project) -> Vec<(Change, Ste
 
 /// A returned copy, checked against the record of what was sent.
 struct Returned {
+    whole: bool,
     theirs: Project,
     base: Project,
     record: usize,
     reader: String,
 }
 
-fn check(mine: &Project, theirs: Project) -> Result<Returned, String> {
+fn check(mine: &Project, mut theirs: Project) -> Result<Returned, String> {
     let info = theirs.review.as_ref().ok_or_else(|| "That zip is not a copy that was shared from here".to_string())?;
     if info.project_id != mine.id {
         return Err("That copy belongs to a different project".into());
@@ -341,7 +357,9 @@ fn check(mine: &Project, theirs: Project) -> Result<Returned, String> {
         .ok_or_else(|| "This project has no record of sharing that copy for editing".to_string())?;
     let base: Project = serde_json::from_str(&mine.reviews[record].base).map_err(|_| "The record of what was sent is missing or damaged".to_string())?;
     let reader = mine.reviews[record].reader.clone();
-    Ok(Returned { theirs, base, record, reader })
+    let whole = mine.reviews[record].whole;
+    confine(mine, &base, &mut theirs, whole);
+    Ok(Returned { whole, theirs, base, record, reader })
 }
 
 /// What can be shown before anything is decided.
@@ -355,7 +373,7 @@ pub struct Proposal {
 
 pub fn propose(mine: &Project, theirs: Project) -> Result<Proposal, String> {
     let returned = check(mine, theirs)?;
-    let changes = compare(&returned.base, mine, &returned.theirs).into_iter().map(|(change, _)| change).collect();
+    let changes = compare(&returned.base, mine, &returned.theirs, returned.whole).into_iter().map(|(change, _)| change).collect();
     // Count on a throwaway copy, so nothing here changes.
     let mut trial = mine.clone();
     let comments = merge_comments(&mut trial, &returned)?;
@@ -392,7 +410,7 @@ fn merge_comments(project: &mut Project, returned: &Returned) -> Result<usize, S
 /// returned becomes the new base, so it is not offered again.
 pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<Applied, String> {
     let returned = check(mine, theirs)?;
-    let mut steps: Vec<(Change, Step)> = compare(&returned.base, mine, &returned.theirs).into_iter().filter(|(c, _)| accept.contains(&c.id)).collect();
+    let mut steps: Vec<(Change, Step)> = compare(&returned.base, mine, &returned.theirs, returned.whole).into_iter().filter(|(c, _)| accept.contains(&c.id)).collect();
     let mut applied = Applied { reader: returned.reader.clone(), accepted: steps.len(), comments: 0, documents: Vec::new() };
     mine.checkpoint(format!("Before changes from {}", returned.reader), "review");
 
@@ -421,7 +439,8 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
                 }
             }
             Step::Field { doc, field, theirs } => {
-                if let Some(d) = mine.document_mut(&doc) {
+                let claims = field == "title" && mine.document(&doc).is_some_and(|d| Document { title: theirs.title.clone(), ..d.clone() }.is_special_folder());
+                if let Some(d) = mine.document_mut(&doc).filter(|_| !claims) {
                     match field {
                         "title" => d.title = theirs.title,
                         "synopsis" => d.synopsis = theirs.synopsis,
@@ -456,7 +475,8 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
                     }
                     true
                 };
-                if parent.as_deref().is_none_or(|p| mine.document(p).is_some()) && !inside(parent.clone()) {
+                let claims = mine.document(&doc).is_some_and(|d| Document { parent: parent.clone(), ..d.clone() }.is_special_folder());
+                if !claims && parent.as_deref().is_none_or(|p| mine.document(p).is_some()) && !inside(parent.clone()) {
                     let order = mine.documents.iter().filter(|d| d.parent == parent).map(|d| d.order + 1).max().unwrap_or(0);
                     if let Some(d) = mine.document_mut(&doc) {
                         d.parent = parent;
