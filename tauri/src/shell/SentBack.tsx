@@ -66,9 +66,10 @@ export async function bringHome(source: Returned, edited: boolean): Promise<Sent
 }
 
 /** *Send comments back* / *Send changes back*, from a copy someone sent. */
-export async function sendBack(info: ProjectInfo) {
+/** True once it has been sent or saved. */
+export async function sendBack(info: ProjectInfo): Promise<boolean> {
   const review = info.review;
-  if (!review) return;
+  if (!review) return false;
   const say = useUi.getState().say;
   // "Your name" is what a new project is called before the author writes theirs.
   const author = info.author.trim() === "Your name" ? "" : info.author.trim();
@@ -79,7 +80,7 @@ export async function sendBack(info: ProjectInfo) {
       const bytes = fromBase64((await api.reviewReturnData()).data);
       await reply(link.server, link.id, await encrypt(link.key, "reply", bytes));
       say(author ? trf("Sent to {author}.", { author }) : tr("Sent to the author."));
-      return;
+      return true;
     } catch (e) {
       // Fall through to saving a file, so their work can still get home.
       say((e as Error).message, true);
@@ -88,13 +89,15 @@ export async function sendBack(info: ProjectInfo) {
   const name = `${fileSlug(info.title || tr("Untitled"))}-${review.can_edit ? "changes" : "comments"}-from-${fileSlug(review.reader)}${review.can_edit ? ".portmanteau.zip" : ".json"}`;
   try {
     const path = await pickSavePath(review.can_edit ? tr("Save your changes") : tr("Save your comments"), name);
-    if (!path) return;
+    if (!path) return false;
     await api.reviewReturn({ path });
     say(author
       ? trf("Saved. Now email that file to {author}.", { author })
       : tr("Saved. Now email that file to the author."));
+    return true;
   } catch (e) {
     say((e as Error).message, true);
+    return false;
   }
 }
 

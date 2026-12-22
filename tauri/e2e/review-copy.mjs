@@ -92,6 +92,13 @@ try {
   const saved = (await call("project.info", {})).data;
   check(saved.dirty === false, "the comment was saved without being asked");
   await b.saveScreenshot(resolve(shots, "review-reader.png"));
+
+  // Leaving the copy brings back the full interface. With nothing left unsent there is no question.
+  await call("comment.delete", { id: chapter.id, comment: listed[0].id });
+  await sleep(1500);
+  await click("Finished commenting");
+  await sleep(1500);
+  check(await b.execute(() => document.body.textContent.includes("Compile") && !document.body.textContent.includes("Copy for Sam")), "finishing returns to the full interface");
 } finally {
   await session?.deleteSession().catch(() => {});
   driver.kill();

@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { api, type DocumentRow, type ProjectInfo, type ReviewInfo } from "../api";
+import { confirm } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
@@ -22,6 +23,15 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
   const list = shareableRows(rows).filter((r) => r.texts.length > 0);
   const chapters = list.filter((r) => r.row.kind !== "Folder").map((r) => r.row);
   const selected = chapters.find((r) => r.id === selectedId) ?? chapters[0] ?? null;
+  // Whether what is here now has gone back; a new comment means it has not.
+  const comments = chapters.reduce((sum, row) => sum + row.open_comments, 0);
+  const [sent, setSent] = useState(false);
+  useEffect(() => setSent(false), [comments]);
+  const finish = async () => {
+    if (!sent && (comments > 0 || (info.dirty && !info.path))
+      && !(await confirm(tr("You have not sent your comments back yet. Close this copy anyway?"), tr("Close anyway"), tr("Cancel"), tr("Finished commenting")))) return;
+    await api.copyClose().catch((e: Error) => say(e.message, true));
+  };
   // Comments are kept as they are made, when the copy has a folder to keep them in.
   useEffect(() => {
     if (info.dirty && info.path) void api.projectSave({}).catch((e: Error) => say(e.message, true));
@@ -35,7 +45,9 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
         <span className={css.muted}>{trf("Copy for {reader} to comment on", { reader: review.reader })}</span>
         <span className={css.spacer} />
         {!info.path && <button type="button" className={css.pagedToggle} onClick={() => void actions.save()}>{tr("Save")}</button>}
-        <button type="button" className={css.reviewSend} onClick={() => void sendBack(info)}>{tr("Send comments back")}</button>
+        <button type="button" className={css.reviewSend} onClick={() => void sendBack(info).then((done) => done && setSent(true))}>{tr("Send comments back")}</button>
+        {/* In the browser, "Projects in this browser…" is the way out. */}
+        {!onProjects && <button type="button" className={css.pagedToggle} onClick={() => void finish()}>{tr("Finished commenting")}</button>}
         {onProjects && <button type="button" className={css.pagedToggle} onClick={onProjects}>{tr("Projects in this browser…")}</button>}
         <button type="button" className={css.pagedToggle} onClick={() => void actions.openZip()}>{tr("Open project zip…")}</button>
       </header>

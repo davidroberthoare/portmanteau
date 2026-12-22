@@ -183,6 +183,8 @@ export const api = {
   languageImport: (path: string) => call<string>("language_import", { path }),
   languageExport: (text: string, path: string) => call<void>("language_export", { text, path }),
   welcomeLocalize: (code: string) => call<void>("welcome_localize", { code }),
+  /** Desktop only: leave a copy someone sent and go back to the writer's own project. */
+  copyClose: () => call<void>("copy_close"),
   languagesUser: () => call<{ id: string; json: unknown }[]>("languages_user"),
   themesUser: () => call<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),

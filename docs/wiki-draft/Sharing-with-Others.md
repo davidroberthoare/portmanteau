@@ -20,6 +20,7 @@ Nothing needs installing.
 2. **File › Open project zip…** and choose your file.
 3. To comment: select some words and choose **Comment**. To edit (if you allowed it): just type.
 4. Choose **Send comments back** (or **Send changes back**) and email you the file it saves.
+5. On the desktop, choose **Finished commenting** to go back to your own projects. The copy keeps what was written, and can be opened again.
 
 ## Bring it home
 

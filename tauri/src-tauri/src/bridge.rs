@@ -53,6 +53,45 @@ pub fn startup_workspace(wanted: Option<&str>, language: &str) -> (Workspace, Op
     }
 }
 
+/// Where "Finished commenting" goes: the most recent project that is the writer's own
+/// (not a copy someone sent) and still opens, else the welcome project.
+pub fn own_workspace(recent: &[String], current: Option<&Path>, language: &str) -> Workspace {
+    recent
+        .iter()
+        .map(Path::new)
+        .filter(|path| Some(*path) != current)
+        .filter_map(|path| Workspace::open(path).ok())
+        .find(|ws| ws.project.review.is_none())
+        .unwrap_or_else(|| localized_welcome(language))
+}
+
+/// Leave a copy someone sent for comment. What was written in it stays in its folder.
+#[tauri::command]
+pub async fn copy_close(app: tauri::AppHandle, state: tauri::State<'_, State>) -> Result<(), String> {
+    let workspace = Arc::clone(&state.ws);
+    let config = state.config.clone();
+    let revision = tauri::async_runtime::spawn_blocking(move || {
+        let mut ws = workspace.lock().map_err(|_| "the project is unavailable".to_string())?;
+        let mut settings = portmanteau_config::load_settings_from(&config);
+        let mut next = own_workspace(&settings.recent_projects, ws.path.as_deref(), &settings.interface_language);
+        next.spell.custom = ws.spell.custom.clone();
+        next.spell.language = ws.spell.language.clone();
+        next.revision = ws.revision + 1;
+        // So the next launch opens this too, not the copy just closed.
+        match &next.path {
+            Some(path) => settings.remember_project(&path.display().to_string()),
+            None => settings.last_project = None,
+        }
+        let _ = portmanteau_config::save_settings_to(&config, &settings);
+        *ws = next;
+        Ok::<_, String>(ws.revision)
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    let _ = app.emit("project-changed", ProjectChanged { revision, command: "copy.close".into() });
+    Ok(())
+}
+
 /// After a command that changes what the writer keeps in the settings file: the project's
 /// folder as the last and a recent one (File › Open recent), the personal dictionary, the
 /// spelling language.
@@ -608,6 +647,24 @@ mod tests {
         let (french, _) = startup_workspace(None, "fr");
         assert_ne!(english.project.title, french.project.title);
         assert!(french.project.title.contains("Bienvenue"));
+    }
+
+    #[test]
+    fn closing_a_copy_returns_to_the_writers_own_project() {
+        let folder = std::env::temp_dir().join(format!("pm-close-{}", std::process::id()));
+        let at = |name: &str| folder.join(name).display().to_string();
+        let mut ws = Workspace::demo();
+        let chapter = ws.project.documents.iter().find(|d| d.title.starts_with("Chapter One")).unwrap().id.clone();
+        assert!(ws.execute("project.save", serde_json::json!({"path": at("own.portmanteau")})).ok);
+        let sent = ws.execute("review.create", serde_json::json!({"reader": "Sam", "documents": [chapter], "path": at("copy.zip")}));
+        assert!(sent.ok, "{}", sent.message);
+        assert!(ws.execute("project.open_zip", serde_json::json!({"path": at("copy.zip"), "folder": at("copy.portmanteau")})).ok);
+        let recent = vec![at("copy.portmanteau"), at("gone.portmanteau"), at("own.portmanteau")];
+        let back = own_workspace(&recent, ws.path.as_deref(), "en");
+        assert_eq!(back.path, Some(folder.join("own.portmanteau")));
+        let none = own_workspace(&recent[..2], ws.path.as_deref(), "en");
+        assert!(none.path.is_none() && none.project.review.is_none());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]
