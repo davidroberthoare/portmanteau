@@ -77,8 +77,9 @@ fn same_reader(a: &str, b: &str) -> bool {
 }
 
 /// The comments of `doc` for a copy sent to `reader`: their own earlier conversations,
-/// the writer's when asked for, never another reader's. In their copy "no name" means
-/// them, so the writer's are signed and theirs are not.
+/// the writer's when asked for, never anyone else's comment or reply. Here "no name"
+/// is the writer; in the copy it means the reader, so the writer's are signed and
+/// theirs are not.
 fn comments_for(project: &Project, doc: &Document, share: &Share) -> Vec<Comment> {
     let reader = share.reader.trim();
     let theirs: HashSet<&str> = project.reviews.iter().filter(|r| same_reader(&r.reader, reader)).map(|r| r.id.as_str()).collect();
@@ -89,7 +90,9 @@ fn comments_for(project: &Project, doc: &Document, share: &Share) -> Vec<Comment
             let mine = match comment.review_id.as_deref() {
                 Some(id) if theirs.contains(id) => false,
                 Some(_) => return None,
-                None if share.whole || share.own_comments => true,
+                None if comment.author.is_empty() && (share.whole || share.own_comments) => true,
+                // Named but from no copy: it came from a Word file. Only back to that person.
+                None if !comment.author.is_empty() && same_reader(&comment.author, reader) => false,
                 None => return None,
             };
             let mut new = comment.clone();
@@ -99,11 +102,13 @@ fn comments_for(project: &Project, doc: &Document, share: &Share) -> Vec<Comment
             } else {
                 new.author.clear();
             }
+            // Someone else may have answered in this thread; that stays here.
+            new.replies.retain(|r| r.author.is_empty() || same_reader(&r.author, reader));
             for reply in &mut new.replies {
-                if !reply.author.is_empty() && same_reader(&reply.author, reader) {
-                    reply.author.clear();
+                if reply.author.is_empty() {
+                    reply.author = author.to_string();
                 } else {
-                    sign(&mut reply.author, author);
+                    reply.author.clear();
                 }
             }
             Some(new)

@@ -5459,6 +5459,20 @@ fn an_import_can_go_into_a_sub_folder() {
         ws.execute("comment.reply", json!({"id": chapter, "comment": asked, "text": "The spring one."}));
         let note = add_comment(&mut ws, &chapter, "went", "Note to self");
 
+        // Someone else's words: a reply in Sam's thread, and a comment from a Word editor.
+        let other = add_comment(&mut ws, &chapter, "out", "From Word");
+        let comments = &mut ws.project.document_mut(&chapter).unwrap().comments;
+        comments.iter_mut().find(|c| c.id == other).unwrap().author = "Bob".into();
+        let mut reply = portmanteau_core::Reply::new("Only Kim says this");
+        reply.author = "Kim".into();
+        comments.iter_mut().find(|c| c.id == asked).unwrap().replies.push(reply);
+        let (bytes, _) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "own_comments": true})).unwrap();
+        let copy = Workspace::from_zip_bytes(&bytes).unwrap();
+        let all = serde_json::to_string(&copy.project).unwrap();
+        assert!(!all.contains("Only Kim says this") && !all.contains("From Word") && !all.contains("Bob"), "{all}");
+        ws.execute("comment.delete", json!({"id": chapter, "comment": other}));
+        ws.project.document_mut(&chapter).unwrap().comments.iter_mut().find(|c| c.id == asked).unwrap().replies.retain(|r| r.author != "Kim");
+
         // The next round, typing the name a little differently.
         let mut again = copy_for(&mut ws, &chapter, "sam ");
         let held = comments_of(&mut again, &chapter);
