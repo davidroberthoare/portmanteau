@@ -19,6 +19,8 @@ try {
   const name = await b.$("input[aria-label='Version name']");
   await name.waitForExist({ timeout: 5000 });
   await name.setValue("Before edits");
+  // The typed letters can still be arriving when setValue returns.
+  await b.waitUntil(async () => (await name.getValue()) === "Before edits", { timeout: 10000 });
   await (await b.$("//button[text()='Take snapshot']")).click();
   await b.waitUntil(async () => (await b.execute(() => document.body.innerText)).includes("Before edits"), { timeout: 5000 });
   check(true, "the inspector lists the new version");
