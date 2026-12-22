@@ -386,6 +386,7 @@ export interface CompileSettings {
   include_chapter_numbers: boolean;
   include_scene_numbers: boolean;
   include_synopsis: boolean;
+  include_comments: boolean;
   include_notes: boolean;
   include_hyperlinks: boolean;
   mirror_margins: boolean;
