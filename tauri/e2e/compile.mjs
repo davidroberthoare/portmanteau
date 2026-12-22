@@ -62,6 +62,12 @@ try {
   const radios = await b.$$("button[role=radio]");
   check(radios.length === 9, `nine format cards (${radios.length})`);
   const names = await b.execute(() => [...document.querySelectorAll("button[role=radio] strong")].map((e) => e.textContent));
+  await radios[names.indexOf("Word (.docx)")].click();
+  await sleep(1500);
+  const labels = await b.execute(() => [...document.querySelectorAll("label")].map((l) => l.textContent));
+  check(labels.some((l) => l.startsWith("Comments, for an editor")), "Word offers to carry comments");
+  check(labels.includes("Keep links as links"), "Word offers to keep links");
+  await b.saveScreenshot(resolve(import.meta.dirname, "../../shots/tauri/compile-word.png"));
   await radios[names.indexOf("Markdown")].click();
   await sleep(500);
   const folder = await b.$("input[aria-label=Folder]");

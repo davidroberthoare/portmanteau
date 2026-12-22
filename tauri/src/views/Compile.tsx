@@ -11,9 +11,11 @@ import { PageView } from "../preview/PagePreview";
 import pv from "../preview/preview.module.css";
 import css from "./views.module.css";
 
-const LINK_FORMATS = ["PDF", "EPUB", "HTML", "Markdown", "DOCX"];
-const PAGED = ["PDF", "DOCX"];
-const STYLED = ["PDF", "EPUB", "HTML", "DOCX"];
+/** Formats are known by their labels (`export.formats`). */
+const WORD = "Word (.docx)";
+const LINK_FORMATS = ["PDF", "EPUB", "HTML", "Markdown", WORD];
+const PAGED = ["PDF", WORD];
+const STYLED = ["PDF", "EPUB", "HTML", WORD];
 
 /** The documents inside the Front matter folder: where the contents list can be placed. */
 function frontMatter(rows: DocumentRow[]): DocumentRow[] {
@@ -197,7 +199,7 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
             {check("include_scene_numbers", tr("Scene numbers"))}
             {check("include_synopsis", tr("Synopses"))}
             {check("include_notes", tr("Author’s notes"))}
-            {format === "DOCX" && check("include_comments", tr("Comments, for an editor to answer in Word"))}
+            {format === WORD && check("include_comments", tr("Comments, for an editor to answer in Word"))}
             {LINK_FORMATS.includes(format) && check("include_hyperlinks", tr("Keep links as links"))}
             {format === "PDF" && (
               <label className={css.formRow}>
