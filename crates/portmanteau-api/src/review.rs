@@ -67,6 +67,48 @@ pub struct Share<'a> {
     pub whole: bool,
     /// The chapters, when not the whole project.
     pub documents: &'a [String],
+    /// The writer's own comments go too (the whole project always has them).
+    pub own_comments: bool,
+}
+
+/// Names are all that tells one reader from another.
+fn same_reader(a: &str, b: &str) -> bool {
+    a.trim().to_lowercase() == b.trim().to_lowercase()
+}
+
+/// The comments of `doc` for a copy sent to `reader`: their own earlier conversations,
+/// the writer's when asked for, never another reader's. In their copy "no name" means
+/// them, so the writer's are signed and theirs are not.
+fn comments_for(project: &Project, doc: &Document, share: &Share) -> Vec<Comment> {
+    let reader = share.reader.trim();
+    let theirs: HashSet<&str> = project.reviews.iter().filter(|r| same_reader(&r.reader, reader)).map(|r| r.id.as_str()).collect();
+    let author = Some(project.author.trim()).filter(|a| !a.is_empty()).unwrap_or("Author");
+    doc.comments
+        .iter()
+        .filter_map(|comment| {
+            let mine = match comment.review_id.as_deref() {
+                Some(id) if theirs.contains(id) => false,
+                Some(_) => return None,
+                None if share.whole || share.own_comments => true,
+                None => return None,
+            };
+            let mut new = comment.clone();
+            new.review_id = None;
+            if mine {
+                sign(&mut new.author, author);
+            } else {
+                new.author.clear();
+            }
+            for reply in &mut new.replies {
+                if !reply.author.is_empty() && same_reader(&reply.author, reader) {
+                    reply.author.clear();
+                } else {
+                    sign(&mut reply.author, author);
+                }
+            }
+            Some(new)
+        })
+        .collect()
 }
 
 /// The review copy described by `share`. Folders among the ids are ignored: the folders
@@ -135,15 +177,8 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         let mut new = if share.whole {
             let mut new = doc.clone();
             new.snapshots.clear();
-            // Another reader's comments are theirs, not for passing on.
-            new.comments.retain(|c| c.review_id.is_none());
+            new.comments = comments_for(project, doc, share);
             new.drop_orphan_comment_marks();
-            // In their copy "no name" means them, so the author's get the author's name.
-            let author = Some(project.author.trim()).filter(|a| !a.is_empty()).unwrap_or("Author");
-            for comment in &mut new.comments {
-                sign(&mut comment.author, author);
-                comment.replies.iter_mut().for_each(|r| sign(&mut r.author, author));
-            }
             new
         } else {
             let medium = if text { doc.medium } else { Medium::Prose };
@@ -153,6 +188,13 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
                 new.style_sheet_id = doc.style_sheet_id.clone();
                 new.show_title = doc.show_title;
                 new.content = doc.content.for_review(&|id| shared.contains(id));
+                // Stripping the text takes every comment mark; put back the ones that go.
+                new.comments = comments_for(project, doc, share);
+                for (id, start, end) in doc.content.comment_ranges() {
+                    if new.comments.iter().any(|c| c.id == id) {
+                        new.content.mark_comment(start, end, &id);
+                    }
+                }
             }
             new
         };
@@ -375,7 +417,7 @@ fn add_comments(project: &mut Project, bytes: &[u8], checkpoint: bool) -> Result
         .ok_or_else(|| "This project has no record of sharing that copy, so its comments cannot be accepted".to_string())?;
     let reader = record.reader.clone();
     let shared: Option<HashSet<String>> = (!record.whole).then(|| record.documents.iter().cloned().collect());
-    let may_reply_to_own = record.can_edit;
+    let sent: HashSet<String> = record.sent.iter().cloned().collect();
     let dismissed: HashSet<String> = project.reviews.iter().flat_map(|r| r.dismissed.iter().cloned()).collect();
 
     let mut out = Imported { reader: reader.clone(), ..Default::default() };
@@ -396,9 +438,8 @@ fn add_comments(project: &mut Project, bytes: &[u8], checkpoint: bool) -> Result
             if let Some(target) = here {
                 let id = target.id.clone();
                 let mine = target.comments.iter_mut().find(|c| c.id == comment.id).expect("just found");
-                // Another reader's comment, or (in a copy for commenting only, which
-                // never held them) one of the author's: not this file's to touch.
-                if mine.review_id.as_ref().map_or(!may_reply_to_own, |r| *r != file.review_id) {
+                // Only what this copy held, or what an earlier file from it added.
+                if !sent.contains(&comment.id) && mine.review_id.as_deref() != Some(file.review_id.as_str()) {
                     out.skipped += 1;
                     continue;
                 }
@@ -418,6 +459,11 @@ fn add_comments(project: &mut Project, bytes: &[u8], checkpoint: bool) -> Result
                     out.updated += 1;
                     out.documents.push(id);
                 }
+                continue;
+            }
+            // Sent out and since deleted here: it stays deleted.
+            if sent.contains(&comment.id) {
+                out.skipped += 1;
                 continue;
             }
             let Some(target) = next.iter_mut().find(|d| d.id == doc.id) else {

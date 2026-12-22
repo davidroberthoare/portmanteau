@@ -38,6 +38,7 @@ export async function sendLatest(link: Sent, existing: Set<string>) {
     can_edit: link.canEdit,
     whole: link.what.whole,
     message: link.what.message,
+    own_comments: link.what.own_comments,
     documents: link.what.documents.filter((id) => existing.has(id)),
   });
   await update(link.server, link.id, link.token, await encrypt(link.key, "share", fromBase64(made.data)));

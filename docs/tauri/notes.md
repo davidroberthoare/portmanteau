@@ -558,3 +558,9 @@ DOCX export can carry comments and reply threads (`include_comments`, `portmante
 (`portmanteau-import/src/docx_comments.rs`). Verified: a round trip in the Rust tests and `wordcraft-cli
 inspect`. Not verified: Microsoft Word, LibreOffice or Google Docs opening it. Not done: tracked changes,
 comments in script formats, comments on documents made by `document.import`.
+
+## 2026-12-22: comment conversations persist per reader
+
+A copy now holds that reader's earlier threads (matched by name across `ReviewRecord`s) and, with
+`own_comments` or `whole`, the writer's. `ReviewRecord::sent` lists them; a return may only add to
+those. Also fixed: a whole-project comment-only copy's replies to the writer's comments were dropped.

@@ -91,6 +91,9 @@ pub struct ReviewRecord {
     pub created: String,
     /// The documents the copy held.
     pub documents: Vec<String>,
+    /// The comments the copy held: the only ones already here that its return may add to.
+    #[serde(default)]
+    pub sent: Vec<String>,
     /// Comments from this reader the author deleted, so a later file does not bring them back.
     #[serde(default)]
     pub dismissed: Vec<String>,

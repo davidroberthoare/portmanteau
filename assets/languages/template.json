@@ -2721,6 +2721,10 @@
       "translation": "",
       "used_in": "binder.rs, inspector.rs, tauri/Binder.tsx, tauri/Inspector.tsx, tauri/Outline.tsx, tauri/SentBack.tsx"
     },
+    "Include my own comments": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Include synopses": {
       "translation": "",
       "used_in": "compile.rs"
@@ -6623,7 +6627,7 @@
       "translation": "",
       "used_in": "project.rs"
     },
-    "Your notes, synopses, research, characters, history and comments are not included.": {
+    "Your notes, synopses, research, characters and history are not included, and nobody else’s comments are.": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
     },
@@ -7252,6 +7256,10 @@
     "{reader}'s link now has the latest version.": {
       "translation": "",
       "used_in": "tauri/SharedLinks.tsx"
+    },
+    "{reader}’s earlier comments, and your replies to them, go with this copy.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "{reason}, so it has no pages in a compile.": {
       "translation": "",

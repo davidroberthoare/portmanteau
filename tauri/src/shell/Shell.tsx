@@ -374,6 +374,7 @@ export function Shell() {
           rows={rows}
           title={info.title}
           project={info.id}
+          readers={info.readers}
           // The record of what was sent is in the project: without it a reply cannot be matched.
           onShared={() => void actions.save()}
           onClose={() => setShareOpen(false)}

@@ -15,7 +15,7 @@ import { copyText } from "./SharedLinks";
  * *File > Share with someone…*: who it is for and which chapters. The file it writes
  * holds only those chapters' text; the core decides what goes in (`review.create`).
  */
-export function ShareDialog({ rows, title, project, onShared, onClose }: { rows: DocumentRow[]; title: string; project: string; onShared: () => void; onClose: () => void }) {
+export function ShareDialog({ rows, title, project, readers, onShared, onClose }: { rows: DocumentRow[]; title: string; project: string; readers: string[]; onShared: () => void; onClose: () => void }) {
   const list = useMemo(() => shareableRows(rows), [rows]);
   const [reader, setReader] = useState("");
   const [message, setMessage] = useState("");
@@ -24,6 +24,9 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
   const [canEdit, setCanEdit] = useState(false);
   const [whole, setWhole] = useState(false);
   const everything = canEdit && whole;
+  const [ownComments, setOwnComments] = useState(false);
+  // Someone shared with before: their conversations go back to them.
+  const returning = readers.find((r) => r.toLowerCase() === reader.trim().toLowerCase());
   const [byLink, setByLink] = useState(false);
   const [days, setDays] = useState(30);
   const known = useMemo(savedServer, []);
@@ -48,14 +51,14 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
     const made = await api.reviewShareData(what);
     const secret = newKey();
     const stored = await create(server, days, await encrypt(secret, "share", fromBase64(made.data)));
-    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0, what: { documents: everything ? [] : [...chosen], whole: everything, message } });
+    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0, what: { documents: everything ? [] : [...chosen], whole: everything, message, own_comments: ownComments } });
     setLink(shareLink(url, stored.id, secret));
     onShared();
   };
   const share = async () => {
     setBusy(true);
     try {
-      const what = { reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything };
+      const what = { reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything, own_comments: ownComments };
       if (byLink) return await makeLink(what);
       const start = `${fileSlug(title || tr("Untitled"))}-for-${fileSlug(reader)}.portmanteau.zip`;
       const path = await pickSavePath(tr("Save the copy to send"), start);
@@ -91,8 +94,10 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
       <form className={css.form} onSubmit={(e) => { e.preventDefault(); void share(); }}>
         <label className={css.field}>
           <span className={css.factLabel}>{tr("Their name")}</span>
-          <input autoFocus value={reader} maxLength={200} onChange={(e) => setReader(e.target.value)} />
+          <input autoFocus value={reader} maxLength={200} list="pm-readers" onChange={(e) => setReader(e.target.value)} />
+          <datalist id="pm-readers">{readers.map((r) => <option key={r} value={r} />)}</datalist>
         </label>
+        {returning !== undefined && <p className={css.muted}>{trf("{reader}’s earlier comments, and your replies to them, go with this copy.", { reader: returning })}</p>}
         <fieldset className={css.choice}>
           <legend className={css.factLabel}>{tr("What can they do?")}</legend>
           <label><input type="radio" name="can" checked={!canEdit} onChange={() => setCanEdit(false)} /><span>{tr("Read and comment")}</span></label>
@@ -128,9 +133,12 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
           <span className={css.factLabel}>{tr("Message (optional)")}</span>
           <textarea rows={3} value={message} maxLength={5000} onChange={(e) => setMessage(e.target.value)} />
         </label>
+        {!everything && (
+          <label className={css.checkLine}><input type="checkbox" checked={ownComments} onChange={(e) => setOwnComments(e.target.checked)} /><span>{tr("Include my own comments")}</span></label>
+        )}
         <p className={css.muted}>{everything
           ? tr("They get your chapters, notes, research, characters and comments. Your history and statistics are not included.")
-          : tr("Your notes, synopses, research, characters, history and comments are not included.")}</p>
+          : tr("Your notes, synopses, research, characters and history are not included, and nobody else’s comments are.")}</p>
         <fieldset className={css.choice}>
           <legend className={css.factLabel}>{tr("How will you send it?")}</legend>
           <label><input type="radio" name="how" checked={!byLink} onChange={() => setByLink(false)} /><span>{tr("As a file")}</span></label>

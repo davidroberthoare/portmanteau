@@ -216,7 +216,7 @@ impl Workspace {
             .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
             .unwrap_or_default();
         let (reader, message) = (text("reader"), text("message"));
-        let share = review::Share { reader: &reader, message: &message, can_edit: flag("can_edit"), whole: flag("whole"), documents: &documents };
+        let share = review::Share { reader: &reader, message: &message, can_edit: flag("can_edit"), whole: flag("whole"), documents: &documents, own_comments: flag("own_comments") };
         let copy = review::review_copy(&self.project, &share)?;
         let info = copy.review.clone().unwrap_or_default();
         let record = ReviewRecord {
@@ -224,6 +224,7 @@ impl Workspace {
             reader: info.reader,
             created: info.created,
             documents: copy.documents.iter().filter(|d| !d.kind.is_folder()).map(|d| d.id.clone()).collect(),
+            sent: copy.documents.iter().flat_map(|d| d.comments.iter().map(|c| c.id.clone())).collect(),
             dismissed: Vec::new(),
             can_edit: info.can_edit,
             whole: info.whole,
@@ -3216,6 +3217,8 @@ impl Workspace {
             "today_words": self.project.today_words(),
             "goals": self.project.goals,
             "review": self.project.review,
+            // Who copies have gone to, so the same person can be picked again.
+            "readers": self.project.reviews.iter().map(|r| r.reader.as_str()).collect::<std::collections::BTreeSet<_>>(),
             "dirty": self.dirty,
             "path": self.path.as_ref().map(|p| p.display().to_string()),
         })
@@ -3945,7 +3948,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("review.import", "Add the comments in a file a reader sent back (`path`, or `data` as base64)", r#"{"path":"Novel-comments-from-Sam.json"}"#),
         ("review.changes", "List what a co-writer changed in the copy they sent back (`path` or base64 `data`), without changing anything", r#"{"path":"Novel-changes-from-Sam.zip"}"#),
         ("review.apply", "Apply chosen changes (ids from review.changes) from a returned copy; the rest are turned down. Comments and replies are added. A checkpoint is taken first", r#"{"path":"Novel-changes-from-Sam.zip","accept":["doc-...|text|0"],"revision":12}"#),
-        ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
+        ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"own_comments":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
         ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
@@ -5440,6 +5443,54 @@ fn an_import_can_go_into_a_sub_folder() {
     fn sent_back(copy: &Workspace) -> Value {
         use base64::Engine;
         json!({"data": base64::engine::general_purpose::STANDARD.encode(review::comments_file(&copy.project).unwrap())})
+    }
+
+    #[test]
+    fn a_reader_gets_their_own_conversations_back_and_nobody_elses() {
+        let mut ws = Workspace::demo();
+        ws.project.author = "Ada".into();
+        let chapter = commented_chapter(&mut ws, &["The tide went out.", "It did not come back."]);
+        let mut sam = copy_for(&mut ws, &chapter, "Sam");
+        let mut kim = copy_for(&mut ws, &chapter, "Kim");
+        let asked = add_comment(&mut sam, &chapter, "tide", "Which tide?");
+        add_comment(&mut kim, &chapter, "back", "Lovely");
+        assert!(ws.execute("review.import", sent_back(&sam)).ok);
+        assert!(ws.execute("review.import", sent_back(&kim)).ok);
+        ws.execute("comment.reply", json!({"id": chapter, "comment": asked, "text": "The spring one."}));
+        let note = add_comment(&mut ws, &chapter, "went", "Note to self");
+
+        // The next round, typing the name a little differently.
+        let mut again = copy_for(&mut ws, &chapter, "sam ");
+        let held = comments_of(&mut again, &chapter);
+        assert_eq!(held.len(), 1, "{held:?}");
+        assert_eq!((held[0]["author"].as_str(), held[0]["passage"].as_str()), (Some(""), Some("tide")));
+        assert_eq!(held[0]["replies"][0]["author"], "Ada");
+
+        again.execute("comment.reply", json!({"id": chapter, "comment": asked, "text": "Thought so."}));
+        let back = ws.execute("review.import", sent_back(&again));
+        assert_eq!((back.data["added"].as_u64(), back.data["updated"].as_u64()), (Some(0), Some(1)), "{}", back.message);
+        let listed = comments_of(&mut ws, &chapter);
+        assert_eq!(listed.len(), 3);
+        let thread = listed.iter().find(|c| c["id"] == asked.as_str()).unwrap();
+        let replies: Vec<(&str, &str)> = thread["replies"].as_array().unwrap().iter().map(|r| (r["author"].as_str().unwrap(), r["text"].as_str().unwrap())).collect();
+        assert_eq!(replies, [("", "The spring one."), ("sam", "Thought so.")]);
+
+        // The writer's own go only when asked for, and one deleted meanwhile stays deleted.
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "own_comments": true})).unwrap();
+        ws.keep_review(record);
+        let with_notes = Workspace::from_zip_bytes(&bytes).unwrap();
+        assert!(with_notes.project.document(&chapter).unwrap().comments.iter().any(|c| c.id == note && c.author == "Ada"));
+        ws.execute("comment.delete", json!({"id": chapter, "comment": note}));
+        assert!(ws.execute("review.import", sent_back(&with_notes)).ok);
+        assert!(comments_of(&mut ws, &chapter).iter().all(|c| c["id"] != note.as_str()));
+
+        // A copy they may change carries the conversation without looking like a change.
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "can_edit": true})).unwrap();
+        ws.keep_review(record);
+        let editor = Workspace::from_zip_bytes(&bytes).unwrap();
+        let proposal = ws.execute("review.changes", returned(&editor));
+        assert!(proposal.ok, "{}", proposal.message);
+        assert_eq!(proposal.data["changes"].as_array().unwrap().len(), 0, "{}", proposal.data);
     }
 
     #[test]

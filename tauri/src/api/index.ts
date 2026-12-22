@@ -99,6 +99,8 @@ export interface ProjectInfo {
   path: string | null;
   /** Set when the open project is a copy someone sent. */
   review: ReviewInfo | null;
+  /** The names copies have been sent to. */
+  readers: string[];
 }
 
 /** What the window needs besides the project (the Tauri command `app_info`). */
@@ -194,7 +196,7 @@ export const api = {
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
   reviewReturn: (args: { path: string }) => ok(execute<{ message: string }>("review.return", args)),
-  reviewShareData: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean }) =>
+  reviewShareData: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean }) =>
     ok(execute<{ data: string; review_id: string }>("review.create", { ...args, as_data: true })),
   reviewReturnData: () => ok(execute<{ data: string }>("review.return", { as_data: true })),
   reviewChanges: (args: Returned) => ok(execute<ReturnedProposal>("review.changes", args)),
@@ -209,7 +211,7 @@ export const api = {
     if (!reply.ok) throw new Error(reply.message);
     return reply.data;
   },
-  reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; path: string }) =>
+  reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean; path: string }) =>
     ok(execute<{ message: string; review_id: string }>("review.create", args)),
   projectOpenData: (args: { data: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),

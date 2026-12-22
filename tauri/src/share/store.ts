@@ -17,7 +17,7 @@ export interface Sent {
   /** The newest reply already opened. */
   seen: number;
   /** What was shared, so a newer version can be sent the same way. */
-  what: { documents: string[]; whole: boolean; message: string };
+  what: { documents: string[]; whole: boolean; message: string; own_comments?: boolean };
 }
 
 /** A link someone sent to this writer. */

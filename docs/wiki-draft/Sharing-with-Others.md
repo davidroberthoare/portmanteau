@@ -22,6 +22,13 @@ Nothing needs installing.
 4. Choose **Send comments back** (or **Send changes back**) and email you the file it saves.
 5. On the desktop, choose **Finished commenting** to go back to your own projects. The copy keeps what was written, and can be opened again.
 
+## Comments go back and forth
+
+Reply to a reader's comment, then share with **the same name** again: their earlier comments and your replies go with the copy, and what they add lands in the same conversations. The name is all that tells people apart, so pick it from the list.
+
+- Nobody sees another reader's comments.
+- Your own comments stay with you unless you tick **Include my own comments**. Sharing **the whole project** always includes them.
+
 ## Bring it home
 
 **File › Open what someone sent back…** and choose their file.
