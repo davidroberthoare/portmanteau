@@ -51,12 +51,14 @@ function Compose({ label, initial = "", save, cancel }: { label: string; initial
  * The side panel of comments: who said what about which passage. `flush` saves what is typed, so the
  * core sees the same text the editor does; `reload` re-reads the list.
  */
-export function CommentsPanel({ editor, docId, comments, reload, flush }: {
+export function CommentsPanel({ editor, docId, comments, reload, flush, fixed }: {
   editor: Editor;
   docId: string;
   comments: CommentRow[];
   reload: () => Promise<void>;
   flush: () => Promise<void>;
+  /** Always open (the reader's view), so it has no close button. */
+  fixed?: boolean;
 }) {
   const close = useUi((s) => s.setCommentsOpen);
   const draft = useUi((s) => (s.commentDraft?.docId === docId ? s.commentDraft : null));
@@ -167,7 +169,7 @@ export function CommentsPanel({ editor, docId, comments, reload, flush }: {
     <aside className={css.checksPanel} aria-label={tr("Comments")}>
       <div className={css.checksHead}>
         <strong>{tr("Comments")}</strong>
-        <button type="button" className={css.tool} aria-label={tr("Close")} title={tr("Close")} onClick={() => close(false)}>×</button>
+        {!fixed && <button type="button" className={css.tool} aria-label={tr("Close")} title={tr("Close")} onClick={() => close(false)}>×</button>}
       </div>
       <p className={css.hint} style={{ margin: 0 }}>{tr("Comments are never printed.")}</p>
       {resolvedCount > 0 && (

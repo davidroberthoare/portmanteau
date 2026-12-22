@@ -34,6 +34,24 @@ fn ancestors<'a>(project: &'a Project, doc: &Document) -> Vec<&'a Document> {
     out
 }
 
+/// What a comment-only copy allows: reading, commenting, sending the comments
+/// back, and leaving.
+const ALLOWED: &[&str] = &[
+    "commands", "comment.add", "comment.delete", "comment.list", "comment.reply", "comment.update", "document.get", "document.list",
+    "item.list", "note.list", "project.info", "project.new", "project.open", "project.open_zip", "project.pack", "project.save",
+    "review.return", "search.find", "spell.language", "stats", "style.css", "style.get", "style.sheets",
+];
+
+/// Why `command` may not run on `project`, if it is a review copy that forbids it.
+/// This stops accidental changes; it is not copy protection.
+pub fn refusal(project: &Project, command: &str) -> Option<&'static str> {
+    let info = project.review.as_ref()?;
+    if command == "review.create" {
+        return Some("A copy someone sent you cannot be shared on");
+    }
+    (!info.can_edit && !ALLOWED.contains(&command)).then_some("This copy is for reading and commenting")
+}
+
 /// What to put in a review copy.
 pub struct Share<'a> {
     pub reader: &'a str,
@@ -115,6 +133,12 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
             // Another reader's comments are theirs, not for passing on.
             new.comments.retain(|c| c.review_id.is_none());
             new.drop_orphan_comment_marks();
+            // In their copy "no name" means them, so the author's get the author's name.
+            let author = Some(project.author.trim()).filter(|a| !a.is_empty()).unwrap_or("Author");
+            for comment in &mut new.comments {
+                sign(&mut comment.author, author);
+                comment.replies.iter_mut().for_each(|r| sign(&mut r.author, author));
+            }
             new
         } else {
             let medium = if text { doc.medium } else { Medium::Prose };
@@ -132,6 +156,12 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
     }
     copy.ensure_folders();
     Ok(copy)
+}
+
+fn sign(author: &mut String, name: &str) {
+    if author.is_empty() {
+        *author = name.to_string();
+    }
 }
 
 /// Every picture the copy's text shows, as package paths (`assets/images/…`).

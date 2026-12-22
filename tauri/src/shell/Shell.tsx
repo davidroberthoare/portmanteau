@@ -32,6 +32,7 @@ import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ShareDialog } from "./ShareDialog";
+import { ReviewShell } from "./ReviewShell";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
 import { runCompile, saidCompiled } from "./compiled";
@@ -90,6 +91,8 @@ export function Shell() {
     const keys = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = e.key.toLowerCase();
+      // A copy for commenting has no new project, compile or search shortcuts.
+      if (live.info?.review && !live.info.review.can_edit && k !== "s" && k !== "o") return;
       if (e.altKey && e.code === "KeyF") { if (useUi.getState().view === "write") window.dispatchEvent(new CustomEvent("pm-insert", { detail: "note" })); }
       else if (k === "s") void (e.shiftKey ? actions.saveAs() : actions.save());
       else if (k === "o") void actions.openFolder();
@@ -162,6 +165,9 @@ export function Shell() {
     const t = setTimeout(pick, 600);
     return () => clearTimeout(t);
   }, [app, rows, select, selectedId]);
+  if (info?.review && !info.review.can_edit) {
+    return <ReviewShell info={info} review={info.review} rows={rows} actions={actions} />;
+  }
   return (
     <div className={`${css.shell} ${focus ? css.focused : ""}`}>
       <header className={css.topbar}>

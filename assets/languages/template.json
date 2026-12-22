@@ -310,7 +310,7 @@
     },
     "Add comment (Ctrl/Cmd+Alt+M)": {
       "translation": "",
-      "used_in": "tauri/Toolbar.tsx"
+      "used_in": "tauri/ProseEditor.tsx, tauri/Toolbar.tsx"
     },
     "Add files to this note": {
       "translation": "",
@@ -854,6 +854,11 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "Chapters": {
+      "context": "A heading for the list of chapters in a shared copy.",
+      "translation": "",
+      "used_in": "tauri/ReviewShell.tsx"
+    },
     "Chapters open on right-hand pages": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
@@ -1125,6 +1130,11 @@
       "translation": "",
       "used_in": "agent.rs"
     },
+    "Comment": {
+      "context": "A button that adds a comment to the selected text.",
+      "translation": "",
+      "used_in": "tauri/ProseEditor.tsx"
+    },
     "Comments": {
       "context": "Button and panel title in the editor: notes to oneself attached to stretches of text, never printed.",
       "translation": "",
@@ -1240,6 +1250,10 @@
       "context": "Edit menu: copy the selected text to the clipboard.",
       "translation": "",
       "used_in": "tauri/ContextMenu.tsx, tauri/Menus.tsx"
+    },
+    "Copy for {reader} to comment on": {
+      "translation": "",
+      "used_in": "tauri/ReviewShell.tsx"
     },
     "Copy some text first.": {
       "translation": "",
@@ -3610,7 +3624,7 @@
     "Open project zip…": {
       "context": "File menu item (web version): open a project saved as a zip file.",
       "translation": "",
-      "used_in": "app.rs, tauri/FileMenu.tsx"
+      "used_in": "app.rs, tauri/FileMenu.tsx, tauri/ReviewShell.tsx"
     },
     "Open project…": {
       "context": "File menu item: open a project folder.",
@@ -4428,7 +4442,7 @@
     "Save": {
       "context": "Button that saves the project (also the confirm button of the Save as window).",
       "translation": "",
-      "used_in": "app.rs, tauri/CommentsPanel.tsx, tauri/FileMenu.tsx, tauri/Shell.tsx"
+      "used_in": "app.rs, tauri/CommentsPanel.tsx, tauri/FileMenu.tsx, tauri/ReviewShell.tsx, tauri/Shell.tsx"
     },
     "Save a checkpoint": {
       "context": "Heading/button for saving a whole-project checkpoint.",
@@ -5760,7 +5774,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",

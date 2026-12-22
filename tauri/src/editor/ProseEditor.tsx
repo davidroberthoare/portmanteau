@@ -41,7 +41,7 @@ interface Loaded {
 }
 
 /** Loads a document and its style sheet, then hands them to the editor. */
-export function ProseEditor({ docId, side = false, rows, bare = false }: { docId: string; side?: boolean; rows?: DocumentRow[]; bare?: boolean }) {
+export function ProseEditor({ docId, side = false, rows, bare = false, readOnly = false }: { docId: string; side?: boolean; rows?: DocumentRow[]; bare?: boolean; readOnly?: boolean }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   useEffect(() => {
@@ -59,10 +59,10 @@ export function ProseEditor({ docId, side = false, rows, bare = false }: { docId
   if (failed) return <p className={css.empty}>{failed}</p>;
   if (!loaded) return null;
   // Remounted per document, so each one starts with its own content and history.
-  return <Surface key={docId} loaded={loaded} side={side} rows={rows} bare={bare} />;
+  return <Surface key={docId} loaded={loaded} side={side} rows={rows} bare={bare} readOnly={readOnly} />;
 }
 
-function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; rows?: DocumentRow[]; bare: boolean }) {
+function Surface({ loaded, side, rows, bare, readOnly }: { loaded: Loaded; side: boolean; rows?: DocumentRow[]; bare: boolean; readOnly: boolean }) {
   const { doc } = loaded;
   // A research note is not manuscript text: it gets a few plain styles instead of the project's sheet.
   const sheet = useMemo(
@@ -175,6 +175,8 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   const editor = useEditor({
     extensions: exts,
     content: toTipTap(doc.content),
+    // A reader's copy: the text can be selected and commented on, never typed into.
+    editable: !readOnly,
     editorProps: {
       // Ctrl/Cmd+click follows a link: a web address opens in the browser, `note:<id>` opens that document.
       handleClick: (view, pos, event) => {
@@ -217,9 +219,10 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
         void pastePicture(editorRef.current, sheet, file).catch((e: Error) => say(e.message, true));
         return true;
       },
-      attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true" },
+      attributes: { spellcheck: "false", "data-page": "true", "aria-label": doc.title || tr("Document text"), role: "textbox", "aria-multiline": "true", ...(readOnly ? { tabindex: "0", "aria-readonly": "true" } : {}) },
     },
     onUpdate: ({ editor: e }) => {
+      if (readOnly) return; // only comment marks change, and the core stores those itself
       // Nothing here walks the document: the save builds its JSON when it runs, and the words are counted after a pause.
       autosave.change((() => { const d = e.state.doc; return () => fromTipTap(d.toJSON() as PmDoc); })());
       activity.key(Date.now());
@@ -317,8 +320,8 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
   useChecks(editor, {
     docId: doc.id,
     flush: autosave.flush,
-    grammar: grammarOn,
-    spelling: spellingOn,
+    grammar: grammarOn && !readOnly,
+    spelling: spellingOn && !readOnly,
     language,
     generation,
     grammarStyles: isScript ? ["action", "dialogue"] : undefined,
@@ -358,7 +361,36 @@ function Surface({ loaded, side, rows, bare }: { loaded: Loaded; side: boolean; 
     void api.documentUpdate({ id: doc.id, title }).catch((e: Error) => say(e.message, true));
   };
 
+  // The reader's view has no toolbar to hear the shortcut and the button.
+  useEffect(() => {
+    if (!readOnly || !editor) return;
+    const on = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.altKey && e.code === "KeyM") { e.preventDefault(); void addComment(editor, doc.id); }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  }, [readOnly, editor, doc.id]);
+
   if (!editor) return null;
+  if (readOnly) {
+    return (
+      <div className={css.wrap}>
+        <style>{loaded.css}</style>
+        <style>{comments.filter((c) => c.resolved).map((c) => `.pm-editor span[data-comment-id="${CSS.escape(c.id)}"] { background: transparent; border-bottom: 0; cursor: text; }`).join("\n")}</style>
+        <div className={css.titleRow}>
+          <h2 className={css.title}>{doc.title || tr("Untitled")}</h2>
+          {/* Pressing the button must not take the selection away first. */}
+          <button type="button" className={css.focusButton} title={tr("Add comment (Ctrl/Cmd+Alt+M)")} onMouseDown={(e) => e.preventDefault()} onClick={() => void addComment(editor, doc.id)}>{tr("Comment")}</button>
+        </div>
+        <div className={css.pageRow}>
+          <div className={css.scroller} ref={scroller}>
+            <EditorContent editor={editor} className={`pm-editor ${css.paper}`} style={{ ["--pt" as string]: `${(zoom * 4) / 3}px` }} />
+          </div>
+          <CommentsPanel editor={editor} docId={doc.id} comments={comments} reload={reloadComments} flush={autosave.flush} fixed />
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={css.wrap}

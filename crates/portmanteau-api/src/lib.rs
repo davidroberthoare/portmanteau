@@ -658,6 +658,9 @@ impl Workspace {
     }
 
     pub fn execute(&mut self, command: &str, payload: Value) -> ApiResponse {
+        if let Some(refusal) = review::refusal(&self.project, command) {
+            return ApiResponse::err(command, refusal);
+        }
         match command {
             "project.info" => ApiResponse::ok(command, "Project", self.project_summary()),
             "project.new" => {
@@ -5255,6 +5258,27 @@ fn an_import_can_go_into_a_sub_folder() {
         ws.save(Some(folder.clone())).unwrap();
         assert_eq!(Workspace::open(&folder).unwrap().project.reviews[0].base, base);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_comment_only_copy_takes_comments_and_nothing_else() {
+        let (ws, chapter) = secretive();
+        let (bytes, _) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter]})).unwrap();
+        let mut copy = Workspace::from_zip_bytes(&bytes).unwrap();
+        for (command, payload) in [
+            ("document.update", json!({"id": chapter, "text": "changed"})),
+            ("document.delete", json!({"id": chapter})),
+            ("search.replace", json!({"query": "shared", "replacement": "x"})),
+            ("review.create", json!({"reader": "x", "documents": [chapter], "path": "/tmp/x.zip"})),
+            ("export.run", json!({"format": "TXT", "path": "/tmp/x"})),
+        ] {
+            assert!(!copy.execute(command, payload).ok, "{command} must be refused");
+        }
+        assert_eq!(copy.execute("document.get", json!({"id": chapter})).data["content"]["paragraphs"][0]["content"][0]["text"], "The shared chapter text.");
+        add_comment(&mut copy, &chapter, "chapter", "Lovely");
+        assert_eq!(comments_of(&mut copy, &chapter).len(), 1);
+        // Leaving the copy is always possible.
+        assert!(copy.execute("project.new", json!({"title": "Mine"})).ok);
     }
 
     #[test]
