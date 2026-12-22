@@ -1,7 +1,7 @@
 # Beta-reader review: build plan
 
 Branch: `beta-reader-review`, cut from `master` at `6b2f2f2`. Written 2026-12-21 from reading the code.
-Background and reasons: `collaboration-options.md`. **Nothing below is built yet.**
+Background and reasons: `collaboration-options.md`. **Built on 2026-12-21. The wiki page became `Sharing-with-Others.md`.**
 
 **Goal:** the author sends chosen chapters to a beta reader as a file; the reader comments on them in
 the web version or on the desktop; the author opens the returned file and sees the comments in place.
@@ -22,8 +22,8 @@ the web version or on the desktop; the author opens the returned file and sees t
 | 2 | The editor and comments panel use them | [x] |
 | 3 | *Share for review* writes a safe review copy | [x] |
 | 4 | Opening a review copy gives a read-and-comment view | [x] |
-| 5 | The reader sends comments back and the author opens them | [ ] |
-| 6 | Documentation and a full check | [ ] |
+| 5 | The reader sends comments back and the author opens them | [x] |
+| 6 | Documentation and a full check | [x] |
 
 **Not in scope:** reviewers editing text, passwords, any network use, links, Word comments, live editing.
 

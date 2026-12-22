@@ -19,7 +19,8 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 ### Write
 
 - One rich-text editor for prose and scripts. Paragraph styles (with "next style" rules, like Enter after a character cue giving dialogue) decide how things look; bold, italic, underline, strikethrough, highlight, borders, drop caps, side-by-side paragraphs (for an original and its translation), links and pictures are supported. Projects own their style sheets and you can edit them.
-- Footnotes and endnotes, and private comments on any stretch of text that never print.
+- Footnotes and endnotes, and comments on any stretch of text (with replies and "resolved") that never print.
+- Send chapters to a beta reader as a file; they comment in the browser or the app, and their comments come back into your book.
 - Screenplay, TV and stage formats, with dual dialogue and character-name suggestions from the story database.
 - A paged view that shows each document as the compiled pages will really look, with real page counts.
 - Split view, the editor pinned beside other pages, the previous and next documents shown around the page, and a distraction-free focus mode.
@@ -105,7 +106,7 @@ The app's first interface, written with egui, is still in the repository (`cargo
 - Word exports have no cover picture and no page numbers in the contents, and print footnotes as endnotes.
 - Word imports leave out tables and tracked changes.
 - Grammar checking is English only, and the built-in fonts cover Latin alphabets only.
-- No collaboration or sync, by design for now.
+- No live co-editing or automatic sync. Sharing is by sending files.
 - Ideas for later: bleed and cover wraps, per-document compile settings, selecting several documents at once.
 
 More detail is in `docs/roadmap.md`; `docs/architecture.md` and `AGENTS.md` describe how the code is laid out.

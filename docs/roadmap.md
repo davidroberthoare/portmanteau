@@ -117,8 +117,8 @@ editor's own history (use Versions) and a visible history list.
 
 Being explored again (owner, 2026-12-21), with beta readers who comment as the
 first case and no simultaneous editing. The options, the reasons and the proposed
-first version are in `docs/collaboration-options.md`. The build plan, with a
-checklist, is `docs/beta-review-plan.md` (branch `beta-reader-review`).
+first version are in `docs/collaboration-options.md`. Beta-reader rounds are
+built (`docs/beta-review-plan.md`, branch `beta-reader-review`).
 
 ## Statistics, goals and encouragement (first version 2026-11-26)
 

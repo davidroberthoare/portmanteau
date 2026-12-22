@@ -1,7 +1,8 @@
 # Collaboration: the options
 
-Written 2026-12-21. Status: **beta readers come first (owner, 2026-12-21); nothing is built.** The step-by-step
-build plan is `beta-review-plan.md`. Simultaneous
+Written 2026-12-21. Status: **beta-reader rounds are built** (`beta-review-plan.md`).
+Owner decisions (2026-12-21): one owner with the final say; Word comments are secondary; with shared
+edits one can send just the text or the whole project. Simultaneous
 editing is out of scope by the owner's choice. Sizes and server figures are estimates.
 
 ## The short version
@@ -212,6 +213,6 @@ returned file.
 ## Decisions for the owner
 
 1. ~~Who comes first?~~ Beta readers who comment (owner, 2026-12-21).
-2. Is one owner with the final say acceptable, or must co-authors be equal?
-3. How important is exchanging marked-up Word files with editors?
+2. ~~One owner or equals?~~ One owner (2026-12-21).
+3. ~~Word files?~~ Welcome, but secondary (2026-12-21).
 4. Would you want to be responsible for a public server, or only a private one?

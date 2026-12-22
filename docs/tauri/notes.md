@@ -514,3 +514,12 @@ Word, screen reader behaviour, installers, GitHub workflows.
 
 **Working reminders:** build for e2e with `npm run tauri build -- --debug --no-bundle`
 (Node 22), then `npm run e2e` (about ten minutes; run it in the background).
+
+## 2026-12-21: beta-reader rounds
+
+Comments became records (author, date, replies, resolved, several per passage). Share with someone
+writes a copy of chosen chapters; the copy opens in a comment-only view (desktop and browser); the
+reader's comments file is checked and merged by `review.import`, which finds each passage again by its
+quote and surroundings. Verified: Rust round-trip tests with two readers, `e2e/review-copy.mjs`
+(desktop) and a full round in `e2e/web.mjs` (browser). Not verified: a round between two real people
+and machines. The desktop reader still has to pick a folder when opening a zip.

@@ -15,6 +15,10 @@ It is the same program as the desktop one, with the same pages and the same shor
 
 Pictures, cover pictures and research attachments, writing in prose and script, the binder, corkboard, outline, research notes, the database, search and replace, versions and checkpoints, spelling and grammar, statistics, themes and languages, importing Fountain, Final Draft, Word and text files, and **Compile and export** to PDF, EPUB, Word and the other formats, which download when ready.
 
+## Reading a copy someone sent you
+
+Open it with **File › Open project zip…**. See [Sharing with others](Sharing-with-Others).
+
 ## Limits
 
 Clicking **Open** on a research attachment downloads the file instead of opening it in another program. Dragging a picture file onto the text is not supported; use **Insert › Image…**.

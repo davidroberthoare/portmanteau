@@ -21,6 +21,7 @@ On macOS use **Cmd** where this page says **Ctrl**.
 |---|---|
 | **Ctrl+F** | Find in this document |
 | **Ctrl+H** | Find and replace in this document |
+| **Ctrl+Alt+M** | Comment on the selected text |
 | **Ctrl+B / Ctrl+I / Ctrl+U** | Bold / italic / underline |
 | **Ctrl+Shift+H** | Highlight the selected text (marker pen) |
 | **Tab** / **Shift+Tab** (prose and note fields) | Put a tab at the cursor / take one off the start of the paragraph |

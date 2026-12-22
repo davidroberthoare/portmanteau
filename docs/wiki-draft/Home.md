@@ -28,3 +28,5 @@ Portmanteau is a writing studio for novels, screenplays, TV scripts and stage pl
 - **[Importing your work](Importing-Your-Work)**: bringing in Word, Final Draft, Fountain or plain text files.
 - **[Languages and translating](Languages-and-Translating)**: using Portmanteau in French or Spanish, and adding or correcting a language.
 - **[Keyboard shortcuts](Keyboard-Shortcuts)**
+
+Writing with beta readers? See [Sharing with others](Sharing-with-Others).
