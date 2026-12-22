@@ -231,6 +231,11 @@ impl Workspace {
         Ok((review::review_zip(&copy, self.all_assets()?)?, record))
     }
 
+    /// The comments file of a review copy (`review.return`).
+    pub fn review_return_bytes(&self) -> Result<Vec<u8>, String> {
+        review::comments_file(&self.project)
+    }
+
     /// Remember a review copy that was written.
     pub fn keep_review(&mut self, record: ReviewRecord) {
         self.project.reviews.push(record);
@@ -284,6 +289,15 @@ impl Workspace {
         let bytes = self.zip_bytes()?;
         write_whole(zip_path, bytes)
     }
+}
+
+/// Read a file that should be small, without loading a huge one first.
+fn read_capped(path: &Path, max: usize) -> Result<Vec<u8>, String> {
+    use std::io::Read;
+    let failed = |e: std::io::Error| format!("Could not read {}: {e}", path.display());
+    let mut bytes = Vec::new();
+    std::fs::File::open(path).map_err(failed)?.take(max as u64 + 1).read_to_end(&mut bytes).map_err(failed)?;
+    Ok(bytes)
 }
 
 /// Write a file whole or not at all, making its folder if needed.
@@ -717,6 +731,35 @@ impl Workspace {
                 };
                 match self.pack_zip(Path::new(&path)) {
                     Ok(msg) => ApiResponse::ok(command, msg.clone(), json!({"message": msg})),
+                    Err(e) => ApiResponse::err(command, e),
+                }
+            }
+            "review.return" => {
+                let Some(path) = str_arg(&payload, "path") else {
+                    return ApiResponse::err(command, "A path for the comments file is required");
+                };
+                match review::comments_file(&self.project).and_then(|bytes| write_whole(Path::new(&path), bytes)) {
+                    Ok(message) => ApiResponse::ok(command, message.clone(), json!({"message": message})),
+                    Err(e) => ApiResponse::err(command, e),
+                }
+            }
+            "review.import" => {
+                let bytes = match (str_arg(&payload, "data"), str_arg(&payload, "path")) {
+                    (Some(data), _) => {
+                        use base64::Engine;
+                        base64::engine::general_purpose::STANDARD.decode(data.trim()).map_err(|_| "The file data is not valid base64".to_string())
+                    }
+                    (None, Some(path)) => read_capped(Path::new(&path), review::MAX_FILE),
+                    (None, None) => Err("Choose the comments file".into()),
+                };
+                match bytes.and_then(|bytes| review::import_comments(&mut self.project, &bytes)) {
+                    Ok(done) => {
+                        if done.added + done.updated > 0 {
+                            self.touch(); // tells the window to read the project again
+                        }
+                        let message = format!("{} new comments from {}", done.added, done.reader);
+                        ApiResponse::ok(command, message, serde_json::to_value(done).unwrap_or(Value::Null))
+                    }
                     Err(e) => ApiResponse::err(command, e),
                 }
             }
@@ -3775,6 +3818,8 @@ fn string_list(values: &[Value]) -> Vec<String> {
 pub fn command_catalogue() -> Vec<Value> {
     let entries = [
         ("project.info", "Summarise the open project", "{}"),
+        ("review.return", "In a copy someone sent you: write your comments to a small file to send back", r#"{"path":"Novel-comments-from-Sam.json"}"#),
+        ("review.import", "Add the comments in a file a reader sent back (`path`, or `data` as base64)", r#"{"path":"Novel-comments-from-Sam.json"}"#),
         ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
@@ -5258,6 +5303,104 @@ fn an_import_can_go_into_a_sub_folder() {
         ws.save(Some(folder.clone())).unwrap();
         assert_eq!(Workspace::open(&folder).unwrap().project.reviews[0].base, base);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// A copy of `chapter` opened as `reader` would.
+    fn copy_for(ws: &mut Workspace, chapter: &str, reader: &str) -> Workspace {
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": reader, "documents": [chapter]})).unwrap();
+        ws.keep_review(record);
+        Workspace::from_zip_bytes(&bytes).unwrap()
+    }
+
+    fn sent_back(copy: &Workspace) -> Value {
+        use base64::Engine;
+        json!({"data": base64::engine::general_purpose::STANDARD.encode(review::comments_file(&copy.project).unwrap())})
+    }
+
+    #[test]
+    fn comments_come_home_from_two_readers_and_only_once() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The tide went out.", "It did not come back."]);
+        let mut sam = copy_for(&mut ws, &chapter, "Sam");
+        let mut kim = copy_for(&mut ws, &chapter, "Kim");
+        let first = add_comment(&mut sam, &chapter, "tide", "Which tide?");
+        add_comment(&mut kim, &chapter, "tide", "Lovely");
+
+        // The author adds a paragraph above while the readers are reading.
+        let mut doc = ws.execute("document.get", json!({"id": chapter})).data["content"].clone();
+        doc["paragraphs"].as_array_mut().unwrap().insert(0, json!({"style_id": "body", "content": [{"type": "text", "text": "A new opening."}]}));
+        assert!(ws.execute("document.update", json!({"id": chapter, "content": doc})).ok);
+
+        let revision = ws.revision;
+        let done = ws.execute("review.import", sent_back(&sam));
+        assert!(done.ok, "{}", done.message);
+        assert!(ws.revision > revision, "open windows must hear of it");
+        assert_eq!((done.data["added"].as_u64(), done.data["detached"].as_u64()), (Some(1), Some(0)));
+        assert!(ws.execute("review.import", sent_back(&kim)).ok);
+        let listed = comments_of(&mut ws, &chapter);
+        assert_eq!(listed.iter().map(|c| (c["author"].as_str().unwrap(), c["passage"].as_str().unwrap())).collect::<Vec<_>>(), [("Sam", "tide"), ("Kim", "tide")]);
+        assert_eq!(ws.project.checkpoints[0].label, "Before comments from Kim");
+
+        // The same file again changes nothing; an edited and a new comment come through.
+        let checkpoints = ws.project.checkpoints.len();
+        assert_eq!(ws.execute("review.import", sent_back(&sam)).data["added"], 0);
+        assert_eq!(ws.project.checkpoints.len(), checkpoints);
+        ws.execute("comment.update", json!({"id": chapter, "comment": first, "resolved": true}));
+        sam.execute("comment.update", json!({"id": chapter, "comment": first, "text": "Which tide, though?"}));
+        add_comment(&mut sam, &chapter, "back", "Why not?");
+        let done = ws.execute("review.import", sent_back(&sam)).data;
+        assert_eq!((done["added"].as_u64(), done["updated"].as_u64()), (Some(1), Some(1)));
+        let listed = comments_of(&mut ws, &chapter);
+        let mine = listed.iter().find(|c| c["id"] == first.as_str()).unwrap();
+        assert_eq!((mine["text"].as_str(), mine["resolved"].as_bool()), (Some("Which tide, though?"), Some(true)));
+
+        // A dismissed comment stays away.
+        assert!(ws.execute("comment.delete", json!({"id": chapter, "comment": first})).ok);
+        let done = ws.execute("review.import", sent_back(&sam)).data;
+        assert_eq!((done["added"].as_u64(), done["skipped"].as_u64()), (Some(0), Some(1)));
+        // The author's text was never touched.
+        assert_eq!(ws.project.document(&chapter).unwrap().content.plain_text(), "A new opening.\nThe tide went out.\nIt did not come back.");
+    }
+
+    #[test]
+    fn comments_on_rewritten_or_deleted_chapters_are_not_lost() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The tide went out."]);
+        let mut sam = copy_for(&mut ws, &chapter, "Sam");
+        add_comment(&mut sam, &chapter, "tide", "Which tide?");
+        ws.execute("document.update", json!({"id": chapter, "content": {"paragraphs": [{"style_id": "body", "content": [{"type": "text", "text": "Nothing alike."}]}]}}));
+        assert_eq!(ws.execute("review.import", sent_back(&sam)).data["detached"], 1);
+        assert_eq!(comments_of(&mut ws, &chapter)[0]["quote"], "tide");
+
+        let mut kim = copy_for(&mut ws, &chapter, "Kim");
+        add_comment(&mut kim, &chapter, "alike", "Hm");
+        ws.execute("document.delete", json!({"id": chapter}));
+        let done = ws.execute("review.import", sent_back(&kim)).data;
+        assert_eq!(done["missing"][0]["quote"], "alike");
+    }
+
+    #[test]
+    fn a_wrong_or_damaged_comments_file_changes_nothing() {
+        use base64::Engine;
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The tide went out."]);
+        let mut sam = copy_for(&mut ws, &chapter, "Sam");
+        add_comment(&mut sam, &chapter, "tide", "Which tide?");
+        let good: Value = serde_json::from_slice(&review::comments_file(&sam.project).unwrap()).unwrap();
+        let before = serde_json::to_string(&ws.project).unwrap();
+        let mut bad_id = good.clone();
+        bad_id["documents"][0]["comments"][0]["id"] = json!("cmt-../../x");
+        let mut other = good.clone();
+        other["project_id"] = json!("proj-other");
+        let mut long = good.clone();
+        long["documents"][0]["comments"][0]["text"] = json!("x".repeat(20_001));
+        for file in [bad_id.to_string(), other.to_string(), long.to_string(), "{".into(), " ".repeat(6 * 1024 * 1024)] {
+            let reply = ws.execute("review.import", json!({"data": base64::engine::general_purpose::STANDARD.encode(file)}));
+            assert!(!reply.ok);
+        }
+        assert_eq!(serde_json::to_string(&ws.project).unwrap(), before);
+        // And a copy cannot import comments into itself.
+        assert!(!sam.execute("review.import", sent_back(&sam)).ok);
     }
 
     #[test]

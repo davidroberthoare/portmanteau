@@ -112,3 +112,6 @@
 .reviewMessage { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); white-space: pre-wrap; border-bottom: 1px solid var(--border); }
 .reviewShell { grid-template-rows: 44px minmax(0, 1fr); }
 .reviewList .commentCount { align-self: center; }
+.missing { display: flex; flex-direction: column; gap: var(--space-2); max-width: 480px; max-height: 50vh; overflow: auto; padding: 0; list-style: none; }
+.missing li { display: flex; flex-direction: column; gap: 2px; white-space: pre-wrap; }
+.reviewSend { min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--on-accent); cursor: pointer; }

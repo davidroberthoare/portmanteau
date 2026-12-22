@@ -148,6 +148,66 @@ try {
     return pics.length === 1 && pics[0].parentElement.textContent.trim().length > 10 ? "moved" : "not moved: " + JSON.stringify({ n: pics.length, parent: pics[0]?.parentElement?.textContent.slice(0, 30), seen, hit: document.elementFromPoint(spot.clientX, spot.clientY)?.tagName, vw: innerWidth + "x" + innerHeight, types: data.types, at: [at.left, at.top], target: target.textContent.slice(0, 20) });
   });
   check(moved === "moved", `a picture can be dragged into a paragraph (${moved})`);
+
+  // 7. A beta-reader round: share a chapter, comment on it as the reader, bring the comment home.
+  // Downloads are kept whole, and the next file picker is answered with one of them.
+  await b.url(url);
+  await waitFor(async () => (await text()).includes("Start here"), "the project again");
+  await b.execute(() => {
+    window.__files = [];
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) {
+        const name = this.download;
+        fetch(this.href).then((r) => r.blob()).then((blob) => window.__files.push(new File([blob], name)));
+      }
+      return click.call(this);
+    };
+    const pick = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () {
+      if (this.type !== "file") return pick.call(this);
+      const file = window.__files.find((f) => f.name.endsWith(window.__want));
+      setTimeout(() => {
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        this.files = dt.files;
+        this.dispatchEvent(new Event("change"));
+      }, 50);
+    };
+  });
+  const files = (end) => b.execute((e) => window.__files.filter((f) => f.name.endsWith(e)).length, end);
+  await (await b.$("//*[@role='treeitem'][contains(.,'Sample chapter')]")).click();
+  await menu("Share with someone");
+  await (await b.$("dialog[open] input:not([type=checkbox])")).setValue("Sam");
+  await click("Save the file", "dialog[@open]//button");
+  await waitFor(async () => (await files(".zip")) === 1, "the copy for the reader");
+  await b.execute(() => { window.__want = ".zip"; });
+  await menu("Open project zip");
+  await waitFor(async () => (await text()).includes("Copy for Sam"), "the reader's view");
+  check(true, "the shared copy opens in the reader's view");
+  await (await b.$("//nav//button[contains(.,'Sample chapter')]")).click();
+  await (await b.$(".ProseMirror[contenteditable=false]")).waitForExist({ timeout: 10000 });
+  await sleep(800);
+  await (await b.$$(".ProseMirror p"))[0].doubleClick();
+  await sleep(300);
+  await click("Comment");
+  await (await b.$("aside textarea")).setValue("From the browser");
+  await click("Save", "aside//button");
+  await waitFor(async () => (await b.execute(() => document.querySelectorAll(".ProseMirror .pm-comment").length)) > 0, "the reader's mark");
+  check(true, "the reader can comment in the browser");
+  await click("Send comments back");
+  await waitFor(async () => (await files(".json")) === 1, "the comments file");
+  check(true, "sending back downloads the comments file");
+  await click("Projects in this browser");
+  await waitFor(async () => (await b.execute(() => document.querySelector("dialog[open]")?.innerText ?? "")).includes("Welcome to Portmanteau"), "the project list");
+  // The author's project is the row without the reader's name.
+  await (await b.$("//dialog[@open]//li[contains(.,'Welcome to Portmanteau') and not(contains(.,'(Sam)'))]//button[normalize-space(.)='Open']")).click();
+  await waitFor(async () => !(await text()).includes("Copy for Sam"), "the author's project");
+  await sleep(800);
+  await b.execute(() => { window.__want = ".json"; });
+  await menu("Open a reader");
+  await waitFor(async () => (await text()).includes("From the browser"), "the comment in the author's project");
+  check((await text()).includes("Sam"), "the author sees the comment under the reader's name");
 } catch (e) {
   console.error(e);
   failed = true;

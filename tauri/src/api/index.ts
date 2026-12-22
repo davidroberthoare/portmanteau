@@ -45,6 +45,17 @@ async function ok<T>(pending: Promise<Reply<T>>): Promise<T> {
   return reply.data;
 }
 
+/** What `review.import` did. */
+export interface ImportedComments {
+  reader: string;
+  added: number;
+  updated: number;
+  skipped: number;
+  detached: number;
+  missing: { title: string; quote: string; text: string }[];
+  documents: string[];
+}
+
 /** The fields of `project.info` the shell uses. */
 export interface ProjectInfo {
   title: string;
@@ -157,6 +168,13 @@ export const api = {
   /** Without a path it saves to the project's own folder. */
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
+  reviewReturn: (args: { path: string }) => ok(execute<{ message: string }>("review.return", args)),
+  // Not marked as our own change, so the open editor and every list read the project again.
+  reviewImport: async (args: { path: string }) => {
+    const reply = await execute<ImportedComments>("review.import", args);
+    if (!reply.ok) throw new Error(reply.message);
+    return reply.data;
+  },
   reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; path: string }) =>
     ok(execute<{ message: string; review_id: string }>("review.create", args)),
   projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),

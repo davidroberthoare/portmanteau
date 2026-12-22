@@ -11,6 +11,7 @@ export interface FileMenuProps {
   onSaveAs: () => void;
   onImport: () => void;
   onShare: () => void;
+  onReaderComments: () => void;
   onOpenZip: () => void;
   onPackZip: () => void;
   onCheckpoint: () => void;
@@ -64,6 +65,7 @@ export function FileMenu(p: FileMenuProps) {
           {item(tr("Import…"), p.onImport)}
           <div className={css.menuRule} />
           {item(tr("Share with someone…"), p.onShare)}
+          {item(tr("Open a reader's comments…"), p.onReaderComments)}
           <div className={css.menuRule} />
           {item(tr("Save"), p.onSave, "Ctrl+S")}
           {item(tr("Save as…"), p.onSaveAs, "Ctrl+Shift+S")}

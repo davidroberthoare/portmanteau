@@ -33,6 +33,7 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ShareDialog } from "./ShareDialog";
 import { ReviewShell } from "./ReviewShell";
+import { MissingComments, openReaderComments } from "./ReaderComments";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
 import { runCompile, saidCompiled } from "./compiled";
@@ -64,6 +65,7 @@ export function Shell() {
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [missing, setMissing] = useState<Awaited<ReturnType<typeof openReaderComments>>>([]);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
   const update = useUpdate((st) => st.available);
@@ -166,7 +168,12 @@ export function Shell() {
     return () => clearTimeout(t);
   }, [app, rows, select, selectedId]);
   if (info?.review && !info.review.can_edit) {
-    return <ReviewShell info={info} review={info.review} rows={rows} actions={actions} />;
+    return (
+      <>
+        <ReviewShell info={info} review={info.review} rows={rows} actions={actions} onProjects={transport().projects ? () => setProjectsOpen(true) : undefined} />
+        {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
+      </>
+    );
   }
   return (
     <div className={`${css.shell} ${focus ? css.focused : ""}`}>
@@ -181,6 +188,7 @@ export function Shell() {
           onSaveAs={() => void actions.saveAs()}
           onImport={() => useUi.getState().setImportOpen(true)}
           onShare={() => setShareOpen(true)}
+          onReaderComments={() => void openReaderComments().then(setMissing)}
           onOpenZip={() => void actions.openZip()}
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
@@ -337,6 +345,7 @@ export function Shell() {
       </footer>
       {updateOpen && <UpdateDialog />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
+      {missing.length > 0 && <MissingComments missing={missing} onClose={() => setMissing([])} />}
       {shareOpen && <ShareDialog rows={rows} title={info?.title ?? ""} onClose={() => setShareOpen(false)} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>

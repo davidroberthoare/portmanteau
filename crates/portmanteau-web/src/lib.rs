@@ -69,6 +69,15 @@ impl Core {
                     .to_string();
                 self.download_zip(command, &name)
             }
+            "review.return" => match self.ws.review_return_bytes() {
+                Ok(bytes) => {
+                    let name = payload.get("path").and_then(Value::as_str).unwrap_or("comments.json").to_string();
+                    self.downloads.push((name.clone(), bytes));
+                    let message = format!("Downloaded {name}");
+                    ok(command, &message, json!({ "message": message }))
+                }
+                Err(e) => err(command, &e),
+            },
             "review.create" => match self.ws.review_zip_bytes(&payload) {
                 Ok((bytes, record)) => {
                     let name = payload.get("path").and_then(Value::as_str).unwrap_or("review.portmanteau.zip").to_string();
@@ -167,7 +176,13 @@ impl Core {
 
     /// The open project's id and title, for the browser's project list.
     pub fn identity(&self) -> (String, String) {
-        (self.ws.project.id.clone(), self.ws.project.title.clone())
+        // A copy someone sent has the same title as the original: tell them apart by the reader.
+        let project = &self.ws.project;
+        let title = match &project.review {
+            Some(review) => format!("{} ({})", project.title, review.reader),
+            None => project.title.clone(),
+        };
+        (project.id.clone(), title)
     }
 
     /// What the window needs besides the project (the Tauri command `app_info`).

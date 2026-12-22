@@ -8,6 +8,7 @@
 use std::collections::{BTreeSet, HashSet};
 
 use portmanteau_core::*;
+use serde::{Deserialize, Serialize};
 
 use crate::{archive, storage::PackageFiles};
 
@@ -48,6 +49,9 @@ pub fn refusal(project: &Project, command: &str) -> Option<&'static str> {
     let info = project.review.as_ref()?;
     if command == "review.create" {
         return Some("A copy someone sent you cannot be shared on");
+    }
+    if command == "review.import" {
+        return Some("Open these comments in the original project");
     }
     (!info.can_edit && !ALLOWED.contains(&command)).then_some("This copy is for reading and commenting")
 }
@@ -191,4 +195,224 @@ pub fn review_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, Strin
         pictures(&doc.content, &mut used);
     }
     archive::pack_zip(copy, assets.into_iter().filter(|(path, _)| used.contains(path)).collect())
+}
+
+const FORMAT: &str = "portmanteau-comments";
+pub const MAX_FILE: usize = 5 * 1024 * 1024;
+const MAX_COMMENTS: usize = 5_000;
+const MAX_TITLE_CHARS: usize = 1_000;
+
+/// The small file a reader sends back: their comments and short quotes, never whole chapters.
+#[derive(Serialize, Deserialize)]
+struct CommentsFile {
+    format: String,
+    version: u32,
+    review_id: String,
+    project_id: String,
+    reader: String,
+    documents: Vec<FileDocument>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct FileDocument {
+    id: String,
+    title: String,
+    comments: Vec<FileComment>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct FileComment {
+    id: String,
+    created: String,
+    text: String,
+    #[serde(default)]
+    replies: Vec<Reply>,
+    start: usize,
+    quote: String,
+    before: String,
+    after: String,
+}
+
+/// The comments of a review copy as the file to send back.
+pub fn comments_file(copy: &Project) -> Result<Vec<u8>, String> {
+    let info = copy.review.as_ref().ok_or_else(|| "This is not a copy someone sent you".to_string())?;
+    let mut documents = Vec::new();
+    for doc in &copy.documents {
+        if doc.comments.is_empty() {
+            continue;
+        }
+        let ranges = doc.content.comment_ranges();
+        let text = doc.content.editor_text();
+        let chars: Vec<char> = text.chars().collect();
+        let comments = doc
+            .comments
+            .iter()
+            .map(|c| {
+                let range = ranges.iter().find(|(id, ..)| *id == c.id);
+                let (start, quote, (before, after)) = match range {
+                    Some(&(_, start, end)) => (start, chars[start..end].iter().collect(), context(&text, start, end)),
+                    None => (0, c.quote.clone(), Default::default()),
+                };
+                FileComment { id: c.id.clone(), created: c.created.clone(), text: c.text.clone(), replies: c.replies.clone(), start, quote, before, after }
+            })
+            .collect();
+        documents.push(FileDocument { id: doc.id.clone(), title: doc.title.clone(), comments });
+    }
+    if documents.is_empty() {
+        return Err("There are no comments to send yet".into());
+    }
+    let file = CommentsFile { format: FORMAT.into(), version: 1, review_id: info.id.clone(), project_id: info.project_id.clone(), reader: info.reader.clone(), documents };
+    serde_json::to_vec_pretty(&file).map_err(|e| e.to_string())
+}
+
+/// Whether an id from a file has the shape one of ours would.
+fn good_id(id: &str, prefix: &str) -> bool {
+    id.len() <= 40 && id.strip_prefix(prefix).and_then(|rest| rest.strip_prefix('-')).is_some_and(|rest| !rest.is_empty() && rest.chars().all(|c| c.is_ascii_alphanumeric()))
+}
+
+/// The file is from someone else: everything in it is checked before anything is changed.
+fn read_comments_file(project: &Project, bytes: &[u8]) -> Result<CommentsFile, String> {
+    const DAMAGED: &str = "That is not a comments file from Portmanteau, or it is damaged";
+    if bytes.len() > MAX_FILE {
+        return Err("That file is too large to be a comments file".into());
+    }
+    let file: CommentsFile = serde_json::from_slice(bytes).map_err(|_| DAMAGED.to_string())?;
+    if file.format != FORMAT || file.version != 1 || !good_id(&file.review_id, "review") {
+        return Err(DAMAGED.into());
+    }
+    if file.project_id != project.id {
+        return Err("These comments are for a different project".into());
+    }
+    let short = |text: &str, max: usize| text.chars().count() <= max;
+    let comments = file.documents.iter().flat_map(|d| &d.comments);
+    let count = comments.clone().map(|c| 1 + c.replies.len()).sum::<usize>();
+    let sound = count <= MAX_COMMENTS
+        && short(&file.reader, MAX_NAME_CHARS)
+        && file.documents.iter().all(|d| short(&d.id, 40) && short(&d.title, MAX_TITLE_CHARS))
+        && comments.clone().all(|c| {
+            good_id(&c.id, "cmt")
+                && short(&c.created, 40)
+                && short(&c.text, MAX_COMMENT_CHARS)
+                && short(&c.quote, MAX_COMMENT_CHARS)
+                && short(&c.before, 200)
+                && short(&c.after, 200)
+                && c.replies.iter().all(|r| good_id(&r.id, "reply") && short(&r.created, 40) && short(&r.text, MAX_COMMENT_CHARS))
+        });
+    if !sound {
+        return Err(DAMAGED.into());
+    }
+    Ok(file)
+}
+
+/// What opening a reader's comments did.
+#[derive(Serialize, Default)]
+pub struct Imported {
+    pub reader: String,
+    pub added: usize,
+    pub updated: usize,
+    /// Deleted here earlier, or clashing with a comment from someone else.
+    pub skipped: usize,
+    /// Added, but their passage could not be found.
+    pub detached: usize,
+    /// Comments on chapters that no longer exist: (title, quote, text).
+    pub missing: Vec<Missing>,
+    /// The chapters that got something new.
+    pub documents: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct Missing {
+    pub title: String,
+    pub quote: String,
+    pub text: String,
+}
+
+/// Add a reader's comments to the project. The text itself is never changed.
+pub fn import_comments(project: &mut Project, bytes: &[u8]) -> Result<Imported, String> {
+    let file = read_comments_file(project, bytes)?;
+    let record = project.reviews.iter().find(|r| r.id == file.review_id);
+    let reader = record.map(|r| r.reader.clone()).unwrap_or_else(|| Some(file.reader.trim().to_string()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Reader".into()));
+    let dismissed: HashSet<String> = record.map(|r| r.dismissed.iter().cloned().collect()).unwrap_or_default();
+    let known = record.is_some();
+
+    let mut out = Imported { reader: reader.clone(), ..Default::default() };
+    let mut next = project.documents.clone();
+    for doc in &file.documents {
+        for comment in &doc.comments {
+            if dismissed.contains(&comment.id) {
+                out.skipped += 1;
+                continue;
+            }
+            let replies = comment.replies.iter().map(|r| {
+                let mut reply = r.clone();
+                if reply.author.is_empty() {
+                    reply.author = reader.clone();
+                }
+                reply.author = reply.author.chars().take(MAX_NAME_CHARS).collect();
+                reply
+            });
+            let here = next.iter_mut().find(|d| d.comments.iter().any(|c| c.id == comment.id));
+            if let Some(target) = here {
+                let id = target.id.clone();
+                let mine = target.comments.iter_mut().find(|c| c.id == comment.id).expect("just found");
+                if mine.review_id.as_ref().is_some_and(|r| *r != file.review_id) {
+                    out.skipped += 1;
+                    continue;
+                }
+                let mut changed = false;
+                // Their words are theirs to change; the author's own comment only gains replies.
+                if mine.review_id.is_some() && mine.text != comment.text {
+                    mine.text = comment.text.clone();
+                    changed = true;
+                }
+                for reply in replies {
+                    if !mine.replies.iter().any(|r| r.id == reply.id) {
+                        mine.replies.push(reply);
+                        changed = true;
+                    }
+                }
+                if changed {
+                    out.updated += 1;
+                    out.documents.push(id);
+                }
+                continue;
+            }
+            let Some(target) = next.iter_mut().find(|d| d.id == doc.id) else {
+                out.missing.push(Missing { title: doc.title.clone(), quote: comment.quote.clone(), text: comment.text.clone() });
+                continue;
+            };
+            let found = locate(&target.content.editor_text(), comment.start, &comment.quote, &comment.before, &comment.after);
+            if !found.is_some_and(|(start, end)| target.content.mark_comment(start, end, &comment.id)) {
+                out.detached += 1;
+            }
+            target.comments.push(Comment {
+                id: comment.id.clone(),
+                author: reader.clone(),
+                created: comment.created.clone(),
+                text: comment.text.clone(),
+                quote: comment.quote.clone(),
+                resolved: false,
+                replies: replies.collect(),
+                review_id: Some(file.review_id.clone()),
+            });
+            out.added += 1;
+            out.documents.push(target.id.clone());
+        }
+    }
+    out.documents.dedup();
+    if out.added + out.updated == 0 {
+        return Ok(out);
+    }
+    project.checkpoint(format!("Before comments from {reader}"), "review");
+    for doc in &mut next {
+        if out.documents.contains(&doc.id) {
+            doc.touch();
+        }
+    }
+    project.documents = next;
+    if !known {
+        project.reviews.push(ReviewRecord { id: file.review_id.clone(), reader, created: now_stamp(), ..Default::default() });
+    }
+    project.touch();
+    Ok(out)
 }
