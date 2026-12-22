@@ -7,6 +7,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, resolve } from "node:path";
 import { remote } from "webdriverio";
+import { mkdirSync as makeShots } from "node:fs";
 
 const site = resolve(process.argv[2] ?? "dist-web");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".png": "image/png", ".ttf": "font/ttf" };
@@ -239,6 +240,7 @@ try {
   await b.execute(() => { window.__want = "-changes-from-Kim.portmanteau.zip"; });
   await menu("Open what someone");
   await waitFor(async () => (await dialog()).includes("Changes from Kim"), "the list of changes");
+  makeShots("../shots/tauri", { recursive: true }); // not there on a fresh checkout
   await b.saveScreenshot("../shots/tauri/web-changes.png");
   await click("Apply ticked changes", "dialog[@open]//button");
   await waitFor(async () => (await text()).includes("Kim was here."), "the change in the author's project");

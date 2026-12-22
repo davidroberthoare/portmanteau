@@ -7,6 +7,7 @@ import { copyFile, readdir, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { remote } from "webdriverio";
+import { mkdirSync as makeShots } from "node:fs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const site = resolve(process.argv[2] ?? "dist-web");
@@ -104,6 +105,7 @@ try {
 
   await author.menu("Shared links");
   await author.waitFor(async () => (await author.dialog()).includes("Something new has come back"), "the reply to show");
+  makeShots("../shots/tauri", { recursive: true }); // not there on a fresh checkout
   await author.b.saveScreenshot("../shots/tauri/web-links.png");
   await author.inDialog("Open what they sent");
   await author.waitFor(async () => (await author.text()).includes("Sent by link"), "the comment at home");
