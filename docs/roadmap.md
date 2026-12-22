@@ -115,10 +115,10 @@ editor's own history (use Versions) and a visible history list.
 
 ## Collaboration, later and deliberately
 
-Left out of this version by the owner. If revisited, keep it file-based and
-versioned: a shared project in the writer's own Git repository, a review sidecar
-for comments, merging by document and snapshot id, and no accounts or live
-editing. Ask the owner what they want before designing it.
+Being explored again (owner, 2026-12-21), with beta readers who comment as the
+first case and no simultaneous editing. The options, the reasons and the proposed
+first version are in `docs/collaboration-options.md`. The build plan, with a
+checklist, is `docs/beta-review-plan.md` (branch `beta-reader-review`).
 
 ## Statistics, goals and encouragement (first version 2026-11-26)
 
