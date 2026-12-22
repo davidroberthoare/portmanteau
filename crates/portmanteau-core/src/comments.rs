@@ -61,7 +61,29 @@ impl Reply {
     }
 }
 
+/// In a copy that was sent out: what it is and who it came from. A project with
+/// this is a review copy.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+pub struct ReviewInfo {
+    pub id: String,
+    /// The id of the project the copy was made from (the copy has its own).
+    pub project_id: String,
+    /// Who it was made for.
+    pub reader: String,
+    #[serde(default)]
+    pub message: String,
+    pub created: String,
+    /// Whether they may change the text, or only comment on it.
+    #[serde(default)]
+    pub can_edit: bool,
+    /// Whether it holds the whole project, or only chapters' text.
+    #[serde(default)]
+    pub whole: bool,
+}
+
 /// In the author's project: a review copy that was sent out.
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
 pub struct ReviewRecord {
     pub id: String,
@@ -72,4 +94,12 @@ pub struct ReviewRecord {
     /// Comments from this reader the author deleted, so a later file does not bring them back.
     #[serde(default)]
     pub dismissed: Vec<String>,
+    #[serde(default)]
+    pub can_edit: bool,
+    #[serde(default)]
+    pub whole: bool,
+    /// For a copy that may be edited: the copy as it was last agreed, as JSON,
+    /// so their changes can be told from the author's. Stored in its own file.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub base: String,
 }

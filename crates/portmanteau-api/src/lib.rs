@@ -8,9 +8,11 @@ use std::path::{Path, PathBuf};
 
 pub mod archive;
 mod compact;
+pub mod review;
 pub mod storage;
 
 use portmanteau_core::*;
+use portmanteau_core::ReviewRecord;
 use portmanteau_import::{detect as import_detect, ImportFormat, ImportOptions, Split};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -191,11 +193,48 @@ impl Workspace {
     /// package plus the files under `assets/`. The same content `pack_zip`
     /// writes; the browser version stores and downloads it.
     pub fn zip_bytes(&self) -> Result<Vec<u8>, String> {
-        let assets = match &self.path {
+        archive::pack_zip(&self.project, self.all_assets()?)
+    }
+
+    /// Every picture and attachment, wherever the project keeps them.
+    fn all_assets(&self) -> Result<storage::PackageFiles, String> {
+        Ok(match &self.path {
             Some(dir) => read_assets(&dir.join("assets"), "assets")?,
             None => self.memory_assets.clone(),
+        })
+    }
+
+    /// The `.zip` of a review copy (`review.create`) and the record to keep of
+    /// it. The project is not changed; `keep_review` does that once the file is safe.
+    pub fn review_zip_bytes(&self, payload: &Value) -> Result<(Vec<u8>, ReviewRecord), String> {
+        let text = |key: &str| str_arg(payload, key).unwrap_or_default();
+        let flag = |key: &str| payload.get(key).and_then(Value::as_bool).unwrap_or(false);
+        let documents: Vec<String> = payload
+            .get("documents")
+            .and_then(Value::as_array)
+            .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
+            .unwrap_or_default();
+        let (reader, message) = (text("reader"), text("message"));
+        let share = review::Share { reader: &reader, message: &message, can_edit: flag("can_edit"), whole: flag("whole"), documents: &documents };
+        let copy = review::review_copy(&self.project, &share)?;
+        let info = copy.review.clone().unwrap_or_default();
+        let record = ReviewRecord {
+            id: info.id,
+            reader: info.reader,
+            created: info.created,
+            documents: copy.documents.iter().filter(|d| !d.kind.is_folder()).map(|d| d.id.clone()).collect(),
+            dismissed: Vec::new(),
+            can_edit: info.can_edit,
+            whole: info.whole,
+            base: if info.can_edit { serde_json::to_string(&copy).map_err(|e| e.to_string())? } else { String::new() },
         };
-        archive::pack_zip(&self.project, assets)
+        Ok((review::review_zip(&copy, self.all_assets()?)?, record))
+    }
+
+    /// Remember a review copy that was written.
+    pub fn keep_review(&mut self, record: ReviewRecord) {
+        self.project.reviews.push(record);
+        self.touch();
     }
 
     /// A safety copy of the unsaved state as zip bytes. A project that has a
@@ -243,6 +282,12 @@ impl Workspace {
     /// [`Workspace::zip_bytes`]). The file is written whole or not at all.
     pub fn pack_zip(&self, zip_path: &Path) -> Result<String, String> {
         let bytes = self.zip_bytes()?;
+        write_whole(zip_path, bytes)
+    }
+}
+
+/// Write a file whole or not at all, making its folder if needed.
+fn write_whole(zip_path: &Path, bytes: Vec<u8>) -> Result<String, String> {
         if let Some(parent) = zip_path.parent() {
             if !parent.as_os_str().is_empty() {
                 std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
@@ -257,8 +302,9 @@ impl Workspace {
             format!("Could not write {}: {e}", zip_path.display())
         })?;
         Ok(format!("Wrote {}", zip_path.display()))
-    }
+}
 
+impl Workspace {
     /// Unpack a project zip into the new folder `folder` and open it. The
     /// folder must not exist yet (or be empty): an existing project is never
     /// overwritten.
@@ -668,6 +714,21 @@ impl Workspace {
                 };
                 match self.pack_zip(Path::new(&path)) {
                     Ok(msg) => ApiResponse::ok(command, msg.clone(), json!({"message": msg})),
+                    Err(e) => ApiResponse::err(command, e),
+                }
+            }
+            "review.create" => {
+                let Some(path) = str_arg(&payload, "path") else {
+                    return ApiResponse::err(command, "A path for the .zip file is required");
+                };
+                let made = self.review_zip_bytes(&payload).and_then(|(bytes, record)| {
+                    let message = write_whole(Path::new(&path), bytes)?;
+                    let id = record.id.clone();
+                    self.keep_review(record);
+                    Ok((message, id))
+                });
+                match made {
+                    Ok((message, id)) => ApiResponse::ok(command, message.clone(), json!({"message": message, "review_id": id})),
                     Err(e) => ApiResponse::err(command, e),
                 }
             }
@@ -2996,6 +3057,7 @@ impl Workspace {
             "checkpoints": self.project.checkpoints.len(),
             "today_words": self.project.today_words(),
             "goals": self.project.goals,
+            "review": self.project.review,
             "dirty": self.dirty,
             "path": self.path.as_ref().map(|p| p.display().to_string()),
         })
@@ -3710,6 +3772,7 @@ fn string_list(values: &[Value]) -> Vec<String> {
 pub fn command_catalogue() -> Vec<Value> {
     let entries = [
         ("project.info", "Summarise the open project", "{}"),
+        ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
         ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
@@ -5099,6 +5162,99 @@ fn an_import_can_go_into_a_sub_folder() {
         assert!(ws.execute("comment.delete", json!({"id": chapter, "comment": stays})).ok);
         assert!(ws.execute("snapshot.restore", json!({"document_id": chapter, "id": snap})).ok);
         assert!(ws.project.document(&chapter).unwrap().content.comment_ranges().iter().all(|r| r.0 != stays));
+    }
+
+    /// A project with a marker word in every private place, and the chapter to share.
+    fn secretive() -> (Workspace, String) {
+        use portmanteau_core::*;
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["The shared chapter text."]);
+        add_comment(&mut ws, &chapter, "shared", "zzcomment");
+        let comment = ws.project.document(&chapter).unwrap().comments[0].id.clone();
+        ws.execute("comment.reply", json!({"id": chapter, "comment": comment, "text": "zzreply"}));
+        let other = commented_chapter(&mut ws, &["zzunselected words"]);
+        ws.execute("document.update", json!({"id": other, "title": "zzothertitle"}));
+        ws.execute("document.update", json!({"id": chapter, "synopsis": "zzsynopsis", "notes": "zznotes", "label": "zzlabel", "status": "zzstatus"}));
+        ws.execute("document.snapshot", json!({"id": chapter, "name": "zzsnapshot"}));
+        ws.execute("research.add", json!({"title": "zzresearch", "body": "zzresearchbody", "kind": "Note", "source": "zzsource"}));
+        ws.execute("item.add", json!({"kind": "Character", "title": "zzitem", "notes": "zzitemnotes", "tags": ["zztag"]}));
+        ws.execute("project.update", json!({"logline": "zzlogline", "contact": "zzcontact", "genre": "zzgenre", "labels": ["zzprojectlabel"], "draft_label": "zzdraft"}));
+        ws.execute("project.checkpoint", json!({"label": "zzcheckpoint"}));
+        ws.execute("stats.record", json!({"hour": "2026-11-26T14", "doc": chapter, "typing_secs": 4242, "added": 4343}));
+        ws.project.ignored_words.push("zzignored".into());
+        ws.project.export.output_path = "zzexportpath".into();
+        ws.project.export.cover_image = "zzcoverpath".into();
+        ws.project.cover_image = "assets/images/zzcover.png".into();
+        ws.project.formats.push(ws.project.export.clone());
+        ws.memory_assets.push(("assets/images/zzunused.png".into(), b"zzpicturebytes".to_vec()));
+        ws.project.reviews.push(ReviewRecord { reader: "zzotherreader".into(), id: "review-1".into(), base: "zzbase".into(), ..Default::default() });
+        (ws, chapter)
+    }
+
+    /// Every file name and every file's text in a zip.
+    fn unzipped(bytes: &[u8]) -> String {
+        use std::io::Read;
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut all = String::new();
+        for i in 0..zip.len() {
+            let mut file = zip.by_index(i).unwrap();
+            all.push_str(&file.name().unwrap());
+            let mut data = Vec::new();
+            file.read_to_end(&mut data).unwrap();
+            all.push_str(&String::from_utf8_lossy(&data));
+        }
+        all
+    }
+
+    #[test]
+    fn a_review_copy_of_chapters_holds_nothing_private() {
+        let (ws, chapter) = secretive();
+        for can_edit in [false, true] {
+            let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "can_edit": can_edit})).unwrap();
+            let all = unzipped(&bytes);
+            assert!(!all.contains("zz"), "private text got into the copy: {}", &all[all.find("zz").unwrap().saturating_sub(200)..][..300.min(all.len())]);
+            assert!(!all.contains("4343"), "writing statistics got in");
+            assert!(all.contains("The shared chapter text."));
+            assert_eq!(record.documents, vec![chapter.clone()]);
+            assert_eq!(record.base.is_empty(), !can_edit);
+            let copy = Workspace::from_zip_bytes(&bytes).unwrap();
+            assert_ne!(copy.project.id, ws.project.id);
+            assert_eq!(copy.project.review.as_ref().unwrap().project_id, ws.project.id);
+            assert_eq!(copy.project.documents.iter().filter(|d| d.title == "Draft").count(), 1);
+        }
+    }
+
+    #[test]
+    fn a_whole_project_copy_leaves_out_history_and_other_readers() {
+        let (mut ws, chapter) = secretive();
+        // A comment that came from another reader must not be passed on.
+        ws.project.document_mut(&chapter).unwrap().comments[0].review_id = Some("review-1".into());
+        let (bytes, _) = ws.review_zip_bytes(&json!({"reader": "Sam", "whole": true, "can_edit": true})).unwrap();
+        let all = unzipped(&bytes);
+        for kept in ["zzsynopsis", "zznotes", "zzresearchbody", "zzitemnotes", "zzunselected"] {
+            assert!(all.contains(kept), "{kept} is part of the project");
+        }
+        for private in ["zzsnapshot", "zzcheckpoint", "4343", "zzotherreader", "zzbase", "zzexportpath", "zzcomment", "zzreply"] {
+            assert!(!all.contains(private), "{private} must stay at home");
+        }
+    }
+
+    #[test]
+    fn a_review_copy_is_recorded_only_when_written_and_survives_saving() {
+        let (mut ws, chapter) = secretive();
+        ws.project.reviews.clear();
+        assert!(!ws.execute("review.create", json!({"reader": " ", "documents": [chapter], "path": "/tmp/nowhere.zip"})).ok);
+        assert!(ws.project.reviews.is_empty());
+        let dir = std::env::temp_dir().join(format!("pm-review-{}", std::process::id()));
+        let zip = dir.join("copy.zip");
+        let reply = ws.execute("review.create", json!({"reader": "Sam", "documents": [chapter], "can_edit": true, "path": zip.display().to_string()}));
+        assert!(reply.ok, "{}", reply.message);
+        let base = ws.project.reviews[0].base.clone();
+        assert!(!base.is_empty());
+        let folder = dir.join("p.portmanteau");
+        ws.save(Some(folder.clone())).unwrap();
+        assert_eq!(Workspace::open(&folder).unwrap().project.reviews[0].base, base);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

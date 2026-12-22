@@ -10,6 +10,7 @@ export interface FileMenuProps {
   onSave: () => void;
   onSaveAs: () => void;
   onImport: () => void;
+  onShare: () => void;
   onOpenZip: () => void;
   onPackZip: () => void;
   onCheckpoint: () => void;
@@ -61,6 +62,8 @@ export function FileMenu(p: FileMenuProps) {
           {item(tr("Open project zip…"), p.onOpenZip)}
           {item(tr("Export project as zip…"), p.onPackZip)}
           {item(tr("Import…"), p.onImport)}
+          <div className={css.menuRule} />
+          {item(tr("Share with someone…"), p.onShare)}
           <div className={css.menuRule} />
           {item(tr("Save"), p.onSave, "Ctrl+S")}
           {item(tr("Save as…"), p.onSaveAs, "Ctrl+Shift+S")}

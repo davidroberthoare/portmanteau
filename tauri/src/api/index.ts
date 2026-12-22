@@ -18,6 +18,7 @@ import type { RichParagraph } from "./types/RichParagraph";
 import type { StyleSheet } from "./types/StyleSheet";
 import type { PageMargins } from "./types/PageMargins";
 import type { TextRun } from "./types/TextRun";
+import type { ReviewInfo } from "./types/ReviewInfo";
 import type { Comment } from "./types/Comment";
 import type { Reply as CommentReply } from "./types/Reply";
 
@@ -62,6 +63,8 @@ export interface ProjectInfo {
   today_words: number;
   dirty: boolean;
   path: string | null;
+  /** Set when the open project is a copy someone sent. */
+  review: ReviewInfo | null;
 }
 
 /** What the window needs besides the project (the Tauri command `app_info`). */
@@ -154,6 +157,8 @@ export const api = {
   /** Without a path it saves to the project's own folder. */
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
+  reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; path: string }) =>
+    ok(execute<{ message: string; review_id: string }>("review.create", args)),
   projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),
@@ -368,3 +373,4 @@ export interface ImportPreview {
   warnings: string[];
 }
 export interface ImportOptions { path: string; format?: string; split: boolean; style_map: Record<string, string> }
+export type { ReviewInfo };

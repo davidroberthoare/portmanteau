@@ -3,7 +3,7 @@
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
-use crate::{Comment, ParagraphStyle, ReviewRecord, RichDocument, StyleSheet};
+use crate::{Comment, ParagraphStyle, ReviewInfo, ReviewRecord, RichDocument, StyleSheet};
 
 pub use crate::script::ElementKind;
 pub use crate::text::{count_words, reading_minutes, truncate_words};
@@ -2062,6 +2062,9 @@ pub struct Project {
     /// Review copies sent to readers.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub reviews: Vec<ReviewRecord>,
+    /// Present in a review copy.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub review: Option<ReviewInfo>,
 }
 
 impl Project {
@@ -2101,6 +2104,7 @@ impl Project {
             styles,
             formats: Vec::new(),
             reviews: Vec::new(),
+            review: None,
         };
         project.ensure_folders();
         project
@@ -2850,6 +2854,7 @@ impl Project {
         // each one hold all the earlier ones, so their size doubled every time.
         let mut copy = self.clone();
         copy.checkpoints.clear();
+        copy.reviews.clear(); // kept across a restore anyway
         let payload = serde_json::to_string(&copy).unwrap_or_default();
         let cp = Checkpoint {
             id: new_id("cp"),

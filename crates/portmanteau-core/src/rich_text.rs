@@ -1171,6 +1171,35 @@ impl RichDocument {
         self.keep_comments(&|other| other != id);
     }
 
+    /// The text as it goes into a review copy of chapters only: no comment
+    /// marks, no links to the story database, and links to other documents only
+    /// where `keep_note` says that document goes too. Footnotes included.
+    pub fn for_review(&self, keep_note: &dyn Fn(&str) -> bool) -> RichDocument {
+        let mut out = self.clone();
+        out.strip_for_review(keep_note);
+        out
+    }
+
+    fn strip_for_review(&mut self, keep_note: &dyn Fn(&str) -> bool) {
+        for paragraph in &mut self.paragraphs {
+            for item in &mut paragraph.content {
+                match item {
+                    InlineContent::Text(run) => {
+                        run.comments.clear();
+                        if run.link.as_deref().is_some_and(|link| {
+                            link.starts_with("item:") || link.strip_prefix(NOTE_LINK).is_some_and(|id| !keep_note(id))
+                        }) {
+                            run.link = None;
+                        }
+                    }
+                    InlineContent::Note(note) => note.content.strip_for_review(keep_note),
+                    InlineContent::HardBreak | InlineContent::Image(_) => {}
+                }
+            }
+            paragraph.content = join_runs(std::mem::take(&mut paragraph.content));
+        }
+    }
+
     /// Removes every comment id that fails `keep`, footnotes included.
     pub fn keep_comments(&mut self, keep: &dyn Fn(&str) -> bool) {
         for paragraph in &mut self.paragraphs {

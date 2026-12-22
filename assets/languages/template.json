@@ -748,7 +748,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -857,6 +857,10 @@
     "Chapters open on right-hand pages": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
+    },
+    "Chapters to share": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Character": {
       "context": "Two uses: a character (person) in the story database, and the script element that holds a speaker's name above their dialogue.",
@@ -3031,6 +3035,10 @@
       "translation": "",
       "used_in": "tauri/ProseEditor.tsx"
     },
+    "Message (optional)": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Minutes per day": {
       "translation": "",
       "used_in": "tauri/StatsWindow.tsx"
@@ -4472,6 +4480,14 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Save the copy to send": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Save the file…": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Save the language file as": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
@@ -4527,6 +4543,10 @@
     "Saved in this browser · File › Export project as zip… to back up": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Saved. Now send that file to {reader}.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Save…": {
       "context": "Button on the quit prompt for a project that has never been saved: opens Save as.",
@@ -4715,6 +4735,14 @@
       "context": "Page name for program settings.",
       "translation": "",
       "used_in": "app.rs, settings.rs, tauri/Rail.tsx, tauri/Settings.tsx"
+    },
+    "Share with someone": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Share with someone…": {
+      "translation": "",
+      "used_in": "tauri/FileMenu.tsx"
     },
     "Short sentences move quickly; long ones slow the reader down": {
       "translation": "",
@@ -5389,6 +5417,10 @@
       "translation": "",
       "used_in": "binder.rs, model.rs, tauri/Binder.tsx, tauri/NewProjectDialog.tsx"
     },
+    "Their name": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Theme": {
       "context": "The set of interface colours.",
       "translation": "",
@@ -5430,6 +5462,10 @@
     "They are still unsaved: Save to keep them.": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "They can read and comment. Your notes, synopses, research, characters, history and comments are not included.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "This browser has no local storage available": {
       "translation": "",
@@ -5724,7 +5760,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/Search.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",

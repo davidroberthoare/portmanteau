@@ -20,7 +20,7 @@ the web version or on the desktop; the author opens the returned file and sees t
 | 0 | Comments on plain text survive a save | [x] |
 | 1 | Real comments in the core: id, author, date, replies, resolved, several per passage | [x] |
 | 2 | The editor and comments panel use them | [x] |
-| 3 | *Share for review* writes a safe review copy | [ ] |
+| 3 | *Share for review* writes a safe review copy | [x] |
 | 4 | Opening a review copy gives a read-and-comment view | [ ] |
 | 5 | The reader sends comments back and the author opens them | [ ] |
 | 6 | Documentation and a full check | [ ] |

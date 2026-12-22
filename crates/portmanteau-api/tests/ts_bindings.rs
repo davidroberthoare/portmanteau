@@ -6,6 +6,7 @@
 #![cfg(feature = "ts")]
 
 use portmanteau_api::{ApiResponse, DocumentRow};
+use portmanteau_core::ReviewInfo;
 use portmanteau_core::{DatabaseItem, Document, ElementStyle, ElementStyles, RichDocument, StyleSheet};
 use std::collections::BTreeMap;
 use std::fs;
@@ -42,6 +43,7 @@ fn committed_typescript_types_are_current() {
     let cfg = Config::new().with_large_int("number").with_out_dir(&scratch);
     ApiResponse::export_all(&cfg).unwrap();
     DocumentRow::export_all(&cfg).unwrap();
+    ReviewInfo::export_all(&cfg).unwrap();
     Document::export_all(&cfg).unwrap();
     DatabaseItem::export_all(&cfg).unwrap();
     RichDocument::export_all(&cfg).unwrap();

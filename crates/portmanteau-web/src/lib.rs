@@ -69,6 +69,17 @@ impl Core {
                     .to_string();
                 self.download_zip(command, &name)
             }
+            "review.create" => match self.ws.review_zip_bytes(&payload) {
+                Ok((bytes, record)) => {
+                    let name = payload.get("path").and_then(Value::as_str).unwrap_or("review.portmanteau.zip").to_string();
+                    let id = record.id.clone();
+                    self.ws.keep_review(record);
+                    self.downloads.push((name.clone(), bytes));
+                    let message = format!("Downloaded {name}");
+                    ok(command, &message, json!({ "message": message, "review_id": id }))
+                }
+                Err(e) => err(command, &e),
+            },
             "project.open_zip" | "project.open" => {
                 err(command, "Choose a project .zip file to open")
             }

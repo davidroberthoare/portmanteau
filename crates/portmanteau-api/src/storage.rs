@@ -118,6 +118,9 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
     for cp in &mut manifest.checkpoints {
         cp.payload.clear();
     }
+    for review in &mut manifest.reviews {
+        review.base.clear();
+    }
     let manifest_text =
         serde_json::to_string_pretty(&manifest).map_err(|e| format!("Could not serialise: {e}"))?;
     files.push(("project.json".into(), manifest_text.into_bytes()));
@@ -147,6 +150,9 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
             serde_json::to_string_pretty(cp).map_err(|e| format!("Could not serialise: {e}"))?;
         files.push((format!("checkpoints/{}.json", safe_component(&cp.id)), text.into_bytes()));
     }
+    for review in project.reviews.iter().filter(|r| !r.base.is_empty()) {
+        files.push((format!("reviews/{}.json", safe_component(&review.id)), review.base.clone().into_bytes()));
+    }
     Ok(files)
 }
 
@@ -155,7 +161,7 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
 /// `save_folder`.
 fn write_package(project: &Project, dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
-    for managed in ["documents", "items", "snapshots", "checkpoints"] {
+    for managed in ["documents", "items", "snapshots", "checkpoints", "reviews"] {
         reset_dir(&dir.join(managed))?;
     }
     std::fs::create_dir_all(dir.join("assets"))
@@ -324,6 +330,12 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
             if let Ok(full) = serde_json::from_str::<Checkpoint>(&body) {
                 cp.payload = full.payload;
             }
+        }
+    }
+
+    for review in &mut project.reviews {
+        if let Some(body) = read_text(&format!("reviews/{}.json", safe_component(&review.id))) {
+            review.base = body;
         }
     }
 

@@ -31,6 +31,7 @@ import { projectActions } from "./projectActions";
 import { EditMenu, HelpMenu, InsertMenu, ViewMenu } from "./Menus";
 import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
+import { ShareDialog } from "./ShareDialog";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
 import { runCompile, saidCompiled } from "./compiled";
@@ -61,6 +62,7 @@ export function Shell() {
   const { focus, setFocus, view, selectedId, binderWidth, inspectorWidth, message, say, searchText, setSearchText, setView, compileFormat, split, setSplit, pinned, setPinned } = useUi();
   const { info, rows, pages, app, error, refresh } = useProjectData();
   const [newOpen, setNewOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const prefs = useSettings((st) => st.settings);
   const update = useUpdate((st) => st.available);
@@ -172,6 +174,7 @@ export function Shell() {
           onSave={() => void actions.save()}
           onSaveAs={() => void actions.saveAs()}
           onImport={() => useUi.getState().setImportOpen(true)}
+          onShare={() => setShareOpen(true)}
           onOpenZip={() => void actions.openZip()}
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
@@ -328,6 +331,7 @@ export function Shell() {
       </footer>
       {updateOpen && <UpdateDialog />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
+      {shareOpen && <ShareDialog rows={rows} title={info?.title ?? ""} onClose={() => setShareOpen(false)} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>
   );
