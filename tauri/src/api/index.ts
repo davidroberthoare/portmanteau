@@ -196,7 +196,7 @@ export const api = {
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
   reviewReturn: (args: { path: string }) => ok(execute<{ message: string }>("review.return", args)),
-  reviewShareData: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean }) =>
+  reviewShareData: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean; attachments?: boolean }) =>
     ok(execute<{ data: string; review_id: string }>("review.create", { ...args, as_data: true })),
   reviewReturnData: () => ok(execute<{ data: string }>("review.return", { as_data: true })),
   reviewChanges: (args: Returned) => ok(execute<ReturnedProposal>("review.changes", args)),
@@ -211,7 +211,7 @@ export const api = {
     if (!reply.ok) throw new Error(reply.message);
     return reply.data;
   },
-  reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean; path: string }) =>
+  reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; own_comments?: boolean; attachments?: boolean; path: string }) =>
     ok(execute<{ message: string; review_id: string }>("review.create", args)),
   projectOpenData: (args: { data: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),

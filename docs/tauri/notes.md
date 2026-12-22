@@ -577,3 +577,7 @@ Not yet seen in the built app.
 `review.apply` now keeps research attachments a co-writer added (new notes and existing ones) and copies
 their files; an existing file is never replaced, and removals are not carried (merge.rs, lib.rs
 `keep_new_attachments`).
+
+## 2026-12-22: attachments optional, upload progress
+
+`review.create` takes `attachments` (default true; whole-project copies). Link uploads use XMLHttpRequest for progress (`share/relay.ts`, `shell/UploadProgress.tsx`); replies sent back by a reader show no bar.

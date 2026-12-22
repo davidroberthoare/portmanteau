@@ -4,6 +4,7 @@ import { tr, trf } from "../i18n";
 import { fetchReply, decrypt, replies, shareLink, stop } from "../share/relay";
 import { markSeen, removeSent, sentLinks, type Sent } from "../share/store";
 import { sendLatest } from "../share/exchange";
+import { UploadProgress } from "./UploadProgress";
 import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import { bringHome, type SentBack } from "./SentBack";
@@ -59,16 +60,19 @@ export function SharedLinks({ project, documents, onSent, onClose, onResult }: {
     }
   }, [links]);
   const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState<{ id: string; value: number } | null>(null);
   const latest = async (link: Sent) => {
     setBusy(true);
+    setSending({ id: link.id, value: -1 });
     try {
-      await sendLatest(link, documents);
+      await sendLatest(link, documents, (value) => setSending({ id: link.id, value }));
       await onSent();
       say(trf("{reader}'s link now has the latest version.", { reader: link.reader }));
     } catch (e) {
       say((e as Error).message, true);
     } finally {
       setBusy(false);
+      setSending(null);
     }
   };
   const end = async (link: Sent) => {
@@ -96,6 +100,7 @@ export function SharedLinks({ project, documents, onSent, onClose, onResult }: {
                 <p className={css.muted}>
                   {typeof n === "string" ? n : n === undefined ? tr("Checking…") : n === 0 ? tr("Nothing sent back yet") : n > link.seen ? tr("Something new has come back") : tr("You have opened what they sent")}
                 </p>
+                {sending?.id === link.id && <UploadProgress value={sending.value} />}
                 <div className={css.buttons}>
                   <button type="button" onClick={() => void end(link)}>{tr("Stop sharing")}</button>
                   {/* Not while something of theirs is waiting: the new version would not have it. */}

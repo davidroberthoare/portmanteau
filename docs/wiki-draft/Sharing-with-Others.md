@@ -78,3 +78,7 @@ Share by link with **Edit** allowed. One of you owns the project; the other send
 ## Comments of your own
 
 Select some text and choose **Comment** (Ctrl+Alt+M). Comments carry a date, can be replied to and resolved, and are never printed.
+
+## Large projects
+
+When you share the whole project, untick **Include research attachments** to keep the copy small. A link shows a progress bar while it uploads.

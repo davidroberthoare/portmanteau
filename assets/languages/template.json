@@ -2801,6 +2801,10 @@
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
     },
+    "Include research attachments": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Include synopses": {
       "translation": "",
       "used_in": "compile.rs"
@@ -4229,6 +4233,10 @@
       "context": "Notice after saving settings.",
       "translation": "",
       "used_in": "settings.rs"
+    },
+    "Preparing the copy…": {
+      "translation": "",
+      "used_in": "tauri/UploadProgress.tsx"
     },
     "Preview": {
       "context": "Heading above the sample screen on the theme editor.",
@@ -6284,6 +6292,10 @@
     "Update available": {
       "translation": "",
       "used_in": "tauri/Shell.tsx, update.rs"
+    },
+    "Uploading… {percent}%": {
+      "translation": "",
+      "used_in": "tauri/UploadProgress.tsx"
     },
     "Use File > Open project zip… to open a project in the browser.": {
       "translation": "",

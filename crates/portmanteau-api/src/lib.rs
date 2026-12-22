@@ -216,7 +216,7 @@ impl Workspace {
             .map(|list| list.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect())
             .unwrap_or_default();
         let (reader, message) = (text("reader"), text("message"));
-        let share = review::Share { reader: &reader, message: &message, can_edit: flag("can_edit"), whole: flag("whole"), documents: &documents, own_comments: flag("own_comments") };
+        let share = review::Share { reader: &reader, message: &message, can_edit: flag("can_edit"), whole: flag("whole"), documents: &documents, own_comments: flag("own_comments"), attachments: payload.get("attachments").and_then(Value::as_bool).unwrap_or(true) };
         let copy = review::review_copy(&self.project, &share)?;
         let info = copy.review.clone().unwrap_or_default();
         let record = ReviewRecord {
@@ -3987,7 +3987,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("review.import", "Add the comments in a file a reader sent back (`path`, or `data` as base64)", r#"{"path":"Novel-comments-from-Sam.json"}"#),
         ("review.changes", "List what a co-writer changed in the copy they sent back (`path` or base64 `data`), without changing anything", r#"{"path":"Novel-changes-from-Sam.zip"}"#),
         ("review.apply", "Apply chosen changes (ids from review.changes) from a returned copy; the rest are turned down. Comments and replies are added. A checkpoint is taken first", r#"{"path":"Novel-changes-from-Sam.zip","accept":["doc-...|text|0"],"revision":12}"#),
-        ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"own_comments":false,"path":"Novel-for-Sam.portmanteau.zip"}"#),
+        ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"own_comments":false,"attachments":true,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
         ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
@@ -5514,6 +5514,13 @@ fn an_import_can_go_into_a_sub_folder() {
         for (id, file) in [(&note, "old.pdf"), (&new, "map.pdf")] {
             assert_eq!(ws.project.document(id).unwrap().research.as_ref().unwrap().attachments, [file]);
             assert_eq!(std::fs::read_to_string(ws.research_file_path(id, file).expect("the file")).unwrap(), file);
+        }
+        // Left out on request: neither listed in the copy nor inside it.
+        for (wanted, held) in [(true, 2), (false, 0)] {
+            let (bytes, _) = ws.review_zip_bytes(&json!({"reader": "Kim", "can_edit": true, "whole": true, "attachments": wanted})).unwrap();
+            let unpacked = archive::unpack_zip(&bytes).unwrap();
+            assert_eq!(unpacked.assets.iter().filter(|(p, _)| p.starts_with("assets/research/")).count(), held);
+            assert_eq!(unpacked.project.documents.iter().flat_map(|d| d.research.iter().flat_map(|r| &r.attachments)).count(), held);
         }
         let _ = std::fs::remove_dir_all(dir);
     }

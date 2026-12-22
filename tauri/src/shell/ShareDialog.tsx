@@ -6,6 +6,7 @@ import { useHelp } from "../state/help";
 import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import css from "./Shell.module.css";
+import { UploadProgress } from "./UploadProgress";
 import { fileSlug, shareableRows } from "./share";
 import { create, encrypt, newKey, ping, serverAddress, shareLink, type Server } from "../share/relay";
 import { addSent, server as savedServer, setServer } from "../share/store";
@@ -26,6 +27,9 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
   const [whole, setWhole] = useState(false);
   const everything = canEdit && whole;
   const [ownComments, setOwnComments] = useState(false);
+  const [attachments, setAttachments] = useState(true);
+  // How far a link upload has got; null when none is under way.
+  const [progress, setProgress] = useState<number | null>(null);
   // Someone shared with before: their conversations go back to them.
   const returning = readers.find((r) => r.toLowerCase() === reader.trim().toLowerCase());
   const [byLink, setByLink] = useState(false);
@@ -50,17 +54,18 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
     const server: Server = { url, key: key.trim() };
     await ping(server); // before anything is made, so a typing mistake costs nothing
     setServer(server);
+    setProgress(-1);
     const made = await api.reviewShareData(what);
     const secret = newKey();
-    const stored = await create(server, days, await encrypt(secret, "share", fromBase64(made.data)));
-    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0, what: { documents: everything ? [] : [...chosen], whole: everything, message, own_comments: ownComments } });
+    const stored = await create(server, days, await encrypt(secret, "share", fromBase64(made.data)), setProgress);
+    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0, what: { documents: everything ? [] : [...chosen], whole: everything, message, own_comments: ownComments, attachments } });
     setLink(shareLink(url, stored.id, secret));
     onShared();
   };
   const share = async () => {
     setBusy(true);
     try {
-      const what = { reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything, own_comments: ownComments };
+      const what = { reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything, own_comments: ownComments, attachments };
       if (byLink) return await makeLink(what);
       const start = `${fileSlug(title || tr("Untitled"))}-for-${fileSlug(reader)}.portmanteau.zip`;
       const path = await pickSavePath(tr("Save the copy to send"), start);
@@ -73,6 +78,7 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
       say((e as Error).message, true);
     } finally {
       setBusy(false);
+      setProgress(null);
     }
   };
 
@@ -138,6 +144,9 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
         {!everything && (
           <label className={css.checkLine}><input type="checkbox" checked={ownComments} onChange={(e) => setOwnComments(e.target.checked)} /><span>{tr("Include my own comments")}</span></label>
         )}
+        {everything && (
+          <label className={css.checkLine}><input type="checkbox" checked={attachments} onChange={(e) => setAttachments(e.target.checked)} /><span>{tr("Include research attachments")}</span></label>
+        )}
         <p className={css.muted}>{everything
           ? tr("They get your chapters, notes, research, characters and comments. Your history and statistics are not included.")
           : tr("Your notes, synopses, research, characters and history are not included, and nobody else’s comments are.")}</p>
@@ -170,6 +179,7 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
           </label>
         )}
         {byLink && !changingServer && <button type="button" className={css.linkButtonLeft} onClick={() => setChangingServer(true)}>{tr("Change server…")}</button>}
+        {progress !== null && <UploadProgress value={progress} />}
         <div className={css.buttons}>
           <button type="button" onClick={onClose}>{tr("Cancel")}</button>
           <button type="submit" className={css.primary} disabled={busy || !reader.trim() || (!everything && chosen.size === 0) || (byLink && !address.trim())}>{byLink ? tr("Make the link") : tr("Save the file…")}</button>

@@ -130,7 +130,13 @@ export const useUi = create<UiState>((set, get) => ({
   checksOpen: false,
   setChecksOpen: (checksOpen) => set({ checksOpen }),
   say: (text, error = false, action) => set({ message: { text, error, action } }),
-  setView: (view) => { set({ view }); remember({ view }); },
+  setView: (view) => {
+    const s = get();
+    // Leaving Research: the other pages go back to what was being written, not the note.
+    const back = s.view === "research" && view !== "research";
+    set(back ? { view, selectedId: s.writingId } : { view });
+    remember(back ? { view, doc: s.writingId } : { view });
+  },
   writingId: null,
   select: (selectedId) => { set((s) => ({ selectedId, writingId: s.view === "research" ? s.writingId : selectedId })); remember({ doc: selectedId }); },
   toggleCollapsed: (id) =>

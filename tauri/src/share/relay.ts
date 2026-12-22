@@ -79,11 +79,39 @@ async function ask(server: string, query: string, init: RequestInit = {}): Promi
     throw new Error(tr("The sharing server could not be reached"));
   }
   if (reply.ok) return reply;
-  if (reply.status === 403) throw new Error(tr("The sharing server did not accept the key"));
-  if (reply.status === 404) throw new Error(tr("That link has expired or sharing was stopped"));
-  if (reply.status === 413) throw new Error(tr("The file is too large for the sharing server"));
-  if (reply.status === 507) throw new Error(tr("The sharing server is full"));
-  throw new Error(tr("The sharing server had a problem"));
+  throw refused(reply.status);
+}
+
+function refused(status: number): Error {
+  if (status === 403) return new Error(tr("The sharing server did not accept the key"));
+  if (status === 404) return new Error(tr("That link has expired or sharing was stopped"));
+  if (status === 413) return new Error(tr("The file is too large for the sharing server"));
+  if (status === 507) return new Error(tr("The sharing server is full"));
+  return new Error(tr("The sharing server had a problem"));
+}
+
+/** Told how much of an upload has left, from 0 to 1. */
+export type Progress = (fraction: number) => void;
+
+/** A POST that reports how far it has got, which `fetch` cannot. */
+function upload(server: string, query: string, bytes: Uint8Array, headers: Record<string, string>, onProgress?: Progress): Promise<unknown> {
+  if (!onProgress || typeof XMLHttpRequest === "undefined") return ask(server, query, send(bytes, headers)).then((r) => r.json());
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${server}relay.php?${query}`);
+    for (const [name, value] of Object.entries({ "Content-Type": "application/octet-stream", ...headers })) request.setRequestHeader(name, value);
+    request.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
+    request.onerror = () => reject(new Error(tr("The sharing server could not be reached")));
+    request.onload = () => {
+      if (request.status < 200 || request.status >= 300) return reject(refused(request.status));
+      try {
+        resolve(JSON.parse(request.responseText));
+      } catch {
+        reject(new Error(tr("The sharing server had a problem")));
+      }
+    };
+    request.send(bytes as XMLHttpRequestBodyInit);
+  });
 }
 
 const send = (bytes: Uint8Array, headers: Record<string, string> = {}): RequestInit => ({
@@ -102,8 +130,8 @@ export async function ping(server: Server): Promise<void> {
   if (!data.key) throw new Error(tr("The sharing server did not accept the key"));
 }
 
-export async function create(server: Server, days: number, sealed: Uint8Array): Promise<{ id: string; token: string; expires: number }> {
-  return (await ask(server.url, `a=create&days=${days}`, send(sealed, { "X-Share-Key": server.key }))).json();
+export async function create(server: Server, days: number, sealed: Uint8Array, onProgress?: Progress): Promise<{ id: string; token: string; expires: number }> {
+  return (await upload(server.url, `a=create&days=${days}`, sealed, { "X-Share-Key": server.key }, onProgress)) as { id: string; token: string; expires: number };
 }
 
 export const fetchShare = async (server: string, id: string) => bytesOf(await ask(server, `a=get&id=${id}`));
@@ -128,8 +156,8 @@ export async function stop(server: string, id: string, token: string): Promise<v
 export const version = async (server: string, id: string) => ((await (await ask(server, `a=info&id=${id}`)).json()) as { version: number }).version;
 
 /** Puts a newer copy behind the same link. */
-export const update = async (server: string, id: string, token: string, sealed: Uint8Array) =>
-  ((await (await ask(server, `a=update&id=${id}`, send(sealed, { "X-Owner-Token": token }))).json()) as { version: number }).version;
+export const update = async (server: string, id: string, token: string, sealed: Uint8Array, onProgress?: Progress) =>
+  ((await upload(server, `a=update&id=${id}`, sealed, { "X-Owner-Token": token }, onProgress)) as { version: number }).version;
 
 export async function putNote(server: string, id: string, who: "owner" | "guest", sealed: Uint8Array, token = ""): Promise<void> {
   await ask(server, `a=note&who=${who}&id=${id}`, send(sealed, token ? { "X-Owner-Token": token } : {}));

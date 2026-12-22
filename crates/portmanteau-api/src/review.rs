@@ -67,6 +67,8 @@ pub struct Share<'a> {
     pub whole: bool,
     /// The chapters, when not the whole project.
     pub documents: &'a [String],
+    /// With the whole project: the files attached to research notes go too.
+    pub attachments: bool,
     /// The writer's own comments go too (the whole project always has them).
     pub own_comments: bool,
 }
@@ -182,6 +184,9 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         let mut new = if share.whole {
             let mut new = doc.clone();
             new.snapshots.clear();
+            if let Some(research) = new.research.as_mut().filter(|_| !share.attachments) {
+                research.attachments.clear();
+            }
             new.comments = comments_for(project, doc, share);
             new.drop_orphan_comment_marks();
             new
@@ -245,7 +250,13 @@ fn pictures(doc: &RichDocument, out: &mut BTreeSet<String>) {
 /// the pictures its text uses.
 pub fn review_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, String> {
     if copy.review.as_ref().is_some_and(|r| r.whole) {
-        return archive::pack_zip(copy, assets);
+        // An attached file goes only if the copy still lists it.
+        let listed: BTreeSet<String> = copy
+            .documents
+            .iter()
+            .flat_map(|d| d.research.iter().flat_map(|r| &r.attachments).map(|name| format!("assets/research/{}/{name}", crate::storage::safe_component(&d.id))))
+            .collect();
+        return archive::pack_zip(copy, assets.into_iter().filter(|(path, _)| !path.starts_with("assets/research/") || listed.contains(path)).collect());
     }
     let mut used = BTreeSet::new();
     for doc in &copy.documents {

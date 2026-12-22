@@ -32,16 +32,17 @@ export async function newerThan(review: string): Promise<boolean> {
 }
 
 /** Makes a fresh copy of what was shared and puts it behind the same link. */
-export async function sendLatest(link: Sent, existing: Set<string>) {
+export async function sendLatest(link: Sent, existing: Set<string>, onProgress?: (fraction: number) => void) {
   const made = await api.reviewShareData({
     reader: link.reader,
     can_edit: link.canEdit,
     whole: link.what.whole,
     message: link.what.message,
     own_comments: link.what.own_comments,
+    attachments: link.what.attachments,
     documents: link.what.documents.filter((id) => existing.has(id)),
   });
-  await update(link.server, link.id, link.token, await encrypt(link.key, "share", fromBase64(made.data)));
+  await update(link.server, link.id, link.token, await encrypt(link.key, "share", fromBase64(made.data)), onProgress);
 }
 
 /** One side of an editing link, for "working on" notes. */
