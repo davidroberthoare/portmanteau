@@ -146,7 +146,7 @@ function what(change: ReturnedChange): string {
     case "item_new": return tr("New database entry");
     case "item_delete": return tr("They removed this database entry");
     default: return ({
-      title: tr("Title"), synopsis: tr("Synopsis"), notes: tr("Notes"), label: tr("Label"), status: tr("Status"),
+      attachments: tr("Attached files"), title: tr("Title"), synopsis: tr("Synopsis"), notes: tr("Notes"), label: tr("Label"), status: tr("Status"),
       include_in_export: tr("Include in compile"), show_title: tr("Show title"), list_in_contents: tr("List in contents"), word_target: tr("Word target"),
     } as Record<string, string>)[change.field] ?? change.field;
   }

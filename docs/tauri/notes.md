@@ -571,3 +571,9 @@ those. Also fixed: a whole-project comment-only copy's replies to the writer's c
 sharing window (`Dialog`'s `help` prop) and in the reader's top bar. Its words go through `tr()`, so
 it works offline in every interface language. Keep it in step with `docs/wiki-draft/Sharing-with-Others.md`.
 Not yet seen in the built app.
+
+## 2026-12-22: attachments come back with an edited copy
+
+`review.apply` now keeps research attachments a co-writer added (new notes and existing ones) and copies
+their files; an existing file is never replaced, and removals are not carried (merge.rs, lib.rs
+`keep_new_attachments`).

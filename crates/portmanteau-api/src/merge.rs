@@ -37,6 +37,7 @@ pub struct Change {
 enum Step {
     Text { doc: String, mine: std::ops::Range<usize>, paragraphs: Vec<RichParagraph> },
     Field { doc: String, field: &'static str, theirs: Box<Document> },
+    Attach { doc: String, names: Vec<String> },
     Add { doc: Box<Document> },
     Delete { doc: String },
     Move { doc: String, parent: Option<String> },
@@ -152,6 +153,10 @@ fn text_changes(title: &str, id: &str, base: &RichDocument, mine: &RichDocument,
 
 const FIELDS: &[&str] = &["title", "synopsis", "notes", "label", "status", "include_in_export", "show_title", "list_in_contents", "word_target"];
 
+fn attached(doc: &Document) -> &[String] {
+    doc.research.as_ref().map_or(&[], |r| &r.attachments)
+}
+
 /// A field's value to compare, and to show.
 fn field(doc: &Document, name: &str) -> (String, String) {
     let yes = |b: bool| if b { "✓" } else { "✗" }.to_string();
@@ -221,12 +226,13 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
             doc.snapshots.clear();
             doc.comments.clear();
             doc.content.keep_comments(&|_| false);
-            doc.research = doc.research.map(|mut r| {
-                r.attachments.clear();
-                r
-            });
+            // Attached files are named, so the writer sees what comes with it.
+            let mut after = whole_text(&doc.content);
+            for name in attached(&doc) {
+                after.push_str(&format!("\n[{name}]"));
+            }
             (
-                Change { id: format!("{}|{kind}", doc.id), kind, title: doc.title.clone(), field: "", before: String::new(), after: whole_text(&doc.content), conflict },
+                Change { id: format!("{}|{kind}", doc.id), kind, title: doc.title.clone(), field: "", before: String::new(), after, conflict },
                 Step::Add { doc: Box::new(doc) },
             )
         };
@@ -248,6 +254,16 @@ fn compare(base: &Project, mine: &Project, theirs: &Project, whole: bool) -> Vec
                     out.push((
                         Change { id: format!("{id}|{f}"), kind: "field", title: name.clone(), field: f, before: my_shown, after: their_shown, conflict: my != old },
                         Step::Field { doc: id.clone(), field: f, theirs: Box::new(theirs_doc.clone()) },
+                    ));
+                }
+                // Files they attached. What they removed stays: a file is never deleted for them.
+                let new: Vec<String> = attached(theirs_doc).iter().filter(|n| !attached(&b).contains(n) && !attached(&m).contains(n)).cloned().collect();
+                if !new.is_empty() {
+                    let have = attached(&m).join("\n");
+                    let after = attached(&m).iter().chain(&new).cloned().collect::<Vec<_>>().join("\n");
+                    out.push((
+                        Change { id: format!("{id}|attachments"), kind: "field", title: name.clone(), field: "attachments", before: have, after, conflict: false },
+                        Step::Attach { doc: id.clone(), names: new },
                     ));
                 }
                 let (was, now, here) = (parent_in_mine(&b.parent), parent_in_mine(&theirs_doc.parent), m.parent.clone());
@@ -421,7 +437,7 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
     steps.sort_by_key(|(_, step)| match step {
         Step::Add { .. } => (0, 0),
         Step::Text { mine, .. } => (1, usize::MAX - mine.start),
-        Step::Field { .. } | Step::Item { .. } => (2, 0),
+        Step::Field { .. } | Step::Attach { .. } | Step::Item { .. } => (2, 0),
         Step::Move { .. } => (3, 0),
         Step::Order { .. } => (4, 0),
         Step::Delete { .. } | Step::ItemDelete { .. } => (5, 0),
@@ -452,6 +468,12 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
                         "list_in_contents" => d.list_in_contents = theirs.list_in_contents,
                         _ => d.word_target = theirs.word_target,
                     }
+                    applied.documents.push(doc);
+                }
+            }
+            Step::Attach { doc, names } => {
+                if let Some(d) = mine.document_mut(&doc) {
+                    d.research_meta().attachments.extend(names);
                     applied.documents.push(doc);
                 }
             }

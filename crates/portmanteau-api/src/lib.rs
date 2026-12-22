@@ -256,6 +256,14 @@ impl Workspace {
             Ok(unpacked) => unpacked,
             Err(e) => return ApiResponse::err(command, e),
         };
+        // Only attachments whose files really came, under plain names, are considered.
+        let mut unpacked = unpacked;
+        for doc in &mut unpacked.project.documents {
+            let folder = format!("assets/research/{}/", storage::safe_component(&doc.id));
+            if let Some(research) = doc.research.as_mut() {
+                research.attachments.retain(|name| is_safe_attachment_name(name) && unpacked.assets.iter().any(|(p, _)| *p == format!("{folder}{name}")));
+            }
+        }
         if command == "review.changes" {
             return match merge::propose(&self.project, unpacked.project) {
                 Ok(proposal) => {
@@ -278,6 +286,7 @@ impl Workspace {
             Ok(applied) => applied,
             Err(e) => return ApiResponse::err(command, e),
         };
+        self.keep_new_attachments(&applied.documents, &unpacked.assets);
         self.keep_new_pictures(unpacked.assets);
         self.touch();
         let message = format!("Applied {} changes from {}", applied.accepted, applied.reader);
@@ -311,6 +320,36 @@ impl Workspace {
             }
         }
         self.sync_memory_assets();
+    }
+
+    /// The files behind attachments that came with a returned copy. A file already
+    /// here is never replaced.
+    fn keep_new_attachments(&mut self, documents: &[String], assets: &storage::PackageFiles) {
+        let wanted: Vec<(String, String)> = documents
+            .iter()
+            .filter_map(|id| self.project.document(id))
+            .flat_map(|d| d.research.iter().flat_map(|r| &r.attachments).map(|name| (d.id.clone(), name.clone())))
+            .collect();
+        for (id, name) in wanted {
+            let held = format!("assets/research/{}/{name}", storage::safe_component(&id));
+            let Some((_, bytes)) = assets.iter().find(|(p, _)| *p == held) else { continue };
+            if self.path.is_none() {
+                if !self.memory_assets.iter().any(|(p, _)| *p == held) {
+                    self.memory_assets.push((held, bytes.clone()));
+                }
+                continue;
+            }
+            let made = self.checked_research_dir(&id, true).and_then(|dir| {
+                let target = dir.join(&name);
+                if std::fs::symlink_metadata(&target).is_ok() {
+                    return Ok(());
+                }
+                std::fs::write(&target, bytes).map_err(|e| e.to_string())
+            });
+            if let Err(e) = made {
+                self.log.push(format!("Could not keep an attachment: {e}"));
+            }
+        }
     }
 
     /// Remember a review copy that was written.
@@ -5443,6 +5482,40 @@ fn an_import_can_go_into_a_sub_folder() {
     fn sent_back(copy: &Workspace) -> Value {
         use base64::Engine;
         json!({"data": base64::engine::general_purpose::STANDARD.encode(review::comments_file(&copy.project).unwrap())})
+    }
+
+    #[test]
+    fn attached_files_come_back_with_an_edited_copy() {
+        let dir = std::env::temp_dir().join(portmanteau_core::new_id("api-attach"));
+        std::fs::create_dir_all(&dir).unwrap();
+        for name in ["old.pdf", "map.pdf"] {
+            std::fs::write(dir.join(name), name).unwrap();
+        }
+        let mut ws = Workspace::demo();
+        ws.save(Some(dir.join("mine.portmanteau"))).unwrap();
+        let chapter = commented_chapter(&mut ws, &["Text."]);
+        let note = ws.execute("research.add", json!({"title": "Tides", "body": "Old"})).data["id"].as_str().unwrap().to_string();
+        let (bytes, record) = ws.review_zip_bytes(&json!({"reader": "Sam", "documents": [chapter], "can_edit": true, "whole": true})).unwrap();
+        ws.keep_review(record);
+        let mut sam = Workspace::from_zip_bytes(&bytes).unwrap();
+        sam.save(Some(dir.join("theirs.portmanteau"))).unwrap();
+        let new = sam.execute("research.add", json!({"title": "Harbour", "body": "New"})).data["id"].as_str().unwrap().to_string();
+        for (id, file) in [(&note, "old.pdf"), (&new, "map.pdf")] {
+            let done = sam.execute("research.attach", json!({"id": id, "path": dir.join(file).display().to_string()}));
+            assert!(done.ok, "{}", done.message);
+        }
+        let back = returned(&sam);
+        let proposal = ws.execute("review.changes", back.clone());
+        let ids: Vec<Value> = proposal.data["changes"].as_array().unwrap().iter().map(|c| c["id"].clone()).collect();
+        let mut apply = back;
+        apply["accept"] = json!(ids);
+        let applied = ws.execute("review.apply", apply);
+        assert!(applied.ok, "{}", applied.message);
+        for (id, file) in [(&note, "old.pdf"), (&new, "map.pdf")] {
+            assert_eq!(ws.project.document(id).unwrap().research.as_ref().unwrap().attachments, [file]);
+            assert_eq!(std::fs::read_to_string(ws.research_file_path(id, file).expect("the file")).unwrap(), file);
+        }
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     #[test]

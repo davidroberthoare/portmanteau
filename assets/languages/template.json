@@ -568,6 +568,10 @@
       "translation": "",
       "used_in": "tauri/Research.tsx"
     },
+    "Attached files": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
     "Attachments": {
       "context": "Research page: files attached to a note (heading of the list).",
       "translation": "",
