@@ -80,6 +80,9 @@ pub struct ReviewInfo {
     /// Whether it holds the whole project, or only chapters' text.
     #[serde(default)]
     pub whole: bool,
+    /// The comments the copy arrived with. Those can be answered, not changed or removed.
+    #[serde(default)]
+    pub received: Vec<String>,
 }
 
 /// In the author's project: a review copy that was sent out.

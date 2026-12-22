@@ -158,9 +158,9 @@ export function CommentsPanel({ editor, docId, comments, reload, flush, fixed }:
       )}
       <div className={css.commentActions}>
         <button type="button" className={css.linkButton} onClick={() => setReplying(c.id)}>{tr("Reply")}</button>
-        <button type="button" className={css.linkButton} onClick={() => void run(() => api.commentUpdate({ id: docId, comment: c.id, resolved: !c.resolved }))}>{c.resolved ? tr("Reopen") : tr("Resolve")}</button>
-        {c.author === "" && <button type="button" className={css.linkButton} onClick={() => setEditing(c.id)}>{tr("Edit")}</button>}
-        <button type="button" className={css.linkButton} onClick={() => void remove(c)}>{tr("Delete")}</button>
+        {c.can_resolve && <button type="button" className={css.linkButton} onClick={() => void run(() => api.commentUpdate({ id: docId, comment: c.id, resolved: !c.resolved }))}>{c.resolved ? tr("Reopen") : tr("Resolve")}</button>}
+        {c.can_change && c.author === "" && <button type="button" className={css.linkButton} onClick={() => setEditing(c.id)}>{tr("Edit")}</button>}
+        {c.can_change && <button type="button" className={css.linkButton} onClick={() => void remove(c)}>{tr("Delete")}</button>}
       </div>
     </li>
   );

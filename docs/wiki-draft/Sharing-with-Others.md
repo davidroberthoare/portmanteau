@@ -27,6 +27,7 @@ Nothing needs installing.
 Reply to a reader's comment, then share with **the same name** again: their earlier comments and your replies go with the copy, and what they add lands in the same conversations. The name is all that tells people apart, so pick it from the list.
 
 - Nobody sees another reader's comments.
+- In a copy, only you resolve comments. The reader can reply to anything, and can edit or delete the comments they wrote in that copy.
 - Your own comments stay with you unless you tick **Include my own comments**. Sharing **the whole project** always includes them.
 
 ## Bring it home

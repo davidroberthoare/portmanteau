@@ -44,6 +44,19 @@ try {
   check(!state.boxes.some((x) => x.name === "Research"), "research is not offered");
   check(state.ready, "with a name, the file can be saved");
   await b.saveScreenshot(resolve(shots, "share.png"));
+  // The guide opens over the Share window.
+  await click("How sharing works");
+  check(await b.execute(() => [...document.querySelectorAll("dialog[open] details")].some((d) => d.open && d.textContent.includes("Share with someone"))), "the guide opens at sharing");
+  await b.saveScreenshot(resolve(shots, "share-help.png"));
+  await b.execute(() => [...document.querySelectorAll("dialog[open]")].find((d) => d.querySelector("details")).close());
+  await sleep(400);
+  // The whole project offers to leave attached files out.
+  await b.execute(() => document.querySelectorAll("dialog[open] input[name=can]")[1].click());
+  await sleep(300);
+  await b.execute(() => document.querySelectorAll("dialog[open] input[name=what]")[1].click());
+  await sleep(300);
+  check(await b.execute(() => document.querySelector("dialog[open]").textContent.includes("Include research attachments")), "the whole project has the attachments box");
+  await b.saveScreenshot(resolve(shots, "share-whole.png"));
   await click("Cancel");
 
   // Make a copy and open it, as the reader would.
@@ -76,6 +89,9 @@ try {
   await sleep(1200);
   const listed = (await call("comment.list", { id: chapter.id })).data;
   check(listed.length === 1 && listed[0].text === "Nice word" && listed[0].passage.trim() === picked.trim(), `the comment is on the selected word (${JSON.stringify(listed.map((c) => c.passage))})`);
+
+  const buttons = await b.execute(() => [...document.querySelectorAll("aside[aria-label='Comments'] li button")].map((x) => x.textContent));
+  check(!buttons.includes("Resolve") && buttons.includes("Delete") && buttons.includes("Reply"), `a reader can reply and remove their own, not resolve (${buttons.join(", ")})`);
 
   // Select with the keyboard, comment with the shortcut; typing changes nothing.
   await (await b.$$(".ProseMirror p"))[0].click();

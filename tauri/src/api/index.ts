@@ -327,7 +327,7 @@ export const assetUrl = (path: string): string => transport().assetUrl(path);
 export type { DatabaseItem, ItemKind, Document, DocumentRow, ElementStyles, ImageObject, InlineContent, InlineMark, NoteObject, RichDocument, RichParagraph, StyleSheet, TextRun, Comment, CommentReply };
 
 /** One row of `comment.list`: the record, where it is now (null when its passage is gone) and that text. */
-export type CommentRow = Comment & { start: number | null; end: number | null; attached: boolean; passage: string | null };
+export type CommentRow = Comment & { start: number | null; end: number | null; attached: boolean; passage: string | null; can_resolve: boolean; can_change: boolean };
 
 export interface Totals { typing_secs: number; reading_secs: number; added: number; edited: number; deleted: number }
 export interface Goals { daily_words: number; weekly_words: number; daily_minutes: number; weekly_minutes: number; show_meter: boolean; encouragement: boolean }

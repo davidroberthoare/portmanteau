@@ -160,6 +160,7 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         created: now_stamp(),
         can_edit: share.can_edit,
         whole: share.whole,
+        received: Vec::new(),
     });
     if share.whole {
         copy.genre = project.genre.clone();
@@ -212,6 +213,10 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         copy.documents.push(new);
     }
     copy.ensure_folders();
+    let received = copy.documents.iter().flat_map(|d| d.comments.iter().map(|c| c.id.clone())).collect();
+    if let Some(info) = copy.review.as_mut() {
+        info.received = received;
+    }
     Ok(copy)
 }
 

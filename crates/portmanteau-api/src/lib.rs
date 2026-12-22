@@ -610,6 +610,10 @@ impl Workspace {
                     row["start"] = json!(at.map(|r| r.1));
                     row["end"] = json!(at.map(|r| r.2));
                     row["attached"] = json!(at.is_some());
+                    // In a copy someone sent, resolving is the writer's, and what arrived stays.
+                    let review = self.project.review.as_ref();
+                    row["can_resolve"] = json!(review.is_none());
+                    row["can_change"] = json!(review.is_none_or(|r| !r.received.contains(&c.id)));
                     row["passage"] = json!(at.map(|r| text[r.1..r.2].iter().collect::<String>()));
                     (at.map_or(usize::MAX, |r| r.1), row)
                 })
@@ -650,6 +654,15 @@ impl Workspace {
         let Some(wanted) = str_arg(payload, "comment") else {
             return ApiResponse::err(command, "A comment id is required");
         };
+        // Neither would reach the writer, so a copy does not offer them.
+        if let Some(review) = &self.project.review {
+            if command == "comment.update" && payload.get("resolved").is_some() {
+                return ApiResponse::err(command, "Only the writer resolves comments");
+            }
+            if command != "comment.reply" && review.received.contains(&wanted) {
+                return ApiResponse::err(command, "That comment came with the copy; reply to it instead");
+            }
+        }
         let doc = self.project.document_mut(&id).expect("found above");
         let Some(index) = doc.comments.iter().position(|c| c.id == wanted) else {
             return ApiResponse::err(command, "Comment not found");
@@ -5560,6 +5573,16 @@ fn an_import_can_go_into_a_sub_folder() {
         assert_eq!((held[0]["author"].as_str(), held[0]["passage"].as_str()), (Some(""), Some("tide")));
         assert_eq!(held[0]["replies"][0]["author"], "Ada");
 
+        // In the copy, what arrived can only be answered; the writer's decisions stay the writer's.
+        for (command, extra) in [("comment.delete", json!({})), ("comment.update", json!({"text": "Changed"})), ("comment.update", json!({"resolved": true}))] {
+            let mut payload = json!({"id": chapter, "comment": asked});
+            payload.as_object_mut().unwrap().extend(extra.as_object().unwrap().clone());
+            assert!(!again.execute(command, payload).ok, "{command}");
+        }
+        assert_eq!((held[0]["can_change"].as_bool(), held[0]["can_resolve"].as_bool()), (Some(false), Some(false)));
+        let fresh = add_comment(&mut again, &chapter, "out", "Typo here");
+        assert!(again.execute("comment.update", json!({"id": chapter, "comment": fresh, "text": "Typo here!"})).ok);
+        assert!(again.execute("comment.delete", json!({"id": chapter, "comment": fresh})).ok);
         again.execute("comment.reply", json!({"id": chapter, "comment": asked, "text": "Thought so."}));
         let back = ws.execute("review.import", sent_back(&again));
         assert_eq!((back.data["added"].as_u64(), back.data["updated"].as_u64()), (Some(0), Some(1)), "{}", back.message);
