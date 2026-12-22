@@ -399,11 +399,16 @@ impl Workspace {
     /// folder must not exist yet (or be empty): an existing project is never
     /// overwritten.
     pub fn open_zip(zip_path: &Path, folder: &Path) -> Result<Self, String> {
+        let bytes = std::fs::read(zip_path).map_err(|e| format!("Could not read {}: {e}", zip_path.display()))?;
+        Self::open_zip_data(&bytes, folder)
+    }
+
+    /// The same for a zip already in memory (one fetched by link).
+    pub fn open_zip_data(bytes: &[u8], folder: &Path) -> Result<Self, String> {
         if folder.exists() && std::fs::read_dir(folder).map_or(true, |mut d| d.next().is_some()) {
             return Err(format!("{} already exists; choose a new folder", folder.display()));
         }
-        let bytes = std::fs::read(zip_path).map_err(|e| format!("Could not read {}: {e}", zip_path.display()))?;
-        let unpacked = archive::unpack_zip(&bytes)?;
+        let unpacked = archive::unpack_zip(bytes)?;
         std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
         storage::save_folder(&unpacked.project, folder)?;
         for (path, data) in unpacked.assets {
@@ -868,10 +873,22 @@ impl Workspace {
                 }
             }
             "project.open_zip" => {
-                let (Some(path), Some(folder)) = (str_arg(&payload, "path"), str_arg(&payload, "folder")) else {
-                    return ApiResponse::err(command, "A zip path and a new folder are required");
+                let data = str_arg(&payload, "data");
+                let path = str_arg(&payload, "path");
+                let (Some(folder), true) = (str_arg(&payload, "folder"), data.is_some() || path.is_some()) else {
+                    return ApiResponse::err(command, "A zip (path or data) and a new folder are required");
                 };
-                match Workspace::open_zip(Path::new(&path), Path::new(&folder)) {
+                let opened = match data {
+                    Some(data) => {
+                        use base64::Engine;
+                        base64::engine::general_purpose::STANDARD
+                            .decode(data.trim())
+                            .map_err(|_| "The file data is not valid base64".to_string())
+                            .and_then(|bytes| Workspace::open_zip_data(&bytes, Path::new(&folder)))
+                    }
+                    None => Workspace::open_zip(Path::new(path.as_deref().unwrap_or_default()), Path::new(&folder)),
+                };
+                match opened {
                     Ok(ws) => {
                         self.replace_with(ws);
                         ApiResponse::ok(command, "Project opened from the zip", self.project_summary())

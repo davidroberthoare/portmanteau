@@ -16,6 +16,8 @@ export interface Sent {
   expires: number;
   /** The newest reply already opened. */
   seen: number;
+  /** What was shared, so a newer version can be sent the same way. */
+  what: { documents: string[]; whole: boolean; message: string };
 }
 
 /** A link someone sent to this writer. */
@@ -23,8 +25,10 @@ export interface Received {
   server: string;
   id: string;
   key: string;
-  /** The project in this browser that it opened as. */
+  /** The project in this browser that it opened as ("" on the desktop). */
   browser: string;
+  /** Which version of the copy this is. */
+  version: number;
 }
 
 const read = <T>(name: string, empty: T): T => {

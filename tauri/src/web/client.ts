@@ -2,7 +2,7 @@
 import type { ProjectChanged, Transport } from "../api/transport";
 import { tr } from "../i18n";
 import type { Request, Response } from "./protocol";
-import { download, isUpload, toBase64, uploadBytes, uploadName, uploadText } from "./files";
+import { download, fromBase64, isUpload, toBase64, uploadBytes, uploadName, uploadText } from "./files";
 import { languageImport, themeImport, themeSave, userFiles } from "./userFiles";
 
 const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
@@ -66,6 +66,11 @@ async function execute(command: string, payload: Record<string, unknown>): Promi
   const path = payload.path;
   if (command === "project.open" && typeof path === "string" && path.startsWith("browser:")) {
     const reply = await rpc("project_switch", { id: path.slice("browser:".length) });
+    await refreshAssets();
+    return changed(command, reply);
+  }
+  if (command === "project.open_zip" && typeof payload.data === "string") {
+    const reply = await rpc("open_zip", { bytes: fromBase64(payload.data) });
     await refreshAssets();
     return changed(command, reply);
   }

@@ -61,6 +61,18 @@ try {
   await click("Shared links");
   await b.waitUntil(async () => (await dialog()).includes("Nothing sent back yet"), { timeout: 10000, timeoutMsg: `no answer about replies: ${await dialog()}` });
   check(true, "the desktop app can ask the server what came back");
+  const link = await b.execute(() => {
+    const s = JSON.parse(localStorage.getItem("pm.share.sent"))[0];
+    return `${s.server}index.html#share=${s.id}.${s.key}`;
+  });
+  await b.execute(() => [...document.querySelectorAll("dialog[open] button")].find((x) => x.textContent.trim() === "Close")?.click());
+  await sleep(500);
+  await click("File");
+  await click("Open a shared link");
+  await type("dialog[open] input", link);
+  // The folder picker is the system's own, so only check the link is accepted.
+  const ready = await b.execute(() => !document.querySelector("dialog[open] button[type=submit]").disabled);
+  check(ready, "a pasted link is accepted on the desktop");
 } catch (e) {
   console.log(`FAIL: ${e.message}`);
   failed = true;

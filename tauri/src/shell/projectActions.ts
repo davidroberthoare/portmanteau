@@ -28,6 +28,9 @@ export interface Deps {
   say: (message: string, error?: boolean) => void;
   projectPack?: (a: { path: string }) => Promise<unknown>;
   projectOpenZip?: (a: { path: string; folder: string }) => Promise<unknown>;
+  projectOpenData?: (a: { data: string; folder: string }) => Promise<unknown>;
+  /** The projects kept in the browser; absent on the desktop. */
+  projects?: () => unknown;
   pickZip?: (title: string) => Promise<string | null>;
   refresh: () => void;
 }
@@ -80,6 +83,21 @@ export function projectActions(d: Deps) {
       if (!zip) return;
       const folder = await d.pickSavePath(tr("Unpack the project into a new folder"), zip.replace(/\.zip$/i, ""));
       if (folder) await attempt(() => d.projectOpenZip!({ path: zip, folder }), tr("Project opened"));
+    },
+    /** A copy fetched by link, opened as its own project; false if the writer backed out. */
+    async openCopy(data: string): Promise<boolean> {
+      if (!(await mayReplace()) || !d.projectOpenData) return false;
+      // In the browser each project has its own place; on the desktop the writer chooses a folder.
+      const folder = d.projects?.() ? "" : await d.pickSavePath(tr("Unpack the project into a new folder"), "shared.portmanteau");
+      if (folder === null) return false;
+      try {
+        await d.projectOpenData({ data, folder });
+      } catch (e) {
+        d.say((e as Error).message, true);
+        return false;
+      }
+      d.refresh();
+      return true;
     },
     async save() {
       if (d.info()?.path) await attempt(() => d.projectSave(), tr("Project saved"));

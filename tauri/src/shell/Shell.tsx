@@ -33,6 +33,7 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ShareDialog } from "./ShareDialog";
 import { ReviewShell } from "./ReviewShell";
+import { NewerVersion, OpenLinkDialog, WorkingOn } from "./Exchange";
 import { newReplies, openReply, SharedLinks } from "./SharedLinks";
 import { sentLinks } from "../share/store";
 import { ChangesDialog, CopyWelcome, MissingComments, openSentBack, sendBack, type SentBack } from "./SentBack";
@@ -69,6 +70,7 @@ export function Shell() {
   const [shareOpen, setShareOpen] = useState(false);
   const [sentBack, setSentBack] = useState<SentBack>(null);
   const [linksOpen, setLinksOpen] = useState(false);
+  const [openLinkOpen, setOpenLinkOpen] = useState(false);
   // The copy whose welcome has been read.
   const [welcomed, setWelcomed] = useState("");
   const [projectsOpen, setProjectsOpen] = useState(false);
@@ -90,6 +92,7 @@ export function Shell() {
         await api.styleDefaultsGet().then((d) => api.styleUpdate(withoutCustom(d))).catch(() => {});
       }, projectOpen: api.projectOpen, projectSave: api.projectSave,
       projectPack: api.projectPack, projectOpenZip: api.projectOpenZip, pickZip,
+      projectOpenData: api.projectOpenData, projects: () => transport().projects,
       pickFolder: pickProjectFolder, pickSavePath, confirm, say, refresh,
     }),
     [live, say, refresh],
@@ -184,6 +187,7 @@ export function Shell() {
     return (
       <>
         <ReviewShell info={info} review={info.review} rows={rows} actions={actions} onProjects={transport().projects ? () => setProjectsOpen(true) : undefined} />
+        <NewerVersion review={info.review.id} actions={actions} />
         {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       </>
     );
@@ -204,6 +208,7 @@ export function Shell() {
           onSentBack={info?.review ? undefined : () => void openSentBack().then(setSentBack)}
           onLinks={info && !info.review && sentLinks(info.id).length > 0 ? () => setLinksOpen(true) : undefined}
           onOpenZip={() => void actions.openZip()}
+          onOpenLink={transport().projects ? undefined : () => setOpenLinkOpen(true)}
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
           onCompile={() => setView("compile")}
@@ -355,6 +360,7 @@ export function Shell() {
           <span>{app?.welcome ? tr("Welcome project · in memory, not saved yet") : tr("Not saved yet")}</span>
         )}
         <span className={css.spacer} />
+        {info && <WorkingOn info={info} rows={rows} />}
         <span>{trf("{n} words", { n: info?.words ?? 0 })}</span>
         {pages !== null && <span>{pages === 1 ? tr("1 page") : trf("{n} pages", { n: pages })}</span>}
       </footer>
@@ -373,7 +379,9 @@ export function Shell() {
           onClose={() => setShareOpen(false)}
         />
       )}
-      {linksOpen && info && <SharedLinks project={info.id} onClose={() => setLinksOpen(false)} onResult={setSentBack} />}
+      {linksOpen && info && <SharedLinks project={info.id} documents={new Set(rows.map((r) => r.id))} onSent={() => actions.save()} onClose={() => setLinksOpen(false)} onResult={setSentBack} />}
+      {openLinkOpen && <OpenLinkDialog actions={actions} onClose={() => setOpenLinkOpen(false)} />}
+      {info?.review && welcomed === info.review.id && <NewerVersion review={info.review.id} actions={actions} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>
   );

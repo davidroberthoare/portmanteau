@@ -4,9 +4,9 @@ import { api } from "../api";
 import { transport } from "../api/transport";
 import { tr } from "../i18n";
 import { useUi } from "../state/ui";
-import { registerUpload } from "../web/files";
-import { decrypt, fetchShare, parseShare } from "./relay";
-import { addReceived, allReceived } from "./store";
+import { fetchCopy, rememberOpened } from "./exchange";
+import { parseShare } from "./relay";
+import { allReceived } from "./store";
 
 export async function openLink(): Promise<void> {
   const share = parseShare(location.hash);
@@ -17,20 +17,21 @@ export async function openLink(): Promise<void> {
   // Out of the address bar, so a reload does not open it again.
   history.replaceState(null, "", location.pathname + location.search);
   try {
-    const have = Object.values(allReceived()).find((r) => r.id === share.id);
+    // Opened before: go back to the newest of those, with whatever was written there.
     const projects = (await transport().projects?.list()) ?? [];
-    if (have && projects.some((p) => p.id === have.browser)) {
-      // Opened before: go back to it, with whatever was written there.
+    const have = Object.values(allReceived())
+      .filter((r) => r.id === share.id && projects.some((p) => p.id === r.browser))
+      .sort((x, y) => y.version - x.version)[0];
+    if (have) {
       await api.projectOpen({ path: `browser:${have.browser}` });
+      window.dispatchEvent(new Event("pm-link-opened")); // look again for a newer version
       return;
     }
     say(tr("Opening the link…"));
-    const bytes = await decrypt(share.key, "share", await fetchShare(server, share.id));
-    const path = registerUpload(new File([bytes as BlobPart], "shared.portmanteau.zip"));
-    await api.projectOpenZip({ path, folder: "" });
-    const info = await api.projectInfo();
-    const browser = (await transport().projects?.list())?.find((p) => p.current)?.id ?? "";
-    if (info.review) addReceived(info.review.id, { server, ...share, browser });
+    const link = { server, ...share };
+    const copy = await fetchCopy(link);
+    await api.projectOpenData({ data: copy.data, folder: "" });
+    await rememberOpened(link, copy.version);
     say("");
   } catch (e) {
     say((e as Error).message, true);

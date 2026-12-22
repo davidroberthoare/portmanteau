@@ -188,6 +188,10 @@
       "translation": "",
       "used_in": "tauri/UpdateDialog.tsx"
     },
+    "A newer version is ready": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
     "A quieter hour": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
@@ -768,7 +772,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/Exchange.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -2378,6 +2382,10 @@
       "translation": "",
       "used_in": "project.rs, tauri/Project.tsx"
     },
+    "Get the new version": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
     "GitHub's answer was not understood ({why})": {
       "translation": "",
       "used_in": "update.rs"
@@ -2795,6 +2803,10 @@
     "It is also in the binder, under Research": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "It opens as a fresh copy and this one is kept. If you have changed or commented on this one, send that back first.": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
     },
     "Italic": {
       "context": "Style setting: tick to set the text in italics.",
@@ -3498,7 +3510,7 @@
     },
     "Not now": {
       "translation": "",
-      "used_in": "tauri/SentBack.tsx"
+      "used_in": "tauri/Exchange.tsx, tauri/SentBack.tsx"
     },
     "Not opened": {
       "context": "Title of a notice when a link could not be opened.",
@@ -3666,6 +3678,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "Only open links from people you know.": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
     "Only part of the book": {
       "translation": "",
       "used_in": "compile.rs"
@@ -3681,7 +3697,7 @@
     "Open": {
       "context": "Button/menu item that opens something.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx"
+      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/Exchange.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx"
     },
     "Open (named in its notes or synopsis)": {
       "translation": "",
@@ -3710,6 +3726,14 @@
     "Open a second editor beside this one, for another document or another part of this one": {
       "translation": "",
       "used_in": "app.rs, tauri/Shell.tsx"
+    },
+    "Open a shared link": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
+    "Open a shared link…": {
+      "translation": "",
+      "used_in": "tauri/FileMenu.tsx"
     },
     "Open at the first appearance": {
       "translation": "",
@@ -3777,6 +3801,10 @@
       "used_in": "tauri/FileMenu.tsx"
     },
     "Open what they sent": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Open what they sent first, if anything is waiting": {
       "translation": "",
       "used_in": "tauri/SharedLinks.tsx"
     },
@@ -3922,6 +3950,10 @@
       "context": "Button that makes a research note from copied text.",
       "translation": "",
       "used_in": "research.rs, tauri/Research.tsx"
+    },
+    "Paste the link you were sent": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
     },
     "Pasting from the clipboard isn't available in the browser version yet. Paste into the note instead.": {
       "translation": "",
@@ -4884,6 +4916,10 @@
       "translation": "",
       "used_in": "tauri/ReviewShell.tsx"
     },
+    "Send the latest version": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Send them this link. Anyone who has it can open the copy, so send it privately.": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
@@ -5443,6 +5479,10 @@
       "translation": "",
       "used_in": "app.rs"
     },
+    "That does not look like a whole sharing link.": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
     "That file is damaged, or the link is not complete": {
       "translation": "",
       "used_in": "tauri/relay.ts"
@@ -5486,6 +5526,11 @@
     "The Write toolbar shows a Spelling panel with suggestions. Changes here are saved automatically.": {
       "translation": "",
       "used_in": "settings.rs"
+    },
+    "The author": {
+      "context": "Name shown to a co-writer when the author has not filled in their own.",
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
     },
     "The board is empty": {
       "translation": "",
@@ -6057,7 +6102,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Exchange.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",
@@ -6276,6 +6321,10 @@
     "Whether this document appears as a line in the table of contents.": {
       "translation": "",
       "used_in": "tauri/Inspector.tsx"
+    },
+    "While the link lasts, you each see which chapter the other is on.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Who, and when": {
       "translation": "",
@@ -7095,6 +7144,14 @@
       "translation": "",
       "used_in": "appearance.rs, tauri/Settings.tsx"
     },
+    "{name} is on “{chapter}”": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
+    "{name} was on “{chapter}” {n} minutes ago": {
+      "translation": "",
+      "used_in": "tauri/Exchange.tsx"
+    },
     "{name} {n}": {
       "translation": "",
       "used_in": "tauri/ObjectBar.tsx"
@@ -7171,6 +7228,10 @@
     "{reader} sent something back": {
       "translation": "",
       "used_in": "tauri/Shell.tsx"
+    },
+    "{reader}'s link now has the latest version.": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
     },
     "{reason}, so it has no pages in a compile.": {
       "translation": "",

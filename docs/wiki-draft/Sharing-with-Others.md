@@ -41,6 +41,14 @@ You get a link to send.
 - The copy is encrypted before it leaves; the server cannot read it. Anyone who has the link can, so send it privately.
 - Open the links on the same computer you made them on.
 
+## Working together for longer
+
+Share by link with **Edit** allowed. One of you owns the project; the other sends changes back.
+
+- They can use the web page, or in the desktop app **File › Open a shared link…** and paste the link.
+- While the link lasts, the bottom of the window shows which chapter the other person is on. It is only a hint; nothing is locked.
+- After you have opened and applied their changes, use **File › Shared links… › Send the latest version**. They are offered it the next time they open the link or their copy. It opens as a fresh copy, so they should send back anything unsent first.
+
 ## Good to know
 
 - A copy for comments, or of just the text, holds only what you ticked. Your notes, synopses, research, characters, history and statistics stay with you.

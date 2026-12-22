@@ -15,6 +15,8 @@ export interface FileMenuProps {
   onSentBack?: () => void;
   /** Present when something from this project is shared by link. */
   onLinks?: () => void;
+  /** The desktop app only: in a browser a link is simply opened. */
+  onOpenLink?: () => void;
   onOpenZip: () => void;
   onPackZip: () => void;
   onCheckpoint: () => void;
@@ -64,6 +66,7 @@ export function FileMenu(p: FileMenuProps) {
           ))}
           <div className={css.menuRule} />
           {item(tr("Open project zip…"), p.onOpenZip)}
+          {p.onOpenLink && item(tr("Open a shared link…"), p.onOpenLink)}
           {item(tr("Export project as zip…"), p.onPackZip)}
           {item(tr("Import…"), p.onImport)}
           <div className={css.menuRule} />

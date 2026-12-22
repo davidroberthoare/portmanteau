@@ -33,8 +33,10 @@ export const newKey = () => toText(crypto.getRandomValues(new Uint8Array(32)));
 
 const aes = (key: string, use: KeyUsage) => crypto.subtle.importKey("raw", fromText(key), "AES-GCM", false, [use]);
 
+export type Kind = "share" | "reply" | "note-owner" | "note-guest";
+
 /** `what` ties the result to its place, so a file cannot be passed off as a reply. */
-export async function encrypt(key: string, what: "share" | "reply", bytes: Uint8Array): Promise<Uint8Array> {
+export async function encrypt(key: string, what: Kind, bytes: Uint8Array): Promise<Uint8Array> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const sealed = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: new TextEncoder().encode(what) }, await aes(key, "encrypt"), bytes as BufferSource);
   const out = new Uint8Array(12 + sealed.byteLength);
@@ -43,7 +45,7 @@ export async function encrypt(key: string, what: "share" | "reply", bytes: Uint8
   return out;
 }
 
-export async function decrypt(key: string, what: "share" | "reply", bytes: Uint8Array): Promise<Uint8Array> {
+export async function decrypt(key: string, what: Kind, bytes: Uint8Array): Promise<Uint8Array> {
   try {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.slice(0, 12), additionalData: new TextEncoder().encode(what) }, await aes(key, "decrypt"), bytes.slice(12));
     return new Uint8Array(plain);
@@ -53,6 +55,15 @@ export async function decrypt(key: string, what: "share" | "reply", bytes: Uint8
 }
 
 export const shareLink = (server: string, id: string, key: string) => `${server}index.html#share=${id}.${key}`;
+
+/** A whole link as someone pasted it: where its server is, and what it names. */
+export function parseLink(text: string): { server: string; id: string; key: string } | null {
+  const at = text.indexOf("#share=");
+  if (at < 0) return null;
+  const share = parseShare(text.slice(at).trim());
+  const server = serverAddress(text.slice(0, at));
+  return share && server ? { server, ...share } : null;
+}
 
 /** The share named by a page address's "#" part. */
 export function parseShare(hash: string): { id: string; key: string } | null {
@@ -111,4 +122,20 @@ export const fetchReply = async (server: string, id: string, token: string, n: n
 
 export async function stop(server: string, id: string, token: string): Promise<void> {
   await ask(server, `a=delete&id=${id}`, { method: "POST", headers: { "X-Owner-Token": token } });
+}
+
+/** Which version of the copy the link now holds. */
+export const version = async (server: string, id: string) => ((await (await ask(server, `a=info&id=${id}`)).json()) as { version: number }).version;
+
+/** Puts a newer copy behind the same link. */
+export const update = async (server: string, id: string, token: string, sealed: Uint8Array) =>
+  ((await (await ask(server, `a=update&id=${id}`, send(sealed, { "X-Owner-Token": token }))).json()) as { version: number }).version;
+
+export async function putNote(server: string, id: string, who: "owner" | "guest", sealed: Uint8Array, token = ""): Promise<void> {
+  await ask(server, `a=note&who=${who}&id=${id}`, send(sealed, token ? { "X-Owner-Token": token } : {}));
+}
+
+export async function getNote(server: string, id: string, who: "owner" | "guest"): Promise<Uint8Array | null> {
+  const reply = await ask(server, `a=note&who=${who}&id=${id}`);
+  return reply.status === 204 ? null : bytesOf(reply);
 }

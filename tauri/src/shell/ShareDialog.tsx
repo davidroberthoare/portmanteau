@@ -48,7 +48,7 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
     const made = await api.reviewShareData(what);
     const secret = newKey();
     const stored = await create(server, days, await encrypt(secret, "share", fromBase64(made.data)));
-    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0 });
+    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0, what: { documents: everything ? [] : [...chosen], whole: everything, message } });
     setLink(shareLink(url, stored.id, secret));
     onShared();
   };
@@ -136,6 +136,7 @@ export function ShareDialog({ rows, title, project, onShared, onClose }: { rows:
           <label><input type="radio" name="how" checked={!byLink} onChange={() => setByLink(false)} /><span>{tr("As a file")}</span></label>
           <label><input type="radio" name="how" checked={byLink} onChange={() => setByLink(true)} /><span>{tr("As a link")}</span></label>
         </fieldset>
+        {byLink && canEdit && <p className={css.muted}>{tr("While the link lasts, you each see which chapter the other is on.")}</p>}
         {byLink && changingServer && (
           <>
             <p className={css.muted}>{tr("Links need your own sharing server, set up once. The guide \"Sharing with others\" explains how.")}</p>

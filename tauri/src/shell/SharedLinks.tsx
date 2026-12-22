@@ -3,6 +3,7 @@ import { confirm } from "../api/dialogs";
 import { tr, trf } from "../i18n";
 import { fetchReply, decrypt, replies, shareLink, stop } from "../share/relay";
 import { markSeen, removeSent, sentLinks, type Sent } from "../share/store";
+import { sendLatest } from "../share/exchange";
 import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import { bringHome, type SentBack } from "./SentBack";
@@ -44,7 +45,7 @@ export async function newReplies(project: string): Promise<{ link: Sent; n: numb
 }
 
 /** *File > Shared links…*: what is out there, what has come back, and a way to stop. */
-export function SharedLinks({ project, onClose, onResult }: { project: string; onClose: () => void; onResult: (result: SentBack) => void }) {
+export function SharedLinks({ project, documents, onSent, onClose, onResult }: { project: string; documents: Set<string>; onSent: () => Promise<unknown>; onClose: () => void; onResult: (result: SentBack) => void }) {
   const [links, setLinks] = useState(() => sentLinks(project));
   // Per link: the newest reply's number, 0 for none, or why it could not be asked.
   const [state, setState] = useState<Record<string, number | string>>({});
@@ -57,6 +58,19 @@ export function SharedLinks({ project, onClose, onResult }: { project: string; o
       );
     }
   }, [links]);
+  const [busy, setBusy] = useState(false);
+  const latest = async (link: Sent) => {
+    setBusy(true);
+    try {
+      await sendLatest(link, documents);
+      await onSent();
+      say(trf("{reader}'s link now has the latest version.", { reader: link.reader }));
+    } catch (e) {
+      say((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  };
   const end = async (link: Sent) => {
     if (!(await confirm(trf("Stop sharing with {reader}? Their link will stop working, and anything they sent that you have not opened is lost.", { reader: link.reader }), tr("Stop sharing"), tr("Cancel"), tr("Stop sharing")))) return;
     try {
@@ -84,6 +98,8 @@ export function SharedLinks({ project, onClose, onResult }: { project: string; o
                 </p>
                 <div className={css.buttons}>
                   <button type="button" onClick={() => void end(link)}>{tr("Stop sharing")}</button>
+                  {/* Not while something of theirs is waiting: the new version would not have it. */}
+                  <button type="button" disabled={busy || typeof n !== "number" || n > link.seen} title={tr("Open what they sent first, if anything is waiting")} onClick={() => void latest(link)}>{tr("Send the latest version")}</button>
                   <button type="button" onClick={() => void copyText(shareLink(link.server, link.id, link.key))}>{tr("Copy link")}</button>
                   {typeof n === "number" && n > 0 && <button type="button" className={css.primary} onClick={() => void openReply(link, n).then((r) => { onResult(r); onClose(); })}>{tr("Open what they sent")}</button>}
                 </div>

@@ -42,6 +42,8 @@ it). On nginx, block `/relay-data/` in the site's configuration or move `data_di
 - Every copy and reply is encrypted in the browser or app before it is sent (AES-GCM, 256 bit). The key is
   in the part of the link after `#`, which is never sent to any server.
 - The server does see file sizes, times and IP addresses, like any web server.
+- "Working on" notes (a name, a chapter id and a time) are encrypted the same way. An editing link sends one
+  when you change chapter and every few minutes while the window is in front.
 - You are also the one serving the web app your readers run. Someone who took over the host could change
   that app and read what readers open. Keep the host as safe as anything else that holds your work.
 - Anyone who has a link can read that copy and send a reply to it. Links expire (7, 30 or 90 days), and

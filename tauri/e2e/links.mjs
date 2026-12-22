@@ -134,6 +134,36 @@ try {
   await author.waitFor(async () => (await author.text()).includes("Kim was here."), "the change at home");
   check(true, "the author applies changes that came by link");
 
+  // "Working on": the author is told which chapter Kim is on.
+  await editor.chapter();
+  await sleep(3500);
+  await author.b.url(url);
+  await author.waitFor(async () => (await author.text()).includes("Start here"), "the author again");
+  await author.chapter();
+  await author.waitFor(async () => /Kim (is|was) on/.test(await author.text()), "Kim's chapter in the footer");
+  check(true, "the author sees which chapter Kim is on");
+
+  // A newer version behind the same link reaches the co-writer.
+  await (await author.b.$("//p[contains(.,'This is a sample chapter')]")).click();
+  await author.b.keys(["End"]);
+  await author.b.keys(" Second draft.".split(""));
+  await sleep(1500);
+  await author.menu("Shared links");
+  const latest = await author.b.$("//dialog[@open]//li[contains(.,'Kim')]//button[normalize-space(.)='Send the latest version']");
+  await latest.waitForEnabled({ timeout: 10000 });
+  await latest.click();
+  await sleep(2000);
+  await author.waitFor(async () => (await author.text()).includes("now has the latest version"), "the newer version to be sent");
+  await author.inDialog("Close");
+  await editor.b.url(toEdit);
+  await editor.waitFor(async () => (await editor.dialog()).includes("A newer version is ready"), "the offer of the newer version");
+  await editor.inDialog("Get the new version");
+  await editor.waitFor(async () => (await editor.dialog()).includes("A copy for you to work on"), "the new copy");
+  await editor.inDialog("Start");
+  await editor.chapter();
+  await editor.waitFor(async () => (await editor.text()).includes("Second draft."), "the author's newer words");
+  check(true, "a co-writer gets the newer version through the same link");
+
   // Stopping ends the link for everyone.
   await author.menu("Shared links");
   author.b.on("dialog", (d) => void d.accept());

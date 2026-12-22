@@ -128,4 +128,5 @@
 .removed { background: color-mix(in srgb, var(--danger) 22%, transparent); color: inherit; }
 .added { background: color-mix(in srgb, var(--success) 28%, transparent); color: inherit; }
 .linkButtonLeft { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--accent); cursor: pointer; }
+.workingHere { color: var(--accent); font-weight: 600; }
 .reviewSend { min-height: var(--control-h); padding: 0 14px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--accent); color: var(--on-accent); cursor: pointer; }

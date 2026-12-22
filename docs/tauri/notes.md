@@ -542,3 +542,11 @@ serves the web app, so readers need one click. Off until a server address is ent
 (writer, reader and co-writer in separate headless browsers against PHP's built-in server, including refusals
 and stopping a link) and `e2e/links-desktop.mjs`. Not verified: a real host, Apache/nginx, https, a phone.
 Not done: a password on top of the link.
+
+## 2026-12-22: exchange between desktops, newer versions, "working on"
+
+The desktop app opens a pasted link (**Open a shared link…**). The maker can put a newer copy behind the
+same link, and each side of an editing link leaves an encrypted note of the chapter it is on
+(`share/exchange.ts`, `shell/Exchange.tsx`). Verified in `e2e/links.mjs` and `e2e/links-desktop.mjs`.
+Not verified: the desktop folder picker when a pasted link opens; two real computers. Limit: a newer
+version is a new copy, not merged into the co-writer's old one.

@@ -208,6 +208,7 @@ export const api = {
   },
   reviewCreate: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean; path: string }) =>
     ok(execute<{ message: string; review_id: string }>("review.create", args)),
+  projectOpenData: (args: { data: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectOpenZip: (args: { path: string; folder: string }) => ok(execute<ProjectInfo>("project.open_zip", args)),
   projectInfo: () => ok(execute<ProjectInfo>("project.info")),
   documentList: () => ok(execute<DocumentRow[]>("document.list")),

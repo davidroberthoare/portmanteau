@@ -12,6 +12,7 @@ const DEFAULT_MAX_FILE = 25 * 1024 * 1024;
 const DEFAULT_MAX_TOTAL = 500 * 1024 * 1024;
 const MAX_REPLIES = 20;
 const MAX_DAYS = 90;
+const MAX_NOTE = 4096;
 
 $config = is_file(__DIR__ . '/relay-config.php') ? require __DIR__ . '/relay-config.php' : [];
 $createKey = (string) ($config['key'] ?? '');
@@ -77,7 +78,7 @@ function body(int $max): string
 /** Removes one share's folder: only the files this script writes there. */
 function remove_share(string $folder): void
 {
-    foreach (glob($folder . '/{meta.json,share.bin,reply-*.bin}', GLOB_BRACE) ?: [] as $file) {
+    foreach (glob($folder . '/{meta.json,share.bin,reply-*.bin,note-owner.bin,note-guest.bin}', GLOB_BRACE) ?: [] as $file) {
         unlink($file);
     }
     @rmdir($folder);
@@ -169,6 +170,8 @@ if ($meta === null || ($meta['expires'] ?? 0) < time()) {
     refuse(404, 'gone');
 }
 
+$isOwner = hash_equals((string) $meta['token'], hash('sha256', (string) ($_SERVER['HTTP_X_OWNER_TOKEN'] ?? '')));
+
 // Anyone with the link: read the file, send something back.
 if ($action === 'get' && !$posting) {
     send_file("$folder/share.bin");
@@ -190,9 +193,45 @@ if ($action === 'reply' && $posting) {
     answer(['ok' => true]);
 }
 
+if ($action === 'info' && !$posting) {
+    answer(['version' => (int) ($meta['version'] ?? 1), 'expires' => $meta['expires']]);
+}
+// Short "working on" notes, one for each side, each replacing the last.
+if ($action === 'note') {
+    $who = ($_GET['who'] ?? '') === 'owner' ? 'owner' : 'guest';
+    $note = "$folder/note-$who.bin";
+    if (!$posting) {
+        if (!is_file($note)) {
+            http_response_code(204);
+            exit;
+        }
+        send_file($note);
+    }
+    if ($who === 'owner' && !$isOwner) {
+        refuse(403, 'not yours');
+    }
+    $data = body(MAX_NOTE);
+    if (file_put_contents($note, $data) !== strlen($data)) {
+        refuse(500, 'the server could not save the note');
+    }
+    answer(['ok' => true]);
+}
+
 // Only the person who shared it.
-if (!hash_equals((string) $meta['token'], hash('sha256', (string) ($_SERVER['HTTP_X_OWNER_TOKEN'] ?? '')))) {
+if (!$isOwner) {
     refuse(403, 'not yours');
+}
+if ($action === 'update' && $posting) {
+    $data = body($maxFile);
+    if (sweep($dataDir) - (int) @filesize("$folder/share.bin") + strlen($data) > $maxTotal) {
+        refuse(507, 'the sharing server is full');
+    }
+    $meta['version'] = (int) ($meta['version'] ?? 1) + 1;
+    if (file_put_contents("$folder/share.bin", $data) !== strlen($data)
+        || !file_put_contents("$folder/meta.json", json_encode($meta))) {
+        refuse(500, 'the server could not save the file');
+    }
+    answer(['version' => $meta['version']]);
 }
 if ($action === 'replies' && !$posting) {
     answer(['replies' => replies($folder), 'expires' => $meta['expires']]);

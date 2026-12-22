@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { decrypt, encrypt, newKey, parseShare, serverAddress, shareLink } from "./relay";
+import { decrypt, encrypt, newKey, parseLink, parseShare, serverAddress, shareLink } from "./relay";
 
 test("only secure addresses, or this computer", () => {
   expect(serverAddress("example.com/share")).toBe("https://example.com/share/");
@@ -26,4 +26,11 @@ test("what is encrypted opens only with its key and in its place", async () => {
   await expect(decrypt(newKey(), "share", sealed)).rejects.toThrow();
   sealed[20] ^= 1;
   await expect(decrypt(key, "share", sealed)).rejects.toThrow();
+});
+
+test("a pasted link says where to go, if it is safe to", () => {
+  const key = newKey(), id = "b".repeat(32);
+  expect(parseLink(` https://example.com/s/index.html#share=${id}.${key} `)).toEqual({ server: "https://example.com/s/", id, key });
+  expect(parseLink(`http://example.com/#share=${id}.${key}`)).toBeNull();
+  expect(parseLink("https://example.com/")).toBeNull();
 });
