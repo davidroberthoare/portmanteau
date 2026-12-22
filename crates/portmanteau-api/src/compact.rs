@@ -33,7 +33,7 @@ fn string(text: &str) -> String {
 /// its own text nested the same way, anything else as serde writes it.
 fn inline(item: &InlineContent) -> String {
     match item {
-        InlineContent::Text(run) if run.marks.is_empty() && run.link.is_none() => string(&run.text),
+        InlineContent::Text(run) if run.is_plain() => string(&run.text),
         InlineContent::Note(note) => {
             format!("{{\"type\": \"note\", \"content\": {}}}", document_line(&note.content))
         }
@@ -44,7 +44,7 @@ fn inline(item: &InlineContent) -> String {
 fn paragraph(p: &RichParagraph) -> String {
     let parallel = if p.parallel { ", \"parallel\": true" } else { "" };
     if let [InlineContent::Text(run)] = p.content.as_slice() {
-        if run.marks.is_empty() && run.link.is_none() {
+        if run.is_plain() {
             return format!("{{\"style_id\": {}, \"content\": {}{parallel}}}", string(&p.style_id), string(&run.text));
         }
     }
@@ -246,6 +246,19 @@ mod tests {
         let doc = sample();
         let verbose = serde_json::to_string_pretty(&doc).unwrap();
         assert_eq!(read_rich_document(&verbose).expect("reads"), doc);
+    }
+
+    #[test]
+    fn a_comment_on_plain_text_is_kept() {
+        let mut noted = TextRun::plain("worrying");
+        noted.comment = Some("Check this word".into());
+        let doc = RichDocument {
+            paragraphs: vec![
+                p(vec![InlineContent::Text(noted.clone())]),
+                p(vec![text("A "), InlineContent::Text(noted), text(" line.")]),
+            ],
+        };
+        assert_eq!(read_rich_document(&rich_document(&doc)).expect("reads"), doc);
     }
 
     #[test]

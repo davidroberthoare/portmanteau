@@ -556,6 +556,12 @@ impl TextRun {
             comment: None,
         }
     }
+
+    /// Text with nothing attached to it (no marks, link or comment): the form
+    /// saved as a bare string.
+    pub fn is_plain(&self) -> bool {
+        self.marks.is_empty() && self.link.is_none() && self.comment.is_none()
+    }
 }
 
 /// The prefix that makes a link point at another document in the project.

@@ -17,7 +17,7 @@ the web version or on the desktop; the author opens the returned file and sees t
 
 | Step | Result | Done |
 |---|---|---|
-| 0 | Comments on plain text survive a save | [ ] |
+| 0 | Comments on plain text survive a save | [x] |
 | 1 | Real comments in the core: id, author, date, replies, resolved, several per passage | [ ] |
 | 2 | The editor and comments panel use them | [ ] |
 | 3 | *Share for review* writes a safe review copy | [ ] |
