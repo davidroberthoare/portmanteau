@@ -69,11 +69,16 @@ winresource = "0.1"
 [dev-dependencies]
 egui_kittest = "0.37"
 
+# Debug builds carry less debugging information to keep `target/` smaller. Old builds
+# still pile up there, so run `cargo clean` now and then (it once passed 200 GB).
+# Line tables only still name the file and line when something crashes.
 [profile.dev]
 opt-level = 1
+debug = "line-tables-only"
 
 [profile.dev.package."*"]
 opt-level = 2
+debug = false
 
 # The browser build: small and fast to download matters more than build time.
 [profile.web-release]
