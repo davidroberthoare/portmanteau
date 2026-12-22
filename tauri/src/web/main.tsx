@@ -18,4 +18,8 @@ void webTransport.call("app_info").then(refreshAssets).then(async () => {
   root.removeAttribute("style");
   root.textContent = "";
   await import("../main");
+  // A link someone sent opens once the app is up; so does one pasted into the same tab.
+  const { openLink } = await import("../share/open");
+  await openLink();
+  window.addEventListener("hashchange", () => void openLink());
 });

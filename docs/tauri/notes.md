@@ -533,3 +533,12 @@ checkpoint. Text merges paragraph by paragraph; a paragraph both changed starts 
 changes are not offered again. Verified: Rust merge tests, a full round in the browser (`e2e/web.mjs`).
 Not verified: a round between two machines; the desktop file pickers. Limits: two edits to different
 sentences of one paragraph count as a clash; a snapshot or setting they made does not travel.
+
+## 2026-12-22: sharing by link
+
+`relay/relay.php` holds encrypted copies and replies; `tauri/src/share/` encrypts (WebCrypto AES-GCM, key in
+the link's fragment), talks to it and remembers links in the device's local storage. The relay folder also
+serves the web app, so readers need one click. Off until a server address is entered. Verified: `e2e/links.mjs`
+(writer, reader and co-writer in separate headless browsers against PHP's built-in server, including refusals
+and stopping a link) and `e2e/links-desktop.mjs`. Not verified: a real host, Apache/nginx, https, a phone.
+Not done: a password on top of the link.

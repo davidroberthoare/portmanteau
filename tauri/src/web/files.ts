@@ -46,6 +46,10 @@ export async function uploadText(path: string): Promise<string> {
   return file.text();
 }
 
+export function fromBase64(text: string): Uint8Array {
+  return Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+}
+
 /** Offers bytes as a download. */
 export function download(name: string, bytes: Uint8Array | string, mime = "application/octet-stream"): void {
   const blob = new Blob([bytes as BlobPart], { type: mime });

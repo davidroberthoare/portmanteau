@@ -6,12 +6,16 @@ import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import css from "./Shell.module.css";
 import { fileSlug, shareableRows } from "./share";
+import { create, encrypt, newKey, ping, serverAddress, shareLink, type Server } from "../share/relay";
+import { addSent, server as savedServer, setServer } from "../share/store";
+import { fromBase64 } from "../web/files";
+import { copyText } from "./SharedLinks";
 
 /**
  * *File > Share with someone…*: who it is for and which chapters. The file it writes
  * holds only those chapters' text; the core decides what goes in (`review.create`).
  */
-export function ShareDialog({ rows, title, onClose }: { rows: DocumentRow[]; title: string; onClose: () => void }) {
+export function ShareDialog({ rows, title, project, onShared, onClose }: { rows: DocumentRow[]; title: string; project: string; onShared: () => void; onClose: () => void }) {
   const list = useMemo(() => shareableRows(rows), [rows]);
   const [reader, setReader] = useState("");
   const [message, setMessage] = useState("");
@@ -20,6 +24,13 @@ export function ShareDialog({ rows, title, onClose }: { rows: DocumentRow[]; tit
   const [canEdit, setCanEdit] = useState(false);
   const [whole, setWhole] = useState(false);
   const everything = canEdit && whole;
+  const [byLink, setByLink] = useState(false);
+  const [days, setDays] = useState(30);
+  const known = useMemo(savedServer, []);
+  const [address, setAddress] = useState(known?.url ?? "");
+  const [key, setKey] = useState(known?.key ?? "");
+  const [changingServer, setChangingServer] = useState(!known);
+  const [link, setLink] = useState("");
   const say = useUi((s) => s.say);
 
   const toggle = (ids: string[], on: boolean) => {
@@ -27,13 +38,30 @@ export function ShareDialog({ rows, title, onClose }: { rows: DocumentRow[]; tit
     for (const id of ids) if (on) next.add(id); else next.delete(id);
     setChosen(next);
   };
+  /** Puts an encrypted copy on the writer's sharing server and shows the link to it. */
+  const makeLink = async (what: Parameters<typeof api.reviewShareData>[0]) => {
+    const url = serverAddress(address);
+    if (!url) throw new Error(tr("Enter the server's address, starting with https://"));
+    const server: Server = { url, key: key.trim() };
+    await ping(server); // before anything is made, so a typing mistake costs nothing
+    setServer(server);
+    const made = await api.reviewShareData(what);
+    const secret = newKey();
+    const stored = await create(server, days, await encrypt(secret, "share", fromBase64(made.data)));
+    addSent({ project, reader: what.reader.trim(), canEdit, server: url, id: stored.id, key: secret, token: stored.token, expires: stored.expires, seen: 0 });
+    setLink(shareLink(url, stored.id, secret));
+    onShared();
+  };
   const share = async () => {
     setBusy(true);
     try {
+      const what = { reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything };
+      if (byLink) return await makeLink(what);
       const start = `${fileSlug(title || tr("Untitled"))}-for-${fileSlug(reader)}.portmanteau.zip`;
       const path = await pickSavePath(tr("Save the copy to send"), start);
       if (!path) return;
-      await api.reviewCreate({ reader, message, documents: everything ? [] : [...chosen], can_edit: canEdit, whole: everything, path });
+      await api.reviewCreate({ ...what, path });
+      onShared();
       say(trf("Saved. Now send that file to {reader}.", { reader: reader.trim() }));
       onClose();
     } catch (e) {
@@ -43,6 +71,21 @@ export function ShareDialog({ rows, title, onClose }: { rows: DocumentRow[]; tit
     }
   };
 
+  if (link) {
+    return (
+      <Dialog title={trf("Link for {reader}", { reader: reader.trim() })} onClose={onClose}>
+        <div className={css.form}>
+          <p>{tr("Send them this link. Anyone who has it can open the copy, so send it privately.")}</p>
+          <input readOnly value={link} aria-label={tr("Link")} onFocus={(e) => e.target.select()} />
+          <p className={css.muted}>{tr("What they send back is under File > Shared links.")}</p>
+          <div className={css.buttons}>
+            <button type="button" onClick={onClose}>{tr("Close")}</button>
+            <button type="button" className={css.primary} onClick={() => void copyText(link)}>{tr("Copy link")}</button>
+          </div>
+        </div>
+      </Dialog>
+    );
+  }
   return (
     <Dialog title={tr("Share with someone")} onClose={onClose}>
       <form className={css.form} onSubmit={(e) => { e.preventDefault(); void share(); }}>
@@ -88,9 +131,36 @@ export function ShareDialog({ rows, title, onClose }: { rows: DocumentRow[]; tit
         <p className={css.muted}>{everything
           ? tr("They get your chapters, notes, research, characters and comments. Your history and statistics are not included.")
           : tr("Your notes, synopses, research, characters, history and comments are not included.")}</p>
+        <fieldset className={css.choice}>
+          <legend className={css.factLabel}>{tr("How will you send it?")}</legend>
+          <label><input type="radio" name="how" checked={!byLink} onChange={() => setByLink(false)} /><span>{tr("As a file")}</span></label>
+          <label><input type="radio" name="how" checked={byLink} onChange={() => setByLink(true)} /><span>{tr("As a link")}</span></label>
+        </fieldset>
+        {byLink && changingServer && (
+          <>
+            <p className={css.muted}>{tr("Links need your own sharing server, set up once. The guide \"Sharing with others\" explains how.")}</p>
+            <label className={css.field}>
+              <span className={css.factLabel}>{tr("Server address")}</span>
+              <input value={address} placeholder="https://example.com/share/" onChange={(e) => setAddress(e.target.value)} />
+            </label>
+            <label className={css.field}>
+              <span className={css.factLabel}>{tr("Server key")}</span>
+              <input type="password" value={key} onChange={(e) => setKey(e.target.value)} />
+            </label>
+          </>
+        )}
+        {byLink && (
+          <label className={css.field}>
+            <span className={css.factLabel}>{tr("The link works for")}</span>
+            <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+              {[7, 30, 90].map((n) => <option key={n} value={n}>{trf("{n} days", { n })}</option>)}
+            </select>
+          </label>
+        )}
+        {byLink && !changingServer && <button type="button" className={css.linkButtonLeft} onClick={() => setChangingServer(true)}>{tr("Change server…")}</button>}
         <div className={css.buttons}>
           <button type="button" onClick={onClose}>{tr("Cancel")}</button>
-          <button type="submit" className={css.primary} disabled={busy || !reader.trim() || (!everything && chosen.size === 0)}>{tr("Save the file…")}</button>
+          <button type="submit" className={css.primary} disabled={busy || !reader.trim() || (!everything && chosen.size === 0) || (byLink && !address.trim())}>{byLink ? tr("Make the link") : tr("Save the file…")}</button>
         </div>
       </form>
     </Dialog>

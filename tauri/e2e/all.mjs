@@ -5,7 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const skip = new Set(["all.mjs", "shots.mjs", "shots-ui.mjs", "dbg.mjs"]);
+// web.mjs and links.mjs need a built site: run them by hand (docs/web-build.md).
+const skip = new Set(["all.mjs", "shots.mjs", "shots-ui.mjs", "dbg.mjs", "web.mjs", "links.mjs"]);
 const order = ["typing", "script", "picture", "spelling", "find", "sizes", "binder", "research", "database", "search", "project", "stats", "compile", "desk", "import", "settings", "paged", "menus", "recovery", "mention", "split", "highlight", "a11y", "language"];
 const all = readdirSync(here).filter((f) => f.endsWith(".mjs") && !skip.has(f)).map((f) => f.replace(/\.mjs$/, ""));
 const files = [...order.filter((n) => all.includes(n)), ...all.filter((n) => !order.includes(n))];

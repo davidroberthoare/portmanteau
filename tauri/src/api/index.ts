@@ -63,6 +63,9 @@ export interface ReturnedProposal {
   revision: number;
 }
 
+/** A file that came back: where it is, or its bytes as base64. */
+export type Returned = { path: string } | { data: string };
+
 /** What `review.import` did. */
 export interface ImportedComments {
   reader: string;
@@ -76,6 +79,7 @@ export interface ImportedComments {
 
 /** The fields of `project.info` the shell uses. */
 export interface ProjectInfo {
+  id: string;
   title: string;
   subtitle: string;
   author: string;
@@ -187,14 +191,17 @@ export const api = {
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
   projectPack: (args: { path: string }) => ok(execute<{ message: string }>("project.pack", args)),
   reviewReturn: (args: { path: string }) => ok(execute<{ message: string }>("review.return", args)),
-  reviewChanges: (args: { path: string }) => ok(execute<ReturnedProposal>("review.changes", args)),
-  reviewApply: async (args: { path: string; accept: string[]; revision: number }) => {
+  reviewShareData: (args: { reader: string; documents?: string[]; message?: string; can_edit?: boolean; whole?: boolean }) =>
+    ok(execute<{ data: string; review_id: string }>("review.create", { ...args, as_data: true })),
+  reviewReturnData: () => ok(execute<{ data: string }>("review.return", { as_data: true })),
+  reviewChanges: (args: Returned) => ok(execute<ReturnedProposal>("review.changes", args)),
+  reviewApply: async (args: Returned & { accept: string[]; revision: number }) => {
     const reply = await execute<{ reader: string; accepted: number; comments: number; documents: string[] }>("review.apply", args);
     if (!reply.ok) throw new Error(reply.message);
     return reply.data;
   },
   // Not marked as our own change, so the open editor and every list read the project again.
-  reviewImport: async (args: { path: string }) => {
+  reviewImport: async (args: Returned) => {
     const reply = await execute<ImportedComments>("review.import", args);
     if (!reply.ok) throw new Error(reply.message);
     return reply.data;

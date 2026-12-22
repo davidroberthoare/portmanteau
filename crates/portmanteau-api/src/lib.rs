@@ -810,6 +810,10 @@ impl Workspace {
                     Err(e) => ApiResponse::err(command, e),
                 }
             }
+            "review.return" if as_data(&payload) => match self.review_return_bytes() {
+                Ok(bytes) => ApiResponse::ok(command, "Ready to send back", json!({"data": base64_of(&bytes)})),
+                Err(e) => ApiResponse::err(command, e),
+            },
             "review.return" => {
                 let Some(path) = str_arg(&payload, "path") else {
                     return ApiResponse::err(command, "A path for the comments file is required");
@@ -840,6 +844,14 @@ impl Workspace {
                 }
             }
             "review.changes" | "review.apply" => self.returned_copy(command, &payload),
+            "review.create" if as_data(&payload) => match self.review_zip_bytes(&payload) {
+                Ok((bytes, record)) => {
+                    let data = json!({"data": base64_of(&bytes), "review_id": record.id});
+                    self.keep_review(record);
+                    ApiResponse::ok(command, "Copy made", data)
+                }
+                Err(e) => ApiResponse::err(command, e),
+            },
             "review.create" => {
                 let Some(path) = str_arg(&payload, "path") else {
                     return ApiResponse::err(command, "A path for the .zip file is required");
@@ -3761,6 +3773,16 @@ impl Workspace {
 }
 
 /// A bare file name: nothing that could reach outside the note's folder.
+/// The caller wants the file's bytes (to send somewhere) instead of a file on disk.
+fn as_data(payload: &Value) -> bool {
+    payload.get("as_data").and_then(Value::as_bool) == Some(true)
+}
+
+fn base64_of(bytes: &[u8]) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.encode(bytes)
+}
+
 pub fn is_safe_attachment_name(name: &str) -> bool {
     !(name.is_empty()
         || name.contains('/')
@@ -5658,6 +5680,22 @@ fn an_import_can_go_into_a_sub_folder() {
         ws.project.reviews.clear();
         assert!(!ws.execute("review.apply", file).ok);
         assert_eq!(lines_of(&ws, &chapter), "One.");
+    }
+
+    #[test]
+    fn a_copy_and_what_comes_back_can_travel_as_data() {
+        let mut ws = Workspace::demo();
+        let chapter = commented_chapter(&mut ws, &["One."]);
+        let made = ws.execute("review.create", json!({"reader": "Sam", "documents": [chapter], "as_data": true}));
+        assert!(made.ok, "{}", made.message);
+        let id = made.data["review_id"].as_str().unwrap();
+        assert!(ws.project.reviews.iter().any(|r| r.id == id));
+        use base64::Engine;
+        let mut sam = Workspace::from_zip_bytes(&base64::engine::general_purpose::STANDARD.decode(made.data["data"].as_str().unwrap()).unwrap()).unwrap();
+        add_comment(&mut sam, &chapter, "One", "Hm");
+        let back = sam.execute("review.return", json!({"as_data": true}));
+        let done = ws.execute("review.import", json!({"data": back.data["data"]}));
+        assert_eq!(done.data["added"], 1, "{}", done.message);
     }
 
     #[test]

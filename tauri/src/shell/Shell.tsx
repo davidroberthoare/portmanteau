@@ -33,6 +33,8 @@ import { RecoveryDialog } from "./RecoveryDialog";
 import { ImportDialog } from "./ImportDialog";
 import { ShareDialog } from "./ShareDialog";
 import { ReviewShell } from "./ReviewShell";
+import { newReplies, openReply, SharedLinks } from "./SharedLinks";
+import { sentLinks } from "../share/store";
 import { ChangesDialog, CopyWelcome, MissingComments, openSentBack, sendBack, type SentBack } from "./SentBack";
 import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
@@ -66,6 +68,7 @@ export function Shell() {
   const [newOpen, setNewOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [sentBack, setSentBack] = useState<SentBack>(null);
+  const [linksOpen, setLinksOpen] = useState(false);
   // The copy whose welcome has been read.
   const [welcomed, setWelcomed] = useState("");
   const [projectsOpen, setProjectsOpen] = useState(false);
@@ -169,6 +172,14 @@ export function Shell() {
     const t = setTimeout(pick, 600);
     return () => clearTimeout(t);
   }, [app, rows, select, selectedId]);
+  // When a project with links out is opened, one quiet look for anything sent back.
+  const projectId = info && !info.review ? info.id : "";
+  useEffect(() => {
+    if (!projectId) return;
+    void newReplies(projectId).then(([first]) => {
+      if (first) say(trf("{reader} sent something back", { reader: first.link.reader }), false, { label: tr("Open"), run: () => void openReply(first.link, first.n).then(setSentBack) });
+    });
+  }, [projectId, say]);
   if (info?.review && !info.review.can_edit) {
     return (
       <>
@@ -191,6 +202,7 @@ export function Shell() {
           onImport={() => useUi.getState().setImportOpen(true)}
           onShare={info?.review ? undefined : () => setShareOpen(true)}
           onSentBack={info?.review ? undefined : () => void openSentBack().then(setSentBack)}
+          onLinks={info && !info.review && sentLinks(info.id).length > 0 ? () => setLinksOpen(true) : undefined}
           onOpenZip={() => void actions.openZip()}
           onPackZip={() => void actions.packZip()}
           onCheckpoint={() => void api.checkpointSave({}).then(() => say(tr("Checkpoint saved")), (e: Error) => say(e.message, true))}
@@ -349,9 +361,19 @@ export function Shell() {
       {updateOpen && <UpdateDialog />}
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       {sentBack?.kind === "missing" && <MissingComments missing={sentBack.missing} onClose={() => setSentBack(null)} />}
-      {sentBack?.kind === "changes" && <ChangesDialog path={sentBack.path} proposal={sentBack.proposal} onClose={() => setSentBack(null)} />}
+      {sentBack?.kind === "changes" && <ChangesDialog source={sentBack.source} proposal={sentBack.proposal} onClose={() => setSentBack(null)} />}
       {info?.review && welcomed !== info.review.id && <CopyWelcome info={info} onClose={() => setWelcomed(info.review!.id)} />}
-      {shareOpen && <ShareDialog rows={rows} title={info?.title ?? ""} onClose={() => setShareOpen(false)} />}
+      {shareOpen && info && (
+        <ShareDialog
+          rows={rows}
+          title={info.title}
+          project={info.id}
+          // The record of what was sent is in the project: without it a reply cannot be matched.
+          onShared={() => void actions.save()}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
+      {linksOpen && info && <SharedLinks project={info.id} onClose={() => setLinksOpen(false)} onResult={setSentBack} />}
       {newOpen && <NewProjectDialog onCreate={(t, k) => void actions.newProject(t, k)} onClose={() => setNewOpen(false)} />}
     </div>
   );

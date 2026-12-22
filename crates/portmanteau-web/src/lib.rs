@@ -69,7 +69,7 @@ impl Core {
                     .to_string();
                 self.download_zip(command, &name)
             }
-            "review.return" => match self.ws.review_return_bytes() {
+            "review.return" if payload.get("as_data").is_none() => match self.ws.review_return_bytes() {
                 Ok(bytes) => {
                     let name = payload.get("path").and_then(Value::as_str).unwrap_or("comments.json").to_string();
                     self.downloads.push((name.clone(), bytes));
@@ -78,7 +78,7 @@ impl Core {
                 }
                 Err(e) => err(command, &e),
             },
-            "review.create" => match self.ws.review_zip_bytes(&payload) {
+            "review.create" if payload.get("as_data").is_none() => match self.ws.review_zip_bytes(&payload) {
                 Ok((bytes, record)) => {
                     let name = payload.get("path").and_then(Value::as_str).unwrap_or("review.portmanteau.zip").to_string();
                     let id = record.id.clone();

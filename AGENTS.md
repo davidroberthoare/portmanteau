@@ -22,6 +22,7 @@ Companion documents:
 | `docs/tauri-migration.md` | The design decisions behind the React/Tauri interface |
 | `docs/tauri/notes.md`, `docs/tauri/parity.md` | Build log and feature checklist of that interface |
 | `docs/web-build.md` | The browser version |
+| `docs/sharing-server.md` | The relay for sharing by link |
 | `docs/releasing.md` | Releases and updates (read its last section, "The Tauri app") |
 | `docs/wiki-draft/` | Drafts of the GitHub wiki pages (the user documentation) |
 
@@ -67,7 +68,7 @@ notes understandable to a non-coder, and never leave a half-wired screen.
 Do not trade these away to make a build or a check pass.
 
 
-- Rust core + Tauri 2 shell + React/TypeScript interface (`tauri/`), desktop first; the browser build must not make desktop worse. No network, accounts, telemetry, background daemons or long-running processes (never start dev servers/watchers; `npm run tauri dev` is for the owner). Exceptions: a dev server may be run for one bounded check (about 30 seconds, stopped by you, never at handoff; owner, 2026-12-06), and the update check and update download (owner, 2026-11-22), which talk only to GitHub, send nothing about the writer or projects, and can be switched off.
+- Rust core + Tauri 2 shell + React/TypeScript interface (`tauri/`), desktop first; the browser build must not make desktop worse. No network, accounts, telemetry, background daemons or long-running processes (never start dev servers/watchers; `npm run tauri dev` is for the owner). Exceptions: a dev server may be run for one bounded check (about 30 seconds, stopped by you, never at handoff; owner, 2026-12-06), and the update check and update download (owner, 2026-11-22), which talk only to GitHub, send nothing about the writer or projects, and can be switched off; and sharing by link (owner, 2026-12-21: collaboration roadmap), which talks only to a relay the writer set up and entered, sends only encrypted copies, and does nothing until then (`tauri/src/share/`, `relay/`, `docs/sharing-server.md`).
 - Command layer is authoritative: new behaviour is a command (API arm + catalogue entry + MCP tool + AGENTS.md §7 table row + test) before or alongside UI. No domain logic in the interface, and it never touches project files itself.
 - `npm run shots` must keep working; a blank PNG is a failure.
 - New interface work goes in `tauri/`. Don't add features to the egui code in `src/`, but keep it building and its tests passing: CI runs them.
@@ -290,7 +291,7 @@ When you add a command, update **all** of these:
 | `note.update` | Change note N's text | `{"id":"doc-...","number":1,"text":"…"}` |
 | `note.remove` | Remove note N | `{"id":"doc-...","number":1}` |
 | `review.create` | Write a copy of chosen chapters (or with `whole`, the whole project) to a .zip for someone else; `can_edit` lets them change the text. Built up from an empty project, never by deleting from a copy | `{"reader":"Sam","documents":["doc-..."],"path":"Novel-for-Sam.portmanteau.zip"}` |
-| `review.return` | In a copy someone sent you: write your comments (with short quotes, never whole chapters) to a JSON file to send back | `{"path":"Novel-comments-from-Sam.json"}` |
+| `review.return` | In a copy someone sent you: write what goes back (a comments file, or the edited copy) to `path`; with `as_data` return it as base64 (`review.create` takes `as_data` too) | `{"path":"Novel-comments-from-Sam.json"}` |
 | `review.changes` | What a co-writer changed in the copy they sent back (`path` or `data`): text by paragraph, titles and other fields, new/deleted/moved chapters, database items; `conflict` where both changed it. Changes nothing | `{"path":"Novel-changes-from-Sam.zip"}` |
 | `review.apply` | Apply the changes whose ids are in `accept`; the rest are turned down and not offered again. Takes a checkpoint | `{"path":"…","accept":["doc-…|text|0"]}` |
 | `review.import` | Add a reader's comments file (`path` or base64 `data`); the file is checked first, the text is never changed, and a checkpoint is taken | `{"path":"Novel-comments-from-Sam.json"}` |
@@ -480,7 +481,7 @@ list, compare and restore it.
 ## 11. Known limits
 
 - PDF/EPUB layout comes from the built-in engine, not a full typesetter.
-- No accounts, live co-editing or automatic sync. Sharing is by files the writer
+- No accounts, live co-editing or automatic sync. Sharing is by files or links the writer
   sends; a review copy stops accidents, it is not copy protection.
 - Installers are not signed with Apple or Microsoft certificates.
 - In-app updates are not verified end to end until two real releases exist.

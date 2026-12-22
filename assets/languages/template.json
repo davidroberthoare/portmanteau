@@ -524,6 +524,14 @@
       "translation": "",
       "used_in": "import_review.rs"
     },
+    "As a file": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
+    "As a link": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "As the headings print": {
       "translation": "",
       "used_in": "compile.rs"
@@ -760,7 +768,7 @@
     "Cancel": {
       "context": "Button that closes a dialog without doing anything.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
+      "used_in": "app.rs, binder.rs, import_review.rs, links.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/ImportDialog.tsx, tauri/MiniToolbar.tsx, tauri/NewProjectDialog.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/Shell.tsx, tauri/Toolbar.tsx, tauri/Versions.tsx, tauri/projectActions.ts, update.rs"
     },
     "Cancelled": {
       "context": "Shown when an update install was cancelled by the writer.",
@@ -809,6 +817,10 @@
     "Change anything you like and add comments. When you are done, choose Send changes back.": {
       "translation": "",
       "used_in": "tauri/SentBack.tsx"
+    },
+    "Change server…": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Change the filters to see more.": {
       "translation": "",
@@ -953,6 +965,11 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "Checking…": {
+      "context": "Shown while asking the sharing server whether anything came back.",
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Checkpoint label": {
       "translation": "",
       "used_in": "tauri/Versions.tsx"
@@ -1064,7 +1081,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/SentBack.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
+      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -1286,6 +1303,10 @@
     "Copy for {reader} to work on": {
       "translation": "",
       "used_in": "tauri/Shell.tsx"
+    },
+    "Copy link": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx, tauri/SharedLinks.tsx"
     },
     "Copy some text first.": {
       "translation": "",
@@ -1977,6 +1998,10 @@
       "translation": "",
       "used_in": "tauri/Settings.tsx"
     },
+    "Enter the server's address, starting with https://": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Enter →": {
       "context": "Hint beside an element: what it turns into when Enter is pressed (the next script element).",
       "translation": "",
@@ -2542,6 +2567,10 @@
       "translation": "",
       "used_in": "import_review.rs, tauri/ImportDialog.tsx"
     },
+    "How will you send it?": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "Hue": {
       "context": "Slider in the theme editor: shifts every colour around the colour wheel.",
       "translation": "",
@@ -2958,12 +2987,24 @@
     "Link": {
       "context": "A web link or link to another note, and the toolbar button for it.",
       "translation": "",
-      "used_in": "links.rs, rich_toolbar.rs, tauri/MiniToolbar.tsx, tauri/Toolbar.tsx"
+      "used_in": "links.rs, rich_toolbar.rs, tauri/MiniToolbar.tsx, tauri/ShareDialog.tsx, tauri/Toolbar.tsx"
+    },
+    "Link copied": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Link for {reader}": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Linked from": {
       "context": "Database item section: other items that link to this one.",
       "translation": "",
       "used_in": "database.rs, tauri/Database.tsx"
+    },
+    "Links need your own sharing server, set up once. The guide \"Sharing with others\" explains how.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Links to {what}": {
       "translation": "",
@@ -3032,6 +3073,10 @@
     "Make an editable copy of this theme": {
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "Make the link": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Make the selection a link (Ctrl/Cmd+K)": {
       "translation": "",
@@ -3512,6 +3557,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Nothing is shared by link from this project.": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Nothing links here": {
       "translation": "",
       "used_in": "tauri/Database.tsx"
@@ -3537,6 +3586,10 @@
       "context": "Notice when Replace changed nothing.",
       "translation": "",
       "used_in": "find_bar.rs, search.rs"
+    },
+    "Nothing sent back yet": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
     },
     "Nothing to fix.": {
       "translation": "",
@@ -3628,7 +3681,7 @@
     "Open": {
       "context": "Button/menu item that opens something.",
       "translation": "",
-      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx"
+      "used_in": "app.rs, binder.rs, research.rs, tauri/Binder.tsx, tauri/ProjectsDialog.tsx, tauri/Research.tsx, tauri/Shell.tsx"
     },
     "Open (named in its notes or synopsis)": {
       "translation": "",
@@ -3723,6 +3776,10 @@
       "translation": "",
       "used_in": "tauri/FileMenu.tsx"
     },
+    "Open what they sent": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Open writing statistics": {
       "context": "Tooltip of the daily-goal meter in the top bar.",
       "translation": "",
@@ -3732,6 +3789,10 @@
       "context": "A label (a coloured tag) for the beginning section of a story.",
       "translation": "",
       "used_in": "inspector.rs"
+    },
+    "Opening the link…": {
+      "translation": "",
+      "used_in": "tauri/open.ts"
     },
     "Optional; books only, never on a script's cover": {
       "translation": "",
@@ -4811,6 +4872,10 @@
       "translation": "",
       "used_in": "tauri/Database.tsx"
     },
+    "Select the link and copy it": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Send changes back": {
       "translation": "",
       "used_in": "tauri/Shell.tsx"
@@ -4818,6 +4883,18 @@
     "Send comments back": {
       "translation": "",
       "used_in": "tauri/ReviewShell.tsx"
+    },
+    "Send them this link. Anyone who has it can open the copy, so send it privately.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Sent to the author.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
+    },
+    "Sent to {author}.": {
+      "translation": "",
+      "used_in": "tauri/SentBack.tsx"
     },
     "Sentence lengths": {
       "context": "Statistics heading: how long the sentences are.",
@@ -4832,6 +4909,14 @@
     "Sentences of 30+ words": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "Server address": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Server key": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "Set a goal in Project › Writing goals if you would like a gentle target.": {
       "translation": "",
@@ -4855,6 +4940,14 @@
       "used_in": "tauri/ShareDialog.tsx"
     },
     "Share with someone…": {
+      "translation": "",
+      "used_in": "tauri/FileMenu.tsx"
+    },
+    "Shared links": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Shared links…": {
       "translation": "",
       "used_in": "tauri/FileMenu.tsx"
     },
@@ -5069,6 +5162,10 @@
       "translation": "",
       "used_in": "palette.rs"
     },
+    "Something new has come back": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Sort": {
       "context": "Label before a sort-order drop-down.",
       "translation": "",
@@ -5204,6 +5301,14 @@
       "translation": "",
       "used_in": "tauri/ChecksPanel.tsx"
     },
+    "Stop sharing": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Stop sharing with {reader}? Their link will stop working, and anything they sent that you have not opened is lost.": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "Story database": {
       "context": "Full name of the Database page.",
       "translation": "",
@@ -5330,9 +5435,17 @@
       "translation": "",
       "used_in": "inspector.rs"
     },
+    "That address is not a sharing server": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
+    },
     "That document no longer exists": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "That file is damaged, or the link is not complete": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
     },
     "That file is no longer available; choose it again": {
       "translation": "",
@@ -5357,6 +5470,10 @@
     "That item no longer exists": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "That link has expired or sharing was stopped": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
     },
     "That link points to something that no longer exists.": {
       "translation": "",
@@ -5410,6 +5527,10 @@
       "translation": "",
       "used_in": "mod.rs"
     },
+    "The file is too large for the sharing server": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
+    },
     "The finish line is in sight.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -5441,6 +5562,10 @@
     "The link points at something that was deleted.": {
       "translation": "",
       "used_in": "app.rs"
+    },
+    "The link works for": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "The manuscript is {words} words long, about {time} to read.": {
       "translation": "",
@@ -5485,6 +5610,22 @@
     "The selected item, progress bars, focus rings and main buttons.": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "The sharing server could not be reached": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
+    },
+    "The sharing server did not accept the key": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
+    },
+    "The sharing server had a problem": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
+    },
+    "The sharing server is full": {
+      "translation": "",
+      "used_in": "tauri/relay.ts"
     },
     "The sidebar layout is remembered between launches. Focus mode (F11) hides both panels without changing this preference.": {
       "translation": "",
@@ -6090,6 +6231,10 @@
       "translation": "",
       "used_in": "database.rs"
     },
+    "What they send back is under File > Shared links.": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
+    },
     "What to compile": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
@@ -6372,6 +6517,10 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "You have opened what they sent": {
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "You have {version}.": {
       "translation": "",
       "used_in": "update.rs"
@@ -6520,6 +6669,16 @@
     "book title": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "can comment": {
+      "context": "Beside a name in the list of shared links: this person may comment.",
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
+    "can edit": {
+      "context": "Beside a name in the list of shared links: this person may change the text.",
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
     },
     "changed": {
       "context": "Word in a comparison summary: how many paragraphs changed.",
@@ -6740,6 +6899,11 @@
       "translation": "",
       "used_in": "compile.rs"
     },
+    "until {date}": {
+      "context": "When a shared link stops working.",
+      "translation": "",
+      "used_in": "tauri/SharedLinks.tsx"
+    },
     "very easy": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -6949,7 +7113,7 @@
     },
     "{n} days": {
       "translation": "",
-      "used_in": "stats_window.rs"
+      "used_in": "stats_window.rs, tauri/ShareDialog.tsx"
     },
     "{n} documents in this folder.": {
       "translation": "",
@@ -7003,6 +7167,10 @@
     "{paragraphs} · {words} words": {
       "translation": "",
       "used_in": "script.rs"
+    },
+    "{reader} sent something back": {
+      "translation": "",
+      "used_in": "tauri/Shell.tsx"
     },
     "{reason}, so it has no pages in a compile.": {
       "translation": "",

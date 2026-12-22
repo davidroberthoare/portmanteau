@@ -1,16 +1,19 @@
 import { useState } from "react";
-import { api, type ImportedComments, type ProjectInfo, type ReturnedChange, type ReturnedProposal } from "../api";
+import { api, type ImportedComments, type ProjectInfo, type Returned, type ReturnedChange, type ReturnedProposal } from "../api";
 import { pickFile, pickSavePath } from "../api/dialogs";
 import { tr, trf } from "../i18n";
+import { encrypt, reply } from "../share/relay";
+import { received } from "../share/store";
 import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import { changedMiddle, fileSlug } from "./share";
 import css from "./Shell.module.css";
+import { fromBase64 } from "../web/files";
 
 /** What is left to show after "Open what someone sent back…". */
 export type SentBack =
   | { kind: "missing"; missing: ImportedComments["missing"] }
-  | { kind: "changes"; path: string; proposal: ReturnedProposal }
+  | { kind: "changes"; source: Returned; proposal: ReturnedProposal }
   | null;
 
 /** Goes to a chapter, with its comments open. */
@@ -36,22 +39,28 @@ export async function openSentBack(): Promise<SentBack> {
   const path = await pickFile(tr("Open what someone sent back"));
   if (!path) return null;
   try {
-    if (/\.zip$/i.test(path)) {
-      const proposal = await api.reviewChanges({ path });
-      if (proposal.changes.length > 0) return { kind: "changes", path, proposal };
-      // No edits to choose between: just bring in what they said.
-      const done = await api.reviewApply({ path, accept: [], revision: proposal.revision });
-      say(newComments(done.comments, done.reader));
-      return null;
-    }
-    const done = await api.reviewImport({ path });
-    say(newComments(done.added + done.updated, done.reader));
-    show(done.documents[0]);
-    return done.missing.length > 0 ? { kind: "missing", missing: done.missing } : null;
+    return await bringHome({ path }, /\.zip$/i.test(path));
   } catch (e) {
     say((e as Error).message, true);
     return null;
   }
+}
+
+/** A comments file, or an edited copy, from wherever it came. Throws what went wrong. */
+export async function bringHome(source: Returned, edited: boolean): Promise<SentBack> {
+  const say = useUi.getState().say;
+  if (edited) {
+    const proposal = await api.reviewChanges(source);
+    if (proposal.changes.length > 0) return { kind: "changes", source, proposal };
+    // No edits to choose between: just bring in what they said.
+    const done = await api.reviewApply({ ...source, accept: [], revision: proposal.revision });
+    say(newComments(done.comments, done.reader));
+    return null;
+  }
+  const done = await api.reviewImport(source);
+  say(newComments(done.added + done.updated, done.reader));
+  show(done.documents[0]);
+  return done.missing.length > 0 ? { kind: "missing", missing: done.missing } : null;
 }
 
 /** *Send comments back* / *Send changes back*, from a copy someone sent. */
@@ -59,14 +68,27 @@ export async function sendBack(info: ProjectInfo) {
   const review = info.review;
   if (!review) return;
   const say = useUi.getState().say;
+  // "Your name" is what a new project is called before the author writes theirs.
+  const author = info.author.trim() === "Your name" ? "" : info.author.trim();
+  // A copy that came by link goes back the same way, with nothing to save or attach.
+  const link = received(review.id);
+  if (link) {
+    try {
+      const bytes = fromBase64((await api.reviewReturnData()).data);
+      await reply(link.server, link.id, await encrypt(link.key, "reply", bytes));
+      say(author ? trf("Sent to {author}.", { author }) : tr("Sent to the author."));
+      return;
+    } catch (e) {
+      // Fall through to saving a file, so their work can still get home.
+      say((e as Error).message, true);
+    }
+  }
   const name = `${fileSlug(info.title || tr("Untitled"))}-${review.can_edit ? "changes" : "comments"}-from-${fileSlug(review.reader)}${review.can_edit ? ".portmanteau.zip" : ".json"}`;
   try {
     const path = await pickSavePath(review.can_edit ? tr("Save your changes") : tr("Save your comments"), name);
     if (!path) return;
     await api.reviewReturn({ path });
-    // "Your name" is what a new project is called before the author writes theirs.
-    const author = info.author.trim();
-    say(author && author !== "Your name"
+    say(author
       ? trf("Saved. Now email that file to {author}.", { author })
       : tr("Saved. Now email that file to the author."));
   } catch (e) {
@@ -136,7 +158,7 @@ function Version({ label, parts, mark }: { label: string; parts: [string, string
 }
 
 /** Their edits, one by one. Ticked ones are applied; a change both made starts unticked. */
-export function ChangesDialog({ path, proposal, onClose }: { path: string; proposal: ReturnedProposal; onClose: () => void }) {
+export function ChangesDialog({ source, proposal, onClose }: { source: Returned; proposal: ReturnedProposal; onClose: () => void }) {
   const [chosen, setChosen] = useState(() => new Set(proposal.changes.filter((c) => !c.conflict).map((c) => c.id)));
   const [busy, setBusy] = useState(false);
   const say = useUi((s) => s.say);
@@ -148,7 +170,7 @@ export function ChangesDialog({ path, proposal, onClose }: { path: string; propo
   const apply = async () => {
     setBusy(true);
     try {
-      const done = await api.reviewApply({ path, accept: [...chosen], revision: proposal.revision });
+      const done = await api.reviewApply({ ...source, accept: [...chosen], revision: proposal.revision });
       say(trf("Applied {count} changes from {reader}", { count: done.accepted, reader: done.reader }));
       onClose();
     } catch (e) {

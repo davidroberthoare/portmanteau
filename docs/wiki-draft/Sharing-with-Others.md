@@ -1,6 +1,6 @@
 # Sharing with others
 
-Send your writing to a friend, a beta reader or an editor, and get their comments or changes back into your book. It works by sending files (email, a USB stick, a shared folder). Nothing is uploaded and no account is needed. You always have the final say.
+Send your writing to a friend, a beta reader or an editor, and get their comments or changes back into your book. It works by sending files (email, a USB stick, a shared folder), or links if you set up a sharing server of your own. No account is needed. You always have the final say.
 
 ## Send it
 
@@ -29,6 +29,17 @@ Nothing needs installing.
 - **Changes** are listed one by one, yours beside theirs, with the differing words marked. Ticked ones are applied. Anything that clashes with your own version starts unticked. A checkpoint is saved first, so you can always go back (see [Versions](Versions-Checkpoints-and-Snapshots)).
 
 Choosing **Not now** changes nothing. Once you apply, the changes you left unticked are set aside and are not offered again.
+
+## By link instead of a file
+
+Choose **As a link** when sharing. The first time, enter your server's address and key (see
+[setting one up](https://github.com/davidroberthoare/portmanteau/blob/main/docs/sharing-server.md)).
+You get a link to send.
+
+- They click it: the copy opens in their browser. **Send comments back** or **Send changes back** sends it straight to you.
+- When you next open the project you are told something came back. **File › Shared links…** lists your links, opens what people sent, and can **Stop sharing**.
+- The copy is encrypted before it leaves; the server cannot read it. Anyone who has the link can, so send it privately.
+- Open the links on the same computer you made them on.
 
 ## Good to know
 

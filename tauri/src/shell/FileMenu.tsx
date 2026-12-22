@@ -13,6 +13,8 @@ export interface FileMenuProps {
   /** Absent in a copy someone sent: it is not passed on. */
   onShare?: () => void;
   onSentBack?: () => void;
+  /** Present when something from this project is shared by link. */
+  onLinks?: () => void;
   onOpenZip: () => void;
   onPackZip: () => void;
   onCheckpoint: () => void;
@@ -67,6 +69,7 @@ export function FileMenu(p: FileMenuProps) {
           <div className={css.menuRule} />
           {p.onShare && item(tr("Share with someone…"), p.onShare)}
           {p.onSentBack && item(tr("Open what someone sent back…"), p.onSentBack)}
+          {p.onLinks && item(tr("Shared links…"), p.onLinks)}
           <div className={css.menuRule} />
           {item(tr("Save"), p.onSave, "Ctrl+S")}
           {item(tr("Save as…"), p.onSaveAs, "Ctrl+Shift+S")}
