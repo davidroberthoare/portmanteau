@@ -26,7 +26,7 @@ export function OpenLinkDialog({ actions, onClose }: { actions: Actions; onClose
   const [text, setText] = useState("");
   const link = parseLink(text);
   return (
-    <Dialog title={tr("Open a shared link")} onClose={onClose}>
+    <Dialog title={tr("Open a shared link")} help="reader" onClose={onClose}>
       <form className={css.form} onSubmit={(e) => { e.preventDefault(); if (link) { onClose(); void openCopy(link, actions); } }}>
         <label className={css.field}>
           <span className={css.factLabel}>{tr("Paste the link you were sent")}</span>
@@ -55,7 +55,7 @@ export function NewerVersion({ review, actions }: { review: string; actions: Act
   const link = received(review);
   if (!newer || !link) return null;
   return (
-    <Dialog title={tr("A newer version is ready")} onClose={() => setNewer(false)}>
+    <Dialog title={tr("A newer version is ready")} help="links" onClose={() => setNewer(false)}>
       <p>{tr("It opens as a fresh copy and this one is kept. If you have changed or commented on this one, send that back first.")}</p>
       <div className={css.buttons}>
         <button type="button" onClick={() => setNewer(false)}>{tr("Not now")}</button>

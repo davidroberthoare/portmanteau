@@ -3,6 +3,7 @@ import { api, type DocumentRow, type ProjectInfo, type ReviewInfo } from "../api
 import { confirm } from "../api/dialogs";
 import { ProseEditor } from "../editor/ProseEditor";
 import { tr, trf } from "../i18n";
+import { useHelp } from "../state/help";
 import { useUi } from "../state/ui";
 import logo from "../../src-tauri/icons/64x64.png";
 import type { projectActions } from "./projectActions";
@@ -19,6 +20,7 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
   const selectedId = useUi((s) => s.selectedId);
   const select = useUi((s) => s.select);
   const say = useUi((s) => s.say);
+  const showHelp = useHelp((s) => s.show);
   // Folders with nothing to read are left out.
   const list = shareableRows(rows).filter((r) => r.texts.length > 0);
   const chapters = list.filter((r) => r.row.kind !== "Folder").map((r) => r.row);
@@ -45,6 +47,7 @@ export function ReviewShell({ info, review, rows, actions, onProjects }: { info:
         <span className={css.muted}>{trf("Copy for {reader} to comment on", { reader: review.reader })}</span>
         <span className={css.spacer} />
         {!info.path && <button type="button" className={css.pagedToggle} onClick={() => void actions.save()}>{tr("Save")}</button>}
+        <button type="button" className={css.pagedToggle} onClick={() => showHelp("reader")}>{tr("How sharing works")}</button>
         <button type="button" className={css.reviewSend} onClick={() => void sendBack(info).then((done) => done && setSent(true))}>{tr("Send comments back")}</button>
         {/* In the browser, "Projects in this browser…" is the way out. */}
         {!onProjects && <button type="button" className={css.pagedToggle} onClick={() => void finish()}>{tr("Finished commenting")}</button>}

@@ -564,3 +564,10 @@ comments in script formats, comments on documents made by `document.import`.
 A copy now holds that reader's earlier threads (matched by name across `ReviewRecord`s) and, with
 `own_comments` or `whole`, the writer's. `ReviewRecord::sent` lists them; a return may only add to
 those. Also fixed: a whole-project comment-only copy's replies to the writer's comments were dropped.
+
+## 2026-12-22: built-in guide to sharing
+
+`shell/SharingHelp.tsx` (opened through `state/help.ts`): Help › How sharing works, a button on every
+sharing window (`Dialog`'s `help` prop) and in the reader's top bar. Its words go through `tr()`, so
+it works offline in every interface language. Keep it in step with `docs/wiki-draft/Sharing-with-Others.md`.
+Not yet seen in the built app.

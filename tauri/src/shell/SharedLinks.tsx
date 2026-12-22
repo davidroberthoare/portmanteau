@@ -83,7 +83,7 @@ export function SharedLinks({ project, documents, onSent, onClose, onResult }: {
     setLinks(sentLinks(project));
   };
   return (
-    <Dialog title={tr("Shared links")} onClose={onClose}>
+    <Dialog title={tr("Shared links")} help="links" onClose={onClose}>
       <div className={css.changes}>
         {links.length === 0 && <p>{tr("Nothing is shared by link from this project.")}</p>}
         <ul>

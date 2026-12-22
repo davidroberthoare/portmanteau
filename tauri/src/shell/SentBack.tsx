@@ -104,7 +104,7 @@ export async function sendBack(info: ProjectInfo): Promise<boolean> {
 /** Shown once when a copy that may be edited is opened: what it is and what to do. */
 export function CopyWelcome({ info, onClose }: { info: ProjectInfo; onClose: () => void }) {
   return (
-    <Dialog title={tr("A copy for you to work on")} onClose={onClose}>
+    <Dialog title={tr("A copy for you to work on")} help="reader" onClose={onClose}>
       {info.review?.message && <p className={css.reviewMessage}>{info.review.message}</p>}
       <p>{tr("Change anything you like and add comments. When you are done, choose Send changes back.")}</p>
       <div className={css.buttons}>
@@ -117,7 +117,7 @@ export function CopyWelcome({ info, onClose }: { info: ProjectInfo; onClose: () 
 /** Comments whose chapter has since been deleted, shown so that nothing is lost unseen. */
 export function MissingComments({ missing, onClose }: { missing: ImportedComments["missing"]; onClose: () => void }) {
   return (
-    <Dialog title={tr("Comments on chapters you no longer have")} onClose={onClose}>
+    <Dialog title={tr("Comments on chapters you no longer have")} help="back" onClose={onClose}>
       <ul className={css.missing}>
         {missing.map((m, i) => (
           <li key={i}>
@@ -184,7 +184,7 @@ export function ChangesDialog({ source, proposal, onClose }: { source: Returned;
     }
   };
   return (
-    <Dialog title={trf("Changes from {reader}", { reader: proposal.reader })} onClose={onClose}>
+    <Dialog title={trf("Changes from {reader}", { reader: proposal.reader })} help="back" onClose={onClose}>
       <div className={css.changes}>
         <p className={css.muted}>{tr("Ticked changes are applied. The rest are set aside. A checkpoint is saved first, so you can always go back.")}</p>
         <div className={css.buttons}>

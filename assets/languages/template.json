@@ -176,6 +176,10 @@
       "translation": "",
       "used_in": "progress.rs"
     },
+    "A link opens by itself in your web browser. A file is opened in Portmanteau with File › Open project zip….": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "A native writing studio for novels, film, television and theatre.": {
       "translation": "",
       "used_in": "app.rs"
@@ -474,6 +478,10 @@
       "translation": "",
       "used_in": "tauri/Filters.tsx"
     },
+    "Anyone who has a link can open that copy, so send it privately. It stops working after the time you chose, or when you choose Stop sharing.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Appearance": {
       "context": "Settings tab for colours and themes.",
       "translation": "",
@@ -726,6 +734,10 @@
       "context": "Button that restores something that was set aside or removed.",
       "translation": "",
       "used_in": "app.rs, tauri/RecoveryDialog.tsx"
+    },
+    "Bring their file back with File › Open what someone sent back…. Only comments come back, not changes to the text.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Bringing it back opens it with those changes, still unsaved; its folder is untouched until you save.": {
       "translation": "",
@@ -992,6 +1004,10 @@
       "translation": "",
       "used_in": "tauri/Versions.tsx"
     },
+    "Choose File › Share with someone… and type their name.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Choose a cover picture": {
       "translation": "",
       "used_in": "tauri/Compile.tsx, tauri/Project.tsx"
@@ -1085,7 +1101,7 @@
     "Close": {
       "context": "Button that closes a window.",
       "translation": "",
-      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
+      "used_in": "app.rs, grammar.rs, spelling.rs, tauri/ChecksPanel.tsx, tauri/CommentsPanel.tsx, tauri/FindBar.tsx, tauri/Menus.tsx, tauri/ProjectsDialog.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/SharedLinks.tsx, tauri/SharingHelp.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx"
     },
     "Close (Esc)": {
       "context": "Tooltip of a close button; Esc is the Escape key.",
@@ -1193,6 +1209,10 @@
       "translation": "",
       "used_in": "tauri/SentBack.tsx"
     },
+    "Comments appear on the words they were about. Changes are shown with yours and theirs side by side: tick the ones you want.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Comments are never printed.": {
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx"
@@ -1204,6 +1224,10 @@
     "Comments on the text (Ctrl/Cmd+Alt+M adds one)": {
       "translation": "",
       "used_in": "tauri/Toolbar.tsx"
+    },
+    "Comments, back and forth": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Comments, for an editor to answer in Word": {
       "translation": "",
@@ -1306,6 +1330,10 @@
       "context": "Editor view mode: one long scrolling page, as opposed to Paged.",
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Copies sent by link are locked before they leave, and the server cannot read them. Whoever runs the server can still see their size and when they are fetched, and controls the web page your readers use, so choose a host you trust.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Copy": {
       "context": "Edit menu: copy the selected text to the clipboard.",
@@ -2194,6 +2222,10 @@
       "translation": "",
       "used_in": "research.rs"
     },
+    "Files need no setup. Links need a small folder on a web host you control, with PHP 8 and https. It is set up once, and someone comfortable with web hosting can do it in a few minutes.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Fill example": {
       "context": "Command desk button that fills the Call box with an example command.",
       "translation": "",
@@ -2347,6 +2379,10 @@
       "translation": "",
       "used_in": "app.rs, tauri/projectActions.ts, tauri/special.ts"
     },
+    "For a file, choose File › Open what someone sent back…. For a link, choose File › Shared links….": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Foreword": {
       "context": "Name of a front-matter page a writer can add from the binder's New special menu.",
       "translation": "",
@@ -2401,6 +2437,10 @@
     "Get the new version": {
       "translation": "",
       "used_in": "tauri/Exchange.tsx"
+    },
+    "Getting it back": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "GitHub's answer was not understood ({why})": {
       "translation": "",
@@ -2579,6 +2619,14 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "How sharing works": {
+      "translation": "",
+      "used_in": "tauri/Dialog.tsx, tauri/ReviewShell.tsx, tauri/SharingHelp.tsx"
+    },
+    "How sharing works…": {
+      "translation": "",
+      "used_in": "tauri/Menus.tsx"
+    },
     "How the program looks and behaves. Changes are saved as you make them.": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
@@ -2590,6 +2638,10 @@
     "How to read it": {
       "translation": "",
       "used_in": "import_review.rs, tauri/ImportDialog.tsx"
+    },
+    "How to set one up": {
+      "translation": "",
+      "used_in": "tauri/ShareDialog.tsx"
     },
     "How will you send it?": {
       "translation": "",
@@ -2615,6 +2667,18 @@
     "INTERCUT - HARBOUR / ROOFTOP": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
+    },
+    "If someone sent you a copy": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
+    "If they may edit, you can send just the text of some chapters, or the whole project with your notes, research and characters.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
+    "If you both changed the same paragraph, you pick one of the two. A checkpoint is saved first, so you can always go back.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "If you find this project useful, please {support} its development, or join us on {github}.": {
       "translation": "",
@@ -2694,6 +2758,14 @@
     "In 1 document · click one to go to the first place": {
       "translation": "",
       "used_in": "database.rs"
+    },
+    "In Compile, choose Word and tick Comments, for an editor to answer in Word.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
+    "In a copy for commenting, Finished commenting takes you back to your own work.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "In progress": {
       "context": "A document status: being worked on.",
@@ -3034,13 +3106,17 @@
       "translation": "",
       "used_in": "database.rs, tauri/Database.tsx"
     },
-    "Links need your own sharing server, set up once. The guide \"Sharing with others\" explains how.": {
+    "Links need your own sharing server, set up once.": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
     },
     "Links to {what}": {
       "translation": "",
       "used_in": "links.rs"
+    },
+    "Links: new versions and who is where": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Link…": {
       "context": "Edit menu: add or change a link on the selected text.",
@@ -3506,6 +3582,14 @@
       "translation": "",
       "used_in": "spelling.rs"
     },
+    "Nobody sees another reader's comments. Your own comments stay with you unless you tick Include my own comments, or share the whole project.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
+    "Nobody types in the same document at the same time, so there is nothing to collide with.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "None": {
       "context": "Choice meaning nothing selected (no label, no cover).",
       "translation": "",
@@ -3592,6 +3676,10 @@
     "Nothing is shared by link from this project.": {
       "translation": "",
       "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Nothing leaves your computer unless you share it. A file goes only where you send it.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Nothing links here": {
       "translation": "",
@@ -3823,6 +3911,10 @@
     "Open what they sent": {
       "translation": "",
       "used_in": "tauri/SharedLinks.tsx"
+    },
+    "Open what they sent before you send the latest version. They receive it as a fresh copy.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Open what they sent first, if anything is waiting": {
       "translation": "",
@@ -4193,6 +4285,10 @@
       "translation": "",
       "used_in": "tauri/Inspector.tsx"
     },
+    "Privacy": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Project": {
       "context": "The whole book/script being written; also the page for its title and author.",
       "translation": "",
@@ -4314,6 +4410,10 @@
     "Read and comment": {
       "translation": "",
       "used_in": "tauri/ShareDialog.tsx"
+    },
+    "Read and comment: they can select words and leave a note, but cannot change your text. Edit: they can change it, and you choose which changes to keep.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Read-only page preview": {
       "translation": "",
@@ -4469,10 +4569,18 @@
       "translation": "",
       "used_in": "tauri/FindBar.tsx"
     },
+    "Replies can only be collected on the computer that made the link.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Reply": {
       "context": "Command desk: the answer a command gave.",
       "translation": "",
       "used_in": "tauri/CommandDesk.tsx, tauri/CommentsPanel.tsx"
+    },
+    "Reply to a comment, then share with the same name again: their earlier comments and your replies go with the new copy.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Research": {
       "context": "Page, binder section and note type for gathered background material.",
@@ -4520,6 +4628,10 @@
       "context": "A button under a comment: mark it as dealt with.",
       "translation": "",
       "used_in": "tauri/CommentsPanel.tsx"
+    },
+    "Resolving is yours to do: if a reader resolves a comment, it stays open on your side.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Response": {
       "context": "Command desk: heading for the box showing the result of a command.",
@@ -4986,6 +5098,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Setting up links": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Settings": {
       "context": "Page name for program settings.",
       "translation": "",
@@ -5006,6 +5122,10 @@
     "Shared links…": {
       "translation": "",
       "used_in": "tauri/FileMenu.tsx"
+    },
+    "Sharing your work": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Short sentences move quickly; long ones slow the reader down": {
       "translation": "",
@@ -5539,6 +5659,10 @@
       "translation": "",
       "used_in": "tauri/ProseEditor.tsx"
     },
+    "That person builds the folder with scripts/build-share-server.sh, puts a long key in relay-config.php and uploads it. The steps are in docs/sharing-server.md, which comes with the program's source.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "The US school grade needed to follow it (Flesch-Kincaid)": {
       "translation": "",
       "used_in": "stats_window.rs"
@@ -5692,6 +5816,10 @@
       "translation": "",
       "used_in": "tauri/relay.ts"
     },
+    "The short version": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "The sidebar layout is remembered between launches. Focus mode (F11) hides both panels without changing this preference.": {
       "translation": "",
       "used_in": "settings.rs"
@@ -5788,6 +5916,14 @@
       "context": "Notice.",
       "translation": "",
       "used_in": "appearance.rs"
+    },
+    "Then enter the server's address and key in the Share window. Your readers need neither: they just click the link.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
+    "Then send it as a file (attach it to an email, say) or as a link.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "There is no text to read yet.": {
       "translation": "",
@@ -5972,6 +6108,10 @@
     "Titles, names and anything you read first.": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "To comment, select some words and choose Comment. If you were asked to edit, just type.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "To do": {
       "context": "A document status: not started.",
@@ -6308,6 +6448,10 @@
       "translation": "",
       "used_in": "tauri/ImportDialog.tsx"
     },
+    "When you are done, choose Send comments back or Send changes back. If you got a file, save the one it makes and email it to the writer.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
+    },
     "Whenever you are ready. The words will keep.": {
       "translation": "",
       "used_in": "progress.rs"
@@ -6384,6 +6528,10 @@
       "context": "Colour name in Settings > Appearance: the background behind everything.",
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "With an editing link, you each see which chapter the other is working on.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "With thanks to [names].": {
       "translation": "",
@@ -6479,6 +6627,10 @@
       "context": "Project field: the draft title before a final one.",
       "translation": "",
       "used_in": "app.rs"
+    },
+    "Working with Word": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "Workspace": {
       "context": "Settings heading for the layout of the program window.",
@@ -6597,6 +6749,10 @@
     "You have {version}.": {
       "translation": "",
       "used_in": "update.rs"
+    },
+    "You send someone a copy. They read it, comment or edit, and send it back. You decide what goes into your book. Your own project is never changed until you say so.": {
+      "translation": "",
+      "used_in": "tauri/SharingHelp.tsx"
     },
     "You will be asked where to put it": {
       "translation": "",

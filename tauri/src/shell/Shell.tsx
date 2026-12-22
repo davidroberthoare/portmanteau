@@ -16,6 +16,7 @@ import { askSaveBeforeQuit, confirm, onCloseRequested, pickProjectFolder, pickSa
 import { trf, tr } from "../i18n";
 import { withoutCustom } from "../views/Settings";
 import { savedSession, useUi, VIEWS } from "../state/ui";
+import { SharingHelp } from "./SharingHelp";
 import { SidePane } from "./SidePane";
 import { ProseEditor } from "../editor/ProseEditor";
 import { Binder } from "./Binder";
@@ -188,6 +189,7 @@ export function Shell() {
       <>
         <ReviewShell info={info} review={info.review} rows={rows} actions={actions} onProjects={transport().projects ? () => setProjectsOpen(true) : undefined} />
         <NewerVersion review={info.review.id} actions={actions} />
+        <SharingHelp />
         {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       </>
     );
@@ -368,6 +370,7 @@ export function Shell() {
       {projectsOpen && <ProjectsDialog onClose={() => setProjectsOpen(false)} onOpen={(id) => void actions.openPath(`browser:${id}`)} />}
       {sentBack?.kind === "missing" && <MissingComments missing={sentBack.missing} onClose={() => setSentBack(null)} />}
       {sentBack?.kind === "changes" && <ChangesDialog source={sentBack.source} proposal={sentBack.proposal} onClose={() => setSentBack(null)} />}
+      <SharingHelp />
       {info?.review && welcomed !== info.review.id && <CopyWelcome info={info} onClose={() => setWelcomed(info.review!.id)} />}
       {shareOpen && info && (
         <ShareDialog

@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api, type DocumentRow } from "../api";
 import { pickSavePath } from "../api/dialogs";
 import { tr, trf } from "../i18n";
+import { useHelp } from "../state/help";
 import { useUi } from "../state/ui";
 import { Dialog } from "./Dialog";
 import css from "./Shell.module.css";
@@ -35,6 +36,7 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
   const [changingServer, setChangingServer] = useState(!known);
   const [link, setLink] = useState("");
   const say = useUi((s) => s.say);
+  const showHelp = useHelp((s) => s.show);
 
   const toggle = (ids: string[], on: boolean) => {
     const next = new Set(chosen);
@@ -76,7 +78,7 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
 
   if (link) {
     return (
-      <Dialog title={trf("Link for {reader}", { reader: reader.trim() })} onClose={onClose}>
+      <Dialog title={trf("Link for {reader}", { reader: reader.trim() })} help="links" onClose={onClose}>
         <div className={css.form}>
           <p>{tr("Send them this link. Anyone who has it can open the copy, so send it privately.")}</p>
           <input readOnly value={link} aria-label={tr("Link")} onFocus={(e) => e.target.select()} />
@@ -90,7 +92,7 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
     );
   }
   return (
-    <Dialog title={tr("Share with someone")} onClose={onClose}>
+    <Dialog title={tr("Share with someone")} help="send" onClose={onClose}>
       <form className={css.form} onSubmit={(e) => { e.preventDefault(); void share(); }}>
         <label className={css.field}>
           <span className={css.factLabel}>{tr("Their name")}</span>
@@ -147,7 +149,8 @@ export function ShareDialog({ rows, title, project, readers, onShared, onClose }
         {byLink && canEdit && <p className={css.muted}>{tr("While the link lasts, you each see which chapter the other is on.")}</p>}
         {byLink && changingServer && (
           <>
-            <p className={css.muted}>{tr("Links need your own sharing server, set up once. The guide \"Sharing with others\" explains how.")}</p>
+            <p className={css.muted}>{tr("Links need your own sharing server, set up once.")}</p>
+            <button type="button" className={css.linkButtonLeft} onClick={() => showHelp("server")}>{tr("How to set one up")}</button>
             <label className={css.field}>
               <span className={css.factLabel}>{tr("Server address")}</span>
               <input value={address} placeholder="https://example.com/share/" onChange={(e) => setAddress(e.target.value)} />

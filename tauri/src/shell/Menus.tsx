@@ -5,6 +5,7 @@ import { updatesSupported } from "../api/updates";
 import { useUpdate } from "../state/update";
 import { tr, trf } from "../i18n";
 import { useSettings } from "../state/settings";
+import { useHelp } from "../state/help";
 import { useUi, VIEWS, type View } from "../state/ui";
 import { mainEditor } from "../editor/active";
 import { viewLabel } from "./Rail";
@@ -171,6 +172,7 @@ export function HelpMenu({ version }: { version: string }) {
       <Dropdown title={tr("Help")}>
         {(close) => (
           <>
+            <Item close={close} label={tr("How sharing works…")} run={() => useHelp.getState().show("start")} />
             <Item close={close} label={tr("Help and guides…")} run={() => void openWebAddress(WIKI_URL).catch((e: Error) => say(e.message, true))} />
             {updatesSupported() && <Item close={close} label={tr("Check for Updates…")} run={() => void checkUpdates(say)} />}
             <Item close={close} label={tr("About Portmanteau")} run={() => { setShown(true); setTimeout(() => ref.current?.showModal(), 0); }} />
