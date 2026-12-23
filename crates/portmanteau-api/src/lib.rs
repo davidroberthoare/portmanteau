@@ -2543,6 +2543,20 @@ impl Workspace {
                     json!({"width": layout.width, "height": layout.height, "total_pages": total, "first": first, "count": count, "pages": pages, "sections": sections}),
                 )
             }
+            "export.ebook" => {
+                let mut settings = self.project.settings_for(ExportKind::Epub);
+                if let Err(e) = apply_settings_overrides(&mut settings, &payload) {
+                    return ApiResponse::err(command, e);
+                }
+                settings.asset_root = self.path.clone();
+                let book = portmanteau_export::ebook_preview(&self.project, &settings);
+                let pages: Vec<Value> = book
+                    .pages
+                    .iter()
+                    .map(|p| json!({"file": p.file, "title": p.title, "body": p.body, "in_contents": p.in_nav}))
+                    .collect();
+                ApiResponse::ok(command, "E-book preview", json!({"css": book.css, "cover": book.cover, "pages": pages}))
+            }
             "export.preview" => {
                 let kind = match export_kind_arg(&payload) {
                     Ok(kind) => kind.unwrap_or(self.project.export.kind),
@@ -4072,6 +4086,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
         ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),
         ("export.formats", "List supported output formats", "{}"),
+        ("export.ebook", "The EPUB's pages (XHTML bodies in reading order), its stylesheet and cover, for an e-reader preview; writes nothing", "{}"),
         ("export.layout", "The compiled manuscript laid out as pages (positioned text lines with their source paragraph, pictures, page size) for a paged preview; give `document` to see one document's pages, or `from`/`count` for a page range (at most 80)", r#"{"format":"PDF","document":"doc-..."}"#),
         ("export.settings.get", "Read the settings for one output format", r#"{"format":"PDF"}"#),
         ("export.settings.update", "Change the settings for one output format (paper, margins in points or \"auto\", header/footer, element styles, include flags, toc_entries = headings, titles or numbered, notes_at = end or foot)", r#"{"format":"PDF","margins":{"left":90,"right":54},"font_size":11.5}"#),
@@ -4117,6 +4132,23 @@ fn read_assets(dir: &Path, prefix: &str) -> Result<storage::PackageFiles, String
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ebook_preview_shows_the_books_own_pages() {
+        let mut ws = Workspace::demo();
+        let book = ws.execute("export.ebook", json!({}));
+        assert!(book.ok, "{}", book.message);
+        assert!(book.data["css"].as_str().unwrap().contains("body {"));
+        let pages = book.data["pages"].as_array().unwrap();
+        assert!(pages.iter().any(|p| p["in_contents"] == true));
+        // Markup in the writer's text must arrive as text, never as elements.
+        let id = ws.execute("document.create", json!({"title": "<script>x</script>", "kind": "Chapter", "medium": "Prose"}));
+        let id = id.data["id"].as_str().unwrap().to_owned();
+        assert!(ws.execute("document.update", json!({"id": id, "text": "<img src=x onerror=alert(1)>"})).ok);
+        let all = ws.execute("export.ebook", json!({})).data.to_string();
+        assert!(!all.contains("<script>") && !all.contains("<img src=x"));
+        assert!(all.contains("&lt;img src=x"));
+    }
 
     #[test]
     fn command_roundtrip_creates_document() {

@@ -6598,6 +6598,7 @@ dependencies = [
 name = "portmanteau-export"
 version = "0.7.0"
 dependencies = [
+ "base64 0.22.1",
  "chrono",
  "krilla",
  "portmanteau-core",

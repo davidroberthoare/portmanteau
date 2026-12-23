@@ -374,6 +374,40 @@ fn book_pages(
     pages
 }
 
+/// The book as the interface's e-reader preview draws it: the same pages and
+/// stylesheet the EPUB carries, with pictures inline. The embedded fonts are
+/// left out; the interface has its own copies of those faces.
+pub struct EbookPreview {
+    pub css: String,
+    /// The cover as a data URI, when the book has one.
+    pub cover: Option<String>,
+    pub pages: Vec<EbookPage>,
+}
+
+/// One file of the book. `body` is XHTML in which all the writer's text is escaped.
+pub struct EbookPage {
+    pub file: String,
+    pub title: String,
+    pub body: String,
+    /// Listed in the reader's table of contents.
+    pub in_nav: bool,
+}
+
+pub fn ebook_preview(project: &Project, settings: &ExportSettings) -> EbookPreview {
+    use base64::Engine;
+    let mut classes = ParagraphClasses::default();
+    classes.pictures = PictureMode::Embedded(settings.asset_root.clone());
+    let pages = book_pages(project, settings, &mut classes)
+        .into_iter()
+        .map(|p| EbookPage { file: p.file, title: p.title, body: p.body, in_nav: p.in_nav })
+        .collect();
+    let css = stylesheet(project, settings, WebTarget::Epub, &classes);
+    let cover = cover_image(project, settings).map(|(_, media, bytes)| {
+        format!("data:{media};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes))
+    });
+    EbookPreview { css, cover, pages }
+}
+
 #[cfg(test)]
 pub(crate) fn epub_manuscript(project: &Project, settings: &ExportSettings) -> Vec<u8> {
     try_epub_manuscript(project, settings).expect("epub")

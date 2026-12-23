@@ -7,6 +7,7 @@ import { useUi } from "../state/ui";
 import { runCompile, saidCompiled } from "../shell/compiled";
 import { CompileAdvanced } from "./CompileAdvanced";
 import { CompileStyles } from "./CompileStyles";
+import { EbookPreview } from "../preview/EbookPreview";
 import { PageView } from "../preview/PagePreview";
 import pv from "../preview/preview.module.css";
 import css from "./views.module.css";
@@ -252,7 +253,9 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
         </div>
         <aside className={css.previewColumn} aria-label={tr("Preview")}>
           <h2 className={css.group} style={{ marginTop: 0 }}>{tr("Preview")}</h2>
-          {layout ? (
+          {format === "EPUB" ? (
+            <EbookPreview refresh={s} />
+          ) : layout ? (
             <>
               <div className={pv.grid}>
                 {layout.pages.slice(0, shown).map((p) => (

@@ -128,6 +128,18 @@ fn outset(style: &ElementStyle, ruled: bool) -> f32 {
     }
 }
 
+/// Side indents as shares of the text column, to follow `declarations` in a
+/// rule. Fixed points would leave a few letters a line on a small screen;
+/// shares keep the printed page's proportions at any width.
+fn proportional_indents(style: &ElementStyle, column: f32) -> String {
+    let share = |indent: f32, ruled: bool| (indent.max(0.0) - outset(style, ruled)) / column * 100.0;
+    format!(
+        " margin-left: {:.2}%; margin-right: {:.2}%;",
+        share(style.indent, style.border_left),
+        share(style.right_indent, style.border_right),
+    )
+}
+
 /// The ruled sides and the room inside them; `length` writes a point value.
 fn border_declarations(style: &ElementStyle, length: impl Fn(f32) -> String) -> String {
     [
@@ -323,6 +335,13 @@ pub(crate) fn stylesheet(
         }
     }
 
+    // Script elements are indented in shares of the column in a reflowable book.
+    let column = paper_width - margins.left - margins.right;
+    let indents = |style: &ElementStyle| match target {
+        WebTarget::Epub if column > 0.0 => proportional_indents(style, column),
+        _ => String::new(),
+    };
+
     // 2. Headings and the title page.
     css.push_str(&format!(".heading {{ {} clear: both; }}\n", declarations(&st.chapter_heading, serif)));
     css.push_str(".chapter { break-before: page; page-break-before: always; }\n");
@@ -333,7 +352,7 @@ pub(crate) fn stylesheet(
         for line in script_cover_lines(project, settings) {
             let class = cover_class(line.role);
             let style = ElementStyle { before: 0.0, ..line.style.clone() };
-            let rule = format!(".title-page .{class} {{ {} }}\n", declarations(&style, mono));
+            let rule = format!(".title-page .{class} {{ {}{} }}\n", declarations(&style, mono), indents(&style));
             if !css.contains(&rule) {
                 css.push_str(&rule);
             }
@@ -356,16 +375,15 @@ pub(crate) fn stylesheet(
     // 3. Script elements, one class per kind, straight from the element styles.
     for kind in ALL_KINDS {
         css.push_str(&format!(
-            ".{} {{ {} }}\n",
+            ".{} {{ {}{} }}\n",
             script_class(kind),
-            declarations(st.style_for_kind(kind), mono)
+            declarations(st.style_for_kind(kind), mono),
+            indents(st.style_for_kind(kind))
         ));
     }
 
-    css.push_str(&format!(
-        ".script-opening {{ {} }}\n",
-        declarations(&opening_transition_style(st.style_for_kind(ElementKind::Transition)), mono)
-    ));
+    let opening = opening_transition_style(st.style_for_kind(ElementKind::Transition));
+    css.push_str(&format!(".script-opening {{ {}{} }}\n", declarations(&opening, mono), indents(&opening)));
 
     // Dual dialogue: two columns, each with its own narrower indents.
     css.push_str(".dual-dialogue { display: table; width: 100%; table-layout: fixed; }\n");

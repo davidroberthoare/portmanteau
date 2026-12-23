@@ -263,6 +263,7 @@ export const api = {
   exportUpdate: (format: string, patch: Record<string, unknown>) => ok(execute<unknown>("export.settings.update", { format, ...patch })),
   exportReset: (format: string) => ok(execute<unknown>("export.settings.reset", { format })),
   exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
+  exportEbook: () => ok(execute<EbookPreview>("export.ebook", {})),
   exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
   exportLayout: (args: { format?: string; document?: string; from?: number; count?: number }) => ok(execute<PageLayout>("export.layout", args)),
   /** The command desk: any command, with the whole reply (success or not) handed back. */
@@ -423,6 +424,12 @@ export interface LayoutLine {
 }
 export interface LayoutPage { index: number; items: LayoutLine[]; images: { x: number; y: number; width: number; height: number; src: string }[]; jumps: { x: number; y: number; width: number; height: number; page: number }[]; boxes?: { x: number; y: number; width: number; height: number; top: boolean; right: boolean; bottom: boolean; left: boolean; stroke: number }[] }
 export interface PageLayout { width: number; height: number; total_pages: number; first: number; count: number; pages: LayoutPage[]; sections: { label: string; doc_id: string | null; start_page: number; page_count: number }[] }
+
+export interface EbookPreview {
+  css: string;
+  cover: string | null;
+  pages: { file: string; title: string; body: string; in_contents: boolean }[];
+}
 
 export interface ImportPreview {
   format: string; format_key: string; medium: string; title: string; author: string; contact: string; draft_date: string;

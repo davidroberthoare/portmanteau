@@ -1534,7 +1534,7 @@
     "Cover": {
       "context": "Name of the cover section in the Compile preview's section list, and the cover picture setting.",
       "translation": "",
-      "used_in": "export, project.rs"
+      "used_in": "export, project.rs, tauri/EbookPreview.tsx"
     },
     "Cover picture": {
       "context": "Label for choosing the picture used as cover.",
@@ -1624,7 +1624,7 @@
     "Dark": {
       "context": "Name of the built-in dark colour theme.",
       "translation": "",
-      "used_in": "palette.rs"
+      "used_in": "palette.rs, tauri/EbookPreview.tsx"
     },
     "Data": {
       "context": "Research note kind: figures or a dataset.",
@@ -1956,6 +1956,10 @@
     "Duplicate a theme to change its colours.": {
       "translation": "",
       "used_in": "tauri/Settings.tsx"
+    },
+    "E-reader preview": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Early bird": {
       "translation": "",
@@ -2464,6 +2468,10 @@
       "context": "Name of a back-matter page a writer can add from the binder's New special menu.",
       "translation": "",
       "used_in": "tauri/special.ts"
+    },
+    "Go to": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Goal": {
       "context": "Project page: the daily writing goal (words per day).",
@@ -3024,6 +3032,10 @@
       "translation": "",
       "used_in": "tauri/Corkboard.tsx"
     },
+    "Larger text": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
+    },
     "Last 30 days": {
       "translation": "",
       "used_in": "stats_window.rs, tauri/StatsWindow.tsx"
@@ -3080,7 +3092,7 @@
     "Light": {
       "context": "Name of the built-in light colour theme.",
       "translation": "",
-      "used_in": "appearance.rs, palette.rs"
+      "used_in": "appearance.rs, palette.rs, tauri/EbookPreview.tsx"
     },
     "Lightness": {
       "context": "Slider in the theme editor: makes every colour lighter or darker.",
@@ -3148,7 +3160,7 @@
     "Loading…": {
       "context": "Shown while a page or a list is being prepared.",
       "translation": "",
-      "used_in": "tauri/Compile.tsx, tauri/PagedDocument.tsx, tauri/Settings.tsx, tauri/StatsWindow.tsx, tauri/main.tsx"
+      "used_in": "tauri/Compile.tsx, tauri/EbookPreview.tsx, tauri/PagedDocument.tsx, tauri/Settings.tsx, tauri/StatsWindow.tsx, tauri/main.tsx"
     },
     "Logline": {
       "context": "Project field: the story in one or two sentences.",
@@ -3451,6 +3463,10 @@
       "context": "Tooltip on the Find bar's next button.",
       "translation": "",
       "used_in": "find_bar.rs"
+    },
+    "Next page": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Next · {title}": {
       "translation": "",
@@ -4027,7 +4043,7 @@
     "Pages": {
       "context": "Left rail: tooltip for the page-count or paged view button.",
       "translation": "",
-      "used_in": "tauri/Rail.tsx"
+      "used_in": "tauri/EbookPreview.tsx, tauri/Rail.tsx"
     },
     "Panels": {
       "context": "Colour name in Settings > Appearance: side panels, menus and cards.",
@@ -4264,6 +4280,10 @@
       "context": "Tooltip on the Find bar's previous button.",
       "translation": "",
       "used_in": "find_bar.rs"
+    },
+    "Previous page": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Previous · {title}": {
       "translation": "",
@@ -4947,6 +4967,14 @@
       "translation": "",
       "used_in": "tauri/Compile.tsx"
     },
+    "Screen colour": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
+    },
+    "Screen {n} of {total}": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
+    },
     "Screenplay": {
       "context": "Document format: film script.",
       "translation": "",
@@ -4973,6 +5001,11 @@
     "Scripts, characters and other special items.": {
       "translation": "",
       "used_in": "palette.rs"
+    },
+    "Scroll": {
+      "context": "E-book preview button: read the book as one long scrolling column (a noun or verb, not a scrollbar).",
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Search": {
       "context": "Page name for searching the whole project.",
@@ -5094,6 +5127,11 @@
     "Sentences of 30+ words": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "Sepia": {
+      "context": "E-book preview: a warm, paper-like screen colour.",
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Server address": {
       "translation": "",
@@ -5311,6 +5349,10 @@
     "Smaller cards": {
       "translation": "",
       "used_in": "tauri/Corkboard.tsx"
+    },
+    "Smaller text": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
     },
     "Snapshot": {
       "context": "Menu item and button: take a named copy of one document.",
@@ -5725,6 +5767,10 @@
       "translation": "",
       "used_in": "update.rs"
     },
+    "The e-book preview could not be made.": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
+    },
     "The end of the previous document shows above the page and the start of the next one below it. Click one, or press Page Down at the end of the text, to read on.": {
       "translation": "",
       "used_in": "settings.rs"
@@ -6010,6 +6056,10 @@
       "translation": "",
       "used_in": "images.rs"
     },
+    "This preview is approximate. E-readers may use their own fonts, sizes and styles, and break pages in different places.": {
+      "translation": "",
+      "used_in": "tauri/EbookPreview.tsx"
+    },
     "This project": {
       "translation": "",
       "used_in": "settings.rs"
@@ -6087,7 +6137,7 @@
     },
     "Title page": {
       "translation": "",
-      "used_in": "compile.rs, export, tauri/Compile.tsx, tauri/Project.tsx, tauri/special.ts"
+      "used_in": "compile.rs, export, tauri/Compile.tsx, tauri/EbookPreview.tsx, tauri/Project.tsx, tauri/special.ts"
     },
     "Title page author": {
       "translation": "",
@@ -6279,7 +6329,7 @@
     "Untitled": {
       "context": "Name given to something that has no title yet.",
       "translation": "",
-      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/Exchange.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
+      "used_in": "mod.rs, project.rs, tauri/Binder.tsx, tauri/Compile.tsx, tauri/Database.tsx, tauri/EbookPreview.tsx, tauri/Exchange.tsx, tauri/Inspector.tsx, tauri/Neighbours.tsx, tauri/NewProjectDialog.tsx, tauri/Outline.tsx, tauri/ProjectsDialog.tsx, tauri/ProseEditor.tsx, tauri/Research.tsx, tauri/ReviewShell.tsx, tauri/Search.tsx, tauri/SentBack.tsx, tauri/ShareDialog.tsx, tauri/Shell.tsx, tauri/SidePane.tsx, tauri/StatsWindow.tsx, tauri/Versions.tsx, tauri/projectActions.ts"
     },
     "Untitled chapter": {
       "translation": "",

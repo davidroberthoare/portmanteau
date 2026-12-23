@@ -585,3 +585,13 @@ their files; an existing file is never replaced, and removals are not carried (m
 ## 2026-12-22: security fixes before 0.7.0
 
 A whole-project copy now takes only the pictures and attachments it shows or lists. A name in a Word file never becomes the writer (it is labelled "(Word)"). Returned changes spell out note text, web addresses and pictures, and say when only formatting differs.
+
+## 2026-12-22: e-reader preview for EPUB
+
+Compile > EPUB shows the book in a pretend e-reader (screens to turn, or scroll). New command
+`export.ebook` (MCP `preview_ebook`) hands over the same XHTML pages and stylesheet the EPUB carries;
+`preview/EbookPreview.tsx` draws them in a shadow root and pages them with CSS columns. Liberation
+Mono joined the bundled interface fonts so scripts look as exported.
+
+Script indents in an EPUB are now percentages of the text column, so dialogue no longer breaks into
+fragments on a small screen. HTML keeps point values.

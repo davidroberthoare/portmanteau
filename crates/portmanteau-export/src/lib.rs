@@ -27,6 +27,7 @@ mod util;
 mod web;
 pub use web::editor_css;
 mod epub;
+pub use epub::{ebook_preview, EbookPage, EbookPreview};
 mod docx;
 mod docx_comments;
 mod layout;

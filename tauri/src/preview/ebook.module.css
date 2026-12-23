@@ -1,0 +1,7 @@
+.reader { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; width: 100%; }
+.bar select { min-width: 0; max-width: 200px; }
+.bar button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.device { width: min(100%, 400px); height: clamp(380px, calc(100vh - 380px), 660px); box-sizing: border-box; padding: 16px 16px 30px; background: #2b2d31; border-radius: 26px; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22); flex: none; }
+.screen { width: 100%; height: 100%; border-radius: 4px; overflow: hidden; }
+.note { width: min(100%, 400px); margin: 0; text-align: center; color: var(--muted); font-size: var(--text-small); }

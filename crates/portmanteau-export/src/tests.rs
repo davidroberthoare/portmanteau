@@ -2323,3 +2323,21 @@ fn parallel_paragraphs_are_set_side_by_side_in_every_format_that_can_show_it() {
         std::fs::write(format!("{dir}/parallel.docx"), docx_manuscript(&p, &prose(ExportKind::Docx))).unwrap();
     }
 }
+
+#[test]
+fn epub_script_indents_scale_with_the_screen() {
+    let project = demo();
+    let mut settings = project.settings_for(ExportKind::Epub);
+    settings.compile_type = Some(CompileType::TvScript);
+    let book = crate::ebook_preview(&project, &settings);
+    let rule = |css: &str, class: &str| {
+        css.split(&format!(".{class} {{")).nth(1).and_then(|r| r.split('}').next()).expect("a rule").to_owned()
+    };
+    for class in ["script-character", "script-dialogue", "script-parenthetical"] {
+        let found = rule(&book.css, class);
+        assert!(found.contains("margin-left: ") && found.contains("%; margin-right: "), "{class}: {found}");
+    }
+    // The single web page keeps the printed measurements.
+    let html = html_manuscript(&project, &settings);
+    assert!(!rule(&html, "script-dialogue").contains('%'));
+}
