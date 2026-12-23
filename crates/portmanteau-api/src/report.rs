@@ -60,20 +60,17 @@ pub(crate) fn build(project: &Project, name: &str, ids: Option<&[String]>) -> Op
 /// A cell a spreadsheet would run as a formula gets an apostrophe in front, so
 /// that text from someone else's copy stays text.
 fn cell(text: &str) -> String {
-    let formula = text.starts_with(['\t', '\r', '\n']) || text.trim_start().starts_with(['=', '+', '-', '@']);
-    let mut safe = String::from(if formula { "'" } else { "" });
+    const TRIGGERS: [char; 4] = ['=', '+', '-', '@'];
+    let mut safe = String::new();
     // A spreadsheet set to split on semicolons or tabs ignores our quoting, so
     // what follows one of those, or a line break, can start a cell of its own.
-    let mut at = 0;
-    for piece in text.split_inclusive([';', '\t', '\r', '\n']) {
+    // It can also run into the next cell, so no start is judged harmless.
+    for (i, piece) in text.split_inclusive([';', '\t', '\r', '\n']).enumerate() {
         let start = piece.trim_start_matches(|c: char| c.is_whitespace() || c == '"');
-        // A dash there is usually a list; it is only guarded when it could call something.
-        let runs = start.starts_with(['=', '+', '@']) || (start.starts_with('-') && text[at..].contains(['(', '|', '!']));
-        if at > 0 && runs {
+        if start.starts_with(TRIGGERS) || (i == 0 && text.starts_with(['\t', '\r', '\n'])) {
             safe.push('\'');
         }
         safe.push_str(piece);
-        at += piece.len();
     }
     let text = safe;
     // Semicolons and tabs separate cells in some spreadsheets, so they are quoted too.
@@ -134,13 +131,13 @@ mod tests {
         assert_eq!(cell("x;=1+1"), "\"x;'=1+1\"");
         assert_eq!(cell("x\t\"=1+1"), "\"x\t'\"\"=1+1\"");
         assert_eq!(cell("x\n-HYPERLINK(1)"), "\"x\n'-HYPERLINK(1)\"");
-        assert_eq!(cell("To do:\n- pack"), "\"To do:\n- pack\"");
-        // The call can sit past the next separator and still belong to the formula.
-        assert_eq!(cell("x;-1+\tcmd|'/C calc'!A0;"), "\"x;'-1+\tcmd|'/C calc'!A0;\"");
+        assert_eq!(cell("To do:\n- pack"), "\"To do:\n'- pack\"");
+        // Each dash is guarded, so two cells cannot add up to a formula.
+        assert_eq!(cell("x;-1+"), "\"x;'-1+\"");
         // Read the wrong way, split on semicolons and tabs, no piece is a formula.
-        let row = [cell("a;=b"), cell("c\t@d; +e"), cell("=f")].join(",");
+        let row = [cell("a;=b"), cell("c\t@d; +e"), cell("=f"), cell("x;-1+"), cell("y(;")].join(",");
         for piece in row.split([';', '\t']) {
-            assert!(!piece.trim_start_matches([' ', '"']).starts_with(['=', '+', '@']), "{piece}");
+            assert!(!piece.trim_start_matches([' ', '"']).starts_with(['=', '+', '-', '@']), "{piece}");
         }
     }
 }
