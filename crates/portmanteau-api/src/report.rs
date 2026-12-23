@@ -60,10 +60,10 @@ pub(crate) fn build(project: &Project, name: &str, ids: Option<&[String]>) -> Op
 /// A cell a spreadsheet would run as a formula gets an apostrophe in front, so
 /// that text from someone else's copy stays text.
 fn cell(text: &str) -> String {
-    let formula = text.starts_with(['=', '+', '@', '\t', '\r'])
-        || (text.starts_with('-') && text[1..].starts_with(|c: char| !c.is_whitespace()));
+    let formula = text.starts_with(['\t', '\r', '\n']) || text.trim_start().starts_with(['=', '+', '-', '@']);
     let text = if formula { format!("'{text}") } else { text.to_owned() };
-    if text.contains([',', '"', '\n', '\r']) {
+    // Semicolons and tabs separate cells in some spreadsheets, so they are quoted too.
+    if text.contains([',', ';', '\t', '"', '\n', '\r']) {
         format!("\"{}\"", text.replace('"', "\"\""))
     } else {
         text
@@ -115,6 +115,9 @@ mod tests {
         assert_eq!(cell("a, \"b\""), "\"a, \"\"b\"\"\"");
         assert_eq!(cell("=1+1"), "'=1+1");
         assert_eq!(cell("-2"), "'-2");
-        assert_eq!(cell("- a dash"), "- a dash");
+        assert_eq!(cell("- a dash"), "'- a dash");
+        assert_eq!(cell("  =1+1"), "'  =1+1");
+        assert_eq!(cell("x;=1+1"), "\"x;=1+1\"");
+        assert_eq!(cell("x\t=1+1"), "\"x\t=1+1\"");
     }
 }
