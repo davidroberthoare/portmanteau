@@ -28,6 +28,13 @@ function make(content = toTipTap({ paragraphs: [{ style_id: "body", content: [] 
   });
 }
 
+test("only the opening FADE IN sits on the left", () => {
+  const editor = make(toTipTap({ paragraphs: ["FADE IN:", "CUT TO:"].map((text) => ({ style_id: "transition", content: [{ type: "text" as const, text }] })) }));
+  const [fade, cut] = [...editor.view.dom.querySelectorAll("p")];
+  expect(fade.style.textAlign).toBe("left");
+  expect(cut.style.textAlign).toBe("");
+});
+
 test("pasting headings, lists and pictures yields only paragraphs of the default style", () => {
   const editor = make();
   editor.view.pasteHTML("<h1>Title</h1><ul><li>one</li><li>two</li></ul><p>Plain <b>bold</b> <img src='x.png' alt='pic'></p><table><tr><td>cell</td></tr></table>");

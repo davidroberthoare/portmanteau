@@ -263,7 +263,7 @@ fn collect(app: &PortmanteauApp) -> Vec<Card> {
                 .as_ref()
                 .and_then(|p| app.ws.project.document(p))
                 .map(crate::ui::display_title)
-                .unwrap_or_else(|| crate::i18n::folder_name("Draft"));
+                .unwrap_or_else(|| crate::i18n::folder_name("Contents"));
             Card {
                 id: d.id.clone(),
                 title: d.title.clone(),

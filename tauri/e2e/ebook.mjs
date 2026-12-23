@@ -69,7 +69,7 @@ try {
   check(noted.transform !== opening.transform, `a footnote number turns to its note (${noted.counter})`);
   await go.selectByVisibleText("Chapter 1");
   await sleep(300);
-  await (await b.$("//label[contains(.,'Compile as')]//select")).selectByAttribute("value", "tv");
+  await (await b.$("//select[@aria-label='Include']")).selectByAttribute("value", "scripts");
   await sleep(2000);
   const script = await state();
   check(script.text > 100, `a script is drawn too (${script.counter})`);

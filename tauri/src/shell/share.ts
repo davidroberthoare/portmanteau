@@ -18,9 +18,9 @@ export function shareableRows(rows: DocumentRow[]): Shareable[] {
     for (const child of rows.filter((r) => r.parent === row.id)) entry.texts.push(...walk(child, depth + 1, inDraft));
     return entry.texts;
   };
-  for (const name of ["Draft", "Front Matter", "Back Matter"]) {
+  for (const name of ["Contents", "Front Matter", "Back Matter"]) {
     const root = rows.find((r) => r.parent === null && r.kind === "Folder" && r.title === name);
-    if (root) walk(root, 0, name === "Draft");
+    if (root) walk(root, 0, name === "Contents");
   }
   return out;
 }

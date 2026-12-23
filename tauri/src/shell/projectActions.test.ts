@@ -1,6 +1,6 @@
 import { expect, test, vi } from "vitest";
 import type { ProjectInfo } from "../api";
-import { projectActions, type Deps } from "./projectActions";
+import { firstPage, projectActions, type Deps } from "./projectActions";
 
 function setup(over: { dirty?: boolean; path?: string | null; answer?: boolean; picked?: string | null; fail?: boolean } = {}) {
   const calls: string[] = [];
@@ -73,6 +73,13 @@ test("a project can be exported to a zip and opened from one", async () => {
   const cancelled = setup({ picked: null });
   await cancelled.actions.openZip();
   expect(cancelled.calls).toEqual([]);
+});
+
+test("scripts start with a first page, books with a blank one", () => {
+  expect(firstPage("Television")?.paragraphs.map((p) => p.style)).toEqual(["transition", "scene-heading", "action"]);
+  expect(firstPage("Theatre")?.paragraphs.map((p) => p.style)).toEqual(["act", "scene", "stage-direction"]);
+  expect(firstPage("Novel")).toBeUndefined();
+  expect(firstPage("Mixed")).toBeUndefined();
 });
 
 test("only books get starter pages", async () => {

@@ -26,7 +26,7 @@ fn compile_type_name(lower: &str) -> String {
 /// A binder folder's name as shown: the program's own folders are translated.
 pub fn folder_name(name: &str) -> String {
     match name {
-        "Draft" => tr("Draft").to_string(),
+        "Contents" => tr("Contents").to_string(),
         "Front Matter" => tr("Front Matter").to_string(),
         "Back Matter" => tr("Back Matter").to_string(),
         "Research" => tr("Research").to_string(),

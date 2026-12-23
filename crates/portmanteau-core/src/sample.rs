@@ -10,8 +10,8 @@ pub fn demo() -> Project {
     p.logline = "A mapmaker returns to a drowned harbour town to finish her father's survey and finds the coastline — and her family — was never where the charts said.".into();
     p.goals.daily_words = 1200;
 
-    // Folder order: Draft, Research, Front Matter, Back Matter.
-    let manuscript = p.folder_id("Draft").unwrap();
+    // Folder order: Contents, Research, Front Matter, Back Matter.
+    let manuscript = p.folder_id("Contents").unwrap();
     let part_one = p.add_document(
         Some(manuscript.clone()),
         "Part One · The Tide",
@@ -97,7 +97,7 @@ pub fn demo() -> Project {
         doc.word_target = 2000;
     }
 
-    // ---- Scripts (kept in the Draft folder) -------------------------------
+    // ---- Scripts (kept in the Contents folder) -------------------------------
     let cold_harbor = p.add_document(
         Some(manuscript.clone()),
         "Cold Harbor · Pilot",
@@ -428,7 +428,7 @@ pub fn welcome_with(lookup: &dyn Fn(&str) -> Option<String>) -> Project {
     p.logline = w("project.logline");
     p.goals.daily_words = 500;
 
-    let draft = p.folder_id("Draft").unwrap();
+    let draft = p.folder_id("Contents").unwrap();
 
     // ---- Start here --------------------------------------------------------
     let start = p.add_document(Some(draft.clone()), w("start.title"), DocKind::Chapter, Medium::Prose);
@@ -553,7 +553,7 @@ mod tests {
         let p = welcome();
         let first = p.documents.iter().find(|d| d.title.starts_with("Start here")).expect("start-here page");
         assert!(!first.include_in_export, "the instructions never compile into a manuscript");
-        for folder in ["Draft", "Front Matter", "Back Matter", "Research"] {
+        for folder in ["Contents", "Front Matter", "Back Matter", "Research"] {
             let id = p.folder_id(folder).unwrap();
             assert!(
                 p.documents.iter().any(|d| d.parent.as_deref() == Some(id.as_str()) && d.kind != DocKind::Folder),

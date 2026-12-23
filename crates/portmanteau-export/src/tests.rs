@@ -72,7 +72,7 @@ fn epub_css_uses_the_body_style_font() {
 #[test]
 fn a_document_without_show_title_prints_no_heading() {
     let mut p = Project::new("Quiet", ProjectKind::Novel);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let front = p.folder_id("Front Matter");
     let chapter = p.add_document(draft.clone(), "Zzchapter", DocKind::Chapter, Medium::Prose);
     let page = p.add_document(front, "Zzdedication", DocKind::FrontMatter, Medium::Prose);
@@ -200,7 +200,7 @@ fn docx_document_xml(bytes: Vec<u8>) -> String {
 /// paragraph style stored in the project stylesheet.
 fn styled_prose_project() -> Project {
     let mut project = Project::new("Style Test", ProjectKind::Novel);
-    let parent = project.folder_id("Draft");
+    let parent = project.folder_id("Contents");
     let doc_id = project.add_document(parent, "Chapter One", DocKind::Chapter, Medium::Prose);
     let sheet_id = project.document(&doc_id).unwrap().style_sheet_id.clone();
     let sheet = project
@@ -294,7 +294,7 @@ fn prose_export_honours_project_paragraph_styles() {
 #[test]
 fn stylesheet_appearance_edits_reach_export_without_a_compile_save() {
     let mut project = Project::new("Live Style", ProjectKind::Novel);
-    let parent = project.folder_id("Draft");
+    let parent = project.folder_id("Contents");
     let doc_id = project.add_document(parent, "Chapter", DocKind::Chapter, Medium::Prose);
     let sheet_id = project.document(&doc_id).unwrap().style_sheet_id.clone();
     let sheet = project
@@ -327,7 +327,7 @@ fn stylesheet_appearance_edits_reach_export_without_a_compile_save() {
 #[test]
 fn prose_export_keeps_inline_marks_and_paragraph_breaks() {
     let mut project = Project::new("Marks Test", ProjectKind::Novel);
-    let parent = project.folder_id("Draft");
+    let parent = project.folder_id("Contents");
     let doc_id = project.add_document(parent, "Chapter", DocKind::Chapter, Medium::Prose);
     let doc = project.document_mut(&doc_id).unwrap();
     doc.content = RichDocument {
@@ -498,7 +498,7 @@ fn every_format_exports_to_disk() {
 fn lossy_text_export_warns_and_uses_an_image_alt_placeholder() {
     let mut project = Project::new("Image export", ProjectKind::Novel);
     let doc_id = project.add_document(
-        project.folder_id("Draft"),
+        project.folder_id("Contents"),
         "Image scene",
         DocKind::Chapter,
         Medium::Prose,
@@ -1804,7 +1804,7 @@ fn an_untitled_chapter_prints_no_blank_heading_but_is_named_in_the_contents() {
 #[test]
 fn the_contents_follows_the_front_matter_document_the_writer_chose() {
     let mut p = Project::new("Order", ProjectKind::Novel);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let front = p.folder_id("Front Matter");
     let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
     p.document_mut(&c).unwrap().set_plain_text("Chapter words.");
@@ -1840,7 +1840,7 @@ fn the_contents_follows_the_front_matter_document_the_writer_chose() {
 #[test]
 fn the_pdf_contents_page_follows_the_chosen_front_matter_document() {
     let mut p = Project::new("Order", ProjectKind::Novel);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let front = p.folder_id("Front Matter");
     let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
     p.document_mut(&c).unwrap().set_plain_text("Chapter words.");
@@ -1868,7 +1868,7 @@ fn the_pdf_contents_page_follows_the_chosen_front_matter_document() {
 #[test]
 fn docx_matter_and_chapters_start_on_new_pages_even_without_a_printed_title() {
     let mut p = Project::new("Breaks", ProjectKind::Novel);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let front = p.folder_id("Front Matter");
     let c = p.add_document(draft, "Zchapter", DocKind::Chapter, Medium::Prose);
     p.document_mut(&c).unwrap().set_plain_text("Chapter words.");

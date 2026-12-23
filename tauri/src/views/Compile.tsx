@@ -26,12 +26,15 @@ function frontMatter(rows: DocumentRow[]): DocumentRow[] {
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
-const TYPES: [string, () => string][] = [
-  ["auto", () => tr("Automatic")],
-  ["prose", () => tr("Prose")],
-  ["screenplay", () => tr("Screenplay")],
-  ["tv", () => tr("TV script")],
-  ["stage", () => tr("Stage play")],
+/** What to compile: the key `export` takes, the saved setting's name, and the label. */
+const SCOPES: [string, string, () => string][] = [
+  ["everything", "Everything", () => tr("Everything")],
+  ["contents", "Contents", () => tr("All contents")],
+  ["scripts", "Scripts", () => tr("Scripts only")],
+  ["prose", "Prose", () => tr("Prose only")],
+  ["front", "FrontMatter", () => tr("Front matter")],
+  ["back", "BackMatter", () => tr("Back matter")],
+  ["research", "Research", () => tr("Research")],
 ];
 
 /** Compile: choose a format, set it up, see what goes in, and write the file through `export.run`. */
@@ -92,10 +95,12 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
       {label}
     </label>
   );
-  const scopeId = s && typeof s.scope !== "string" ? s.scope.Subtree : "draft";
-  const folders = rows.filter((r) => r.kind === "Folder" || r.kind === "Chapter");
+  // One binder item is a choice only agents make; show it truthfully when it is set.
+  const part = s && typeof s.scope !== "string" ? s.scope.Subtree : null;
+  const scopeKey = part ?? SCOPES.find(([, saved]) => saved === s?.scope)?.[0] ?? "everything";
   const paged = PAGED.includes(format);
-  const script = (s?.compile_type ?? preview?.compile_type ?? "") !== "prose" && preview?.compile_type !== "prose";
+  const kinds = preview?.kinds ?? [];
+  const script = kinds.some((k) => k !== "prose");
 
   return (
     <section className={`${css.page} ${css.fill}`} style={{ maxWidth: 1400 }}>
@@ -136,22 +141,18 @@ export function Compile({ rows }: { rows: DocumentRow[] }) {
           <h2 className={css.group}>{tr("What to compile")}</h2>
           <div className={css.card} style={{ gap: 10 }}>
             <label className={css.formRow}>
-              <span>{tr("Compile as")}</span>
-              <select value={s.compile_type ?? "auto"} onChange={(e) => set({ compile_type: e.target.value })}>
-                {TYPES.map(([k, l]) => <option key={k} value={k}>{l()}</option>)}
+              <span>{tr("Include")}</span>
+              <select aria-label={tr("Include")} value={scopeKey} onChange={(e) => set({ scope: e.target.value, compile_type: "auto" })}>
+                {SCOPES.map(([k, , l]) => <option key={k} value={k}>{l()}</option>)}
+                {part && <option value={part}>{rows.find((r) => r.id === part)?.title || tr("Untitled")}</option>}
               </select>
             </label>
-            <label className={css.formRow}>
-              <span>{tr("Scope")}</span>
-              <select value={scopeId} onChange={(e) => set({ scope: e.target.value })}>
-                <option value="draft">{tr("Whole draft")}</option>
-                {folders.map((r) => <option key={r.id} value={r.id}>{r.title || tr("Untitled")}</option>)}
-              </select>
-            </label>
+            <p className={css.muted} style={{ margin: 0, fontSize: "var(--text-small)" }}>{scopeKey === "research" ? tr("Every research note is included.") : tr("Documents with “Include in compile” switched off are left out. Research is compiled only when you choose it.")}</p>
+            {kinds.length > 1 && <p className={css.muted} style={{ margin: 0, fontSize: "var(--text-small)" }}>{tr("Prose and scripts are laid out differently, so each kind gets its own file. The preview shows the first.")}</p>}
             {script && check("each_separately", tr("Write each script as its own file"))}
           </div>
 
-          <h2 className={css.group}>{tr("Contents and front matter")}</h2>
+          <h2 className={css.group}>{tr("Title page and table of contents")}</h2>
           <div className={css.card} style={{ gap: 6 }}>
             {check("include_title_page", tr("Title page"))}
             {check("include_toc", tr("Table of contents"))}

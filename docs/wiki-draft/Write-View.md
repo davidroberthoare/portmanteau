@@ -6,7 +6,7 @@ This is where you spend most of your time: the binder on the left, the page in t
 
 ## The binder
 
-Click a document to open it. Right-click for options such as taking a snapshot of that document. The number at the right of each row is its word count. Use **Insert > New chapter** (or the **+** at the top of the binder) to add a document: it appears inside whichever folder you have selected, or at the top of the Draft if nothing is. **Edit > Move document up / down** reorders.
+Click a document to open it. Right-click for options such as taking a snapshot of that document. The number at the right of each row is its word count. Use **Insert > New chapter** (or the **+** at the top of the binder) to add a document: it appears inside whichever folder you have selected, or at the top of the Contents folder if nothing is. **Edit > Move document up / down** reorders.
 
 **Drag and drop:** you can also drag a row. A line between two rows shows where it will land; a highlighted folder means it will go inside that folder (hold over a closed folder for a moment and it opens). A folder cannot be dropped inside itself. Right-click > Move up / Move down still works.
 
@@ -16,7 +16,7 @@ The **Collections** at the bottom open the Corkboard and your Research notes.
 
 | Control | What it does |
 |---|---|
-| **Path** (Draft / Part One / Chapter…) | Shows where the current document sits in the binder |
+| **Path** (Contents / Part One / Chapter…) | Shows where the current document sits in the binder |
 | **− 100% +** | Zoom the writing page. It only changes how big the text is on screen, not your output |
 | **Focus** | Hide the binder and inspector (also **F11**) |
 | **Paged / Continuous** | *Continuous* is the normal editing view. *Paged* shows the document as real printed pages, exactly as they will compile (read-only: click a paragraph to jump back to Continuous and edit it) |
@@ -43,7 +43,7 @@ Open a screenplay, TV script or stage-play document and the page switches to scr
 
 ![A TV script document](images/write-script.png)
 
-Each line has an **element type** (Scene heading, Action, Character, Parenthetical, Dialogue, Transition…). The editor indents and capitalises it for you.
+Each line has an **element type** (Scene heading, Action, Character, Parenthetical, Dialogue, Transition…). The editor indents and capitalises it for you. Transitions sit on the right, except an opening `FADE IN:`, which sits on the left.
 
 - **Tab** moves the current line to the next type; **Shift+Tab** goes back.
 - **Ctrl+1, 2, 3…** picks a type directly. The dropdown on the toolbar shows all of them.

@@ -10,7 +10,7 @@ const MARK_HEAD: &str = "Zqhead";
 
 fn prose_project() -> Project {
     let mut p = Project::new("Audit", ProjectKind::Novel);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let id = p.add_document(draft, MARK_HEAD, DocKind::Chapter, Medium::Prose);
     p.document_mut(&id).unwrap().set_plain_text(MARK_BODY);
     // A writer-defined style, as an import or "New style" makes it.
@@ -34,7 +34,7 @@ fn prose_project() -> Project {
 
 fn tv_project() -> Project {
     let mut p = Project::new("Audit", ProjectKind::Television);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let id = p.add_document(draft, "Ep", DocKind::Scene, Medium::TvScript);
     p.document_mut(&id).unwrap().set_script_blocks(vec![
         Block::new(ElementKind::Act, "zqact one"),
@@ -46,7 +46,7 @@ fn tv_project() -> Project {
 
 fn stage_project() -> Project {
     let mut p = Project::new("Audit", ProjectKind::Theatre);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let id = p.add_document(draft, "Act", DocKind::Scene, Medium::StagePlay);
     p.document_mut(&id).unwrap().set_script_blocks(vec![
         Block::new(ElementKind::Scene, "zqstagescene"),
@@ -59,7 +59,7 @@ fn stage_project() -> Project {
 
 fn script_project() -> Project {
     let mut p = Project::new("Audit", ProjectKind::Film);
-    let draft = p.folder_id("Draft");
+    let draft = p.folder_id("Contents");
     let id = p.add_document(draft, "Scene", DocKind::Scene, Medium::Screenplay);
     p.document_mut(&id).unwrap().set_script_blocks(vec![
         Block::new(ElementKind::SceneHeading, "int. zqscene - day"),

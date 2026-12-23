@@ -394,6 +394,7 @@ pub struct EbookPage {
 }
 
 pub fn ebook_preview(project: &Project, settings: &ExportSettings) -> EbookPreview {
+    let settings = &*crate::scoped(settings);
     use base64::Engine;
     let mut classes = ParagraphClasses::default();
     classes.pictures = PictureMode::Embedded(settings.asset_root.clone());

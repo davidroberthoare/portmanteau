@@ -98,23 +98,65 @@ impl CompileType {
 /// Which part of the binder a compile draws from.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Eq, Debug, Default)]
 pub enum CompileScope {
-    /// Everything in the binder.
+    /// The whole book: front matter, contents and back matter. Research is left out.
     #[default]
-    Draft,
-    /// One binder item and everything beneath it.
+    Everything,
+    /// The Contents folder only.
+    Contents,
+    /// The scripts in the Contents folder.
+    Scripts,
+    /// The prose in the Contents folder.
+    Prose,
+    FrontMatter,
+    BackMatter,
+    /// Every research note, whatever its "include in compile" box says.
+    Research,
+    /// One binder item and everything beneath it (agents and the command line).
     Subtree(String),
     /// An explicit list; used internally for "each script separately".
     Documents(Vec<String>),
 }
 
 impl CompileScope {
-    /// `"draft"` (or blank) or a document id, as used by the command API.
+    /// The names the command API uses; anything else is a document id.
     pub fn from_key(key: &str) -> CompileScope {
         match key.trim() {
-            "" | "draft" | "all" => CompileScope::Draft,
+            "" | "everything" | "all" => CompileScope::Everything,
+            "contents" => CompileScope::Contents,
+            "scripts" => CompileScope::Scripts,
+            "prose" => CompileScope::Prose,
+            "front" => CompileScope::FrontMatter,
+            "back" => CompileScope::BackMatter,
+            "research" => CompileScope::Research,
             id => CompileScope::Subtree(id.to_owned()),
         }
     }
+
+    pub fn key(&self) -> String {
+        match self {
+            CompileScope::Everything => "everything".into(),
+            CompileScope::Contents => "contents".into(),
+            CompileScope::Scripts => "scripts".into(),
+            CompileScope::Prose => "prose".into(),
+            CompileScope::FrontMatter => "front".into(),
+            CompileScope::BackMatter => "back".into(),
+            CompileScope::Research => "research".into(),
+            CompileScope::Subtree(id) => id.clone(),
+            CompileScope::Documents(ids) => ids.first().cloned().unwrap_or_default(),
+        }
+    }
+
+    /// Matter and research are always set as a book, whatever the project writes.
+    fn is_book_only(&self) -> bool {
+        matches!(self, CompileScope::FrontMatter | CompileScope::BackMatter | CompileScope::Research)
+    }
+}
+
+/// Reads a saved scope; one this version does not know falls back to everything
+/// rather than stopping the project from opening.
+pub(crate) fn saved_scope<'de, D: serde::Deserializer<'de>>(de: D) -> Result<CompileScope, D::Error> {
+    let value = serde_json::Value::deserialize(de)?;
+    Ok(serde_json::from_value(value).unwrap_or_default())
 }
 
 #[derive(Clone, Debug)]
@@ -157,8 +199,15 @@ impl Project {
     }
 
     fn in_scope(&self, doc: &Document, scope: &CompileScope) -> bool {
+        let in_contents = || self.special_root_title(doc) == Some("Contents");
         match scope {
-            CompileScope::Draft => true,
+            CompileScope::Everything => true,
+            CompileScope::Contents => in_contents(),
+            CompileScope::Scripts => in_contents() && doc.medium.is_script(),
+            CompileScope::Prose => in_contents() && !doc.medium.is_script(),
+            CompileScope::FrontMatter => doc.kind == DocKind::FrontMatter,
+            CompileScope::BackMatter => doc.kind == DocKind::BackMatter,
+            CompileScope::Research => self.in_research(doc),
             CompileScope::Documents(ids) => ids.contains(&doc.id),
             CompileScope::Subtree(root) => {
                 if doc.id == *root {
@@ -201,6 +250,20 @@ impl Project {
         found
     }
 
+    /// The manuscript types one compile with these settings writes, one file
+    /// each: a book and a script cannot share a page layout.
+    pub fn compile_kinds(&self, settings: &crate::ExportSettings) -> Vec<CompileType> {
+        if settings.compile_type.is_some() || settings.scope.is_book_only() {
+            return vec![self.compile_plan(settings).kind];
+        }
+        let found = self.compile_types_in(&settings.scope);
+        if found.is_empty() {
+            vec![self.compile_plan(settings).kind]
+        } else {
+            found
+        }
+    }
+
     /// Work out what a compile with these settings contains. `selected` is the
     /// binder selection: in automatic mode it decides the type when it names an
     /// included document.
@@ -222,6 +285,9 @@ impl Project {
                 && !matches!(d.kind, DocKind::Research | DocKind::Character)
         };
         let kind = settings.compile_type.unwrap_or_else(|| {
+            if settings.scope.is_book_only() {
+                return CompileType::Prose;
+            }
             selected
                 .and_then(|id| candidates.iter().find(|d| d.id == id && counts_toward_auto(d)))
                 .or_else(|| candidates.iter().find(|d| counts_toward_auto(d)))
@@ -232,9 +298,10 @@ impl Project {
         let mut included = Vec::new();
         let mut skipped = Vec::new();
         for doc in candidates {
-            let reason = if self.in_research(doc) {
+            let research = settings.scope == CompileScope::Research;
+            let reason = if self.in_research(doc) && !research {
                 Some("In the Research folder".to_owned())
-            } else if !doc.include_in_export {
+            } else if !doc.include_in_export && !research {
                 Some("Excluded from compile".to_owned())
             } else if !kind.accepts(doc.medium) {
                 Some(format!(
@@ -313,7 +380,7 @@ mod tests {
     #[test]
     fn mixed_projects_report_every_kind_and_single_kind_ones_one() {
         let project = sample::demo();
-        let kinds = project.compile_types_in(&CompileScope::Draft);
+        let kinds = project.compile_types_in(&CompileScope::Everything);
         assert!(kinds.contains(&CompileType::Prose));
         assert!(kinds.contains(&CompileType::TvScript));
         assert!(kinds.len() > 1);
@@ -322,21 +389,21 @@ mod tests {
     #[test]
     fn each_type_includes_only_its_own_documents() {
         let project = sample::demo();
-        let prose = project.compile_plan(&settings(Some(CompileType::Prose), CompileScope::Draft));
+        let prose = project.compile_plan(&settings(Some(CompileType::Prose), CompileScope::Everything));
         assert!(prose.included.iter().all(|d| CompileType::Prose.accepts(d.medium)));
         assert!(prose.included.len() >= 3);
-        let tv = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Draft));
+        let tv = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Everything));
         assert_eq!(titles(&tv), vec!["Cold Harbor · Pilot"]);
-        let stage = project.compile_plan(&settings(Some(CompileType::StagePlay), CompileScope::Draft));
+        let stage = project.compile_plan(&settings(Some(CompileType::StagePlay), CompileScope::Everything));
         assert_eq!(titles(&stage), vec!["The Lamp Room · One act"]);
-        let film = project.compile_plan(&settings(Some(CompileType::Screenplay), CompileScope::Draft));
+        let film = project.compile_plan(&settings(Some(CompileType::Screenplay), CompileScope::Everything));
         assert!(film.included.is_empty());
     }
 
     #[test]
     fn skipped_documents_carry_a_reason() {
         let project = sample::demo();
-        let plan = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Draft));
+        let plan = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Everything));
         let reason = |title: &str| {
             plan.skipped
                 .iter()
@@ -352,7 +419,7 @@ mod tests {
     #[test]
     fn auto_follows_the_first_included_document() {
         let project = sample::demo();
-        let plan = project.compile_plan(&settings(None, CompileScope::Draft));
+        let plan = project.compile_plan(&settings(None, CompileScope::Everything));
         assert_eq!(plan.kind, CompileType::Prose);
         let pilot = project.documents.iter().find(|d| d.title.starts_with("Cold Harbor")).unwrap();
         let plan = project.compile_plan(&settings(None, CompileScope::Subtree(pilot.id.clone())));
@@ -373,20 +440,41 @@ mod tests {
         let mut project = sample::demo();
         let id = project.documents.iter().find(|d| d.title.starts_with("Chapter One")).unwrap().id.clone();
         project.document_mut(&id).unwrap().include_in_export = false;
-        let plan = project.compile_plan(&settings(Some(CompileType::Prose), CompileScope::Draft));
+        let plan = project.compile_plan(&settings(Some(CompileType::Prose), CompileScope::Everything));
         assert!(!titles(&plan).iter().any(|t| t.starts_with("Chapter One")));
         assert!(plan.skipped.iter().any(|s| s.doc.id == id && s.reason == "Excluded from compile"));
     }
 
     #[test]
+    fn each_choice_takes_its_own_part_of_the_binder() {
+        let mut project = sample::demo();
+        let front = project.folder_id("Front Matter").unwrap();
+        let page = project.add_document(Some(front), "Dedication", DocKind::FrontMatter, Medium::Prose);
+        let pick = |scope: CompileScope| project.compile_plan(&settings(None, scope));
+        let has = |plan: &CompilePlan<'_>, id: &str| plan.included.iter().any(|d| d.id == id);
+        assert!(has(&pick(CompileScope::Everything), &page));
+        assert!(!has(&pick(CompileScope::Contents), &page));
+        assert!(has(&pick(CompileScope::FrontMatter), &page));
+        assert!(pick(CompileScope::BackMatter).included.iter().all(|d| d.kind == DocKind::BackMatter));
+        assert!(pick(CompileScope::Scripts).included.iter().all(|d| d.medium.is_script()));
+        assert!(pick(CompileScope::Prose).included.iter().all(|d| !d.medium.is_script() && d.kind != DocKind::FrontMatter));
+        let research = pick(CompileScope::Research);
+        assert!(!research.included.is_empty());
+        assert!(research.included.iter().all(|d| project.in_research(d)));
+        assert!(project.compile_kinds(&settings(None, CompileScope::Everything)).len() > 1);
+        assert_eq!(project.compile_kinds(&settings(None, CompileScope::Prose)), vec![CompileType::Prose]);
+        assert_eq!(CompileScope::from_key("front"), CompileScope::FrontMatter);
+    }
+
+    #[test]
     fn separate_scripts_group_by_episode_folder() {
         let mut project = sample::demo();
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         let ep = project.add_document(Some(draft.clone()), "Episode 2", DocKind::Folder, Medium::Prose);
         let a = project.add_document(Some(ep.clone()), "Teaser", DocKind::Scene, Medium::TvScript);
         let b = project.add_document(Some(ep.clone()), "Act one", DocKind::Scene, Medium::TvScript);
         let solo = project.add_document(Some(draft), "Standalone", DocKind::Scene, Medium::TvScript);
-        let plan = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Draft));
+        let plan = project.compile_plan(&settings(Some(CompileType::TvScript), CompileScope::Everything));
         let groups = project.compile_groups(&plan);
         let episode = groups.iter().find(|g| g.title == "Episode 2").expect("episode group");
         assert_eq!(episode.ids, vec![a, b]);

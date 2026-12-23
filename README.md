@@ -40,6 +40,7 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 ### Plan and keep track
 
 - Binder, corkboard and outline, all with drag-and-drop reordering; documents can be split and merged. Each has a synopsis, notes, status, label and word target.
+- The outline, corkboard and story database can be printed or saved as CSV for a spreadsheet.
 - A story database for characters, places, events and props, with tags, colours and notes. Type `@` in any note to link to an item or a research note; each item shows every place it appears.
 - Research notes with attached files, pictures, links and source details. Research never goes into a compile.
 - Snapshots and checkpoints, with comparison, undoing a single change, and restore.
@@ -54,7 +55,7 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 ### Get work out
 
 - Export to PDF, EPUB, DOCX, Final Draft, Fountain, HTML, Markdown, plain text, or a project bundle. **File › Export project as zip…** saves the whole project (with its pictures and attachments) as one file for backup or sending, and **Open project zip…** brings one back.
-- Each compile is one kind of manuscript (prose, film, TV or stage), drawn from the whole draft or one part of it. TV and stage scripts can compile as one file per script.
+- Compile everything, the contents only, scripts or prose only, front or back matter, or research. A project with both prose and scripts gets a file for each kind. TV and stage scripts can compile as one file per script.
 - **Ebook and print:** EPUB for e-readers and a PDF with embedded fonts, in US Letter (the default), A4, A5 or the common trade paperback sizes, with title page, contents, headers and footers, scene numbering, facing-page margins and chapters starting on right-hand pages. Compile shows an EPUB in a pretend e-reader, as screens to turn or one long scroll (an approximate preview).
 - Not there yet for publishing: bleed, crop marks and cover wraps.
 

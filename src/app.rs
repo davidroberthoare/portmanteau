@@ -1033,7 +1033,7 @@ impl PortmanteauApp {
         self.block_focus = None;
     }
 
-    /// Add a document under `parent` (`None`: the top of the Draft) the way the
+    /// Add a document under `parent` (`None`: the top of the Contents folder) the way the
     /// "new chapter" buttons do: a chapter for books, a scene for scripts,
     /// selected and ready to type in.
     pub(crate) fn new_document(&mut self, parent: Option<String>) {
@@ -3105,7 +3105,7 @@ impl PortmanteauApp {
                 let mut ws = Workspace::new_project(&title, kind);
                 ws.project.styles = self.settings.element_styles_for_new_project();
                 ws.project.style_sheets = self.settings.style_sheets_for_new_project();
-                let parent = ws.project.folder_id("Draft");
+                let parent = ws.project.folder_id("Contents");
                 let id = if matches!(kind, ProjectKind::Film | ProjectKind::Television | ProjectKind::Theatre) {
                     // A script starts with a scene that shows the form: an opening
                     // transition, a scene heading and an action line to write over.

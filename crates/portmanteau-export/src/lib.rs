@@ -94,6 +94,11 @@ pub fn export(
     settings: &ExportSettings,
     output: Option<&Path>,
 ) -> Result<ExportInfo, String> {
+    let settings = &*scoped(settings);
+    let kinds = project.compile_kinds(settings);
+    if kinds.len() > 1 && settings.kind != ExportKind::Bundle {
+        return export_each_kind(project, settings, output, &kinds);
+    }
     let plan = project.compile_plan(settings);
     let mut settings = settings.clone();
     settings.compile_type = Some(plan.kind);
@@ -195,6 +200,56 @@ fn write_output(path: &Path, bytes: &[u8]) -> Result<(), String> {
 #[cfg(target_arch = "wasm32")]
 pub fn take_outbox() -> Vec<(String, Vec<u8>)> {
     OUTBOX.with(|outbox| std::mem::take(&mut *outbox.borrow_mut()))
+}
+
+/// A book's title page and Contents belong to a compile with the book in it.
+fn scoped(settings: &ExportSettings) -> std::borrow::Cow<'_, ExportSettings> {
+    use portmanteau_core::CompileScope;
+    let (title_page, contents) = match settings.scope {
+        CompileScope::FrontMatter => (true, false),
+        CompileScope::BackMatter => (false, false),
+        CompileScope::Research => (false, true),
+        _ => return std::borrow::Cow::Borrowed(settings),
+    };
+    let mut copy = settings.clone();
+    copy.include_title_page &= title_page;
+    copy.include_toc &= contents;
+    std::borrow::Cow::Owned(copy)
+}
+
+/// One file per manuscript type: the book under the usual name, each script
+/// type with its name added.
+fn export_each_kind(
+    project: &Project,
+    settings: &ExportSettings,
+    output: Option<&Path>,
+    kinds: &[CompileType],
+) -> Result<ExportInfo, String> {
+    let first = output_path(project, settings, output);
+    let dir = first.parent().map(Path::to_path_buf).unwrap_or_default();
+    let stem = first.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "manuscript".into());
+    let (mut files, mut bytes, mut words) = (Vec::new(), 0usize, 0u32);
+    for &kind in kinds {
+        let mut each = settings.clone();
+        each.compile_type = Some(kind);
+        let name = if kind.is_script() {
+            format!("{stem}-{}.{}", slugify(kind.label()), settings.kind.extension())
+        } else {
+            format!("{stem}.{}", settings.kind.extension())
+        };
+        let info = export(project, &each, Some(&dir.join(name)))?;
+        bytes += info.bytes;
+        words += info.words;
+        files.extend(info.files);
+    }
+    Ok(ExportInfo {
+        path: dir.display().to_string(),
+        bytes,
+        words,
+        format: settings.kind.label().to_string(),
+        message: format!("{} exported · {} files", settings.kind.label(), files.len()),
+        files,
+    })
 }
 
 fn export_single(

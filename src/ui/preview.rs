@@ -252,7 +252,7 @@ pub fn paged_document(
     let doc = project.document(doc_id).ok_or(tr("No document is open"))?;
     let mut settings = project.settings_for(ExportKind::Pdf);
     settings.compile_type = Some(CompileType::from_medium(doc.medium));
-    settings.scope = CompileScope::Draft;
+    settings.scope = CompileScope::Everything;
     let layout = manuscript_layout(ui, project, &settings, "editor");
     if let Some(section) = layout
         .sections

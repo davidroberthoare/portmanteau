@@ -1,0 +1,17 @@
+/* A printed report: black on white whatever the theme, and nothing else on the page. */
+.sheet { display: none; }
+
+@media print {
+  :global(html), :global(body) { height: auto !important; overflow: visible !important; background: #fff !important; }
+  :global(body:has(> [data-print-sheet]) > :not([data-print-sheet])) { display: none !important; }
+  .sheet { display: block; padding: 0 1pt; color: #000; font: 10pt/1.4 var(--font-ui); }
+  .sheet h1 { font-size: 15pt; margin: 0 0 12pt; }
+  .sheet h2 { font-size: 11pt; margin: 0; }
+  .sheet p { margin: 2pt 0 0; white-space: pre-wrap; }
+  .sheet article { border: 0.75pt solid #999; border-radius: 4pt; padding: 8pt; margin-bottom: 8pt; break-inside: avoid; }
+  .sheet table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+  .sheet th, .sheet td { border: 0.5pt solid #999; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+  .sheet tr { break-inside: avoid; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8pt; }
+  .meta { color: #444; font-size: 8.5pt; }
+}

@@ -174,7 +174,7 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         copy.cover_image = project.cover_image.clone();
     }
 
-    // The author's own folders replace the new project's, so there are never two called "Draft".
+    // The author's own folders replace the new project's, so there are never two called "Contents".
     copy.documents.clear();
     let above: BTreeSet<&str> = chosen.iter().flat_map(|d| ancestors(project, d)).map(|d| d.id.as_str()).collect();
     for doc in &project.documents {

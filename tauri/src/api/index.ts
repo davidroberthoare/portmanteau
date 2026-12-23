@@ -192,7 +192,7 @@ export const api = {
   languagesUser: () => call<{ id: string; json: unknown }[]>("languages_user"),
   themesUser: () => call<UserTheme[]>("themes_user"),
   styleUpdate: (args: Record<string, Partial<ElementStyle>>) => ok(execute<unknown>("style.update", args)),
-  projectNew: (args: { title: string; kind: ProjectKind; starter_pages?: { front: boolean; title: string; text: string; include: boolean }[] }) => ok(execute<ProjectInfo>("project.new", args)),
+  projectNew: (args: { title: string; kind: ProjectKind; starter_pages?: { front: boolean; title: string; text: string; include: boolean }[]; first_page?: { title: string; paragraphs: { style: string; text: string }[] } }) => ok(execute<ProjectInfo>("project.new", args)),
   projectOpen: (args: { path: string }) => ok(execute<ProjectInfo>("project.open", args)),
   /** Without a path it saves to the project's own folder. */
   projectSave: (args: { path?: string } = {}) => ok(execute<{ message: string }>("project.save", args)),
@@ -262,6 +262,7 @@ export const api = {
   exportSettings: (format: string) => ok(execute<CompileSettings>("export.settings.get", { format })),
   exportUpdate: (format: string, patch: Record<string, unknown>) => ok(execute<unknown>("export.settings.update", { format, ...patch })),
   exportReset: (format: string) => ok(execute<unknown>("export.settings.reset", { format })),
+  report: (args: { report: ReportName; ids: string[]; headings: Record<string, string>; path?: string }) => ok(execute<ReportData>("report.get", args)),
   exportPreview: (format: string) => ok(execute<CompilePreview>("export.preview", { format })),
   exportEbook: () => ok(execute<EbookPreview>("export.ebook", {})),
   exportRun: (format: string, path?: string) => ok(execute<ExportResult>("export.run", { format, ...(path ? { path } : {}) })),
@@ -400,11 +401,16 @@ export interface CompileSettings {
   chapters_start_right: boolean;
   output_path: string;
   compile_type: string | null;
+  /** "Everything", "Contents", "Scripts", "Prose", "FrontMatter", "BackMatter", "Research" or one binder item. */
   scope: string | { Subtree: string };
   each_separately: boolean;
 }
+export type ReportName = "outline" | "corkboard" | "database";
+export interface ReportData { columns: string[]; rows: string[][]; csv: string; filename: string; path: string | null }
+
 export interface CompilePreview {
   compile_type: string;
+  kinds: string[];
   sections: { id: string; title: string; medium: string; words: number; pages: number | null }[];
   skipped: { id: string; title: string; reason: string }[];
   files: number;

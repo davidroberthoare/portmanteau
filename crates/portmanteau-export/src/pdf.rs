@@ -962,6 +962,7 @@ const FOOT_RULE_GAP: f32 = 10.0;
 /// pagination, including the page estimate shown on the Compile screen.
 pub fn pdf_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     let project = &*crate::prepared(project);
+    let settings = &*crate::scoped(settings);
     let plan = project.compile_plan(settings);
     if plan.kind.is_script() {
         script_layout(project, settings)
@@ -1082,7 +1083,7 @@ pub fn page_counts(project: &Project) -> PageCounts {
     for kind in kinds {
         let mut settings = project.settings_for(portmanteau_core::ExportKind::Pdf);
         settings.compile_type = Some(kind);
-        settings.scope = portmanteau_core::CompileScope::Draft;
+        settings.scope = portmanteau_core::CompileScope::Everything;
         let layout = pdf_layout(project, &settings);
         if layout.sections.iter().all(|section| section.doc_id.is_none()) {
             continue;
@@ -3017,7 +3018,7 @@ mod tests {
     /// One scene with a single action line and no transitions of any kind.
     fn silent_script() -> Project {
         let mut project = Project::new("Silent", portmanteau_core::ProjectKind::Film);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         let id = project.add_document(
             Some(draft),
             "Scene",
@@ -3181,7 +3182,7 @@ mod tests {
         );
 
         let mut project = Project::new("Dashes", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         let id = project.add_document(
             Some(draft),
             "Chapter",
@@ -3262,7 +3263,7 @@ mod tests {
     #[test]
     fn prose_title_page_follows_the_title_style_size() {
         let mut project = Project::new("Needle", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         project.add_document(Some(draft), "One", DocKind::Chapter, portmanteau_core::Medium::Prose);
         let mut settings = project.settings_for(ExportKind::Pdf);
         settings.include_title_page = true;
@@ -3280,7 +3281,7 @@ mod tests {
     #[test]
     fn prose_centered_chapter_heading_shifts_toward_the_middle() {
         let mut project = Project::new("Heading", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         project.add_document(
             Some(draft),
             "Needle Chapter",
@@ -3328,7 +3329,7 @@ mod tests {
     fn long_book() -> (Project, ExportSettings) {
         let mut project = Project::new("Long Book", portmanteau_core::ProjectKind::Novel);
         project.author = "A. Writer".into();
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         for n in 1..=3 {
             let id = project.add_document(
                 Some(draft.clone()),
@@ -3406,7 +3407,7 @@ mod tests {
     #[test]
     fn regions_number_in_their_own_numerals_and_the_body_can_restart() {
         let mut project = Project::new("Regions", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         project.add_document(Some(draft), "One", DocKind::Chapter, portmanteau_core::Medium::Prose);
         let mut settings = project.settings_for(ExportKind::Pdf);
         settings.include_title_page = true;
@@ -3427,7 +3428,7 @@ mod tests {
     #[test]
     fn different_first_page_swaps_the_templates_of_each_region() {
         let mut project = Project::new("First", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         project.add_document(Some(draft), "One", DocKind::Chapter, portmanteau_core::Medium::Prose);
         let mut settings = project.settings_for(ExportKind::Pdf);
         settings.include_title_page = true;
@@ -3442,7 +3443,7 @@ mod tests {
     #[test]
     fn en_dash_is_not_lost() {
         let mut project = Project::new("Dashes", portmanteau_core::ProjectKind::Novel);
-        let draft = project.folder_id("Draft").unwrap();
+        let draft = project.folder_id("Contents").unwrap();
         let id = project.add_document(
             Some(draft),
             "Chapter",

@@ -1295,10 +1295,10 @@ fn a_new_script_starts_with_a_scene_that_shows_the_form() {
 #[test]
 fn fixed_folders_keep_their_names_everywhere() {
     let mut app = PortmanteauApp::new(None);
-    let draft = app.ws.project.folder_id("Draft").unwrap();
+    let draft = app.ws.project.folder_id("Contents").unwrap();
     let doc = app.ws.project.document_mut(&draft).unwrap();
     assert!(!doc.rename("Draft something else"));
-    assert_eq!(doc.title, "Draft");
+    assert_eq!(doc.title, "Contents");
     let response = app.ws.execute("document.update", serde_json::json!({"id": draft, "title": "Nope"}));
     assert!(!response.ok);
     // An ordinary folder renames freely.

@@ -5,6 +5,7 @@ import { confirm } from "../api/dialogs";
 import { RichField } from "../editor/RichField";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
+import { ReportButtons } from "./Report";
 import css from "./views.module.css";
 
 const swatch = (n: number) => (n === 0 ? "var(--border)" : `hsl(${(n * 47) % 360} 55% 60%)`);
@@ -94,6 +95,9 @@ export function Database() {
           <div className={css.tools}>
             <button type="button" className={css.primary} onClick={add}>{tr("+ New item")}</button>
           </div>
+        </div>
+        <div className={css.tools} style={{ marginLeft: 0, marginBottom: 8 }}>
+          <ReportButtons report="database" ids={shown.map((i) => i.id)} />
         </div>
         {hasScripts && (
           <div className={css.tools} style={{ marginLeft: 0 }}>

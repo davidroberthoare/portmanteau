@@ -30,9 +30,18 @@ Pick a **folder** (Browse… opens a chooser) and a **filename**. Leave the fold
 
 ![The Contents tab](images/view-compile.png)
 
-- **Compile as**: *Prose manuscript*, *Screenplay*, *TV script* or *Stage play*. One kind per export. Documents of the other kinds appear greyed out ("Different format") and are left out. Research notes are listed but unticked.
-- **Whole book**, or **only the selected document and what is inside it** (for example one chapter, or one part).
-- A **list of documents** with a tick for each, showing its word and page counts. Untick a document to leave it out. (The same tick is "Include in compile" in the inspector and the Compile column in the Outline.)
+- **Include**: what goes into the file.
+
+  | Choice | What you get |
+  | --- | --- |
+  | **Everything** | Front matter, the Contents folder and back matter |
+  | **All contents** | The Contents folder only |
+  | **Scripts only** / **Prose only** | One or the other, from the Contents folder |
+  | **Front matter** / **Back matter** | Just those pages |
+  | **Research** | Every research note |
+
+  Documents with **Include in compile** unticked (in the inspector or the Outline) are left out, except under **Research**, which takes every note.
+- A project with both prose and scripts gets **one file for each kind**, because a book and a script are laid out differently. The preview shows the first.
 - **Notes** (PDF): footnotes print **at the end of each chapter** (the default, in every format) or **at the foot of the page** their marker is on (PDF only; the line carrying a note moves to the next page if the note would not fit). Other formats always print endnotes; in an **EPUB** (and HTML) each note marker is a link and the note a footnote element, so e-readers that support it show the note as a popup when you tap the number.
 - **Also include**: the **Title page** and a **Table of contents** (with options for its heading, **Place after** — straight after the title page, or after any front-matter page such as the copyright or dedication — whether page numbers show, and dots between title and number). **Entries** chooses the wording: as the chapter headings print ("Chapter 3"), the chapter titles, or numbered titles ("3. The Tide"). To leave one document out of the list while it still prints, untick **List in Contents** in the inspector. In a PDF every entry is a clickable link to its page.
 - For scripts: **Script title page**, **Scene numbers**, **Include synopses**, **Include author notes**, and **Write each script as its own file** (useful when one project holds several scripts).

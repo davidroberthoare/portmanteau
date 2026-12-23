@@ -13,6 +13,7 @@ import Text from "@tiptap/extension-text";
 import Underline from "@tiptap/extension-underline";
 import { UndoRedo } from "@tiptap/extensions";
 import { Plugin } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { transport } from "../api/transport";
 import { Checks } from "./checks";
 import { linkPieces } from "./pasteLinks";
@@ -187,6 +188,28 @@ function setStyle(editor: import("@tiptap/core").Editor, styleId: string): boole
   return true;
 }
 
+/** `FADE IN:` opens a script on the left, where every other transition sits on the right (the exporters follow the same rule). */
+const OpeningTransition = Extension.create({
+  name: "openingTransition",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          decorations: (state) => {
+            const found: Decoration[] = [];
+            state.doc.forEach((node, pos) => {
+              if (node.attrs.styleId === "transition" && node.textContent.trimStart().toUpperCase().startsWith("FADE IN")) {
+                found.push(Decoration.node(pos, pos + node.nodeSize, { style: "text-align: left" }));
+              }
+            });
+            return DecorationSet.create(state.doc, found);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 /** Pasting one line of plain text that holds web addresses links them (a lone address over a selection is the Link mark's own job). */
 const PasteLinks = Extension.create({
   name: "pasteLinks",
@@ -298,6 +321,7 @@ export function extensions(o: SchemaOptions): AnyExtension[] {
     Picture,
     Note,
     NextStyle(o),
+    OpeningTransition,
     Keys(o),
     Checks,
     Find,

@@ -68,7 +68,7 @@ pub fn show(ui: &mut egui::Ui) {
                     section_label(ui, tr("Binder"));
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
-                        ui.label(RichText::new(tr("▸ Draft")).font(ui_body()).color(FOLDER()));
+                        ui.label(RichText::new(tr("▸ Contents")).font(ui_body()).color(FOLDER()));
                         Frame::new().fill(ACCENT_SOFT()).corner_radius(CornerRadius::same(4)).inner_margin(Margin::symmetric(6, 3)).show(ui, |ui| {
                             ui.label(RichText::new(tr("Chapter One")).font(ui_body()).color(TEXT()));
                             ui.label(RichText::new("328").font(ui_small()).color(MUTED()));

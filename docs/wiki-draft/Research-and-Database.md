@@ -22,6 +22,7 @@ Research notes are also listed in the binder's Research area, and they are left 
 
 Characters, places, events and props (plus a "Custom" kind of your own), each with notes, tags and a colour.
 
+- **Print…** and **Export CSV…** print the entries shown in the list, or save them as a spreadsheet file.
 - **+ New item** (or the **+** beside a kind) adds one. Pick its **Kind** under the name, and a **Colour** for the dot you see in lists.
 - **Tags** are free words (`family`, `harbour`). The chips at the top of the list filter by tag, and "Used elsewhere" suggests tags you've already used on other items.
 - **Notes** is a rich-text field. Type **@** to link to another item or note (for example `@Elias Rook`). **Ctrl+click** a link to jump there.

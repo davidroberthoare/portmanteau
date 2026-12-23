@@ -22,3 +22,12 @@ A table of the whole manuscript: **section, label, status, length** (with a bar 
 - Filter with **Everything / Prose / Script**.
 - Click any row to open that document in Write.
 - The **Compile** tick is the same switch as "Include in compile" in the inspector, which makes this a handy place to decide what goes into an export.
+
+## Printing and spreadsheets
+
+Both views (and the [Database](Research-and-Database)) have two buttons:
+
+- **Print…** prints the view with simple page formatting: the Outline as a table, the Corkboard as cards, the Database as a list of entries with their notes. To get a PDF, choose "print to file" or "save as PDF" in the print window.
+- **Export CSV…** saves the same information as a file that spreadsheet programs (Excel, Numbers, LibreOffice) can open.
+
+Both follow the filters: you get what the view is showing.

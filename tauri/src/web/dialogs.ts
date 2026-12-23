@@ -27,6 +27,11 @@ export const webDialogs: Dialogs = {
   onCloseRequested: async () => () => {},
   // A compiled file was already offered as a download.
   openFile: async () => {},
+  print: async () => window.print(),
+  async saveCsv(_title, name, _write, text) {
+    download(name, `\ufeff${text}`, "text/csv;charset=utf-8");
+    return name;
+  },
   // A research attachment is offered as a download.
   async openAttachment(id, name) {
     const bytes = await assetBytes(`assets/research/${id.replace(/[^\p{L}\p{N}_-]/gu, "-")}/${name}`);

@@ -6,7 +6,7 @@ const row = (id: string, parent: string | null, title = id, kind: DocumentRow["k
 
 test("lists the book's folders and chapters, never research", () => {
   const rows = [
-    row("d", null, "Draft", "Folder"), row("part", "d", "Part", "Folder"), row("c1", "part"),
+    row("d", null, "Contents", "Folder"), row("part", "d", "Part", "Folder"), row("c1", "part"),
     row("r", null, "Research", "Folder"), row("note", "r"), row("f", null, "Front Matter", "Folder"),
   ];
   const list = shareableRows(rows);

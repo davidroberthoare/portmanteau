@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub mod archive;
 mod compact;
 pub mod merge;
+mod report;
 pub mod review;
 pub mod storage;
 
@@ -837,6 +838,23 @@ impl Workspace {
                 if !pages.is_empty() {
                     fresh.project.add_starter_matter(&pages);
                 }
+                // A blank first page, so there is somewhere to type at once.
+                let medium = kind.default_medium();
+                let first = if medium.is_script() { DocKind::Scene } else { DocKind::Chapter };
+                let folder = fresh.project.folder_id("Contents");
+                let page = fresh.project.add_document(folder, "", first, medium);
+                if let Some(doc) = fresh.project.document_mut(&page) {
+                    // The interface sends the opening lines of a script in the writer's language.
+                    if let Some(start) = payload.get("first_page") {
+                        doc.title = str_arg(start, "title").unwrap_or_default();
+                        if let Some(content) = first_page_content(start) {
+                            doc.content = content;
+                        }
+                    } else if medium.is_script() {
+                        // A script starts where a scene does: on its heading.
+                        doc.content = RichDocument::empty(portmanteau_core::rich_text::script_style_id(portmanteau_core::ElementKind::SceneHeading));
+                    }
+                }
                 self.replace_with(fresh);
                 ApiResponse::ok(command, "Project created", self.project_summary())
             }
@@ -1199,7 +1217,7 @@ impl Workspace {
             }
             "document.create" => {
                 let parent = str_arg(&payload, "parent")
-                    .or_else(|| self.project.folder_id("Draft"));
+                    .or_else(|| self.project.folder_id("Contents"));
                 if let Err(e) = self.check_parent(parent.as_deref()) {
                     return ApiResponse::err(command, e);
                 }
@@ -1285,7 +1303,7 @@ impl Workspace {
                 let format = imported.format;
                 let titles = self.import_titles(&prepared, &payload);
                 let default_parent = str_arg(&payload, "parent")
-                    .or_else(|| self.project.folder_id("Draft"));
+                    .or_else(|| self.project.folder_id("Contents"));
                 let kind_override = match parse_arg(&payload, "kind", "document kind", parse_doc_kind) {
                     Ok(kind) => kind,
                     Err(e) => return ApiResponse::err(command, e),
@@ -1418,7 +1436,7 @@ impl Workspace {
                     if doc.is_special_folder() && doc.title != v {
                         return ApiResponse::err(
                             command,
-                            "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be renamed",
+                            "Contents, Research, Front Matter and Back Matter are fixed folders and cannot be renamed",
                         );
                     }
                     doc.rename(v);
@@ -1819,7 +1837,7 @@ impl Workspace {
                 if self.project.is_special_folder(&id) {
                     return ApiResponse::err(
                         command,
-                        "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be deleted",
+                        "Contents, Research, Front Matter and Back Matter are fixed folders and cannot be deleted",
                     );
                 }
                 let notes: Vec<String> = self
@@ -1864,7 +1882,7 @@ impl Workspace {
                 if self.project.is_special_folder(&id) {
                     return ApiResponse::err(
                         command,
-                        "Draft, Research, Front Matter and Back Matter are fixed folders and cannot be moved",
+                        "Contents, Research, Front Matter and Back Matter are fixed folders and cannot be moved",
                     );
                 }
                 let moved = if payload.get("before").is_some() || payload.get("index").is_some() {
@@ -2350,6 +2368,36 @@ impl Workspace {
             }
             "stats" => ApiResponse::ok(command, "Statistics", self.stats()),
             "stats.activity" => ApiResponse::ok(command, "Writing activity", self.activity_report()),
+            "report.get" => {
+                let name = str_arg(&payload, "report").unwrap_or_default();
+                let ids: Option<Vec<String>> = payload
+                    .get("ids")
+                    .and_then(Value::as_array)
+                    .map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect());
+                let Some(table) = report::build(&self.project, &name, ids.as_deref()) else {
+                    return ApiResponse::err(command, "Unknown report: use outline, corkboard or database");
+                };
+                let csv = report::csv(&table, payload.get("headings"));
+                let base = slugify(&self.project.title);
+                let filename = format!("{}-{name}.csv", if base.is_empty() { "project" } else { &base });
+                let mut written = None;
+                if let Some(path) = str_arg(&payload, "path") {
+                    let mut path = PathBuf::from(path);
+                    if !path.extension().is_some_and(|e| e.eq_ignore_ascii_case("csv")) {
+                        path.as_mut_os_string().push(".csv");
+                    }
+                    // The byte-order mark lets Excel read accented letters.
+                    if let Err(e) = std::fs::write(&path, format!("\u{feff}{csv}")) {
+                        return ApiResponse::err(command, format!("Could not write the file: {e}"));
+                    }
+                    written = Some(path.display().to_string());
+                }
+                ApiResponse::ok(
+                    command,
+                    "Report",
+                    json!({"report": name, "columns": table.columns, "rows": table.rows, "csv": csv, "filename": filename, "path": written}),
+                )
+            }
             "stats.analysis" => {
                 // Style measures for one document (`id`) or the whole manuscript.
                 let paragraphs: Vec<String> = match str_arg(&payload, "id") {
@@ -2483,7 +2531,7 @@ impl Workspace {
                         return ApiResponse::err(command, "Document not found");
                     };
                     settings.compile_type = Some(CompileType::from_medium(doc.medium));
-                    settings.scope = CompileScope::Draft;
+                    settings.scope = CompileScope::Everything;
                 }
                 settings.asset_root = self.path.clone();
                 let layout = portmanteau_export::pdf_layout(&self.project, &settings);
@@ -2566,12 +2614,24 @@ impl Workspace {
                 if let Err(e) = apply_settings_overrides(&mut settings, &payload) {
                     return ApiResponse::err(command, e);
                 }
-                let plan = self.project.compile_plan(&settings);
-                let counts = portmanteau_export::page_counts(&self.project);
-                let sections: Vec<Value> = plan
-                    .included
+                // One plan for each manuscript type the compile writes.
+                let kinds = self.project.compile_kinds(&settings);
+                let plans: Vec<_> = kinds
                     .iter()
-                    .filter(|d| !matches!(d.kind, DocKind::FrontMatter | DocKind::BackMatter))
+                    .map(|&kind| {
+                        let mut each = settings.clone();
+                        each.compile_type = Some(kind);
+                        self.project.compile_plan(&each)
+                    })
+                    .collect();
+                let included: Vec<_> = plans.iter().flat_map(|p| p.included.iter().copied()).collect();
+                let counts = portmanteau_export::page_counts(&self.project);
+                let sections: Vec<Value> = included
+                    .iter()
+                    .filter(|d| {
+                        matches!(settings.scope, CompileScope::FrontMatter | CompileScope::BackMatter)
+                            || !matches!(d.kind, DocKind::FrontMatter | DocKind::BackMatter)
+                    })
                     .map(|d| {
                         json!({
                             "id": d.id,
@@ -2582,28 +2642,36 @@ impl Workspace {
                         })
                     })
                     .collect();
-                let skipped: Vec<Value> = plan
+                // Left out only if no file takes it.
+                let skipped: Vec<Value> = plans[0]
                     .skipped
                     .iter()
+                    .filter(|s| !included.iter().any(|d| d.id == s.doc.id))
                     .map(|s| json!({"id": s.doc.id, "title": s.doc.title, "reason": s.reason}))
                     .collect();
-                let files = if settings.each_separately && plan.kind.is_script() {
-                    self.project.compile_groups(&plan).len()
-                } else {
-                    1
-                };
+                let files: usize = plans
+                    .iter()
+                    .map(|p| {
+                        if settings.each_separately && p.kind.is_script() {
+                            self.project.compile_groups(p).len()
+                        } else {
+                            1
+                        }
+                    })
+                    .sum();
                 ApiResponse::ok(
                     command,
                     "Compile preview",
                     json!({
                         "title": self.project.title,
                         "author": self.project.author,
-                        "compile_type": plan.kind.key(),
+                        "compile_type": plans[0].kind.key(),
+                        "kinds": kinds.iter().map(|k| k.key()).collect::<Vec<_>>(),
                         "sections": sections,
                         "included": sections.len(),
                         "skipped": skipped,
                         "files": files,
-                        "words": plan.included.iter().map(|d| d.words()).sum::<u32>(),
+                        "words": included.iter().map(|d| d.words()).sum::<u32>(),
                         "pages": sections.iter().filter_map(|s| s["pages"].as_u64()).sum::<u64>(),
                     }),
                 )
@@ -3422,6 +3490,23 @@ fn is_custom_style(style: &ParagraphStyle) -> bool {
     style.semantic_kind.is_none() && !matches!(style.id.as_str(), "body" | "chapter-heading" | "image" | "image-caption")
 }
 
+/// `paragraphs` (style, text) as a document.
+fn first_page_content(page: &Value) -> Option<RichDocument> {
+    let paragraphs: Vec<RichParagraph> = page
+        .get("paragraphs")?
+        .as_array()?
+        .iter()
+        .map(|p| {
+            let mut paragraph = RichParagraph::empty(str_arg(p, "style").unwrap_or_else(|| "body".into()));
+            if let Some(text) = str_arg(p, "text").filter(|t| !t.is_empty()) {
+                paragraph.content.push(InlineContent::Text(TextRun::plain(text)));
+            }
+            paragraph
+        })
+        .collect();
+    (!paragraphs.is_empty()).then_some(RichDocument { paragraphs })
+}
+
 fn str_arg(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(|v| v.as_str()).map(|s| s.to_string())
 }
@@ -3637,7 +3722,7 @@ fn apply_settings_overrides(settings: &mut ExportSettings, payload: &Value) -> R
     if let Some(v) = payload.get("scope") {
         settings.scope = match v.as_str() {
             Some(key) => CompileScope::from_key(key),
-            None => CompileScope::Draft,
+            None => CompileScope::Everything,
         };
     }
     if let Some(v) = payload.get("each_separately").and_then(|v| v.as_bool()) {
@@ -4017,7 +4102,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("review.create", "Write a copy of chosen chapters (or, with `whole`, the whole project) to a .zip for someone else: to comment on, or with `can_edit` to change", r#"{"reader":"Sam","documents":["doc-..."],"message":"…","can_edit":false,"whole":false,"own_comments":false,"attachments":true,"path":"Novel-for-Sam.portmanteau.zip"}"#),
         ("project.update", "Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement)", r#"{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}"#),
         ("document.import_preview", "Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings", r#"{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}"#),
-        ("project.new", "Create a project; starter_pages (front, title, text, include) fill the Front and Back Matter folders", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
+        ("project.new", "Create a project with a blank first chapter (or scene) in Contents; starter_pages (front, title, text, include) fill the Front and Back Matter folders; first_page {title, paragraphs:[{style, text}]} is the opening document", r#"{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}"#),
         ("project.open", "Open a project folder package", r#"{"path":"..."}"#),
         ("project.save", "Save the project to a folder package", r#"{"path":"..."}"#),
         ("project.pack", "Write the project (and its attachments) to one .zip file, for a backup or to send to someone", r#"{"path":"My Novel.portmanteau.zip"}"#),
@@ -4038,7 +4123,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("style.edit", "Change a named paragraph style: its look (font, size, leading, indents, before, after, align, flags, border_top/right/bottom/left, border_width, border_padding, drop_cap), the style Enter moves to (next_style, null = repeat) or, for a style you added, its name", r#"{"sheet":"prose","id":"epigraph","format":{"italic":true,"indent":36},"next_style":"body"}"#),
         ("style.remove", "Remove a style you added; paragraphs that used it fall back to the sheet's default", r#"{"sheet":"prose","id":"epigraph"}"#),
         ("style.css", "The style sheet of a document (id) or by name (sheet), with CSS for the editor: one rule per paragraph style, point values as calc(N * var(--pt)). Answers {css, sheet}", r#"{"id":"doc-..."}"#),
-        ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Draft, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
+        ("document.update", "Change title, text, synopsis, show_title (print the title as a heading in the compiled book), list_in_contents (list it in the compiled Contents) or metadata (the Contents, Research, Front Matter and Back Matter folders cannot be renamed)", r#"{"id":"doc-...","text":"..."}"#),
         ("note.list", "List a prose document's footnotes/endnotes with their number, place and text", r#"{"id":"doc-..."}"#),
         ("note.add", "Add a note to a prose document at a character position (at; omitted = the end); it prints as an endnote at the end of its chapter", r#"{"id":"doc-...","at":120,"text":"See the harbour records."}"#),
         ("note.update", "Change the text of note number N (from 1, in reading order)", r#"{"id":"doc-...","number":1,"text":"..."}"#),
@@ -4076,6 +4161,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("stats", "Word, page and session statistics", "{}"),
         ("stats.activity", "Writing activity: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges", "{}"),
         ("grammar.check", "Grammar problems (and, with style, style suggestions) in a document (id) or some text; English only. Ranges are byte offsets within the paragraph; fixes are replacement texts", r#"{"id":"doc-...","style":false,"language":"en_GB"}"#),
+        ("report.get", "The outline, corkboard or story database as a table (columns, rows) and CSV text, for printing and spreadsheets; `ids` limits the rows, `headings` renames CSV columns, `path` writes the .csv file", r#"{"report":"outline","path":"/tmp/outline.csv"}"#),
         ("stats.analysis", "How the prose reads: sentence length, readability, dialogue share, -ly words, most-used words, echoed words; for one document (id) or the whole manuscript", r#"{"id":"doc-..."}"#),
         ("spell.check", "Misspelled words (byte ranges within each paragraph's plain text) in a document (id) or some text; `paragraphs` limits it to those paragraph numbers", r#"{"id":"doc-...","language":"en_CA","paragraphs":[0,3]}"#),
         ("spell.suggest", "Suggested spellings for a word", r#"{"word":"gardn","limit":6}"#),
@@ -4084,7 +4170,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("spell.language", "Read or set the spelling language (en_CA, en_US, en_GB, fr_FR, es_ES)", r#"{"language":"en_GB"}"#),
         ("stats.record", "Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works", r#"{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}"#),
         ("script.parse", "Parse plain text into script blocks", r#"{"text":"INT. ..."}"#),
-        ("export.preview", "Preview the compiled manuscript: included and skipped documents for one manuscript type", r#"{"compile_type":"screenplay","scope":"draft"}"#),
+        ("export.preview", "Preview a compile: included and skipped documents and how many files it writes (scope: everything, contents, scripts, prose, front, back, research or a document id)", r#"{"scope":"contents"}"#),
         ("export.formats", "List supported output formats", "{}"),
         ("export.ebook", "The EPUB's pages (XHTML bodies in reading order), its stylesheet and cover, for an e-reader preview; writes nothing", "{}"),
         ("export.layout", "The compiled manuscript laid out as pages (positioned text lines with their source paragraph, pictures, page size) for a paged preview; give `document` to see one document's pages, or `from`/`count` for a page range (at most 80)", r#"{"format":"PDF","document":"doc-..."}"#),
@@ -4093,7 +4179,7 @@ pub fn command_catalogue() -> Vec<Value> {
         ("export.settings.reset", "Drop one output format's own settings so it is seeded again from the project's base styles", r#"{"format":"PDF"}"#),
         ("style.get", "Read the project's per-element styles", "{}"),
         ("style.update", "Change one or more per-element styles", r#"{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}"#),
-        ("export.run", "Export the manuscript", r#"{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}"#),
+        ("export.run", "Export the manuscript", r#"{"format":"PDF","path":"exports","compile_type":"tv","scope":"scripts","each_separately":false}"#),
         ("commands", "This catalogue", "{}"),
     ];
     entries
@@ -4165,7 +4251,7 @@ mod tests {
     #[test]
     fn importing_chapters_creates_one_document_each_in_order_under_draft() {
         let mut ws = Workspace::demo();
-        let draft = ws.project.folder_id("Draft").expect("draft folder");
+        let draft = ws.project.folder_id("Contents").expect("draft folder");
         let before = ws.project.documents.len();
         let text = "Prologue\n\nIt began.\n\nChapter 1\n\nOut it went.\n\nChapter 2\n\nAnd back.\n";
         let res = ws.execute("document.import", json!({"format":"text","title":"My Book","text":text}));
@@ -4602,7 +4688,7 @@ mod tests {
         let mut ws = Workspace::demo();
         let ids: Vec<String> = ws
             .project
-            .children(ws.project.folder_id("Draft").as_deref())
+            .children(ws.project.folder_id("Contents").as_deref())
             .iter()
             .map(|d| d.id.clone())
             .collect();
@@ -4611,7 +4697,7 @@ mod tests {
         assert!(res.ok, "{}", res.message);
         let after: Vec<String> = ws
             .project
-            .children(ws.project.folder_id("Draft").as_deref())
+            .children(ws.project.folder_id("Contents").as_deref())
             .iter()
             .map(|d| d.id.clone())
             .collect();
@@ -4621,7 +4707,7 @@ mod tests {
     #[test]
     fn move_command_places_a_document_at_an_exact_spot() {
         let mut ws = Workspace::demo();
-        let draft = ws.project.folder_id("Draft");
+        let draft = ws.project.folder_id("Contents");
         let ids = |ws: &Workspace, p: Option<&str>| -> Vec<String> {
             ws.project.children(p).iter().map(|d| d.id.clone()).collect()
         };
@@ -5083,13 +5169,13 @@ fn a_deleted_document_and_what_was_inside_it_can_be_restored() {
     assert_eq!(ws.project.descendant_ids(&part).len(), inside);
     // Restoring twice finds everything already there.
     assert!(!ws.execute("document.restore", json!({"documents": removed})).ok);
-    // A folder that is gone: the document goes to the Draft instead.
+    // A folder that is gone: the document goes to the Contents folder instead.
     let chapter = ws.project.descendant_ids(&part)[0].clone();
     let removed_chapter = ws.execute("document.delete", json!({"id": chapter}));
     let removed_part = ws.execute("document.delete", json!({"id": part}));
     assert!(removed_part.ok);
     assert!(ws.execute("document.restore", json!({"documents": removed_chapter.data["removed"]})).ok);
-    let draft = ws.project.folder_id("Draft");
+    let draft = ws.project.folder_id("Contents");
     assert_eq!(ws.project.document(&chapter).unwrap().parent, draft);
 }
 
@@ -5194,7 +5280,7 @@ fn a_manuscript_can_be_imported_from_its_bytes_and_name_without_a_path() {
 #[test]
 fn an_import_can_go_into_a_sub_folder() {
     let mut ws = Workspace::demo();
-    let draft = ws.project.folder_id("Draft").unwrap();
+    let draft = ws.project.folder_id("Contents").unwrap();
     let part = ws.execute("document.create", json!({"parent": draft, "title": "Act One", "kind": "Folder"}));
     assert!(part.ok, "{}", part.message);
     let part_id = part.data["id"].as_str().unwrap().to_string();
@@ -5250,6 +5336,36 @@ fn an_import_can_go_into_a_sub_folder() {
 
 
     #[test]
+    fn a_new_project_opens_with_a_blank_page_in_contents() {
+        for (kind, doc_kind) in [("Novel", DocKind::Chapter), ("Film", DocKind::Scene), ("Theatre", DocKind::Scene)] {
+            let mut ws = Workspace::demo();
+            assert!(ws.execute("project.new", json!({"title": "New", "kind": kind})).ok);
+            let contents = ws.project.folder_id("Contents");
+            let pages = ws.project.children(contents.as_deref());
+            assert_eq!(pages.len(), 1, "{kind}");
+            assert_eq!(pages[0].kind, doc_kind);
+            assert_eq!(pages[0].medium, ws.project.kind.default_medium());
+            if pages[0].medium.is_script() {
+                let heading = portmanteau_core::rich_text::script_style_id(portmanteau_core::ElementKind::SceneHeading);
+                assert_eq!(pages[0].content.paragraphs[0].style_id, heading);
+            }
+        }
+    }
+
+    #[test]
+    fn a_first_page_keeps_its_title_and_styles() {
+        let mut ws = Workspace::demo();
+        let page = json!({"title": "Scene 1", "paragraphs": [{"style": "transition", "text": "FADE IN:"}, {"style": "action", "text": "Action..."}]});
+        assert!(ws.execute("project.new", json!({"title": "New", "kind": "Film", "first_page": page})).ok);
+        let contents = ws.project.folder_id("Contents");
+        let doc = ws.project.children(contents.as_deref())[0];
+        assert_eq!(doc.title, "Scene 1");
+        assert_eq!(doc.content.paragraphs.len(), 2);
+        assert_eq!(doc.content.paragraphs[0].style_id, "transition");
+        assert_eq!(doc.content.paragraphs[1].plain_text(), "Action...");
+    }
+
+    #[test]
     fn compiled_files_go_into_the_project_folder_and_survive_saving() {
         let dir = std::env::temp_dir().join(format!("pm-exports-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -5260,9 +5376,12 @@ fn an_import_can_go_into_a_sub_folder() {
         ws.save(Some(folder.clone())).unwrap();
         let done = ws.execute("export.run", json!({"format":"Markdown"}));
         assert!(done.ok, "{}", done.message);
-        let written = PathBuf::from(done.data["path"].as_str().unwrap());
-        assert!(written.starts_with(folder.join("exports")) && written.is_file(), "{written:?}");
-        let relative = ws.execute("export.run", json!({"format":"Markdown","path":"drafts"}));
+        // The demo holds a book and scripts, so each kind is a file of its own.
+        let files: Vec<PathBuf> = done.data["files"].as_array().unwrap().iter().map(|f| PathBuf::from(f.as_str().unwrap())).collect();
+        assert!(files.len() > 1, "{files:?}");
+        assert!(files.iter().all(|f| f.starts_with(folder.join("exports")) && f.is_file()), "{files:?}");
+        let written = files[0].clone();
+        let relative = ws.execute("export.run", json!({"format":"Markdown","path":"drafts","scope":"prose"}));
         assert!(PathBuf::from(relative.data["path"].as_str().unwrap()).starts_with(folder.join("drafts")));
         ws.save(None).unwrap();
         assert!(written.is_file(), "saving keeps the compiled files");
@@ -5480,7 +5599,7 @@ fn an_import_can_go_into_a_sub_folder() {
             let copy = Workspace::from_zip_bytes(&bytes).unwrap();
             assert_ne!(copy.project.id, ws.project.id);
             assert_eq!(copy.project.review.as_ref().unwrap().project_id, ws.project.id);
-            assert_eq!(copy.project.documents.iter().filter(|d| d.title == "Draft").count(), 1);
+            assert_eq!(copy.project.documents.iter().filter(|d| d.title == "Contents").count(), 1);
         }
     }
 
@@ -5893,17 +6012,17 @@ fn an_import_can_go_into_a_sub_folder() {
         let mut ws = Workspace::demo();
         let chapter = commented_chapter(&mut ws, &["One."]);
         let private = commented_chapter(&mut ws, &["Secret."]);
-        let draft = ws.project.documents.iter().find(|d| d.is_special_folder() && d.title == "Draft").unwrap().id.clone();
+        let draft = ws.project.documents.iter().find(|d| d.is_special_folder() && d.title == "Contents").unwrap().id.clone();
         let items = ws.project.items.len();
         let mut sam = editable_copy(&mut ws, &chapter, false);
         // A doctored copy: claims to be the whole project, carries a chapter it was never
-        // sent, a database entry, and a renamed Draft folder.
+        // sent, a database entry, and a renamed Contents folder.
         sam.project.review.as_mut().unwrap().whole = true;
         let mut extra = ws.project.document(&private).unwrap().clone();
         extra.content = RichDocument::from_plain_text("Overwritten.", "body");
         sam.project.documents.push(extra);
         sam.project.items.push(portmanteau_core::DatabaseItem::new(portmanteau_core::ItemKind::Character, "Intruder"));
-        if let Some(d) = sam.project.documents.iter_mut().find(|d| d.title == "Draft") {
+        if let Some(d) = sam.project.documents.iter_mut().find(|d| d.title == "Contents") {
             d.id = draft.clone();
             d.title = "Mine now".into();
         }
@@ -5916,7 +6035,7 @@ fn an_import_can_go_into_a_sub_folder() {
         }
         assert_eq!(lines_of(&ws, &private), "Secret.");
         assert_eq!(ws.project.items.len(), items);
-        assert_eq!(ws.project.document(&draft).unwrap().title, "Draft");
+        assert_eq!(ws.project.document(&draft).unwrap().title, "Contents");
     }
 
     #[test]

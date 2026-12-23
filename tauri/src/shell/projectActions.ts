@@ -3,6 +3,28 @@ import { tr } from "../i18n";
 
 export interface StarterPage { front: boolean; title: string; text: string; include: boolean }
 
+/** The first document of a new script, already laid out. */
+export interface FirstPage { title: string; paragraphs: { style: string; text: string }[] }
+
+export function firstPage(kind: ProjectKind): FirstPage | undefined {
+  if (kind === "Film" || kind === "Television") {
+    return { title: tr("Scene 1"), paragraphs: [
+      { style: "transition", text: tr("FADE IN:") },
+      { style: "scene-heading", text: tr("INT/EXT. LOCATION") },
+      { style: "action", text: tr("Action...") },
+    ] };
+  }
+  if (kind === "Theatre") {
+    return { title: tr("Scene 1"), paragraphs: [
+      { style: "act", text: tr("Act 1") },
+      { style: "scene", text: tr("Scene 1") },
+      { style: "stage-direction", text: tr("Lights up.") },
+    ] };
+  }
+  // A novel opens on a blank chapter, which the core makes by itself.
+  return undefined;
+}
+
 /** The pages a new book starts with in its front and back matter (skeletons to edit). */
 export function starterPages(kind: ProjectKind): StarterPage[] {
   if (kind !== "Novel" && kind !== "Mixed") return [];
@@ -18,7 +40,7 @@ export function starterPages(kind: ProjectKind): StarterPage[] {
 export interface Deps {
   info: () => ProjectInfo | null;
   app: () => AppInfo | null;
-  projectNew: (a: { title: string; kind: ProjectKind; starter_pages?: StarterPage[] }) => Promise<unknown>;
+  projectNew: (a: { title: string; kind: ProjectKind; starter_pages?: StarterPage[]; first_page?: FirstPage }) => Promise<unknown>;
   projectOpen: (a: { path: string }) => Promise<unknown>;
   projectSave: (a?: { path?: string }) => Promise<unknown>;
   pickFolder: (title: string) => Promise<string | null>;
@@ -53,7 +75,7 @@ export function projectActions(d: Deps) {
   return {
     async newProject(title: string, kind: ProjectKind) {
       if (!(await mayReplace())) return;
-      await attempt(() => d.projectNew({ title: title.trim() || tr("Untitled"), kind, starter_pages: starterPages(kind) }), tr("Project created"));
+      await attempt(() => d.projectNew({ title: title.trim() || tr("Untitled"), kind, starter_pages: starterPages(kind), first_page: firstPage(kind) }), tr("Project created"));
     },
     async openFolder() {
       if (!(await mayReplace())) return;

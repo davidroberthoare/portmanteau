@@ -20,4 +20,8 @@ can_edit: boolean,
 /**
  * Whether it holds the whole project, or only chapters' text.
  */
-whole: boolean, };
+whole: boolean, 
+/**
+ * The comments the copy arrived with. Those can be answered, not changed or removed.
+ */
+received: Array<string>, };

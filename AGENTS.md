@@ -165,8 +165,8 @@ it means moving those tests first, and waits for the owner.
 - **Languages:** `tr()` in `tauri/src/i18n/`, with French and Spanish read from
   `assets/languages/`; welcome-project texts are in `assets/welcome/`. Read
   `docs/localization.md` for the workflow.
-- **Compile:** one manuscript type per export (Prose/Screenplay/TV/Stage), scope
-  Draft or subtree. Page counts and paged previews come from the real layout
+- **Compile:** the writer picks what to include (`CompileScope`); each manuscript type
+  in it (Prose/Screenplay/TV/Stage) is written as its own file. Page counts and paged previews come from the real layout
   (`export.layout`, `portmanteau_export::page_counts`).
 - **Updates:** `tauri-plugin-updater`; see `docs/releasing.md`.
 
@@ -270,7 +270,7 @@ When you add a command, update **all** of these:
 | `project.info` | Summarise the open project | `{}` |
 | `project.update` | Change the project's details: title, subtitle, author, genre, logline, contact (one line each), draft_label, draft_date (blank = today), labels (the list documents can be labelled with) and goals (daily_words, weekly_words, daily_minutes, weekly_minutes, show_meter, encouragement) | `{"author":"Ada Marlowe","contact":"Ada Marlowe\nada@example.com","draft_date":"14 March 2027"}` |
 | `document.import_preview` | Read an import file without changing the project: the documents it would create, the paragraph styles it uses and their targets, the title-page details, warnings | `{"path":"/tmp/script.docx","split":true,"style_map":{"Quote":"style:body","Epigraph":"new:Epigraph"}}` (a target is `heading:N`, `title`, `style:<id>`, `new:<Name>` = add a style of that name to the project's style sheet, `auto`, `skip`) |
-| `project.new` | Create a project; `starter_pages` (front, title, text, include) fill the Front and Back Matter folders | `{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}` |
+| `project.new` | Create a project; `starter_pages` (front, title, text, include) fill the Front and Back Matter folders. Contents gets one opening document: `first_page` {title, paragraphs:[{style, text}]} if given, else a blank one | `{"title":"...","kind":"Novel","starter_pages":[{"front":true,"title":"Copyright","text":"…","include":true}]}` |
 | `project.open` | Open a project folder package | `{"path":"..."}` |
 | `project.save` | Save the project to a folder package | `{"path":"..."}` |
 | `project.pack` | Write the project (and its attachments) to one .zip file, for a backup or to send to someone | `{"path":"My Novel.portmanteau.zip"}` |
@@ -325,6 +325,7 @@ When you add a command, update **all** of these:
 | `research.delete` | Delete a research note and its attached files | `{"id":"doc-..."}` |
 | `search.find` | Find text across documents, research and database notes (plain, whole-word or regex; filter by group and by field) | `{"query":"...","case_sensitive":false,"whole_word":false,"regex":false,"groups":["Manuscript","Research"],"fields":["Text","Synopsis","Notes"],"limit":200}` |
 | `search.replace` | Replace every match, or just those in one document/item (id), one field of it (field) or one match (start); each changed document gets a snapshot first | `{"query":"...","replacement":"...","id":"doc-...","field":"Text","start":12}` |
+| `report.get` | The `outline`, `corkboard` or `database` as columns, rows and CSV text; `ids` limits the rows, `headings` renames CSV columns, `path` writes the .csv file | `{"report":"outline","path":"/tmp/outline.csv"}` |
 | `stats` | Word, page and session statistics | `{}` |
 | `stats.activity` | Writing activity: time typing and reading, words added, edited and deleted by day, week, hour of day and document; goal progress, streaks and badges | `{}` |
 | `grammar.check` | Grammar problems (and with `style`, style suggestions) in a document (`id`) or some `text`; English only (Harper). Each issue: paragraph, byte range within it, text, kind, message, replacement `fixes` | `{"id":"doc-...","style":false,"language":"en_GB"}` (`paragraphs` limits it to those paragraph numbers) |
@@ -336,7 +337,7 @@ When you add a command, update **all** of these:
 | `stats.record` | Note work done in an hour (YYYY-MM-DDTHH): typing_secs, reading_secs, added, edited, deleted, doc. The app calls this as the writer works | `{"hour":"2026-11-26T14","doc":"doc-...","typing_secs":120,"added":80}` |
 | `script.parse` | Parse plain text into script blocks | `{"text":"INT. ..."}` |
 | `export.layout` | The compiled manuscript as laid-out pages (positioned text lines with their source paragraph, pictures, page size) for a paged preview; `document` shows one document's pages, `from`/`count` a page range (max 80) | `{"format":"PDF","document":"doc-..."}` |
-| `export.preview` | Preview the compiled manuscript: included and skipped documents for one manuscript type | `{"compile_type":"screenplay","scope":"draft"}` |
+| `export.preview` | Preview a compile: included and skipped documents and how many files it writes; `scope` is everything, contents, scripts, prose, front, back, research or a document id | `{"scope":"contents"}` |
 | `export.formats` | List supported output formats | `{}` |
 | `export.ebook` | The EPUB's pages (XHTML bodies in reading order), stylesheet and cover, for the e-reader preview; writes nothing | `{}` |
 | `export.settings.get` | Read the settings for one output format | `{"format":"PDF"}` |
@@ -350,7 +351,7 @@ When you add a command, update **all** of these:
 | `style.remove` | Remove a style you added; paragraphs using it fall back to the sheet's default | `{"sheet":"prose","id":"epigraph"}` |
 | `style.css` | The style sheet of a document (`id`) or by name (`sheet`) with CSS for the Tauri editor: one rule per paragraph style, scoped `.pm-editor p[data-style="…"]`, point values as `calc(N * var(--pt))`. Answers `{css, sheet}` | `{"id":"doc-..."}` |
 | `style.update` | Change one or more per-element styles (font, size, leading, indents, before, after, align, uppercase, italic, bold, underline, strikethrough, border_top/right/bottom/left, border_width, border_padding, drop_cap) | `{"body":{"size":12,"font":"Georgia"},"dialogue":{"indent":80}}` |
-| `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"draft","each_separately":false}` |
+| `export.run` | Export the manuscript | `{"format":"PDF","path":"exports","compile_type":"tv","scope":"scripts","each_separately":false}` |
 | `commands` | This catalogue | `{}` |
 
 Notes:
@@ -387,7 +388,7 @@ commands write their own output regardless.
 ### MCP
 
 `portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools (from
-`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `list_comments`, `add_comment`, `update_comment`, `reply_to_comment`, `delete_comment`, `create_review_copy`, `return_review_comments`, `import_review_comments`, `list_returned_changes`, `apply_returned_changes`, `split_document`, `merge_document`, `compare_checkpoint`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `preview_ebook`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
+`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `list_comments`, `add_comment`, `update_comment`, `reply_to_comment`, `delete_comment`, `create_review_copy`, `return_review_comments`, `import_review_comments`, `list_returned_changes`, `apply_returned_changes`, `split_document`, `merge_document`, `compare_checkpoint`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `export_report`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `preview_ebook`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
 
 Run it with `cargo run -p portmanteau-mcp` and speak JSON-RPC on stdin/stdout. It starts
 with the demonstration project in memory; persistence happens through the

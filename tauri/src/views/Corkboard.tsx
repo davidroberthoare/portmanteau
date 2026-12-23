@@ -6,6 +6,7 @@ import { dragGhost } from "../binder/ghost";
 import { tr, trf } from "../i18n";
 import { useUi } from "../state/ui";
 import { isScriptMedium, manuscriptRows } from "./manuscript";
+import { ReportButtons } from "./Report";
 import { FilterBar, passes, StatusSelect, useFilter } from "./Filters";
 import css from "./views.module.css";
 
@@ -39,6 +40,7 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
           <button type="button" aria-label={tr("Smaller cards")} onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.2).toFixed(1)))}>−</button>
           <button type="button" aria-label={tr("Larger cards")} onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.2).toFixed(1)))}>+</button>
           <FilterBar />
+          <ReportButtons report="corkboard" ids={cards.map(({ row }) => row.id)} />
           <span>{trf("{count} cards", { count: cards.length })}</span>
         </div>
         <p>{tr("Every chapter and scene as a card. Edit titles and synopses in place, then drag cards to reorder the story.")}</p>
@@ -51,7 +53,7 @@ export function Corkboard({ rows }: { rows: DocumentRow[] }) {
       )}
       {groups.map((g, i) => (
         <div key={i}>
-          {(g.name || groups.length > 1) && <h2 className={css.group}>{g.name || tr("Draft")}</h2>}
+          {(g.name || groups.length > 1) && <h2 className={css.group}>{g.name || tr("Contents")}</h2>}
           <div className={css.cards}>
             {g.cards.map(({ row }) => (
               <article

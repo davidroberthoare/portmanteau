@@ -595,3 +595,20 @@ Mono joined the bundled interface fonts so scripts look as exported.
 
 Script indents in an EPUB are now percentages of the text column, so dialogue no longer breaks into
 fragments on a small screen. HTML keeps point values.
+
+## Contents folder, one compile choice, printing and CSV
+
+The main folder is now **Contents** (was Draft). No migration: an older project gets an empty
+Contents folder and keeps "Draft" as an ordinary folder, to be moved in by hand.
+
+Compile's "Compile as" and "Scope" became one **Include** choice. A choice holding both prose and
+scripts writes a file per manuscript type. Research compiles only when chosen.
+
+Outline, Corkboard and Database have **Print…** (a print-only sheet and the system print dialog) and
+**Export CSV…** (`report.get`, MCP `export_report`). Checked by `e2e/report.mjs`; test runs open no
+print dialog.
+
+A new project opens on a first document in Contents. The interface sends a script's opening lines,
+translated, as `project.new`'s `first_page`. `FADE IN:` keeps the English words in every language,
+because the left alignment (editor and exports) looks for them. A folder of the writer's own is
+renamed in the heading of its page.

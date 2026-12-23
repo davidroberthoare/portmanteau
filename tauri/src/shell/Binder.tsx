@@ -76,7 +76,7 @@ export function Binder({ rows, kind }: { rows: DocumentRow[]; kind?: string }) {
     };
   }, [menu]);
 
-  /** New things go into the selected folder, else next to the selected document, else the top of the Draft. */
+  /** New things go into the selected folder, else next to the selected document, else the top of the Contents folder. */
   const create = (folder: boolean, near?: DocumentRow) => {
     const at = near ?? selected;
     const parent = at ? (at.kind === "Folder" ? at.id : (at.parent ?? undefined)) : undefined;

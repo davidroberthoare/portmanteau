@@ -26,7 +26,7 @@ pub struct FindOptions {
 /// Which part of the project a document belongs to, for filtering results.
 #[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug)]
 pub enum SearchGroup {
-    /// The Draft tree: chapters, scenes and their folders.
+    /// The Contents tree: chapters, scenes and their folders.
     Manuscript,
     /// Front and back matter pages.
     Matter,
@@ -427,7 +427,7 @@ mod tests {
 
     fn project() -> (Project, String, String) {
         let mut p = Project::new("T", ProjectKind::Novel);
-        let draft = p.folder_id("Draft").unwrap();
+        let draft = p.folder_id("Contents").unwrap();
         let research = p.folder_id("Research").unwrap();
         let ch = p.add_document(Some(draft), "Chapter", DocKind::Chapter, Medium::Prose);
         let note = p.add_document(Some(research), "Tides", DocKind::Research, Medium::Note);

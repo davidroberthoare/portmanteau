@@ -29,6 +29,10 @@ export interface Dialogs {
   onCloseRequested(decide: () => Promise<boolean>): Promise<() => void>;
   /** Opens a file the program wrote (a compiled manuscript). */
   openFile(path: string): Promise<void>;
+  /** The print dialog for the page as it prints. */
+  print(): Promise<void>;
+  /** Saves a CSV file the writer names: `write` puts it at a path, `text` is for a download. Returns where it went, or null when cancelled. */
+  saveCsv(title: string, name: string, write: (path: string) => Promise<unknown>, text: string): Promise<string | null>;
   /** Opens a research note's attached file. */
   openAttachment(id: string, name: string): Promise<void>;
   /** Files dropped on the window; returns the function that stops listening. */
@@ -81,6 +85,12 @@ const tauriDialogs: Dialogs = {
   // The Rust side refuses anything but a known manuscript file.
   openFile: (path) => invoke<void>("open_written_file", { path }),
   openAttachment: (id, name) => invoke<void>("open_attachment", { id, name }),
+  print: () => invoke<void>("print_window"),
+  async saveCsv(title, name, write) {
+    const path = await save({ title, defaultPath: name, filters: [{ name: "CSV", extensions: ["csv"] }] });
+    if (path) await write(path);
+    return path;
+  },
   onFilesDropped(handler) {
     const stop = getCurrentWebview().onDragDropEvent((e) => {
       if (e.payload.type === "drop") handler(e.payload.paths);
@@ -109,6 +119,8 @@ export const setWindowTitle = (title: string) => current.setWindowTitle(title);
 export const onCloseRequested = (decide: () => Promise<boolean>) => current.onCloseRequested(decide);
 export const openFile = (path: string) => current.openFile(path);
 export const openAttachment = (id: string, name: string) => current.openAttachment(id, name);
+export const printPage = () => current.print();
+export const saveCsv = (...a: Parameters<Dialogs["saveCsv"]>) => current.saveCsv(...a);
 export const onFilesDropped = (handler: (paths: string[]) => void) => current.onFilesDropped(handler);
 /** Whether pictures and attached files can be used in this build. */
 export const filesAvailable = () => current.files;

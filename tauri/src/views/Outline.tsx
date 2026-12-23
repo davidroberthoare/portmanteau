@@ -6,6 +6,7 @@ import { useUi } from "../state/ui";
 import { STATUSES } from "../shell/Inspector";
 import { useLabels } from "../state/labels";
 import { manuscriptRows } from "./manuscript";
+import { ReportButtons } from "./Report";
 import { FilterBar, passes, useFilter } from "./Filters";
 import css from "./views.module.css";
 
@@ -25,6 +26,7 @@ export function Outline({ rows }: { rows: DocumentRow[] }) {
         <h1>{tr("Outline")}</h1>
         <div className={css.tools}>
           <FilterBar />
+          <ReportButtons report="outline" ids={shown.map(({ row }) => row.id)} />
           <span>{trf("{n} words", { n: total })}</span>
         </div>
       </div>

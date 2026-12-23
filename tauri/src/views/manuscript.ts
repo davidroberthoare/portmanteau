@@ -1,6 +1,6 @@
 import type { DocumentRow } from "../api";
 
-/** The documents of the Draft that carry text (chapters, scenes, plain texts), in binder order, with their part's name. */
+/** The documents of the Contents folder that carry text (chapters, scenes, plain texts), in binder order, with their part's name. */
 export function manuscriptRows(rows: DocumentRow[]): { row: DocumentRow; group: string; depth: number }[] {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const rootOf = (r: DocumentRow) => {
@@ -10,7 +10,7 @@ export function manuscriptRows(rows: DocumentRow[]): { row: DocumentRow; group: 
   };
   const out: { row: DocumentRow; group: string; depth: number }[] = [];
   for (const row of rows) {
-    if (rootOf(row).title !== "Draft" || row.id === rootOf(row).id) continue;
+    if (rootOf(row).title !== "Contents" || row.id === rootOf(row).id) continue;
     let depth = 0;
     for (let at = row; at.parent && byId.has(at.parent) && byId.get(at.parent)!.parent; at = byId.get(at.parent)!) depth++;
     if (row.kind === "Folder") continue;

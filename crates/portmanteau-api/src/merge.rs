@@ -521,9 +521,9 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
                 }
             }
             Step::Add { mut doc } => {
-                // A folder that was not accepted: the chapter goes to the Draft instead.
+                // A folder that was not accepted: the chapter goes to the Contents folder instead.
                 if doc.parent.as_deref().is_some_and(|p| mine.document(p).is_none()) {
-                    doc.parent = mine.documents.iter().find(|d| d.is_special_folder() && d.title == "Draft").map(|d| d.id.clone());
+                    doc.parent = mine.documents.iter().find(|d| d.is_special_folder() && d.title == "Contents").map(|d| d.id.clone());
                 }
                 doc.order = mine.documents.iter().filter(|d| d.parent == doc.parent).map(|d| d.order + 1).max().unwrap_or(0);
                 applied.documents.push(doc.id.clone());

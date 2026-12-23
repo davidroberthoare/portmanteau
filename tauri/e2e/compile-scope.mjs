@@ -1,4 +1,4 @@
-// Compile: "Compile as", scope and the flags change the saved settings.
+// Compile: the "Include" choice and the flags change the saved settings.
 import { spawn } from "node:child_process";
 import { remote } from "webdriverio";
 import { resolve, dirname } from "node:path";
@@ -28,25 +28,18 @@ try {
   await (await b.$("//label[contains(.,'Chapter numbers')]//input")).click();
   await sleep(500);
   check(typeof (await settings()).include_chapter_numbers === "boolean", "the Chapter numbers flag is kept");
-  // Compile as.
-  await (await b.$("//label[contains(.,'Compile as')]//select")).selectByVisibleText("Screenplay");
-  await b.waitUntil(async () => String((await settings()).compile_type).toLowerCase() === "screenplay", { timeout: 5000 }).catch(async (e) => { console.log("CT", JSON.stringify((await settings()).compile_type)); throw e; });
-  check(true, "Compile as Screenplay is saved");
+  // What to include.
+  const pick = await b.$("//label[contains(.,'Include')]//select[@aria-label='Include']");
+  const full = await sections();
+  await pick.selectByVisibleText("Scripts only");
+  await b.waitUntil(async () => (await settings()).scope === "Scripts", { timeout: 5000 });
+  check(true, "Scripts only is saved");
   await b.waitUntil(async () => (await b.execute(() => document.body.innerText)).includes("Write each script as its own file"), { timeout: 5000 });
-  check(true, "script options appear for a script type");
-  // Scope: a folder narrows the list.
-  const sel = await b.$("//label[contains(.,'Scope')]//select");
-  const options = await b.execute(() => [...document.querySelectorAll("label select")].find((s) => s.closest("label").innerText.startsWith("Scope")).options.length);
-  check(options >= 1, `the scope offers the whole draft${options > 1 ? " and folders" : ""} (${options})`);
-  if (options > 1) {
-    const full = await sections();
-    await sel.selectByIndex(1);
-    await sleep(1200);
-    check((await sections()) <= full, `choosing a folder narrows what is compiled (${full} -> ${await sections()})`);
-  }
+  check(true, "script options appear for scripts");
+  check((await sections()) <= full, `choosing scripts narrows what is compiled (${full} -> ${await sections()})`);
   // A format's own settings can be dropped again.
   await (await b.$("//button[text()='Reset this format to base style']")).click();
-  await b.waitUntil(async () => (await settings()).compile_type === null && (await settings()).include_synopsis === before, { timeout: 5000 });
+  await b.waitUntil(async () => (await settings()).scope === "Everything" && (await settings()).include_synopsis === before, { timeout: 5000 });
   check(true, "Reset this format goes back to the base settings");
   await (await b.$("//button[@role='radio'][.//strong[text()='EPUB']]")).click();
   await (await b.$("//label[contains(.,'Cover picture')]//input")).waitForExist({ timeout: 5000 });

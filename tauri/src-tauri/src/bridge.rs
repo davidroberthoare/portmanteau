@@ -680,6 +680,16 @@ mod tests {
 }
 
 /// Open a file the program just wrote (a compiled manuscript) with the system's program for it.
+/// The system's print dialog for what the window shows when printing.
+#[tauri::command]
+pub fn print_window(window: tauri::WebviewWindow) -> Result<(), String> {
+    // Test runs must not leave a print dialog on the writer's screen.
+    if std::env::var_os("PORTMANTEAU_SHOTS").is_some() {
+        return Ok(());
+    }
+    window.print().map_err(|e| e.to_string())
+}
+
 /// Only an existing file with a known manuscript extension is ever handed to the system, so a
 /// project cannot make this launch a program.
 #[tauri::command]

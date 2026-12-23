@@ -1218,9 +1218,9 @@ fn contents_panel(
                 settings.compile_type = None;
             }
 
-            let whole = settings.scope == CompileScope::Draft;
+            let whole = settings.scope == CompileScope::Everything;
             if ui.radio(whole, tr("Whole book")).clicked() {
-                settings.scope = CompileScope::Draft;
+                settings.scope = CompileScope::Everything;
             }
             let part_id = match &settings.scope {
                 CompileScope::Subtree(id) => Some(id.clone()),
@@ -1533,11 +1533,7 @@ fn run_export(app: &mut PortmanteauApp, settings: &ExportSettings) -> Option<Pat
         "include_notes": settings.include_notes,
         "include_hyperlinks": settings.include_hyperlinks,
         "compile_type": settings.compile_type.map(|t| t.key()).unwrap_or("auto"),
-        "scope": match &settings.scope {
-            CompileScope::Draft => "draft".to_owned(),
-            CompileScope::Subtree(id) => id.clone(),
-            CompileScope::Documents(ids) => ids.first().cloned().unwrap_or_default(),
-        },
+        "scope": settings.scope.key(),
         "each_separately": settings.each_separately
     });
     let res = app.ws.execute("export.run", payload);

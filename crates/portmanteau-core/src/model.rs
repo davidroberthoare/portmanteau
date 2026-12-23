@@ -247,7 +247,7 @@ impl Document {
     /// One of the four top-level folders every project has (Draft, Research,
     /// Front Matter, Back Matter): placed by the compile engines, so never
     /// renamed, moved or deleted.
-    /// Change the title. The four fixed folders (Draft, Research, Front Matter,
+    /// Change the title. The four fixed folders (Contents, Research, Front Matter,
     /// Back Matter) keep their names, so this refuses and returns false for them.
     /// Every screen that edits a title goes through here.
     pub fn rename(&mut self, title: impl Into<String>) -> bool {
@@ -261,7 +261,7 @@ impl Document {
     pub fn is_special_folder(&self) -> bool {
         self.parent.is_none()
             && self.kind.is_folder()
-            && matches!(self.title.as_str(), "Draft" | "Research" | "Front Matter" | "Back Matter")
+            && matches!(self.title.as_str(), "Contents" | "Research" | "Front Matter" | "Back Matter")
     }
 
     pub fn new(
@@ -1906,6 +1906,7 @@ pub struct ExportSettings {
     #[serde(default)]
     pub compile_type: Option<crate::CompileType>,
     #[serde(default)]
+    #[serde(deserialize_with = "crate::compile::saved_scope")]
     pub scope: crate::CompileScope,
     /// Script types only: write one file per script instead of one combined file.
     #[serde(default)]
@@ -1990,7 +1991,7 @@ impl Default for ExportSettings {
             output_filename: String::new(),
             styles: ElementStyles::default(),
             compile_type: None,
-            scope: crate::CompileScope::Draft,
+            scope: crate::CompileScope::Everything,
             each_separately: false,
             margins: None,
             mirror_margins: false,
@@ -2114,12 +2115,12 @@ impl Project {
         project
     }
 
-    /// Make sure the four top-level folders exist: Draft, Research, Front
+    /// Make sure the four top-level folders exist: Contents, Research, Front
     /// Matter and Back Matter. They are special: the compile engines place
     /// the book by them, so they cannot be renamed, moved or deleted.
     pub fn ensure_folders(&mut self) {
         for (title, medium) in [
-            ("Draft", Medium::Prose),
+            ("Contents", Medium::Prose),
             ("Research", Medium::Note),
             ("Front Matter", Medium::Prose),
             ("Back Matter", Medium::Prose),
@@ -2140,7 +2141,7 @@ impl Project {
     }
 
     /// The special folder a document sits in (or is), by title.
-    fn special_root_title<'a>(&'a self, doc: &'a Document) -> Option<&'a str> {
+    pub fn special_root_title<'a>(&'a self, doc: &'a Document) -> Option<&'a str> {
         let mut current = doc;
         let mut guard = 0;
         while let Some(parent) = current.parent.as_deref().and_then(|id| self.document(id)) {
@@ -2433,7 +2434,7 @@ impl Project {
     }
 
     /// Where a new binder document goes: the folder the selected document is
-    /// in (or the selected folder itself), else the top of the Draft tree.
+    /// in (or the selected folder itself), else the top of the Contents folder tree.
     /// Research has its own page, so it is never the answer.
     pub fn new_document_home(&self, selected: Option<&str>) -> Option<String> {
         let near = selected.and_then(|id| self.document(id)).and_then(|d| {
@@ -2442,7 +2443,7 @@ impl Project {
             let in_research = self.in_research(folder_doc) || (folder_doc.parent.is_none() && folder_doc.title == "Research");
             (!in_research).then(|| folder_doc.id.clone())
         });
-        near.or_else(|| self.folder_id("Draft"))
+        near.or_else(|| self.folder_id("Contents"))
     }
 
     pub fn next_order(&self, parent: Option<&str>) -> i32 {
@@ -2541,7 +2542,7 @@ impl Project {
     /// document that was deleted.
     pub fn restore_documents(&mut self, docs: Vec<Document>) -> Vec<String> {
         let mut restored = Vec::new();
-        let draft = self.folder_id("Draft");
+        let draft = self.folder_id("Contents");
         let known: std::collections::HashSet<String> =
             self.documents.iter().map(|d| d.id.clone()).collect();
         // A repeated id in the list is taken once.
@@ -2552,7 +2553,7 @@ impl Project {
         // A parent is kept only when following the chain of parents through the
         // documents being restored ends at a document already in the project, or
         // at the top, without going round in a circle. A document that fails
-        // that test goes to the top of the Draft, so the list can never make a loop.
+        // that test goes to the top of the Contents folder, so the list can never make a loop.
         let anchored = |start: &str| -> bool {
             let mut current = start;
             for _ in 0..=parent_of.len() {
@@ -2921,7 +2922,7 @@ mod tests {
     fn new_project_has_scaffold() {
         let p = Project::new("Test", ProjectKind::Novel);
         assert_eq!(p.documents.len(), 4);
-        assert!(p.folder_id("Draft").is_some());
+        assert!(p.folder_id("Contents").is_some());
         assert!(p.style_sheets.iter().any(|sheet| sheet.id == "prose"));
         assert!(
             p.style_sheets
@@ -3033,7 +3034,7 @@ mod tests {
     #[test]
     fn snapshot_restore_roundtrip() {
         let mut p = Project::new("Test", ProjectKind::Novel);
-        let parent = p.folder_id("Draft");
+        let parent = p.folder_id("Contents");
         let id = p.add_document(parent, "Chapter", DocKind::Chapter, Medium::Prose);
         p.document_mut(&id).unwrap().set_plain_text("one two three");
         p.document_mut(&id).unwrap().snapshot("First pass", "rough");
@@ -3056,12 +3057,12 @@ mod tests {
     #[test]
     fn documents_move_within_their_parent() {
         let mut p = Project::new("Test", ProjectKind::Novel);
-        let parent = p.folder_id("Draft");
+        let parent = p.folder_id("Contents");
         let first = p.add_document(parent.clone(), "First", DocKind::Chapter, Medium::Prose);
         let second = p.add_document(parent, "Second", DocKind::Chapter, Medium::Prose);
         assert!(p.move_document(&second, -1));
         let order: Vec<String> = p
-            .children(p.folder_id("Draft").as_deref())
+            .children(p.folder_id("Contents").as_deref())
             .iter()
             .map(|d| d.title.clone())
             .collect();
@@ -3073,7 +3074,7 @@ mod tests {
     #[test]
     fn move_after_places_a_document_directly_after_its_target() {
         let mut p = Project::new("Test", ProjectKind::Novel);
-        let draft = p.folder_id("Draft");
+        let draft = p.folder_id("Contents");
         let a = p.add_document(draft.clone(), "A", DocKind::Chapter, Medium::Prose);
         let b = p.add_document(draft.clone(), "B", DocKind::Chapter, Medium::Prose);
         let c = p.add_document(draft.clone(), "C", DocKind::Chapter, Medium::Prose);
@@ -3115,7 +3116,7 @@ mod tests {
     #[test]
     fn reparent_refuses_cycles() {
         let mut p = Project::new("Test", ProjectKind::Novel);
-        let parent = p.folder_id("Draft");
+        let parent = p.folder_id("Contents");
         let folder = p.add_document(parent, "Act One", DocKind::Folder, Medium::Prose);
         let scene = p.add_document(Some(folder.clone()), "Scene", DocKind::Text, Medium::Prose);
         assert!(p.reparent_document(&scene, Some(folder.clone())));
@@ -3125,7 +3126,7 @@ mod tests {
     #[test]
     fn snapshot_body_text_uses_blocks_for_scripts() {
         let mut p = Project::new("Test", ProjectKind::Film);
-        let parent = p.folder_id("Draft");
+        let parent = p.folder_id("Contents");
         let id = p.add_document(parent, "Scene", DocKind::Scene, Medium::Screenplay);
         let doc = p.document_mut(&id).unwrap();
         doc.set_script_blocks(vec![Block::new(
@@ -3287,7 +3288,7 @@ mod appearance_tests {
     fn project_with(text: &str) -> (Project, DatabaseItem, String) {
         let mut p = Project::new("Test", ProjectKind::Novel);
         let item = DatabaseItem::new(ItemKind::Character, "Mara Venn");
-        let id = p.add_document(p.folder_id("Draft"), "Chapter", DocKind::Chapter, Medium::Prose);
+        let id = p.add_document(p.folder_id("Contents"), "Chapter", DocKind::Chapter, Medium::Prose);
         p.document_mut(&id).unwrap().content = RichDocument::from_plain_text(text, "body");
         p.items.push(item.clone());
         (p, item, id)
@@ -3330,7 +3331,7 @@ mod appearance_tests {
         assert!(found[0].by_link);
         assert_eq!(found[0].place, Some((0, 8)));
 
-        let other = p.add_document(p.folder_id("Draft"), "Scene", DocKind::Scene, Medium::Prose);
+        let other = p.add_document(p.folder_id("Contents"), "Scene", DocKind::Scene, Medium::Prose);
         p.document_mut(&other).unwrap().set_notes_text("Remember to check Mara Venn's timeline.");
         let found = p.appearances_of(&item);
         assert_eq!(found.len(), 2);
@@ -3376,7 +3377,7 @@ mod new_document_home_tests {
     #[test]
     fn new_documents_go_beside_the_selection_never_into_research() {
         let mut p = Project::new("T", ProjectKind::Novel);
-        let draft = p.folder_id("Draft").unwrap();
+        let draft = p.folder_id("Contents").unwrap();
         let research = p.folder_id("Research").unwrap();
         let part = p.add_document(Some(draft.clone()), "Part", DocKind::Folder, Medium::Prose);
         let chapter = p.add_document(Some(part.clone()), "Ch", DocKind::Chapter, Medium::Prose);
@@ -3396,7 +3397,7 @@ mod restore_tests {
     #[test]
     fn restoring_documents_can_never_make_a_loop_of_parents() {
         let mut p = Project::new("T", ProjectKind::Novel);
-        let draft = p.folder_id("Draft");
+        let draft = p.folder_id("Contents");
         let mut a = Document::new(None, 0, "A", DocKind::Folder, Medium::Prose);
         let mut b = Document::new(None, 0, "B", DocKind::Folder, Medium::Prose);
         a.id = "doc-a".into();
@@ -3440,7 +3441,7 @@ mod neighbour_tests {
     #[test]
     fn neighbours_cross_folders_and_skip_research_and_excluded() {
         let mut p = Project::new("T", ProjectKind::Novel);
-        let draft = p.folder_id("Draft").unwrap();
+        let draft = p.folder_id("Contents").unwrap();
         let research = p.folder_id("Research").unwrap();
         let part1 = p.add_document(Some(draft.clone()), "One", DocKind::Folder, Medium::Prose);
         let a = p.add_document(Some(part1), "A", DocKind::Chapter, Medium::Prose);

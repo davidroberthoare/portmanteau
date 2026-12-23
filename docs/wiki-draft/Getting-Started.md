@@ -35,7 +35,11 @@ Everything is under the **File** menu: new project, Open project…, Open recent
 
 A new novel starts with a **Copyright** page and **Dedication** in Front Matter and **Acknowledgements** and **About the author** in Back Matter, each with `[blanks]` to fill in. They are ordinary documents: edit them or delete the ones you don't want. Only Copyright is printed until you tick **Include in compile** on the others.
 
-A new film, TV or stage project starts with **Scene One**: an opening transition (`FADE IN:`), a scene heading (`INT. ROOM - DAY`) and an action line (`WE OPEN ON...`) to write over.
+Every new project opens on a first document in **Contents**, ready to type in:
+
+- **Novel** and **Mixed**: a blank chapter.
+- **Film** and **TV**: **Scene 1**, with `FADE IN:`, a scene heading (`INT/EXT. LOCATION`) and an action line to write over.
+- **Theatre**: **Scene 1**, with `Act 1`, `Scene 1` and the stage direction `Lights up.`
 
 A saved project is a **folder** ending in `.portmanteau`. Inside are small readable files: one per document, named after its title (in any language) and holding its text one paragraph to a line, so you can open it in any text editor or compare versions with git, plus the project's settings and any pictures or research files you attached. You can back it up, copy it or put it in a synced folder like any other folder.
 

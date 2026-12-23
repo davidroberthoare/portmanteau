@@ -42,6 +42,7 @@ import { GoalMeter, StatsWindow } from "./StatsWindow";
 import { Toast } from "./Toast";
 import { runCompile, saidCompiled } from "./compiled";
 import { Rail, viewLabel } from "./Rail";
+import { manuscriptRows } from "../views/manuscript";
 import css from "./Shell.module.css";
 import logo from "../../src-tauri/icons/64x64.png";
 import { useProjectData } from "./useProjectData";
@@ -168,7 +169,7 @@ export function Shell() {
     if (!app || rows.length === 0) return;
     const pick = () => {
       if (useUi.getState().selectedId && rows.some((r) => r.id === useUi.getState().selectedId)) return;
-      const first = rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? rows.find((r) => r.kind !== "Folder");
+      const first = rows.find((r) => r.title.startsWith("Chapter One") || r.title.startsWith("Start here")) ?? manuscriptRows(rows)[0]?.row ?? rows.find((r) => r.kind !== "Folder");
       if (first) select(first.id);
     };
     if (!useUi.getState().selectedId) return pick();
@@ -305,7 +306,21 @@ export function Shell() {
             <Outline rows={rows} />
           ) : (
             <section className={css.page}>
-              <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing open")) : viewLabel(view)}</h1>
+              {view === "write" && selected?.kind === "Folder" && selected.parent ? (
+                // A folder has no page of its own to rename it on, so its heading is the field.
+                <input
+                  key={`${selected.id} ${selected.title}`}
+                  className={css.headingInput}
+                  defaultValue={selected.title}
+                  placeholder={tr("Untitled")}
+                  aria-label={tr("Title")}
+                  autoFocus={!selected.title}
+                  onBlur={(e) => e.target.value !== selected.title && void api.documentUpdate({ id: selected.id, title: e.target.value }).catch((err: Error) => say(err.message, true))}
+                  onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+                />
+              ) : (
+                <h1 className={css.heading}>{view === "write" ? (selected?.title || tr("Nothing open")) : viewLabel(view)}</h1>
+              )}
               <p className={css.muted}>{view === "write" ? (selected?.kind === "Folder" ? tr("Contents") : tr("Select a chapter or scene in the binder to write.")) : tr("This page arrives in a later step.")}</p>
               {view === "write" && selected?.kind === "Folder" && (
                 <>

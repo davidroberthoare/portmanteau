@@ -52,7 +52,7 @@ pub struct ImportReview {
     pub split: bool,
     /// For a script: also add a database Character for each name in the cues.
     pub add_characters: bool,
-    /// Where the documents go; `None` is the Draft folder.
+    /// Where the documents go; `None` is the Contents folder.
     pub parent: Option<String>,
     /// Source style name to target token, as the writer has set them.
     pub overrides: BTreeMap<String, String>,
@@ -511,13 +511,13 @@ fn body(app: &mut PortmanteauApp, ui: &mut egui::Ui, review: &mut ImportReview) 
                 .parent
                 .as_ref()
                 .and_then(|id| folders.iter().find(|(f, ..)| f == id))
-                .map_or(crate::i18n::folder_name("Draft"), |(_, title, _)| crate::i18n::folder_name(title));
+                .map_or(crate::i18n::folder_name("Contents"), |(_, title, _)| crate::i18n::folder_name(title));
             egui::ComboBox::from_id_salt("import_parent")
                 .selected_text(current)
                 .width(260.0)
                 .show_ui(ui, |ui| {
-                    ui.selectable_value(&mut review.parent, None, crate::i18n::folder_name("Draft"));
-                    for (id, title, depth) in folders.iter().filter(|(_, t, d)| !(*d == 0 && t == "Draft")) {
+                    ui.selectable_value(&mut review.parent, None, crate::i18n::folder_name("Contents"));
+                    for (id, title, depth) in folders.iter().filter(|(_, t, d)| !(*d == 0 && t == "Contents")) {
                         let label = format!("{}{}", "\u{2003}".repeat(*depth), crate::i18n::folder_name(title));
                         ui.selectable_value(&mut review.parent, Some(id.clone()), label);
                     }
