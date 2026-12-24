@@ -24,6 +24,7 @@ Companion documents:
 | `docs/web-build.md` | The browser version |
 | `docs/sharing-server.md` | The relay for sharing by link |
 | `docs/releasing.md` | Releases and updates (read its last section, "The Tauri app") |
+| `docs/stress-testing.md` | Making very large projects and timing the app on them |
 | `docs/wiki-draft/` | Drafts of the GitHub wiki pages (the user documentation) |
 
 ---
