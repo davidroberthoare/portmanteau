@@ -82,7 +82,7 @@ async function run(method: string, args: Record<string, any>): Promise<unknown> 
       const before = engine.revision();
       const reply = JSON.parse(engine.execute(args.command, JSON.stringify(args.payload ?? {})));
       if (reply.revision !== before || args.command === "project.save") persistSoon();
-      if (args.command === "spell.add" || args.command === "spell.language") persistSettings();
+      if (args.command === "spell.add" || args.command === "spell.language" || args.command === "history.rules") persistSettings();
       return reply;
     }
     case "open_zip": {

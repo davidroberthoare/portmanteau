@@ -19,6 +19,7 @@ import type { StyleSheet } from "./types/StyleSheet";
 import type { PageMargins } from "./types/PageMargins";
 import type { TextRun } from "./types/TextRun";
 import type { ReviewInfo } from "./types/ReviewInfo";
+import type { VersionRules } from "./types/VersionRules";
 import type { Comment } from "./types/Comment";
 import type { Reply as CommentReply } from "./types/Reply";
 
@@ -119,8 +120,9 @@ export interface AppInfo {
 export type ProjectKind = "Novel" | "Film" | "Television" | "Theatre" | "Mixed";
 export const PROJECT_KINDS: ProjectKind[] = ["Novel", "Film", "Television", "Theatre", "Mixed"];
 
-export interface Checkpoint { id: string; label: string; created: string; kind: string; words: number }
-export interface SnapshotRow { id: string; document_id: string; document: string; name: string; note: string; created: string; words: number }
+export interface Checkpoint { id: string; label: string; created: string; kind: string; words: number; auto: boolean }
+export interface HistoryInfo { snapshots: number; snapshot_bytes: number; checkpoints: number; checkpoint_bytes: number; limit_mb: number; over: boolean }
+export interface SnapshotRow { id: string; document_id: string; document: string; name: string; note: string; created: string; words: number; auto: boolean }
 export interface CheckpointDiff {
   id: string;
   label: string;
@@ -254,6 +256,12 @@ export const api = {
   checkpointDiff: (args: { id: string; document?: string }) => ok(execute<CheckpointDiff>("checkpoint.diff", args)),
   checkpointRestore: (args: { id: string }) => ok(execute<unknown>("project.restore_checkpoint", args)),
   snapshots: () => ok(execute<SnapshotRow[]>("project.snapshots")),
+  snapshotDelete: (args: { document_id: string; id: string }) => ok(execute<unknown>("snapshot.delete", args)),
+  checkpointDelete: (args: { id: string }) => ok(execute<unknown>("checkpoint.delete", args)),
+  /** Read the rules for automatic versions, or change those given. */
+  versionRules: (args: Partial<VersionRules> = {}) => ok(execute<VersionRules>("history.rules", args)),
+  historyInfo: () => ok(execute<HistoryInfo>("history.info")),
+  historyTidy: (args: { preview?: boolean } = {}) => ok(execute<{ removed: number }>("history.tidy", args)),
   snapshotDiff: (args: { document_id: string; id: string }) => ok(execute<SnapshotDiff>("snapshot.diff", args)),
   snapshotRevert: (args: { document_id: string; id: string; changes: number[] }) => ok(execute<unknown>("snapshot.revert", args)),
   activity: () => ok(execute<ActivityReport>("stats.activity")),

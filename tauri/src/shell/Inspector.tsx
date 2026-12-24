@@ -3,6 +3,7 @@ import { api, onProjectChanged } from "../api";
 import type { Document, DocumentRow, ProjectInfo, ResearchNote } from "../api";
 import { RichField } from "../editor/RichField";
 import { tr, trf } from "../i18n";
+import { snapshotName } from "../views/versionName";
 import { useUi } from "../state/ui";
 import { useLabels } from "../state/labels";
 import css from "./Shell.module.css";
@@ -154,7 +155,7 @@ function Versions({ doc, reload }: { doc: Document; reload: () => void }) {
       (e: Error) => say(e.message, true),
     );
   const restore = (id: string) => api.snapshotRestore({ document_id: doc.id, id }).then(() => say(tr("Version restored")), (e: Error) => say(e.message, true));
-  const list = [...doc.snapshots].reverse();
+  const list = doc.snapshots; // newest first
   return (
     <>
       <div className={css.field}>
@@ -169,7 +170,7 @@ function Versions({ doc, reload }: { doc: Document; reload: () => void }) {
       <ul className={css.versions}>
         {list.map((s, i) => (
           <li key={s.id}>
-            <span className={css.versionName}>{s.name || tr("Snapshot")}{i === 0 && <em> · {tr("latest")}</em>}</span>
+            <span className={css.versionName}>{snapshotName(s.name, s.auto)}{i === 0 && <em> · {tr("latest")}</em>}</span>
             <span className={css.muted}>{s.created.slice(0, 16).replace("T", " ")} · {trf("{n} words", { n: s.words })}</span>
             <button type="button" onClick={() => void restore(s.id)}>{tr("Restore")}</button>
           </li>

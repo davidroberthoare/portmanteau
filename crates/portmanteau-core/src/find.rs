@@ -382,7 +382,7 @@ impl Project {
                     let Some(doc) = self.document_mut(id) else { continue };
                     // A single replacement is too small to snapshot; bigger ones are.
                     if job.field == HitField::Body && !matches!(scope, ReplaceScope::Hit(..)) {
-                        doc.snapshot("Before replace", format!("Replacing “{}”", query.text));
+                        doc.safety_snapshot("Before replace", format!("Replacing “{}”", query.text));
                     }
                     let target = match job.field {
                         HitField::Body => &mut doc.content,

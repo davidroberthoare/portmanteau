@@ -43,7 +43,7 @@ Everything below works today unless it says otherwise. The [wiki](https://github
 - The outline, corkboard and story database can be printed or saved as CSV for a spreadsheet.
 - A story database for characters, places, events and props, with tags, colours and notes. Type `@` in any note to link to an item or a research note; each item shows every place it appears.
 - Research notes with attached files, pictures, links and source details. Research never goes into a compile.
-- Snapshots and checkpoints, with comparison, undoing a single change, and restore.
+- Snapshots and checkpoints, taken by hand or automatically as you write, with comparison, undoing a single change, and restore.
 - Writing statistics and goals: daily and weekly targets, time spent, streaks, and a look at how your prose reads.
 - A project page for title, author, genre, logline, contact details, cover picture and draft label.
 - Themes (light, dark and others, or your own) that change how the app looks, never your exports.

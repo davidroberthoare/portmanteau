@@ -606,6 +606,7 @@ pub fn apply(mine: &mut Project, theirs: Project, accept: &[String]) -> Result<A
 
     let mut agreed = returned.theirs;
     agreed.checkpoints.clear();
+    agreed.history.clear();
     agreed.activity.clear();
     agreed.reviews.clear();
     for doc in &mut agreed.documents {

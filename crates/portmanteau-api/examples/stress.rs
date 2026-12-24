@@ -123,7 +123,7 @@ fn preset(name: &str) -> Option<Spec> {
     Some(match name {
         "small" => Spec { chapters: 10, words: 30_000, snapshots: 3, checkpoints: 3, research: 20, items: 30 },
         "novel" => Spec { chapters: 50, words: 300_000, snapshots: 10, checkpoints: 10, research: 200, items: 300 },
-        // The most the app keeps: 30 checkpoints (snapshots are capped at 60 per chapter).
+        // A long project with a lot of history.
         "heavy" => Spec { chapters: 80, words: 300_000, snapshots: 20, checkpoints: 30, research: 500, items: 1_000 },
         _ => return None,
     })
@@ -210,9 +210,8 @@ fn make(dir: &Path, args: &[String]) -> Result<(), String> {
     }
 
     let manuscript: u64 = ws.project.documents.iter().map(|d| serde_json::to_string(&d.content).map_or(0, |s| s.len() as u64)).sum();
-    // Each checkpoint holds the manuscript and every snapshot taken before it.
-    let estimate = manuscript * spec.snapshots.min(60) as u64
-        + manuscript * spec.checkpoints.min(30) as u64 * (2 + spec.snapshots.min(60) as u64) / 2;
+    // Each snapshot is a full copy; a checkpoint adds only the chapters revised since the last.
+    let estimate = manuscript * (spec.snapshots + spec.checkpoints) as u64;
     println!("Manuscript: {} words, {} as JSON. History will be about {}.", ws.project.words(), mb(manuscript), mb(estimate));
     if estimate > WARN_BYTES && !args.iter().any(|a| a == "--force") {
         return Err(format!("That is over {}; add --force if this machine has the memory and disk for it", mb(WARN_BYTES)));
@@ -280,7 +279,7 @@ fn measure(dir: &Path, args: &[String]) -> Result<(), String> {
         "## {} words, {} documents, {} database entries, {snapshots} snapshots, {} checkpoints\n",
         ws.project.words(), ws.project.documents.len(), ws.project.items.len(), ws.project.checkpoints.len()
     ));
-    let parts = ["documents", "snapshots", "checkpoints", "items", "project.json"];
+    let parts = ["documents", "snapshots", "checkpoints", "history", "items", "project.json"];
     let sizes: Vec<String> = parts.iter().map(|p| format!("{p} {}", mb(folder_size(&dir.join(p))))).collect();
     report.say(format!("On disk: {} ({})\n", mb(folder_size(dir)), sizes.join(", ")));
     report.say("| Action | Command | ms | Answer size / note |\n| --- | --- | ---: | --- |".into());

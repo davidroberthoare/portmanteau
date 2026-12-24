@@ -36,6 +36,11 @@ impl State {
         let (mut ws, notice) = startup_workspace(wanted.as_deref(), &settings.interface_language);
         ws.spell.custom = settings.custom_words.clone();
         ws.spell.language = settings.language.clone();
+        ws.versions = settings.versions;
+        if !shots {
+            // Page counts move slowly; no need to work them out after every pause.
+            ws.page_every = std::time::Duration::from_secs(30);
+        }
         let found = if shots && std::env::var("PORTMANTEAU_RECOVERY").is_err() { None } else { crate::recovery::find(&crate::recovery::folder()) };
         State { ws: Arc::new(Mutex::new(ws)), config, notice: Mutex::new(notice), recovery: Mutex::new(found) }
     }
@@ -76,6 +81,7 @@ pub async fn copy_close(app: tauri::AppHandle, state: tauri::State<'_, State>) -
         let mut next = own_workspace(&settings.recent_projects, ws.path.as_deref(), &settings.interface_language);
         next.spell.custom = ws.spell.custom.clone();
         next.spell.language = ws.spell.language.clone();
+        (next.versions, next.page_every) = (ws.versions, ws.page_every);
         next.revision = ws.revision + 1;
         // So the next launch opens this too, not the copy just closed.
         match &next.path {
@@ -107,6 +113,7 @@ fn remember(config: &Path, ws: &Workspace, command: &str) {
         },
         "spell.add" => settings.custom_words = ws.spell.custom.clone(),
         "spell.language" => settings.language = ws.spell.language.clone(),
+        "history.rules" => settings.versions = ws.versions,
         _ => return,
     }
     let _ = portmanteau_config::save_settings_to(config, &settings);
@@ -228,7 +235,7 @@ pub async fn app_info(state: tauri::State<'_, State>) -> Result<AppInfo, String>
 pub fn settings_json(settings: &portmanteau_config::AppSettings) -> serde_json::Value {
     let mut value = serde_json::to_value(settings).unwrap_or_default();
     if let Some(map) = value.as_object_mut() {
-        for key in ["styles", "style_sheets", "custom_words", "project_views", "recent_projects"] {
+        for key in ["styles", "style_sheets", "custom_words", "versions", "project_views", "recent_projects"] {
             map.remove(key);
         }
     }
@@ -501,6 +508,7 @@ pub async fn recovery_answer(app: tauri::AppHandle, state: tauri::State<'_, Stat
             let mut restored = found.workspace;
             restored.spell.custom = ws.spell.custom.clone();
             restored.spell.language = ws.spell.language.clone();
+            (restored.versions, restored.page_every) = (ws.versions, ws.page_every);
             restored.revision = revision;
             *ws = restored;
             crate::recovery::remove(&crate::recovery::folder(), &found.project_id);
@@ -807,6 +815,7 @@ pub fn welcome_localize(app: tauri::AppHandle, state: tauri::State<'_, State>, c
     let mut fresh = localized_welcome(&code);
     fresh.spell.custom = ws.spell.custom.clone();
     fresh.spell.language = ws.spell.language.clone();
+    (fresh.versions, fresh.page_every) = (ws.versions, ws.page_every);
     fresh.revision = ws.revision + 1;
     let revision = fresh.revision;
     *ws = fresh;

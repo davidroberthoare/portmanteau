@@ -97,6 +97,19 @@ pub struct Workspace {
     /// The spelling language and the writer's own words; they belong to the writer, not to a
     /// project, so opening another project keeps them (`replace_with`).
     pub spell: SpellState,
+    /// When to take automatic versions: the writer's choice, like the spelling language.
+    pub versions: VersionRules,
+    /// How often page counts are worked out again after a change; zero is every time. The
+    /// desktop app counts lazily, since the figures move slowly.
+    pub page_every: std::time::Duration,
+    pages: Option<CountedPages>,
+}
+
+/// Page counts and when they were worked out, for `page_every`.
+struct CountedPages {
+    at: std::time::Instant,
+    documents: Vec<String>,
+    counts: portmanteau_export::PageCounts,
 }
 
 /// A still picture of the project for a safety copy. See `Workspace::recovery_copy`.
@@ -144,6 +157,9 @@ impl Workspace {
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
             spell: SpellState::default(),
+            versions: VersionRules::default(),
+            page_every: Default::default(),
+            pages: None,
             revision: 0,
         }
     }
@@ -165,6 +181,9 @@ impl Workspace {
             last_message: "Ready".into(),
             memory_assets: Vec::new(),
             spell: SpellState::default(),
+            versions: VersionRules::default(),
+            page_every: Default::default(),
+            pages: None,
             revision: 0,
         }
     }
@@ -180,6 +199,9 @@ impl Workspace {
             last_message: "New project".into(),
             memory_assets: Vec::new(),
             spell: SpellState::default(),
+            versions: VersionRules::default(),
+            page_every: Default::default(),
+            pages: None,
             revision: 0,
         }
     }
@@ -200,6 +222,9 @@ impl Workspace {
             last_message: "Project opened".into(),
             memory_assets: Vec::new(),
             spell: SpellState::default(),
+            versions: VersionRules::default(),
+            page_every: Default::default(),
+            pages: None,
             revision: 0,
         })
     }
@@ -415,6 +440,9 @@ impl Workspace {
             last_message: "Project opened".into(),
             memory_assets: unpacked.assets,
             spell: SpellState::default(),
+            versions: VersionRules::default(),
+            page_every: Default::default(),
+            pages: None,
             revision: 0,
         })
     }
@@ -604,9 +632,11 @@ impl Workspace {
     pub fn replace_with(&mut self, other: Workspace) {
         let revision = self.revision + 1;
         let spell = std::mem::take(&mut self.spell);
+        let (versions, page_every) = (self.versions, self.page_every);
         *self = other;
         self.revision = revision;
         self.spell = spell;
+        (self.versions, self.page_every) = (versions, page_every);
         self.sync_memory_assets();
     }
 
@@ -829,6 +859,63 @@ impl Workspace {
         if let Some(refusal) = review::refusal(&self.project, command) {
             return ApiResponse::err(command, refusal);
         }
+        // Automatic versions (`portmanteau_core::history`). Before anything that removes or
+        // rewrites text wholesale, today's ones stop following the edits.
+        if matches!(
+            command,
+            "snapshot.restore" | "snapshot.revert" | "search.replace" | "document.split" | "document.merge"
+                | "document.delete" | "research.delete" | "item.delete" | "review.apply" | "document.import"
+        ) {
+            self.project.freeze_versions();
+        }
+        let writing = self.written_by(command, &payload);
+        let response = self.dispatch(command, payload);
+        if response.ok {
+            for (id, before) in writing {
+                if self.project.document(&id).is_some_and(|d| d.content != before) {
+                    let rules = self.versions;
+                    self.project.note_edit(&id, &rules);
+                }
+            }
+        }
+        response
+    }
+
+    /// The text, as it is now, of every document `command` is about to write in.
+    fn written_by(&self, command: &str, payload: &Value) -> Vec<(String, RichDocument)> {
+        let writes = match command {
+            "document.update" => payload.get("content").is_some() || payload.get("text").is_some(),
+            "note.add" | "note.update" | "note.remove" | "search.replace" => true,
+            _ => false,
+        };
+        if !writes {
+            return Vec::new();
+        }
+        let only = str_arg(payload, "id");
+        self.project
+            .documents
+            .iter()
+            .filter(|d| only.as_ref().is_none_or(|id| *id == d.id))
+            .map(|d| (d.id.clone(), d.content.clone()))
+            .collect()
+    }
+
+    fn page_counts(&mut self) -> portmanteau_export::PageCounts {
+        if self.page_every.is_zero() {
+            return portmanteau_export::page_counts(&self.project);
+        }
+        let documents: Vec<String> = self.project.documents.iter().map(|d| d.id.clone()).collect();
+        match &self.pages {
+            Some(c) if c.documents == documents && c.at.elapsed() < self.page_every => c.counts.clone(),
+            _ => {
+                let counts = portmanteau_export::page_counts(&self.project);
+                self.pages = Some(CountedPages { at: std::time::Instant::now(), documents, counts: counts.clone() });
+                counts
+            }
+        }
+    }
+
+    fn dispatch(&mut self, command: &str, payload: Value) -> ApiResponse {
         match command {
             "project.info" => ApiResponse::ok(command, "Project", self.project_summary()),
             "project.new" => {
@@ -1124,6 +1211,62 @@ impl Workspace {
                 self.touch();
                 ApiResponse::ok(command, "Checkpoint saved", json!({"id": id}))
             }
+            "snapshot.delete" => {
+                let (Some(document), Some(id)) = (str_arg(&payload, "document_id"), str_arg(&payload, "id")) else {
+                    return ApiResponse::err(command, "document_id and id are required");
+                };
+                let Some(doc) = self.project.document_mut(&document) else {
+                    return ApiResponse::err(command, "Document not found");
+                };
+                let before = doc.snapshots.len();
+                doc.snapshots.retain(|s| s.id != id);
+                if doc.snapshots.len() == before {
+                    return ApiResponse::err(command, "Snapshot not found");
+                }
+                self.touch();
+                ApiResponse::ok(command, "Snapshot deleted", json!({"id": id}))
+            }
+            "checkpoint.delete" => {
+                let Some(id) = str_arg(&payload, "id") else {
+                    return ApiResponse::err(command, "A checkpoint id is required");
+                };
+                let before = self.project.checkpoints.len();
+                self.project.checkpoints.retain(|c| c.id != id);
+                if self.project.checkpoints.len() == before {
+                    return ApiResponse::err(command, "Checkpoint not found");
+                }
+                self.project.forget_unused_history();
+                self.touch();
+                ApiResponse::ok(command, "Checkpoint deleted", json!({"id": id}))
+            }
+            "history.rules" => {
+                // Read the writer's rules for automatic versions, or change those given.
+                let mut rules = serde_json::to_value(self.versions).unwrap_or_default();
+                for key in ["snapshots", "checkpoints", "limit_mb"] {
+                    if let Some(value) = payload.get(key) {
+                        rules[key] = value.clone();
+                    }
+                }
+                match serde_json::from_value(rules) {
+                    Ok(rules) => self.versions = rules,
+                    Err(e) => return ApiResponse::err(command, format!("Those rules cannot be read: {e}")),
+                }
+                ApiResponse::ok(command, "Automatic versions", json!(self.versions))
+            }
+            "history.info" => ApiResponse::ok(command, "History", self.history_info()),
+            "history.tidy" => {
+                // Thin old automatic versions harder. The writer's own are never touched.
+                let preview = payload.get("preview").and_then(Value::as_bool).unwrap_or(false);
+                let removed = if preview {
+                    self.project.clone().thin_history(true)
+                } else {
+                    self.project.thin_history(true)
+                };
+                if removed > 0 && !preview {
+                    self.touch();
+                }
+                ApiResponse::ok(command, format!("{removed} old versions"), json!({"removed": removed}))
+            }
             "project.restore_checkpoint" => {
                 let Some(id) = str_arg(&payload, "id") else {
                     return ApiResponse::err(command, "A checkpoint id is required");
@@ -1142,7 +1285,7 @@ impl Workspace {
                 let Some(cp) = self.project.checkpoints.iter().find(|c| c.id == id) else {
                     return ApiResponse::err(command, "Checkpoint not found");
                 };
-                let Ok(then) = serde_json::from_str::<portmanteau_core::Project>(&cp.payload) else {
+                let Some(then) = self.project.at_checkpoint(&id) else {
                     return ApiResponse::err(command, "The checkpoint cannot be read");
                 };
                 // From the checkpoint to now: a document is added if only now has it, removed if only the checkpoint did.
@@ -1175,7 +1318,7 @@ impl Workspace {
                     .project
                     .checkpoints
                     .iter()
-                    .map(|c| json!({"id": c.id, "label": c.label, "created": c.created, "kind": c.kind, "words": c.words}))
+                    .map(|c| json!({"id": c.id, "label": c.label, "created": c.created, "kind": c.kind, "words": c.words, "auto": !c.is_yours()}))
                     .collect();
                 ApiResponse::ok(command, format!("{} checkpoints", list.len()), Value::Array(list))
             }
@@ -1191,13 +1334,14 @@ impl Workspace {
                             "note": snap.note,
                             "created": snap.created,
                             "words": snap.words,
+                            "auto": snap.auto,
                         }));
                     }
                 }
                 ApiResponse::ok(command, "Snapshots", Value::Array(list))
             }
             "document.list" => {
-                let counts = portmanteau_export::page_counts(&self.project);
+                let counts = self.page_counts();
                 let list: Vec<DocumentRow> = self
                     .project
                     .ordered_documents()
@@ -1777,7 +1921,7 @@ impl Workspace {
                 let (parent, kind, medium, status, include) = (doc.parent.clone(), doc.kind, doc.medium, doc.status.clone(), doc.include_in_export);
                 // The text is kept whole in a snapshot, so a split can always be undone from History.
                 if let Some(d) = self.project.document_mut(&id) {
-                    d.snapshot("Before split", "");
+                    d.safety_snapshot("Before split", "");
                 }
                 let moved = self.project.document_mut(&id).map(|d| d.content.paragraphs.split_off(at)).unwrap_or_default();
                 // A comment whose text all moved goes with it; one spanning the cut stays behind.
@@ -1832,7 +1976,7 @@ impl Workspace {
                 let comments = doc.comments.clone();
                 let start = self.project.document(&previous).map(|d| d.content.paragraphs.len()).unwrap_or(0);
                 if let Some(d) = self.project.document_mut(&previous) {
-                    d.snapshot("Before merge", "");
+                    d.safety_snapshot("Before merge", "");
                     d.content.paragraphs.extend(paragraphs);
                     d.comments.extend(comments);
                     d.touch();
@@ -2023,7 +2167,7 @@ impl Workspace {
                     return ApiResponse::err(command, format!("Choose change numbers from 0 to {}", total.saturating_sub(1)));
                 }
                 // The text as it is now is kept, so this can itself be undone.
-                doc.snapshot(format!("Before undoing changes from “{}”", snap.name), "Taken before undoing changes");
+                doc.safety_snapshot(format!("Before undoing changes from “{}”", snap.name), "Taken before undoing changes");
                 doc.content = portmanteau_core::revision::revert_hunks(&snap.content, &doc.content, &wanted);
                 doc.drop_orphan_comment_marks();
                 doc.touch();
@@ -2385,7 +2529,11 @@ impl Workspace {
                     }
                 }
             }
-            "stats" => ApiResponse::ok(command, "Statistics", self.stats()),
+            "stats" => {
+                let pages = self.page_counts().total;
+                let stats = self.stats_with(pages);
+                ApiResponse::ok(command, "Statistics", stats)
+            }
             "stats.activity" => ApiResponse::ok(command, "Writing activity", self.activity_report()),
             "report.get" => {
                 let name = str_arg(&payload, "report").unwrap_or_default();
@@ -3348,6 +3496,24 @@ impl Workspace {
         applied
     }
 
+    /// How much room the snapshots and checkpoints take.
+    fn history_info(&self) -> Value {
+        let snapshots = self.project.documents.iter().flat_map(|d| &d.snapshots);
+        let snapshot_bytes: usize = snapshots.clone().map(|s| serde_json::to_string(&s.content).map_or(0, |t| t.len())).sum();
+        let checkpoint_bytes: usize = self.project.checkpoints.iter().map(|c| c.payload.len()).sum::<usize>()
+            + self.project.history.values().map(String::len).sum::<usize>();
+        let total = snapshot_bytes + checkpoint_bytes;
+        let limit = self.versions.limit_mb as usize * 1_000_000;
+        json!({
+            "snapshots": snapshots.count(),
+            "snapshot_bytes": snapshot_bytes,
+            "checkpoints": self.project.checkpoints.len(),
+            "checkpoint_bytes": checkpoint_bytes,
+            "limit_mb": self.versions.limit_mb,
+            "over": limit > 0 && total > limit,
+        })
+    }
+
     pub fn project_summary(&self) -> Value {
         json!({
             "id": self.project.id,
@@ -3429,6 +3595,10 @@ impl Workspace {
     }
 
     pub fn stats(&self) -> Value {
+        self.stats_with(portmanteau_export::page_counts(&self.project).total)
+    }
+
+    fn stats_with(&self, pages: usize) -> Value {
         let docs = self.project.manuscript_documents();
         let script_words: u32 = docs
             .iter()
@@ -3444,7 +3614,7 @@ impl Workspace {
             "words": self.project.words(),
             "prose_words": prose_words,
             "script_words": script_words,
-            "pages": portmanteau_export::page_counts(&self.project).total,
+            "pages": pages,
             "documents": self.project.documents.len(),
             "scenes": self.project.documents.iter().filter(|d| d.kind == DocKind::Scene).count(),
             "chapters": self.project.documents.iter().filter(|d| d.kind == DocKind::Chapter).count(),
@@ -4130,6 +4300,11 @@ pub fn command_catalogue() -> Vec<Value> {
         ("project.checkpoint", "Save a full version checkpoint", r#"{"label":"..."}"#),
         ("project.restore_checkpoint", "Restore a checkpoint", r#"{"id":"cp-..."}"#),
         ("checkpoint.diff", "Compare a checkpoint with the project as it is now: the documents added, removed or changed since, and with `document` the paragraph-by-paragraph changes in one of them", r#"{"id":"cp-...","document":"doc-..."}"#),
+        ("snapshot.delete", "Delete one snapshot of a document", r#"{"document_id":"doc-...","id":"snap-..."}"#),
+        ("checkpoint.delete", "Delete one checkpoint", r#"{"id":"cp-..."}"#),
+        ("history.rules", "Read or change when automatic snapshots and checkpoints are taken: after words changed, hours of writing or writing days (0 = off), and the history size in MB to mention (0 = never)", r#"{"snapshots":{"words":0,"hours":0,"days":1},"checkpoints":{"days":7},"limit_mb":500}"#),
+        ("history.info", "How many snapshots and checkpoints the project holds, their size, and whether that is over the limit", "{}"),
+        ("history.tidy", "Thin old automatic versions harder (one a week beyond the last seven writing days); never the writer's own. `preview` only counts", r#"{"preview":true}"#),
         ("project.checkpoints", "List the project's version checkpoints, newest first (id, label, created, kind, words)", "{}"),
         ("project.snapshots", "List document snapshots", "{}"),
         ("document.list", "List every binder document", "{}"),

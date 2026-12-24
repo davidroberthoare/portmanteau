@@ -117,7 +117,9 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
     }
     for cp in &mut manifest.checkpoints {
         cp.payload.clear();
+        cp.contents.clear();
     }
+    manifest.history.clear();
     for review in &mut manifest.reviews {
         review.base.clear();
     }
@@ -150,6 +152,9 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
             serde_json::to_string_pretty(cp).map_err(|e| format!("Could not serialise: {e}"))?;
         files.push((format!("checkpoints/{}.json", safe_component(&cp.id)), text.into_bytes()));
     }
+    for (name, body) in &project.history {
+        files.push((format!("history/{}.json", safe_component(name)), body.clone().into_bytes()));
+    }
     for review in project.reviews.iter().filter(|r| !r.base.is_empty()) {
         files.push((format!("reviews/{}.json", safe_component(&review.id)), review.base.clone().into_bytes()));
     }
@@ -161,7 +166,7 @@ pub fn package_files(project: &Project) -> Result<PackageFiles, String> {
 /// `save_folder`.
 fn write_package(project: &Project, dir: &Path) -> Result<(), String> {
     std::fs::create_dir_all(dir).map_err(|e| format!("Could not create {}: {e}", dir.display()))?;
-    for managed in ["documents", "items", "snapshots", "checkpoints", "reviews"] {
+    for managed in ["documents", "items", "snapshots", "checkpoints", "history", "reviews"] {
         reset_dir(&dir.join(managed))?;
     }
     std::fs::create_dir_all(dir.join("assets"))
@@ -328,10 +333,15 @@ pub fn project_from_files(read: &dyn Fn(&str) -> Option<Vec<u8>>) -> Result<Proj
         let path = format!("checkpoints/{}.json", safe_component(&cp.id));
         if let Some(body) = read_text(&path) {
             if let Ok(full) = serde_json::from_str::<Checkpoint>(&body) {
-                cp.payload = full.payload;
+                (cp.payload, cp.contents) = (full.payload, full.contents);
             }
         }
     }
+    let names: std::collections::BTreeSet<&String> = project.checkpoints.iter().flat_map(|c| c.contents.values()).collect();
+    project.history = names
+        .into_iter()
+        .filter_map(|name| Some((name.clone(), read_text(&format!("history/{}.json", safe_component(name)))?)))
+        .collect();
 
     for review in &mut project.reviews {
         if let Some(body) = read_text(&format!("reviews/{}.json", safe_component(&review.id))) {

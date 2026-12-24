@@ -101,3 +101,5 @@
 .formRow input:not([type]), .formRow input[type="text"] { flex: 1; min-width: 0; }
 .cardRight { display: inline-flex; align-items: center; gap: 8px; }
 .cardRight select { font-size: var(--text-small); }
+.settingsSet { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }
+.settingsSet legend { padding: 0 0 6px; font-weight: 600; }

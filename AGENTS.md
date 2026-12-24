@@ -232,10 +232,16 @@ bridge and the web glue. The interface only holds view state and calls commands.
   `children` and `ordered_documents`. Moving a document up/down swaps `order`
   with its neighbour; reparenting appends at the end of the target folder and
   refuses cycles.
-- **Snapshot** — named copy of one document's `content`, capped at 60 per
-  document.
-- **Checkpoint** — serialised whole project (`payload`), labelled, capped at 30.
-  Restore deliberately keeps the existing checkpoint list.
+- **Snapshot** — copy of one document's `content`, the writer's own or `auto`.
+- **Checkpoint** — the whole project without snapshots. Its document texts are
+  names into `Project::history`, which keeps each version once (`history/` on disk).
+  `kind` `manual`/`milestone` is the writer's; anything else is automatic. A restore
+  takes a checkpoint first and keeps current snapshots.
+- **Automatic versions** (`core/src/history.rs`) — counted per document (snapshots)
+  and per project (checkpoints) after each text edit made through the API. One made
+  by the writing-day rule follows that day's edits; destructive commands freeze it
+  (add new ones to the list in `execute`). Automatic ones thin with age; the
+  writer's are never removed for them, and there is no cap.
 - **Export settings** are model data, not screen state: format, paper size,
   font, type size, leading, front matter flags (title page, copyright,
   dedication, author's note, contents, chapter numbers), body/back matter flags
@@ -282,6 +288,11 @@ When you add a command, update **all** of these:
 | `checkpoint.diff` | Compare a checkpoint with the project now: documents added, removed or changed since, and with `document` the paragraph changes in one | `{"id":"cp-...","document":"doc-..."}` |
 | `project.checkpoints` | List the version checkpoints, newest first | `{}` |
 | `project.snapshots` | List document snapshots | `{}` |
+| `snapshot.delete` | Delete one snapshot of a document | `{"document_id":"doc-...","id":"snap-..."}` |
+| `checkpoint.delete` | Delete one checkpoint | `{"id":"cp-..."}` |
+| `history.rules` | Read or change when automatic snapshots and checkpoints are taken: words changed, hours of writing, writing days (0 = off) and the history size to mention. Defaults: a snapshot every writing day, a checkpoint every seven | `{"snapshots":{"days":1},"checkpoints":{"days":7},"limit_mb":500}` |
+| `history.info` | How many snapshots and checkpoints, their size, and whether over the limit | `{}` |
+| `history.tidy` | Thin old automatic versions harder; never the writer's own. `preview` only counts | `{"preview":true}` |
 | `document.list` | List every binder document | `{}` |
 | `document.get` | Read one document | `{"id":"doc-..."}` |
 | `document.create` | Add a document (a missing title stays empty and is shown as "Untitled chapter" etc.) | `{"parent":"doc-...","title":"...","kind":"Chapter","medium":"Prose"}` |
@@ -389,7 +400,7 @@ commands write their own output regardless.
 ### MCP
 
 `portmanteau-mcp` serves newline-delimited JSON-RPC over stdio. Tools (from
-`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `list_comments`, `add_comment`, `update_comment`, `reply_to_comment`, `delete_comment`, `create_review_copy`, `return_review_comments`, `import_review_comments`, `list_returned_changes`, `apply_returned_changes`, `split_document`, `merge_document`, `compare_checkpoint`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `export_report`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `preview_ebook`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
+`tool_definitions()`): `project_info`, `set_cover`, `update_project_details`, `project_create`, `project_save`, `project_open`, `project_pack`, `project_open_zip`, `list_binder`, `read_document`, `create_document`, `import_preview`, `import_document`, `update_document`, `update_picture`, `list_notes`, `add_note`, `update_note`, `remove_note`, `delete_document`, `list_comments`, `add_comment`, `update_comment`, `reply_to_comment`, `delete_comment`, `create_review_copy`, `return_review_comments`, `import_review_comments`, `list_returned_changes`, `apply_returned_changes`, `split_document`, `merge_document`, `compare_checkpoint`, `restore_documents`, `move_document`, `snapshot_document`, `list_snapshots`, `restore_snapshot`, `compare_snapshot`, `revert_changes`, `checkpoint`, `search_project`, `replace_text`, `export_report`, `project_stats`, `writing_activity`, `analyze_writing`, `check_grammar`, `check_spelling`, `suggest_spelling`, `add_to_dictionary`, `parse_script`, `compile_preview`, `list_export_formats`, `export_manuscript`, `page_layout`, `preview_ebook`, `get_export_settings`, `update_export_settings`, `reset_export_settings`, `get_project_style`, `update_project_style`, `list_style_sheets`, `update_style_sheet`, `add_paragraph_style`, `edit_paragraph_style`, `remove_paragraph_style`, `add_item`, `list_items`, `store_image`, `characters_from_script`, `add_research_note`, `list_research`, `update_research_note`, `attach_research_file`, `restore_checkpoint`, `list_checkpoints`, `delete_snapshot`, `delete_checkpoint`, `version_rules`, `history_info`, `tidy_history`, `update_item`, `get_item`, `delete_item`, `delete_research_note`, `detach_research_file`, `list_commands`, `id`, `method`, `params`, `name`, `arguments`, `uri`.
 
 Run it with `cargo run -p portmanteau-mcp` and speak JSON-RPC on stdin/stdout. It starts
 with the demonstration project in memory; persistence happens through the

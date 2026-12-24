@@ -612,3 +612,11 @@ A new project opens on a first document in Contents. The interface sends a scrip
 translated, as `project.new`'s `first_page`. `FADE IN:` keeps the English words in every language,
 because the left alignment (editor and exports) looks for them. A folder of the writer's own is
 renamed in the heading of its page.
+
+## 2026-12-23: speed with long books, and automatic versions
+
+See `docs/stress-testing.md` for the timings. Format change, no compatibility: checkpoints
+now have `contents` and a `history/` folder, so checkpoints in older project files cannot
+be read. The 60-snapshot and 30-checkpoint caps are gone; automatic versions thin with age
+instead. Also fixed: restoring a checkpoint now really takes a checkpoint first (the
+message already said so), and the inspector listed versions oldest first.

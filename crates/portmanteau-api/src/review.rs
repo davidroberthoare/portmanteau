@@ -185,6 +185,7 @@ pub fn review_copy(project: &Project, share: &Share) -> Result<Project, String> 
         let mut new = if share.whole {
             let mut new = doc.clone();
             new.snapshots.clear();
+            new.counter = Default::default();
             if let Some(research) = new.research.as_mut().filter(|_| !share.attachments) {
                 research.attachments.clear();
             }
@@ -315,10 +316,14 @@ struct FileComment {
 pub fn edited_zip(copy: &Project, assets: PackageFiles) -> Result<Vec<u8>, String> {
     let mut out = copy.clone();
     out.checkpoints.clear();
+    out.history.clear();
+    out.writing_days.clear();
+    out.counter = Default::default();
     out.activity.clear();
     out.reviews.clear();
     for doc in &mut out.documents {
         doc.snapshots.clear();
+        doc.counter = Default::default();
     }
     review_zip(&out, assets)
 }

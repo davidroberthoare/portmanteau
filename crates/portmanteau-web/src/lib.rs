@@ -33,6 +33,7 @@ impl Core {
             .unwrap_or_else(|| localized_welcome(&settings.interface_language));
         ws.spell.custom = settings.custom_words.clone();
         ws.spell.language = settings.language.clone();
+        ws.versions = settings.versions;
         Core {
             ws,
             settings,
@@ -156,6 +157,7 @@ impl Core {
         match command {
             "spell.add" => self.settings.custom_words = self.ws.spell.custom.clone(),
             "spell.language" => self.settings.language = self.ws.spell.language.clone(),
+            "history.rules" => self.settings.versions = self.ws.versions,
             _ => {}
         }
     }
@@ -212,6 +214,7 @@ impl Core {
                 "styles",
                 "style_sheets",
                 "custom_words",
+                "versions",
                 "project_views",
                 "recent_projects",
             ] {
@@ -277,6 +280,7 @@ impl Core {
         let mut fresh = localized_welcome(code);
         fresh.spell.custom = self.ws.spell.custom.clone();
         fresh.spell.language = self.ws.spell.language.clone();
+        fresh.versions = self.ws.versions;
         fresh.revision = self.ws.revision + 1;
         self.ws = fresh;
         true

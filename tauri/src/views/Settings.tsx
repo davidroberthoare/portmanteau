@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { AppSettings, ElementStyles, StyleSheet } from "../api";
 import type { ElementStyle } from "../api/types/ElementStyle";
+import type { VersionRules } from "../api/types/VersionRules";
+import type { Trigger } from "../api/types/Trigger";
 import { tr, trf } from "../i18n";
 import { pickFile, pickSavePath } from "../api/dialogs";
 import { applyTheme } from "../theme/themes";
@@ -25,6 +27,50 @@ function Switch({ label, hint, value, on }: { label: string; hint?: string; valu
       <input type="checkbox" checked={value} onChange={(e) => on(e.target.checked)} />
       <span>{label}</span>
     </label>
+  );
+}
+
+const TRIGGERS: { key: keyof Trigger; label: () => string; choices: number[] }[] = [
+  { key: "days", label: () => tr("Writing days"), choices: [0, 1, 3, 7, 14, 30] },
+  { key: "hours", label: () => tr("Hours of writing"), choices: [0, 1, 2, 5, 10] },
+  { key: "words", label: () => tr("Words changed"), choices: [0, 500, 1000, 5000, 10000] },
+];
+const LIMITS = [0, 100, 500, 1000, 2000];
+
+/** When the app takes snapshots and checkpoints by itself. */
+function AutomaticVersions() {
+  const say = useUi((s) => s.say);
+  const [rules, setRules] = useState<VersionRules | null>(null);
+  const fail = (e: Error) => say(e.message, true);
+  useEffect(() => void api.versionRules().then(setRules, fail), []); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!rules) return null;
+  const save = (patch: Partial<VersionRules>) => void api.versionRules(patch).then(setRules, fail);
+  const triggers = (what: "snapshots" | "checkpoints", title: string) => (
+    <fieldset className={css.settingsSet}>
+      <legend>{title}</legend>
+      {TRIGGERS.map((t) => (
+        <label key={t.key} className={css.formRow}>
+          <span>{t.label()}</span>
+          <select value={rules[what][t.key]} aria-label={`${title}: ${t.label()}`} onChange={(e) => save({ [what]: { ...rules[what], [t.key]: Number(e.target.value) } })}>
+            {[...new Set([...t.choices, rules[what][t.key]])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n === 0 ? tr("Off") : trf("Every {n}", { n })}</option>)}
+          </select>
+        </label>
+      ))}
+    </fieldset>
+  );
+  return (
+    <div className={css.settingsCard}>
+      <h2 className={css.group}>{tr("Automatic versions")}</h2>
+      <p className={css.muted}>{tr("The app can keep versions as you write. Whichever of these comes first counts. Old automatic versions thin out; the ones you make yourself are kept.")}</p>
+      {triggers("snapshots", tr("Snapshot of each document you work on"))}
+      {triggers("checkpoints", tr("Checkpoint of the whole project"))}
+      <label className={css.formRow}>
+        <span>{tr("Mention history over")}</span>
+        <select value={rules.limit_mb} aria-label={tr("Mention history over")} onChange={(e) => save({ limit_mb: Number(e.target.value) })}>
+          {LIMITS.map((n) => <option key={n} value={n}>{n === 0 ? tr("Never") : `${n} MB`}</option>)}
+        </select>
+      </label>
+    </div>
   );
 }
 
@@ -79,6 +125,7 @@ function Preferences() {
           </select>
         </label>
       </div>
+      <AutomaticVersions />
       <div className={css.settingsCard}>
         <h2 className={css.group}>{tr("Workspace")}</h2>
         <Switch label={tr("Show the binder")} value={settings.show_binder} on={(v) => set({ show_binder: v })} />

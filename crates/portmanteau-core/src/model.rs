@@ -241,6 +241,10 @@ pub struct Document {
     /// Present on research notes (documents in the Research folder).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub research: Option<ResearchMeta>,
+    /// Work since this document's last automatic snapshot.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(skip))]
+    pub counter: crate::history::VersionCounter,
 }
 
 impl Document {
@@ -297,6 +301,7 @@ impl Document {
             created: stamp.clone(),
             updated: stamp,
             snapshots: Vec::new(),
+            counter: Default::default(),
             pinned: false,
             research: None,
         }
@@ -409,11 +414,15 @@ impl Document {
             note: note.into(),
             content: self.content.clone(),
             words: self.words(),
+            auto: false,
         };
         self.snapshots.insert(0, snap);
-        if self.snapshots.len() > 60 {
-            self.snapshots.truncate(60);
-        }
+    }
+
+    /// A snapshot the app takes before changing text itself. It thins out with age.
+    pub fn safety_snapshot(&mut self, name: impl Into<String>, note: impl Into<String>) {
+        self.snapshot(name, note);
+        self.snapshots[0].auto = true;
     }
 
     pub fn restore_snapshot(&mut self, snapshot_id: &str) -> bool {
@@ -453,6 +462,9 @@ pub struct Snapshot {
     pub note: String,
     pub content: RichDocument,
     pub words: u32,
+    /// Made by the app, so it thins out with age; the writer's own are kept.
+    #[serde(default)]
+    pub auto: bool,
 }
 
 impl Snapshot {
@@ -650,7 +662,11 @@ pub struct Checkpoint {
     pub created: String,
     pub kind: String,
     pub words: u32,
+    /// The project without its texts, snapshots and history.
     pub payload: String,
+    /// Each document's text, by name, in `Project::history`.
+    #[serde(default)]
+    pub contents: std::collections::BTreeMap<String, String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
@@ -1305,6 +1321,9 @@ pub struct AppSettings {
     /// The writer's personal dictionary, shared by every project.
     #[serde(default)]
     pub custom_words: Vec<String>,
+    /// When automatic snapshots and checkpoints are taken (`history.rs`).
+    #[serde(default)]
+    pub versions: crate::history::VersionRules,
     /// Spelling dictionary code, matching `spellcheck::LANGUAGES`.
     #[serde(default = "default_language")]
     pub language: String,
@@ -1531,6 +1550,7 @@ impl Default for AppSettings {
             ui_font: default_ui_font(),
             grammar_style: false,
             custom_words: Vec::new(),
+            versions: Default::default(),
             language: default_language(),
             show_binder: true,
             show_inspector: true,
@@ -2042,6 +2062,15 @@ pub struct Project {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ignored_words: Vec<String>,
     pub checkpoints: Vec<Checkpoint>,
+    /// The texts checkpoints refer to, each version once (`history.rs`).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub history: std::collections::BTreeMap<String, String>,
+    /// The days (`YYYY-MM-DD`, oldest first) on which any text was edited.
+    #[serde(default)]
+    pub writing_days: Vec<String>,
+    /// Work since the last automatic checkpoint.
+    #[serde(default)]
+    pub counter: crate::history::VersionCounter,
     /// Typing and reading time and words added, in hourly buckets (`activity.rs`).
     #[serde(default)]
     pub activity: Vec<crate::activity::ActivityRecord>,
@@ -2100,6 +2129,9 @@ impl Project {
             labels: default_labels(),
             ignored_words: Vec::new(),
             checkpoints: Vec::new(),
+            history: Default::default(),
+            writing_days: Vec::new(),
+            counter: Default::default(),
             activity: Vec::new(),
             goals: WritingGoals { daily_words: 1200, ..WritingGoals::default() },
             cover_image: String::new(),
@@ -2824,6 +2856,12 @@ impl Project {
     /// Note work done: typing and reading time, words added, edited, deleted.
     /// `hour` is the local `YYYY-MM-DDTHH` it happened in.
     pub fn record_activity(&mut self, hour: &str, doc: &str, delta: crate::activity::ActivityTotals) {
+        let words = delta.added.saturating_add(delta.edited).saturating_add(delta.deleted);
+        let counted = self.documents.iter_mut().find(|d| d.id == doc).map(|d| &mut d.counter);
+        for counter in [Some(&mut self.counter), counted].into_iter().flatten() {
+            counter.words = counter.words.saturating_add(words);
+            counter.secs = counter.secs.saturating_add(delta.typing_secs);
+        }
         crate::activity::record(&mut self.activity, hour, doc, delta);
     }
 
@@ -2854,49 +2892,6 @@ impl Project {
         seen
     }
 
-    pub fn checkpoint(&mut self, label: impl Into<String>, kind: impl Into<String>) -> String {
-        // The copy leaves out the checkpoints themselves. Including them made
-        // each one hold all the earlier ones, so their size doubled every time.
-        let mut copy = self.clone();
-        copy.checkpoints.clear();
-        copy.reviews.clear(); // kept across a restore anyway
-        let payload = serde_json::to_string(&copy).unwrap_or_default();
-        let cp = Checkpoint {
-            id: new_id("cp"),
-            label: label.into(),
-            created: now_stamp(),
-            kind: kind.into(),
-            words: self.words(),
-            payload,
-        };
-        let id = cp.id.clone();
-        self.checkpoints.insert(0, cp);
-        if self.checkpoints.len() > 30 {
-            self.checkpoints.truncate(30);
-        }
-        self.touch();
-        id
-    }
-
-    pub fn restore_checkpoint(&mut self, checkpoint_id: &str) -> bool {
-        let payload = self
-            .checkpoints
-            .iter()
-            .find(|c| c.id == checkpoint_id)
-            .map(|c| c.payload.clone());
-        if let Some(payload) = payload {
-            if let Ok(mut restored) = serde_json::from_str::<Project>(&payload) {
-                restored.checkpoints = std::mem::take(&mut self.checkpoints);
-                restored.asset_root = self.asset_root.take();
-                restored.activity = std::mem::take(&mut self.activity);
-                restored.reviews = std::mem::take(&mut self.reviews);
-                *self = restored;
-                self.touch();
-                return true;
-            }
-        }
-        false
-    }
 }
 
 #[cfg(test)]
@@ -3362,16 +3357,9 @@ mod new_document_home_tests {
         let mut p = Project::new("Backups", ProjectKind::Novel);
         let first = p.checkpoint("one", "manual");
         let size_one = p.checkpoints.iter().find(|c| c.id == first).unwrap().payload.len();
-        for i in 0..8 {
-            p.checkpoint(format!("m{i}"), "manual");
-        }
         let newest = p.checkpoints.first().unwrap();
         assert!(newest.payload.len() < size_one * 2, "a checkpoint no longer carries the others");
         assert!(!newest.payload.contains("\"payload\""));
-        for i in 0..40 {
-            p.checkpoint(format!("later{i}"), "manual");
-        }
-        assert_eq!(p.checkpoints.len(), 30);
     }
 
     #[test]

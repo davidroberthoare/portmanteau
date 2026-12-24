@@ -156,7 +156,7 @@
       "translation": "",
       "used_in": "binder.rs"
     },
-    "A checkpoint is a copy of the whole project, snapshots included. A snapshot is a copy of one document. Restoring a checkpoint puts back everything as it was then; the state you leave is kept as a new checkpoint first, so nothing is lost.": {
+    "A checkpoint is a copy of the whole project. A snapshot is a copy of one document. Restoring a checkpoint puts the project back as it was then, keeping your snapshots; the state you leave is kept as a new checkpoint first.": {
       "translation": "",
       "used_in": "tauri/Versions.tsx"
     },
@@ -623,9 +623,21 @@
       "translation": "",
       "used_in": "import_review.rs, tauri/ImportDialog.tsx"
     },
+    "Automatic checkpoint": {
+      "translation": "",
+      "used_in": "tauri/versionName.ts"
+    },
     "Automatic margins": {
       "translation": "",
       "used_in": "tauri/CompileAdvanced.tsx"
+    },
+    "Automatic snapshot": {
+      "translation": "",
+      "used_in": "tauri/versionName.ts"
+    },
+    "Automatic versions": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Automation": {
       "context": "Page heading for the Command desk (the page where JSON commands are run).",
@@ -1007,6 +1019,10 @@
     "Checkpoint label": {
       "translation": "",
       "used_in": "tauri/Versions.tsx"
+    },
+    "Checkpoint of the whole project": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Checkpoint saved": {
       "context": "Notice after a whole-project checkpoint is saved.",
@@ -1702,7 +1718,7 @@
     "Delete": {
       "context": "Button or menu item that removes something.",
       "translation": "",
-      "used_in": "appearance.rs, binder.rs, database.rs, research.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/Research.tsx, tauri/Settings.tsx"
+      "used_in": "appearance.rs, binder.rs, database.rs, research.rs, tauri/Binder.tsx, tauri/CommentsPanel.tsx, tauri/Database.tsx, tauri/Research.tsx, tauri/Settings.tsx, tauri/Versions.tsx"
     },
     "Delete document": {
       "translation": "",
@@ -1724,6 +1740,10 @@
     "Delete this note and its files?": {
       "translation": "",
       "used_in": "research.rs"
+    },
+    "Delete “{name}” for good?": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "Delete “{title}” and everything inside it?": {
       "translation": "",
@@ -2124,6 +2144,10 @@
     "Every research note is included.": {
       "translation": "",
       "used_in": "tauri/Compile.tsx"
+    },
+    "Every {n}": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Everything": {
       "context": "Outline filter: show prose and script documents together.",
@@ -2639,9 +2663,17 @@
       "translation": "",
       "used_in": "tauri/Toolbar.tsx"
     },
+    "History: {mb} MB (snapshots: {s}, checkpoints: {c})": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
+    },
     "Hour of day": {
       "translation": "",
       "used_in": "stats_window.rs"
+    },
+    "Hours of writing": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Hover": {
       "context": "Colour name in Settings > Appearance: a control while the pointer is over it.",
@@ -3298,6 +3330,10 @@
       "translation": "",
       "used_in": "tauri/MentionPopup.tsx"
     },
+    "Mention history over": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
+    },
     "Mentioned in": {
       "context": "Research note section: the documents that mention it.",
       "translation": "",
@@ -3411,6 +3447,11 @@
     "Nearly there. A little more.": {
       "translation": "",
       "used_in": "progress.rs"
+    },
+    "Never": {
+      "context": "Settings choice: never mention how large the history has grown.",
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "New chapter": {
       "context": "Button or menu item creating a chapter.",
@@ -3810,6 +3851,11 @@
     "Numbered titles": {
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "Off": {
+      "context": "Settings choice: this trigger for automatic versions is switched off.",
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Off leaves this document out of the compiled book altogether, like notes to self.": {
       "translation": "",
@@ -4591,6 +4637,10 @@
     "Remove {name}": {
       "translation": "",
       "used_in": "tauri/Database.tsx, tauri/ObjectBar.tsx, tauri/Research.tsx"
+    },
+    "Remove {n} old automatic versions? Yours are kept.": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "Remove “{title}” from this browser? This cannot be undone.": {
       "translation": "",
@@ -5419,7 +5469,11 @@
     "Snapshot": {
       "context": "Menu item and button: take a named copy of one document.",
       "translation": "",
-      "used_in": "tauri/Inspector.tsx, tauri/Menus.tsx"
+      "used_in": "tauri/Menus.tsx, tauri/versionName.ts"
+    },
+    "Snapshot of each document you work on": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Snapshot taken": {
       "translation": "",
@@ -5792,6 +5846,10 @@
       "translation": "",
       "used_in": "settings.rs"
     },
+    "The app can keep versions as you write. Whichever of these comes first counts. Old automatic versions thin out; the ones you make yourself are kept.": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
+    },
     "The author": {
       "context": "Name shown to a co-writer when the author has not filled in their own.",
       "translation": "",
@@ -5848,6 +5906,10 @@
     "The finish line is in sight.": {
       "translation": "",
       "used_in": "progress.rs"
+    },
+    "The history of this project is over {n} MB. Tidy it, or delete versions you no longer need.": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "The house style new projects start from — and the same type the editors use.": {
       "translation": "",
@@ -6054,6 +6116,10 @@
       "translation": "",
       "used_in": "tauri/StatsWindow.tsx"
     },
+    "There is nothing to tidy. Delete versions you no longer need one by one.": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
+    },
     "These are this project's own styles. They are saved with the project.": {
       "translation": "",
       "used_in": "settings.rs"
@@ -6169,6 +6235,15 @@
     "Ticked details are set on the project, replacing what it has. Edit them first if the file got one wrong.": {
       "translation": "",
       "used_in": "import_review.rs"
+    },
+    "Tidy": {
+      "context": "Button that confirms removing old automatic versions.",
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
+    },
+    "Tidy old versions…": {
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "Time": {
       "context": "Statistics switch: show time (minutes) rather than words. Also the History table column.",
@@ -6717,6 +6792,10 @@
       "translation": "",
       "used_in": "stats_window.rs"
     },
+    "Words changed": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
+    },
     "Words each day": {
       "context": "Statistics chart title.",
       "translation": "",
@@ -6815,6 +6894,10 @@
       "context": "Settings heading: how the editor behaves while writing.",
       "translation": "",
       "used_in": "settings.rs, tauri/Settings.tsx"
+    },
+    "Writing days": {
+      "translation": "",
+      "used_in": "tauri/Settings.tsx"
     },
     "Writing goals": {
       "translation": "",
@@ -7022,6 +7105,11 @@
       "context": "Header and footer field name: the author's name.",
       "translation": "",
       "used_in": "compile.rs"
+    },
+    "automatic": {
+      "context": "Under a version in the list: the app made it.",
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "available": {
       "context": "In the version summary: there is a project checkpoint (follows 'project checkpoint').",
@@ -7290,6 +7378,11 @@
     "words per hour of typing": {
       "translation": "",
       "used_in": "tauri/StatsWindow.tsx"
+    },
+    "yours": {
+      "context": "Under a version in the list: the writer made it.",
+      "translation": "",
+      "used_in": "tauri/Versions.tsx"
     },
     "{a} added · {r} removed": {
       "translation": "",

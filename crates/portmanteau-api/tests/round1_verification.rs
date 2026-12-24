@@ -465,6 +465,7 @@ fn snapshot_body_is_externalised_and_restored() {
             "body",
         ),
         words: 6,
+        auto: false,
     });
     project.documents.push(doc);
     let dir = scratch("rt1-snapshot");

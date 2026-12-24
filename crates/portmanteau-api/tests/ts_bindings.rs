@@ -6,7 +6,7 @@
 #![cfg(feature = "ts")]
 
 use portmanteau_api::{ApiResponse, DocumentRow};
-use portmanteau_core::ReviewInfo;
+use portmanteau_core::{ReviewInfo, VersionRules};
 use portmanteau_core::{DatabaseItem, Document, ElementStyle, ElementStyles, RichDocument, StyleSheet};
 use std::collections::BTreeMap;
 use std::fs;
@@ -50,6 +50,7 @@ fn committed_typescript_types_are_current() {
     StyleSheet::export_all(&cfg).unwrap();
     ElementStyle::export_all(&cfg).unwrap();
     ElementStyles::export_all(&cfg).unwrap();
+    VersionRules::export_all(&cfg).unwrap();
     let fresh = read_dir(&scratch);
     let _ = fs::remove_dir_all(&scratch);
     assert!(!fresh.is_empty(), "no types were generated");
