@@ -105,6 +105,15 @@ function Preferences() {
         <Switch label={tr("Spell-checking in editors")} value={settings.spellcheck} on={(v) => set({ spellcheck: v })} />
         <Switch label={tr("Grammar panel also lists style suggestions")} value={settings.grammar_style} on={(v) => set({ grammar_style: v })} />
         <label className={css.formRow}>
+          <span>{tr("Spelling language")}</span>
+          <select
+            value={spelling?.language ?? ""}
+            onChange={(e) => void api.spellLanguage({ language: e.target.value }).then(setSpelling, (er: Error) => say(er.message, true))}
+          >
+            {spelling?.languages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+          </select>
+        </label>
+        <label className={css.formRow}>
           <span>{tr("Interface language")}</span>
           <select value={settings.interface_language} aria-label={tr("Interface language")} onChange={(e) => set({ interface_language: e.target.value })}>
             {languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
@@ -115,15 +124,6 @@ function Preferences() {
           <button type="button" onClick={() => void exportLanguage(false)}>{tr("Export this language…")}</button>
           <button type="button" onClick={() => void exportLanguage(true)}>{tr("Export the template…")}</button>
         </div>
-        <label className={css.formRow}>
-          <span>{tr("Spelling language")}</span>
-          <select
-            value={spelling?.language ?? ""}
-            onChange={(e) => void api.spellLanguage({ language: e.target.value }).then(setSpelling, (er: Error) => say(er.message, true))}
-          >
-            {spelling?.languages.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
-          </select>
-        </label>
       </div>
       <AutomaticVersions />
       <div className={css.settingsCard}>
