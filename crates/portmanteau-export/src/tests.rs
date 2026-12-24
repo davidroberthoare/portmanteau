@@ -994,6 +994,38 @@ fn page_counts_come_from_the_real_layout_for_every_manuscript_type() {
 }
 
 #[test]
+fn remembered_page_counts_match_a_fresh_layout_after_edits() {
+    let mut p = Project::new("Counts", ProjectKind::Novel);
+    let folder = p.folder_id("Contents");
+    let ids: Vec<String> = (1..=3)
+        .map(|n| {
+            let id = p.add_document(folder.clone(), format!("Chapter {n}"), DocKind::Chapter, Medium::Prose);
+            p.document_mut(&id).unwrap().content = RichDocument::from_plain_text(&"All the words of a long day. ".repeat(100 * n), "body");
+            id
+        })
+        .collect();
+    let mut settings = p.settings_for(ExportKind::Pdf);
+    settings.include_toc = true;
+    settings.chapters_start_right = true;
+    p.set_settings(settings.clone());
+    settings.compile_type = Some(CompileType::Prose);
+    settings.scope = CompileScope::Everything;
+    let check = |p: &Project| {
+        let counts = page_counts(p);
+        let layout = pdf_layout(p, &settings);
+        assert_eq!(counts.total, layout.page_count());
+        for section in layout.sections.iter().filter(|s| s.doc_id.is_some()) {
+            assert_eq!(counts.by_doc[section.doc_id.as_ref().unwrap()], section.page_count);
+        }
+        counts.total
+    };
+    let before = check(&p);
+    assert_eq!(check(&p), before, "counted again from memory");
+    p.document_mut(&ids[0]).unwrap().content = RichDocument::from_plain_text(&"Much more was written. ".repeat(2000), "body");
+    assert!(check(&p) > before, "an edited chapter is counted afresh");
+}
+
+#[test]
 fn links_become_anchors_in_web_formats_and_never_unsafe_ones() {
     let mut p = Project::new("Links", ProjectKind::Novel);
     let id = p.add_document(None, "Chapter", DocKind::Chapter, Medium::Prose);

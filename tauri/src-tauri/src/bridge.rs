@@ -460,19 +460,33 @@ pub fn recovery_info(state: tauri::State<'_, State>) -> Option<RecoveryInfo> {
 /// Called every couple of minutes by the window: writes the safety copy while the project has
 /// unsaved changes, and removes it when it has none.
 #[tauri::command]
-pub fn recovery_keep(state: tauri::State<'_, State>) -> Result<(), String> {
-    let ws = state.ws.lock().map_err(|_| "the project is unavailable".to_string())?;
+pub async fn recovery_keep(state: tauri::State<'_, State>) -> Result<(), String> {
     // A copy waiting for an answer must not be overwritten by a refresh of another project.
     if state.recovery.lock().map_err(|_| "unavailable".to_string())?.is_some() {
         return Ok(());
     }
     let dir = crate::recovery::folder();
-    if ws.dirty {
-        crate::recovery::write(&dir, &ws)
-    } else {
-        crate::recovery::remove(&dir, &ws.project.id);
+    let workspace = Arc::clone(&state.ws);
+    tauri::async_runtime::spawn_blocking(move || {
+        // Hold the project only long enough to take its picture: packing a long book takes
+        // seconds, and the writer must be able to type and save meanwhile.
+        let (copy, removals) = {
+            let ws = workspace.lock().map_err(|_| "the project is unavailable".to_string())?;
+            if !ws.dirty {
+                crate::recovery::remove(&dir, &ws.project.id);
+                return Ok(());
+            }
+            (ws.recovery_copy(), crate::recovery::removals())
+        };
+        crate::recovery::write(&dir, &copy)?;
+        // Saved or discarded while we were writing: this copy is out of date.
+        if crate::recovery::removals() != removals {
+            crate::recovery::remove(&dir, &copy.project.id);
+        }
         Ok(())
-    }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// The writer's answer: "restore", "discard" or "later".

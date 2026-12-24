@@ -99,6 +99,19 @@ pub struct Workspace {
     pub spell: SpellState,
 }
 
+/// A still picture of the project for a safety copy. See `Workspace::recovery_copy`.
+pub struct RecoveryCopy {
+    pub project: Project,
+    pub path: Option<PathBuf>,
+    assets: storage::PackageFiles,
+}
+
+impl RecoveryCopy {
+    pub fn bytes(&self) -> Result<Vec<u8>, String> {
+        archive::pack_zip(&self.project, self.assets.clone())
+    }
+}
+
 /// What `spell.*` commands know besides the project.
 pub struct SpellState {
     pub language: String,
@@ -364,8 +377,14 @@ impl Workspace {
     /// added), so the copy is just the project's own files; one with no folder
     /// carries what it holds in memory.
     pub fn recovery_bytes(&self) -> Result<Vec<u8>, String> {
+        self.recovery_copy().bytes()
+    }
+
+    /// What a safety copy is made from, taken apart from the workspace so the slow part
+    /// (packing and writing it) can happen while the writer carries on.
+    pub fn recovery_copy(&self) -> RecoveryCopy {
         let assets = if self.path.is_some() { Vec::new() } else { self.memory_assets.clone() };
-        archive::pack_zip(&self.project, assets)
+        RecoveryCopy { project: self.project.clone(), path: self.path.clone(), assets }
     }
 
     /// A project from a safety copy. With `original` (the folder it was open

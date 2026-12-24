@@ -5,9 +5,10 @@
 
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use portmanteau_api::Workspace;
+use portmanteau_api::{RecoveryCopy, Workspace};
 use serde::{Deserialize, Serialize};
 
 /// How often the copy is refreshed while there are unsaved changes.
@@ -39,18 +40,27 @@ fn write_whole(target: &Path, bytes: &[u8]) -> Result<(), String> {
     std::fs::rename(&temp, target).map_err(|e| e.to_string())
 }
 
-/// Write (or refresh) the copy of `ws`. Each file is written whole or not at all.
-pub fn write(dir: &Path, ws: &Workspace) -> Result<(), String> {
-    let bytes = ws.recovery_bytes()?;
+/// Counts removals (a save or a discard), so a copy still being written when one happens
+/// is not left behind.
+static REMOVALS: AtomicU64 = AtomicU64::new(0);
+
+pub fn removals() -> u64 {
+    REMOVALS.load(Ordering::SeqCst)
+}
+
+/// Write (or refresh) a copy. Each file is written whole or not at all.
+pub fn write(dir: &Path, copy: &RecoveryCopy) -> Result<(), String> {
+    let bytes = copy.bytes()?;
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
-    let base = stem(dir, &ws.project.id);
-    let meta = serde_json::to_vec(&Meta { original: ws.path.clone() }).map_err(|e| e.to_string())?;
+    let base = stem(dir, &copy.project.id);
+    let meta = serde_json::to_vec(&Meta { original: copy.path.clone() }).map_err(|e| e.to_string())?;
     write_whole(&base.with_extension("json"), &meta)?;
     write_whole(&base.with_extension("zip"), &bytes)
 }
 
 /// Remove the copy for a project, if there is one.
 pub fn remove(dir: &Path, project_id: &str) {
+    REMOVALS.fetch_add(1, Ordering::SeqCst);
     let base = stem(dir, project_id);
     let _ = std::fs::remove_file(base.with_extension("zip"));
     let _ = std::fs::remove_file(base.with_extension("json"));
@@ -119,7 +129,7 @@ mod tests {
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("recovery"));
         let mut ws = Workspace::demo();
         ws.project.title = "Rescue me".into();
-        write(&dir, &ws).unwrap();
+        write(&dir, &ws.recovery_copy()).unwrap();
         let found = find(&dir).expect("the copy is found");
         assert_eq!(found.workspace.project.title, "Rescue me");
         assert!(found.workspace.dirty, "it comes back as unsaved work");
@@ -138,7 +148,7 @@ mod tests {
         let on_disk = std::fs::read_to_string(home.join("project.json")).unwrap();
         ws.project.title = "Changed but not saved".into();
         ws.dirty = true;
-        write(&dir, &ws).unwrap();
+        write(&dir, &ws.recovery_copy()).unwrap();
         assert_eq!(std::fs::read_to_string(home.join("project.json")).unwrap(), on_disk, "the project's own files are left alone");
         let found = find(&dir).expect("found");
         assert_eq!(found.workspace.project.title, "Changed but not saved");
@@ -152,7 +162,7 @@ mod tests {
     fn setting_a_copy_aside_keeps_it_but_stops_it_being_found_as_the_current_one() {
         let dir = std::env::temp_dir().join(portmanteau_core::new_id("recovery-later"));
         let ws = Workspace::demo();
-        write(&dir, &ws).unwrap();
+        write(&dir, &ws.recovery_copy()).unwrap();
         let found = find(&dir).expect("found");
         set_aside(&found);
         assert!(!found.zip.exists());

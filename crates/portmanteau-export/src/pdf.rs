@@ -967,13 +967,70 @@ pub fn pdf_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     if plan.kind.is_script() {
         script_layout(project, settings)
     } else {
-        let mut layout = prose_layout(project, settings);
+        let mut layout = prose_layout(project, settings, None);
         if settings.mirror_margins {
             mirror_pages(&mut layout, project, settings);
         }
         add_cover_page(&mut layout, project, settings);
         layout
     }
+}
+
+/// How many pages sections took, by a fingerprint of everything that decides it. Each prose
+/// section starts on a new page, so an unchanged chapter need not be set again just to be
+/// counted, which in a long book is most of the work after every pause in typing.
+static SECTION_PAGES: std::sync::Mutex<Option<std::collections::HashMap<u64, usize>>> = std::sync::Mutex::new(None);
+/// Every edit adds an entry; start over before they pile up.
+const SECTION_PAGES_KEPT: usize = 20_000;
+
+struct SectionCounter {
+    /// Hash of the settings and styles all sections share.
+    base: u64,
+}
+
+impl SectionCounter {
+    fn new(project: &Project, settings: &ExportSettings) -> Self {
+        Self { base: fingerprint(0, &(settings, &project.style_sheets, &project.styles)) }
+    }
+
+    /// Set one section with `set`, or, if it has been counted before, just leave that many
+    /// empty pages in its place.
+    fn flow(&self, flow: &mut Flow, doc: &Document, title: &str, set: impl FnOnce(&mut Flow)) {
+        let key = fingerprint(self.base, &(title, &doc.style_sheet_id, &doc.content, &doc.synopsis, &doc.notes));
+        let start = flow.here();
+        let known = SECTION_PAGES.lock().ok().and_then(|c| c.as_ref()?.get(&key).copied());
+        if let Some(pages) = known {
+            flow.pages.extend((0..pages).map(|_| PdfPageLayout::default()));
+            return;
+        }
+        set(flow);
+        let pages = flow.page_index() - start;
+        if let Ok(mut cache) = SECTION_PAGES.lock() {
+            let cache = cache.get_or_insert_with(Default::default);
+            if cache.len() >= SECTION_PAGES_KEPT {
+                cache.clear();
+            }
+            cache.insert(key, pages);
+        }
+    }
+}
+
+fn fingerprint(seed: u64, value: &impl serde::Serialize) -> u64 {
+    struct Hashing(std::collections::hash_map::DefaultHasher);
+    impl std::io::Write for Hashing {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            std::hash::Hasher::write(&mut self.0, bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut hashing = Hashing(Default::default());
+    std::hash::Hasher::write_u64(&mut hashing.0, seed);
+    // Writing to a hasher cannot fail, and these types always serialise.
+    let _ = serde_json::to_writer(std::io::BufWriter::new(&mut hashing), value);
+    std::hash::Hasher::finish(&hashing.0)
 }
 
 /// A sample of the file's bytes names the cover, so the preview never shows a
@@ -1084,7 +1141,14 @@ pub fn page_counts(project: &Project) -> PageCounts {
         let mut settings = project.settings_for(portmanteau_core::ExportKind::Pdf);
         settings.compile_type = Some(kind);
         settings.scope = portmanteau_core::CompileScope::Everything;
-        let layout = pdf_layout(project, &settings);
+        let layout = if kind.is_script() {
+            // Scenes run on from one another, so a script is laid out whole.
+            pdf_layout(project, &settings)
+        } else {
+            // As `pdf_layout`, less the margins and cover, which change no count here.
+            let settings = crate::scoped(&settings);
+            prose_layout(project, &settings, Some(&SectionCounter::new(project, &settings)))
+        };
         if layout.sections.iter().all(|section| section.doc_id.is_none()) {
             continue;
         }
@@ -1569,7 +1633,7 @@ fn prose_frame(project: &Project, settings: &ExportSettings) -> Frame {
     }
 }
 
-fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
+fn prose_layout(project: &Project, settings: &ExportSettings, counter: Option<&SectionCounter>) -> PdfLayout {
     let frame = prose_frame(project, settings);
     let body = settings.styles.body.clone();
     let body_size = body.size.max(8.0);
@@ -1602,21 +1666,21 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in front_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        if !doc.heading_title().is_empty() {
-            flow_chapter_heading(
-                &mut flow,
-                doc.heading_title(),
-                &settings.styles.chapter_heading,
-                &body,
-                &settings.font,
-            );
+        let set = |flow: &mut Flow| {
+            if !doc.heading_title().is_empty() {
+                flow_chapter_heading(flow, doc.heading_title(), &settings.styles.chapter_heading, &body, &settings.font);
+            }
+            flow.doc = Some(doc.id.as_str().into());
+            flow.note_number = 0;
+            for group in prose_groups(project, doc, settings) {
+                flow_prose_group(flow, &group, &body, &settings.font);
+            }
+            flow.doc = None;
+        };
+        match counter {
+            Some(counter) => counter.flow(&mut flow, doc, doc.heading_title(), set),
+            None => set(&mut flow),
         }
-        flow.doc = Some(doc.id.as_str().into());
-        flow.note_number = 0;
-        for group in prose_groups(project, doc, settings) {
-            flow_prose_group(&mut flow, &group, &body, &settings.font);
-        }
-        flow.doc = None;
         sections.push(PdfLayoutSection {
             label: doc.display_title(),
             doc_id: Some(doc.id.clone()),
@@ -1638,45 +1702,51 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
         if let Some((_, label)) = listed.iter().find(|(i, _)| *i == index) {
             headings.push((label.clone(), start));
         }
-        if !title.is_empty() {
-            flow_chapter_heading(
-                &mut flow,
-                &title,
-                &settings.styles.chapter_heading,
-                &body,
-                &settings.font,
-            );
-        }
-        if settings.include_synopsis && !section.doc.synopsis.is_empty() {
-            let mut format = body.clone();
-            format.size = (body_size - 1.0).max(7.0);
-            format.first_line_indent = 0.0;
-            format.italic = true;
-            flow_wrapped_text(
-                &mut flow,
-                &format!("Synopsis · {}", section.doc.synopsis.plain_text()),
-                &format,
-                &settings.font,
-            );
-            flow.space(format.after.max(6.0));
-        }
-        flow.doc = Some(section.doc.id.as_str().into());
-        flow.note_number = 0;
-        for group in prose_groups(project, section.doc, settings) {
-            flow_prose_group(&mut flow, &group, &body, &settings.font);
-        }
-        flow.doc = None;
-        if settings.include_notes && !section.doc.notes.is_empty() {
-            let mut format = body.clone();
-            format.size = (body_size - 1.0).max(7.0);
-            format.first_line_indent = 0.0;
-            format.italic = true;
-            flow_wrapped_text(
-                &mut flow,
-                &format!("Author's note · {}", section.doc.notes.plain_text()),
-                &format,
-                &settings.font,
-            );
+        let set = |flow: &mut Flow| {
+            if !title.is_empty() {
+                flow_chapter_heading(
+                    flow,
+                    &title,
+                    &settings.styles.chapter_heading,
+                    &body,
+                    &settings.font,
+                );
+            }
+            if settings.include_synopsis && !section.doc.synopsis.is_empty() {
+                let mut format = body.clone();
+                format.size = (body_size - 1.0).max(7.0);
+                format.first_line_indent = 0.0;
+                format.italic = true;
+                flow_wrapped_text(
+                    flow,
+                    &format!("Synopsis · {}", section.doc.synopsis.plain_text()),
+                    &format,
+                    &settings.font,
+                );
+                flow.space(format.after.max(6.0));
+            }
+            flow.doc = Some(section.doc.id.as_str().into());
+            flow.note_number = 0;
+            for group in prose_groups(project, section.doc, settings) {
+                flow_prose_group(flow, &group, &body, &settings.font);
+            }
+            flow.doc = None;
+            if settings.include_notes && !section.doc.notes.is_empty() {
+                let mut format = body.clone();
+                format.size = (body_size - 1.0).max(7.0);
+                format.first_line_indent = 0.0;
+                format.italic = true;
+                flow_wrapped_text(
+                    flow,
+                    &format!("Author's note · {}", section.doc.notes.plain_text()),
+                    &format,
+                    &settings.font,
+                );
+            }
+        };
+        match counter {
+            Some(counter) => counter.flow(&mut flow, section.doc, &title, set),
+            None => set(&mut flow),
         }
         sections.push(PdfLayoutSection {
             label: section.heading.clone(),
@@ -1689,21 +1759,21 @@ fn prose_layout(project: &Project, settings: &ExportSettings) -> PdfLayout {
     for doc in back_matter(project, settings) {
         flow.page_break();
         let start = flow.here();
-        if !doc.heading_title().is_empty() {
-            flow_chapter_heading(
-                &mut flow,
-                doc.heading_title(),
-                &settings.styles.chapter_heading,
-                &body,
-                &settings.font,
-            );
+        let set = |flow: &mut Flow| {
+            if !doc.heading_title().is_empty() {
+                flow_chapter_heading(flow, doc.heading_title(), &settings.styles.chapter_heading, &body, &settings.font);
+            }
+            flow.doc = Some(doc.id.as_str().into());
+            flow.note_number = 0;
+            for group in prose_groups(project, doc, settings) {
+                flow_prose_group(flow, &group, &body, &settings.font);
+            }
+            flow.doc = None;
+        };
+        match counter {
+            Some(counter) => counter.flow(&mut flow, doc, doc.heading_title(), set),
+            None => set(&mut flow),
         }
-        flow.doc = Some(doc.id.as_str().into());
-        flow.note_number = 0;
-        for group in prose_groups(project, doc, settings) {
-            flow_prose_group(&mut flow, &group, &body, &settings.font);
-        }
-        flow.doc = None;
         sections.push(PdfLayoutSection {
             label: doc.display_title(),
             doc_id: Some(doc.id.clone()),
